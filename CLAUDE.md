@@ -27,6 +27,7 @@
 - `common/` 공통 모듈 원본(`roster.js` 학생 명단, `keyRelay.js` 휴대폰으로 키 받기, `photoRelay.js` 휴대폰에서 사진 받기, `stagekit.js` 무대, `adminHold.js`·`adminGate.js`·`holdBubble.js` 관리 버튼, `usage.js` 앱 사용 횟수, `adminButton.js` 관리 버튼 모양, `reportLink.js`·`endLesson.js` 오류 알리기·수업 끝내기, `printFit.js` 출력, `recordKit.js` 기록 저장·CSV, `spot.js` 멈춘 곳, `voiceKit.js` 말하기 밑바탕, `progBar.js` 진행 표시, `aiKey.js` AI 키 칸·Gemini 모델 고르기(키 쓰는 앱만, `AiKey.gemini`) — 새 앱도 넣음, 지침 2절). 고친 뒤 `python3 tools/sync-modules.py`로 앱마다 넣는다. 앱 안의 모듈 칸은 손으로 고치지 않는다.
 - `server/` charum.org 서버에 올리는 파일의 원본(토큰 칸은 비움). `relay/` 사진 다리.
 - `교과-과학/` 과학 교과서·지도서 정리(기본교육과정: 초5, 중·고 과학② Ⅲ단원 / 공통교육과정: 초3-1 2단원). 폴더 이름으로 기본/공통교육과정을 나눈다. 앱 내용을 교과와 맞출 때 `README.md` 색인부터 본다.
+- `교과-국어/` 국어 지도서·부록 정리(기본교육과정 초1~6: 공통 총론 + 학년군마다 총론·단원별 교수·학습, 부록 학습 방법). 듣기·말하기 앱을 짤 때 `README.md`부터. 교과서 PDF는 글자가 깨져 있어 드라이브 공유 → OCR로 읽음(방법은 그 README).
 - `media/stage/` 무대(지금 12곳 `nature/<곳>/`, 차림표 `index.json`, 옛 덮개 방식은 `legacy/` — 2026-11-22 stage-beta를 합침, 모듈 `common/stagekit.js`). `media/prompts/` 모든 프롬프트 글과 복사 화면. `media/archive/` 보관함. `_trash/` 버릴 파일 상자(html·글만, 3개월 뒤 비움, `tools/trash.py`) — 세션 시작 때 `python3 tools/trash.py`로 비울 때가 됐는지 본다.
 - `docs/` 지침. `guidelines.md`가 기준, `guidelines-full.md`는 앱마다의 자세한 사정·저장 칸·기록 꼴(필요한 절만 찾아 읽음).
 
