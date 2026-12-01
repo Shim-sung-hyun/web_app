@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>[차름 국어] 다음 말 그림판 — 개략 디자인(시안)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ko:#3D6FB6; --ko-d:#2F5D8A; --ink:#2b2b2b; --sub:#6b6660;
+  --paper:#f6f3ec; --line:#d9d2c4; --tile:#fffdf8; --fix:#efe9dc;
+  --pick:#fff3c4;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font-family:"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;line-height:1.55}
+.wrap{max-width:1000px;margin:0 auto;padding:28px 16px 60px}
+h1{font-family:Jua,sans-serif;font-weight:400;font-size:30px;margin:0 0 4px}
+h1 small{display:block;font-size:15px;color:var(--ko);letter-spacing:.5px}
+.lead{color:var(--sub);margin:6px 0 4px}
+.note{border-left:4px solid #c9a227;background:#fbf6e6;padding:8px 12px;margin:14px 0 26px;font-size:14px}
+section{margin:0 0 44px}
+h2{font-family:Jua,sans-serif;font-weight:400;font-size:22px;margin:0 0 2px}
+h2 b{color:var(--ko);font-weight:400;margin-right:6px}
+.cap{color:var(--sub);font-size:14px;margin:0 0 10px}
+.cap em{font-style:normal;color:var(--ink);background:#e9eef7;padding:0 4px;border-radius:3px}
+
+/* 화면 틀: 태블릿·전자칠판 가로 화면 */
+.screen{position:relative;aspect-ratio:16/9;width:100%;background:#fbfaf6;
+  border:1px solid var(--line);border-radius:6px;overflow:hidden;
+  display:flex;flex-direction:column}
+.screen.t{background:#fff}
+
+/* 문장 줄 */
+.sent{display:flex;align-items:center;gap:10px;min-height:17%;padding:1.2% 2%;
+  border-bottom:1px solid var(--line);background:#fff}
+.sent .slot{display:flex;align-items:center;gap:6px;height:100%;padding:0 10px;
+  border:2px dashed #c8c0b0;border-radius:8px;color:#a59c8c;font-size:clamp(12px,1.8vw,20px);min-width:12%}
+.sent .slot.on{border:2px solid var(--ink);color:var(--ink);background:var(--tile)}
+.sent .slot img{height:70%;aspect-ratio:1;object-fit:contain}
+.sent .josa{color:var(--ko);font-weight:700}
+.sent .say{margin-left:auto;height:80%;aspect-ratio:1.4;border:0;border-radius:8px;
+  background:var(--ko);color:#fff;font-size:clamp(11px,1.5vw,17px);cursor:pointer}
+
+/* 추천 줄 — 늘 같은 자리 */
+.sug{display:flex;gap:1.2%;padding:1% 2%;min-height:15%;background:#f1f4fa;border-bottom:1px solid #d6deec}
+.sug .lab{align-self:center;font-size:clamp(9px,1.1vw,13px);color:#7c8aa3;width:6%;line-height:1.2}
+.sug button{flex:0 0 16%;border:1px solid #b9c6dd;background:#fff;border-radius:8px;
+  font-size:clamp(12px,1.8vw,21px);color:var(--ink);cursor:pointer}
+.sug button.empty{border-style:dashed;background:transparent;color:transparent;cursor:default}
+
+/* 판 */
+.board{flex:1;display:grid;grid-template-columns:repeat(6,1fr);gap:1.2%;padding:1.4% 2%}
+.tile{display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:var(--tile);border:1px solid var(--line);border-radius:8px;cursor:pointer;padding:3%}
+.tile img{width:72%;aspect-ratio:1;object-fit:contain}
+.tile span{font-size:clamp(11px,1.6vw,19px);margin-top:2%}
+.tile.sel{outline:3px solid var(--ink);outline-offset:-3px;background:var(--pick)}
+.tile.blank{background:transparent;border-style:dashed;cursor:default}
+
+/* 고정 칸 4개 — 어느 화면에서나 같은 자리 */
+.fixed{display:grid;grid-template-columns:repeat(4,1fr);gap:1.2%;padding:1% 2% 1.4%;
+  background:var(--fix);border-top:1px solid var(--line);min-height:15%}
+.fixed button{border:1px solid #cfc6b5;border-radius:8px;background:#fff;
+  font-size:clamp(12px,1.8vw,21px);color:var(--ink);cursor:pointer}
+.fixed .yes{border-left:8px solid #5b8f5b}.fixed .no{border-left:8px solid #b5544a}
+
+/* 문 */
+.door{flex:1;display:flex;align-items:center;justify-content:center;gap:8%}
+.door .ph{width:28%;aspect-ratio:1;background:#fff;border:1px solid var(--line);border-radius:10px;
+  display:flex;align-items:center;justify-content:center;cursor:pointer}
+.door .ph img{width:80%;aspect-ratio:1;object-fit:contain}
+.real{position:absolute;left:2%;bottom:3%;font-size:clamp(9px,1.1vw,13px);color:var(--sub);
+  border:1px dashed #b9b1a2;border-radius:6px;padding:4px 8px;background:#fff}
+
+/* 문장 틀 */
+.frames{display:flex;gap:1.2%;padding:1% 2%;min-height:15%;border-bottom:1px solid var(--line);background:#faf7ef}
+.frames button{flex:1;border:1px solid #cfc6b5;background:#fff;border-radius:8px;font-size:clamp(12px,1.7vw,20px);cursor:pointer}
+.frames button.sel{background:var(--pick);border-color:var(--ink)}
+
+/* 의문사 */
+.qw{display:flex;gap:1.2%;padding:1% 2%;min-height:15%;border-bottom:1px solid var(--line);background:#faf7ef}
+.qw button{flex:1;border:1px solid #cfc6b5;background:#fff;border-radius:8px;font-size:clamp(12px,1.7vw,20px);cursor:pointer}
+.qw button.later{color:#b3ab9c;border-style:dashed}
+
+/* 선생님 화면 */
+.tpad{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:2.4%;padding:2.4% 3%;font-size:clamp(10px,1.3vw,15px)}
+.card{border:1px solid var(--line);border-radius:8px;padding:2.2% 3%;background:#fffdf8}
+.card h3{margin:0 0 6px;font-size:clamp(11px,1.45vw,17px)}
+.card h3 i{font-style:normal;display:inline-block;width:1.5em;height:1.5em;line-height:1.5em;text-align:center;
+  border-radius:50%;background:var(--ko);color:#fff;margin-right:6px;font-size:.85em}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips span{border:1px solid #cfc6b5;border-radius:6px;padding:2px 8px;background:#fff}
+.chips span.on{background:var(--ko);border-color:var(--ko);color:#fff}
+.rec{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center}
+.rec .bar{display:flex;gap:4px}.rec .bar span{flex:1;border:1px solid #cfc6b5;border-radius:4px;text-align:center;padding:1px 0;font-size:.85em}
+.rec .bar span.on{background:#e3ecf8;border-color:var(--ko)}
+.logo{position:absolute;left:1.6%;top:2%;font-size:clamp(9px,1.1vw,12px);color:var(--sub)}
+
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px;margin:4px 0 26px}
+.flow span{background:#fff;border:1px solid var(--line);border-radius:6px;padding:3px 9px}
+.flow b{color:#aaa;font-weight:400}
+footer{color:var(--sub);font-size:13px;border-top:1px solid var(--line);padding-top:12px}
+@media (max-width:600px){h1{font-size:24px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1><small>차름 국어 · 시안</small>다음 말 그림판 — 개략 디자인</h1>
+  <p class="lead">명사 그림 하나를 고르면, 그 상황에서 학생들이 그 뒤에 많이 쓰는 말을 추천하는 그림 의사소통판. 학생 화면은 태블릿·전자칠판 가로 화면 기준입니다.</p>
+  <div class="note"><b>확정 아님</b> — 낱말(주어·서술어·목적어·조사)과 추천 목록은 아직 정하지 않았습니다. 여기 쓴 명사 그림은 007 낱말 그림, 뒷말은 지도서의 운반구·의사소통판 틀에서 빌린 <b>예시</b>입니다. 추천 칸의 그림도 아직 없어 글자로만 두었습니다. 그림과 판을 눌러 볼 수 있습니다(소리는 기기 목소리).</div>
+
+  <div class="flow"><span>0 문</span><b>→</b><span>1 한 칸</span><b>→</b><span>2 두 칸(추천)</span><b>→</b><span>3 문장 틀</span><b>→</b><span>4 조사 붙이기</span><b>→</b><span>5 묻는 말</span><b>·</b><span>선생님 화면</span></div>
+
+  <!-- 0 문 -->
+  <section>
+    <h2><b>0</b>앱에 들어가는 문 — 실물 ↔ 사진 짝 짓기</h2>
+    <p class="cap">선생님이 <em>진짜 컵</em>을 들어 보이면 학생이 같은 사진을 누릅니다. 맞혀도 소리·별 없이 다음으로(시험이 아님). 결과는 선생님이 기록 칸에서 누르고, 학생 화면에는 아무 표시가 없습니다. 처음엔 학생 자기 물건 사진, 넘으면 007 사진.</p>
+    <div class="screen">
+      <div class="door">
+        <div class="ph" data-say="컵"><img src="../media/words/keop.webp" alt="컵"></div>
+        <div class="ph" data-say="공"><img src="../media/words/gong.webp" alt="공"></div>
+      </div>
+      <div class="real">선생님 손: 진짜 컵 ☞ (화면 밖)</div>
+    </div>
+  </section>
+
+  <!-- 1 한 칸 -->
+  <section>
+    <h2><b>1</b>한 칸 — 그림 하나로 말하기</h2>
+    <p class="cap">상황(여기선 <em>급식</em>)에 맞는 명사 그림 판. 누르면 "물." 하고 낱말만 말합니다. 아래 <em>고정 칸 4개</em>는 어느 단계·어느 화면에서나 같은 자리입니다.</p>
+    <div class="screen" id="s1">
+      <div class="board" data-set="meal" data-mode="one"></div>
+      <div class="fixed"><button class="yes">예</button><button class="no">아니요</button><button>어려워요</button><button>도와주세요</button></div>
+    </div>
+  </section>
+
+  <!-- 2 두 칸 -->
+  <section>
+    <h2><b>2</b>두 칸 — 명사를 고르면 뒷말 추천</h2>
+    <p class="cap">명사를 누르면 위 <em>추천 줄</em>에 2~4개가 나옵니다. 추천 줄은 늘 같은 자리, 판의 그림 자리는 움직이지 않습니다. 추천을 누르면 문장 줄이 차고 "물 주세요." 하고 말합니다. 추천에 없는 말은 고정 칸이나 판에서 직접.</p>
+    <div class="screen" id="s2">
+      <div class="sent"><div class="slot">무엇</div><div class="slot">어떻게</div><button class="say">말하기</button></div>
+      <div class="sug"><span class="lab">추천</span></div>
+      <div class="board" data-set="meal" data-mode="two"></div>
+      <div class="fixed"><button class="yes">예</button><button class="no">아니요</button><button>어려워요</button><button>도와주세요</button></div>
+    </div>
+  </section>
+
+  <!-- 3 문장 틀 -->
+  <section>
+    <h2><b>3</b>문장 틀 — 틀을 먼저 골라도 됨</h2>
+    <p class="cap">초3~4 교과서 부록 의사소통판의 틀. 틀을 먼저 고르면 거기 어울리는 그림만 진하게, 나머지는 옅게(자리는 그대로). 명사를 먼저 골라도 됩니다(양방향). 여기선 <em>놀이</em> 상황.</p>
+    <div class="screen" id="s3">
+      <div class="sent"><div class="slot">무엇</div><div class="slot">틀</div><button class="say">말하기</button></div>
+      <div class="frames"><button data-f="주세요">○○ 주세요</button><button data-f="하고 싶어요">○○ 하고 싶어요</button><button data-f="가고 싶어요">○○ 가고 싶어요</button></div>
+      <div class="board" data-set="play" data-mode="frame"></div>
+      <div class="fixed"><button class="yes">예</button><button class="no">아니요</button><button>어려워요</button><button>도와주세요</button></div>
+    </div>
+  </section>
+
+  <!-- 4 조사 -->
+  <section>
+    <h2><b>4</b>조사 붙이기 — 받침에 따라 저절로</h2>
+    <p class="cap">"물<b style="color:var(--ko)">을</b> 주세요", "우유<b style="color:var(--ko)">를</b> 주세요" — 낱말 끝 받침을 보고 을/를·이/가·은/는을 붙이고, 조사만 파란색으로 보여 줍니다. 학생은 조사를 고르지 않습니다(듣고 보며 익힘).</p>
+    <div class="screen" id="s4">
+      <div class="sent"><div class="slot">무엇</div><div class="slot">어떻게</div><button class="say">말하기</button></div>
+      <div class="sug"><span class="lab">추천</span></div>
+      <div class="board" data-set="meal" data-mode="josa"></div>
+      <div class="fixed"><button class="yes">예</button><button class="no">아니요</button><button>어려워요</button><button>도와주세요</button></div>
+    </div>
+  </section>
+
+  <!-- 5 묻는 말 -->
+  <section>
+    <h2><b>5</b>묻는 말 — 의문사로 질문 만들기</h2>
+    <p class="cap">초5~6 '질문해 보아요'·'묻고 대답해요' 순서: <em>무엇(뭐) · 누구 · 어디</em> 먼저, 언제·어떻게·왜는 나중(점선은 아직 잠김). 의문사 + 그림 → "누구 컵이에요?" 끝을 올려 읽습니다. 여기선 <em>도움</em> 상황.</p>
+    <div class="screen" id="s5">
+      <div class="sent"><div class="slot">물음</div><div class="slot">무엇</div><button class="say">말하기</button></div>
+      <div class="qw"><button data-q="뭐">뭐(무엇)</button><button data-q="누구">누구</button><button data-q="어디">어디</button><button class="later">언제</button><button class="later">어떻게</button><button class="later">왜</button></div>
+      <div class="board" data-set="help" data-mode="q"></div>
+      <div class="fixed"><button class="yes">예</button><button class="no">아니요</button><button>어려워요</button><button>도와주세요</button></div>
+    </div>
+  </section>
+
+  <!-- 선생님 -->
+  <section>
+    <h2><b>·</b>선생님 화면 (처음 설정 · 관리 메뉴)</h2>
+    <p class="cap">차름 설정 화면 꼴: ①누구와 ②무엇을 ③오늘 할 것. 기록은 맞음/틀림이 아니라 <em>반응 수준</em>과 <em>촉진 정도</em>를 선생님이 누릅니다(국어 공통 총론의 평가 기준).</p>
+    <div class="screen t">
+      <div class="logo">차름 로고 → charum.org</div>
+      <div class="tpad">
+        <div class="card"><h3><i>1</i>누구와</h3>
+          <div class="chips"><span class="on">학생 ㄱ</span><span>학생 ㄴ</span><span>학생 ㄷ</span><span>+ 명단</span></div>
+          <h3 style="margin-top:10px">문 · 표상 수준</h3>
+          <div class="chips"><span>실물만(앱 쓰지 않음)</span><span class="on">자기 물건 사진</span><span>007 사진</span><span>그림</span><span>상징</span></div>
+        </div>
+        <div class="card"><h3><i>2</i>무엇을</h3>
+          <div class="chips"><span class="on">급식</span><span>놀이</span><span>도움</span><span>수업</span><span>이동</span><span>+ 상황 만들기</span></div>
+          <h3 style="margin-top:10px">단계 · 추천 줄</h3>
+          <div class="chips"><span>1 한 칸</span><span class="on">2 두 칸</span><span>3 틀</span><span>4 조사</span><span>5 묻는 말</span><span class="on">추천 3개</span></div>
+        </div>
+        <div class="card"><h3><i>3</i>판 꾸미기</h3>
+          <div class="chips"><span class="on">물</span><span class="on">우유</span><span class="on">밥</span><span class="on">숟가락</span><span>빵</span><span>사과</span><span>+ 007에서 고르기</span></div>
+          <p style="margin:8px 0 0;color:var(--sub)">추천 목록: 물 → 주세요 · 더 · 마실래요 · 싫어요 <u>고치기</u> · 제안 받기(AI, 선생님이 골라야 들어감)</p>
+        </div>
+        <div class="card"><h3>오늘 기록 — "물 주세요"</h3>
+          <div class="rec">
+            <span>반응</span><div class="bar"><span>무반응</span><span>관심</span><span>인식</span><span>집중</span><span class="on">참여</span></div>
+            <span>촉진</span><div class="bar"><span>신체</span><span>몸짓</span><span class="on">언어</span><span>독립</span></div>
+          </div>
+          <p style="margin:8px 0 0;color:var(--sub)">학생이 만든 문장도 함께 저장 · CSV 내보내기(학생 이름 없이 합계)</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>바탕: 교과-국어/아이디어-그림낱말추천.md (2026-12-01). 그림은 차름 낱말 그림(media/words). 이 화면은 디자인 시안이라 실제 앱이 아닙니다.</footer>
+</div>
+
+<script>
+const IMG='../media/words/';
+const W={물:'mul',우유:'uyu',밥:'bap',숟가락:'sutgarak',컵:'keop',주스:'juseu',빵:'ppang',사과:'sagwa',과자:'gwaja',
+  공:'gong',책:'chaek',연필:'yeonpil',텔레비전:'telrebijeon',놀이터:'noliteo',운동장:'undongjang',버스:'beoseu',
+  화장실:'hwajangsil',휴지:'hyuji',물티슈:'multisyu',약:'yak',선생님:'seonsaengnim',엄마:'eomma',가방:'gabang',신발:'sinbal'};
+const SET={
+  meal:['물','우유','밥','숟가락','컵','주스','빵','사과','과자',null,null,null],
+  play:['공','책','연필','텔레비전','놀이터','운동장','버스',null,null,null,null,null],
+  help:['화장실','휴지','물티슈','약','선생님','엄마','가방','신발','컵',null,null,null]};
+/* 예시 추천(확정 아님) — 지도서 운반구·의사소통판 틀에서 빌림 */
+const SUG={물:['주세요','더','마실래요','싫어요'],우유:['주세요','더','싫어요'],밥:['주세요','더','다 먹었어요','싫어요'],
+  숟가락:['주세요','떨어졌어요'],컵:['주세요','어디 있어요'],주스:['주세요','마실래요','싫어요'],빵:['주세요','더','싫어요'],
+  사과:['주세요','좋아요','싫어요'],과자:['주세요','더','같이 먹어요']};
+const FIT={주세요:['공','책','연필'],'하고 싶어요':['공','책','텔레비전'],'가고 싶어요':['놀이터','운동장','버스']};
+const FWORD={공:'공놀이',책:'책 읽기',텔레비전:'텔레비전 보기'};
+function say(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';u.rate=.9;speechSynthesis.speak(u);}catch(e){}}
+function batchim(w){const c=w.charCodeAt(w.length-1)-0xAC00;return c>=0&&c<11172&&c%28!==0;}
+function josa(w,a,b){return batchim(w)?a:b}
+
+document.querySelectorAll('.board').forEach(bd=>{
+  const scr=bd.closest('.screen'),mode=bd.dataset.mode,sent=scr.querySelector('.sent');
+  SET[bd.dataset.set].forEach(w=>{
+    const t=document.createElement('div');
+    if(!w){t.className='tile blank';bd.appendChild(t);return;}
+    t.className='tile';t.dataset.w=w;
+    t.innerHTML=`<img src="${IMG+W[w]}.webp" alt="${w}" loading="lazy"><span>${w}</span>`;
+    bd.appendChild(t);
+  });
+  const slots=sent?sent.querySelectorAll('.slot'):[];
+  let noun=null,tail=null,frame=null,q=null;
+  function setNoun(w){
+    noun=w;bd.querySelectorAll('.tile').forEach(x=>x.classList.toggle('sel',x.dataset.w===w));
+    if(!slots.length)return;
+    const s=slots[mode==='q'?1:0];s.classList.add('on');
+    s.innerHTML=`<img src="${IMG+W[w]}.webp" alt="">${w}`+(mode==='josa'?`<span class="josa">${josa(w,'을','를')}</span>`:'');
+  }
+  function sentence(){
+    if(mode==='q') return q&&noun?`${q==='뭐'?noun+'에 뭐 있어요':q==='누구'?'누구 '+noun+josa(noun,'이에요','예요'):noun+josa(noun,'은','는')+' 어디 있어요'}?`:'';
+    if(mode==='frame'){if(!noun||!frame)return'';const n=frame==='주세요'?noun:(FWORD[noun]||noun);return frame==='가고 싶어요'?`${noun}에 가고 싶어요.`:`${n} ${frame}.`;}
+    if(!noun||!tail)return noun?noun+'.':'';
+    if(mode==='josa'&&tail==='주세요')return `${noun}${josa(noun,'을','를')} 주세요.`;
+    return `${noun} ${tail}.`;
+  }
+  bd.addEventListener('click',e=>{
+    const t=e.target.closest('.tile');if(!t||!t.dataset.w)return;
+    if(mode==='frame'&&frame&&!FIT[frame].includes(t.dataset.w))return;
+    tail=null;setNoun(t.dataset.w);
+    if(mode==='one'){say(noun);return;}
+    if(mode==='two'||mode==='josa'){
+      const sg=scr.querySelector('.sug');sg.querySelectorAll('button').forEach(b=>b.remove());
+      const list=(SUG[noun]||[]).slice(0,4);
+      for(let i=0;i<4;i++){const b=document.createElement('button');
+        if(list[i]){b.textContent=list[i];b.onclick=()=>{tail=list[i];slots[1].classList.add('on');slots[1].textContent=list[i];say(sentence());};}
+        else b.className='empty';
+        sg.appendChild(b);}
+      slots[1].classList.remove('on');slots[1].textContent='어떻게';say(noun);
+    }
+    if(mode==='frame'&&frame)say(sentence());
+    if(mode==='q'&&q)say(sentence());
+  });
+  if(mode==='two'||mode==='josa'){const sg=scr.querySelector('.sug');for(let i=0;i<4;i++){const b=document.createElement('button');b.className='empty';sg.appendChild(b);}}
+  scr.querySelectorAll('.frames button').forEach(b=>b.onclick=()=>{
+    frame=b.dataset.f;scr.querySelectorAll('.frames button').forEach(x=>x.classList.toggle('sel',x===b));
+    slots[1].classList.add('on');slots[1].textContent=frame;
+    bd.querySelectorAll('.tile[data-w]').forEach(x=>x.style.opacity=FIT[frame].includes(x.dataset.w)?1:.3);
+    if(noun&&FIT[frame].includes(noun))say(sentence());
+  });
+  scr.querySelectorAll('.qw button:not(.later)').forEach(b=>b.onclick=()=>{
+    q=b.dataset.q;slots[0].classList.add('on');slots[0].textContent=b.textContent;if(noun)say(sentence());
+  });
+  const sb=scr.querySelector('.say');if(sb)sb.onclick=()=>{const s=sentence();if(s)say(s);};
+});
+document.querySelectorAll('.fixed button').forEach(b=>b.onclick=()=>say(b.textContent));
+document.querySelectorAll('.door .ph').forEach(p=>p.onclick=()=>{});
+</script>
+</body>
+</html>
