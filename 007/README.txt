@@ -98,6 +98,9 @@
 - 사용 횟수(2026-11-23): 공통 모듈 usage. 열 때 Usage.open('007'), 다 함 = endScreen(수업 끝, 시연 빼고) — 통합본에 넣고 split.py에서 Usage.done(). 보기: charum.org/charum-api/usage-admin.php
 
 [다음 할 일] (2026-11-04)
+- (2026-12-02) 목소리를 ElevenLabs Roger로 바꾸는 중: 받을 글 media/prompts/VOICE-007-elevenlabs.txt(복사 화면 ?f=VOICE-007-elevenlabs.txt), 1~5편 2,335마디·약 24,200자
+  → 무료 한 달 10,000자라 석 달(1달째 공통+1편 · 2달째 2·3·5편 · 3달째 4편). 요청 글↔앱 말 짝은 media/voice/elevenlabs-roger/007-plan.json
+  (낱말 한 번으로 "우유"·"우유,"·"우유." 셋, sayFix 발음 고침은 요청 글에서 원래 글자로). 받은 mp3를 자르고 넣은 뒤 앱이 elevenlabs-roger를 읽게 바꾸기(008처럼 그 수업 말이 다 있으면 ElevenLabs, 아니면 Leda — 섞지 않음)·출처 elevenlabs.io 표시
 - (끝남 2026-11-25) 2편 공개. 남은 일: 선생님이 서버에 server-loader-2.html 올리기·게시판 2편 글 쓰기 → 글 번호를 받아 오류 알리기 주소 나누기
 - 3편 학교에서(36낱말) 공개 준비 — 소리·그림 확인부터
 - (끝남 2026-11-04) 공용 그림 옮기기: 007/pics → media/words, 007/game → media/play, 007/fonts → media/fonts.

@@ -43,3 +43,4 @@ c6cf501e37e718e6  조각23  북극늑대.
     넣은 소리는 음성 인식(faster-whisper small, 네트워크 환경 'web_app (음성 인식 모델)')으로 글자로 바꿔 문장과 견줌. 받은 묶음은 순서가 섞일 수 있으니 자르기 전에 앞 몇 초를 인식해 어느 묶음인지 먼저 확인할 것.
 무료 요금제로 만든 묶음 — 비영리로만 쓰고, 공개할 때 elevenlabs.io 출처 표시가 조건(ElevenLabs 도움말 "Can I publish the content I generate on the platform?", 2026-11-25 확인).
 009(2026-12-02): 마지막 세 마디 "원숭이." "펭귄." "동물을 눌러 봐요." 넣음 → 009 말 391개 모두 들어감.
+007(2026-12-02): 받을 글 media/prompts/VOICE-007-elevenlabs.txt 69장(2,335마디), 짝 007-plan.json(map: 요청 글 → 앱 말 keys, 잘라서 keys마다 같은 소리로 저장). 이미 있는 25마디는 뺌. 석 달에 나눠 받는 중.
