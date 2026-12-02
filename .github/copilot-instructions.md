@@ -64,3 +64,4 @@
 - 008·009 연필풍(2026-11-15 선생님): 화면·게시판 본문·홍보 그림을 연필풍으로(지침 2절). 2026-11-16 008 정식 발행(정식판 = 베타 — 베타를 고치면 정식판도 통째로), 009 발행 준비 끝(목소리 ElevenLabs, 원숭이·펭귄 이름 둘만 Leda — 009 README ★).
 - Gemini 그림 로고는 `python3 tools/gemini-logo.py 그림 --inplace`로 지움(2026-11-22, tools/README 목록).
 - **키 안내는 서비스마다 한 페이지**(2026-11-23 선생님): Gemini(AI Studio) `gemini_guide` · Google 음성(Cloud TTS) `google-tts_guide` · Cloudflare `cloudflare_guide` · Azure 음성 `azure_guide` · ElevenLabs `elevenlabs_guide` · 빙 이미지 크리에이터 `bing_guide`(저장소 맨 위 `이름.html`, 주소 `https://www.charum.org/study/doc.html?이름`). 그 서비스가 필요한 곳(앱·설명서·게시판 글·도구 화면)은 새 안내를 만들거나 앱 안에 받는 법을 길게 쓰지 말고 이 페이지에 링크만 한다(앱에 따라 다른 "넣는 곳"은 그 페이지의 "앱에 넣기"에 한 줄 더함). 옛 `gemini-key`·`010/gemini-key`·`NNN/cloud-key`는 넘겨 주기만 함.
+- **교육과정-기본/**(2026-12-02): 기본교육과정 [별책 3] 모든 교과의 성취기준(교과별 md·`성취기준.json`)과 원문 글. 어느 교과 앱이든 성취기준을 맞출 때 여기부터.
