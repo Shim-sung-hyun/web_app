@@ -525,6 +525,7 @@ body.tmode #stage,body.tmode #game{pointer-events:none}
      <div class="seg" id="voiceSeg" style="margin-top:6px"><button data-v="Leda">밝고 귀여운</button><button data-v="Aoede">산뜻하고 부드러운</button><button data-v="Kore">또렷하고 씩씩한</button></div>
      <div id="keyBoxHere" style="margin:10px 0 4px"></div>
      <div class="row" style="margin:8px 0 0"><button class="btn" id="testVoice">목소리 들어 보기</button> <span class="note" id="voiceMsg"></span></div>
+     <div class="row" style="margin:6px 0 0"><span class="note">목소리: elevenlabs.io (ElevenLabs) — 기본 목소리, 소리를 다 받은 편부터(나머지 편은 Google 목소리)</span></div>
     </div>
     <div class="row keynote"><span class="note">여러 사람이 쓰는 컴퓨터라면 수업을 마친 뒤 위 AI 키에서 <b>지우기</b>를 눌러 주세요.</span></div>
    </details>
@@ -1963,6 +1964,8 @@ const MEDIA = 'https://shim-sung-hyun.github.io/web_app/media/';
 const PBASE = MEDIA + 'words/';
 /* 미리 만든 소리: 차름 소리 모음 media/voice/leda-0.90/ (007 묶음, 빠르기 0.90). 늘 GitHub 절대 주소 */
 const VBASE = 'https://shim-sung-hyun.github.io/web_app/media/voice/leda-0.90/';
+/* ElevenLabs Roger(2026-12-02~, 편마다 받는 중): 한 수업에 쓸 말이 이 묶음에 다 있으면 그 수업은 ElevenLabs, 아니면 Leda — 섞지 않음 */
+const EBASE = 'https://shim-sung-hyun.github.io/web_app/media/voice/elevenlabs-roger/';
 const GBASE = MEDIA + 'play/';
 const Pics = {
   cache: new Map(), stored: new Map(),
@@ -2139,12 +2142,31 @@ const Speech = {
   },
   async preHash(t) { const u = new TextEncoder().encode(t); const d = window.crypto && crypto.subtle ? new Uint8Array(await crypto.subtle.digest('SHA-1', u)) : sha1Bytes(u); return [...d].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 16); },
   usePre() { return S.engine === 'base' || (S.engine === 'google' && S.voice === 'Leda'); },
-  async hasPre(t) { if (!this.usePre()) return null; const set = await this.preReady(); if (!set.size) return null; const h = await this.preHash(t); return set.has(h) ? h : null; },
+  el: null, useEL: false,
+  elReady() {
+    if (!this.el) this.el = fetch(EBASE + 'index.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : { files: [] }).then(j => new Set(j.files || [])).catch(() => new Set());
+    return this.el;
+  },
+  /* 수업을 열 때 목소리 묶음 고르기: 기본 목소리이고 이 수업 말(보기·고르기·쓰기·놀이)이 ElevenLabs에 다 있으면 ElevenLabs */
+  async pickLesson(texts) {
+    this.useEL = false;
+    if (S.engine !== 'base') return false;
+    const set = await this.elReady(); if (!set.size) return false;
+    const parts = [...new Set(texts.flatMap(t => this.chunks(t).map(c => c.t)))];
+    const hs = await Promise.all(parts.map(x => this.preHash(x)));
+    this.useEL = hs.length > 0 && hs.every(h => set.has(h));
+    return this.useEL;
+  },
+  async hasPre(t) {
+    if (!this.usePre()) return null; const h = await this.preHash(t);
+    if (this.useEL && S.engine === 'base' && (await this.elReady()).has(h)) return 'E' + h;
+    const set = await this.preReady(); if (!set.size) return null; return set.has(h) ? h : null;
+  },
   async pBuffer(t, h) {
-    const k = 'p|' + t;
+    const k = 'p|' + h;
     if (this.buf.has(k)) return this.buf.get(k);
     const p = (async () => {
-      const r = await fetch(VBASE + h + '.mp3'); if (!r.ok) throw new Error('pre ' + r.status);
+      const r = await fetch((h[0] === 'E' ? EBASE + h.slice(1) : VBASE + h) + '.mp3'); if (!r.ok) throw new Error('pre ' + r.status);
       const ab = await r.arrayBuffer(); this.initAudio();
       return await new Promise((res, rej) => this.ctx.decodeAudioData(ab, res, rej));
     })();
@@ -2480,6 +2502,11 @@ function updateDots() {
   if (R.ended) d.innerHTML = '';
   else ProgBar.draw(d, n, i, { wrap: 'pbar', done: 'done', now: 'now', next: true, bar: '<span class="pline"><i style="width:%W%"></i></span>' });   /* 공통 모듈 progBar */
 }
+/* 이 수업에서 나올 말 모두(목소리 묶음 고르기용): 보기·고르기·쓰기 + 그 낱말 놀이 */
+function lessonVoiceTexts(words) {
+  const k = gameFor(words);
+  return prepTexts(words).concat(gameTexts(words, k).filter(t => k === 'body' ? !t.includes('바구니에 담았어요') : !t.includes('스티커를 붙였어요')));
+}
 function prepTexts(words) {
   const t = ['그림에 맞는 글자를 찾아 눌러요.', '똑같은 글자를 찾아 눌러요.', '글자에 맞는 그림을 찾아 눌러요.', '동그라미를 눌러요.', '다시 해요.', '다음 낱말이에요.', '글자에 맞는 그림을 찾아요.', '여기 있어요.', '글자를 눌러요.', '붓으로 따라 써요.', '오늘 배운 낱말이에요.', '다 했어요.', ...Praise.list, ...Praise.write];
   words.forEach(w => { t.push(w, eul(w) + ' 찾아요.', ieyo(w) + '.', w + ', 똑같은 글자예요.', w + ', 글자에 맞는 그림을 찾아 눌러요.', eul(w) + ' 찾아 눌러요.', w + '.'); [...w].forEach(c => c !== ' ' && t.push(c + '.')); });
@@ -2494,6 +2521,7 @@ async function startLesson(words, from) {
   S.focus = S.mode === 'cons' ? { type: 'cons', c: S.jcons } : S.mode === 'vow' ? { type: 'vow', c: S.jvow } : null;
   $('#setup').classList.add('hidden'); $('#lesson').classList.remove('hidden');
   enterFS();
+  await Speech.pickLesson(lessonVoiceTexts(words));
   Speech.preload(prepTexts(words));
   stage.innerHTML = '';
   await loadFonts(words);
