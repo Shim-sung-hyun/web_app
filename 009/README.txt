@@ -62,7 +62,7 @@
     앱은 말마다 ElevenLabs → 없으면 Leda → 둘 다 없으면 기기(지금 Leda는 이름 둘뿐).
   · ★ 12월(ElevenLabs 사용량이 새로 차면) 할 것 — 2026-11-16 정함: 상 학습의 말 LCARD '카드를 눌러 봐요.' → '동물을 눌러 봐요.'
     (선생님·Claude 같은 생각: 짧고 '마음에 드는'처럼 고르는 기준을 따로 생각하지 않아도 됨). 새 마디라 ElevenLabs로 받은 뒤 바꿈(받기 전에 글만 바꾸면 기기 목소리로 나옴).
-  · 남은 것: ① (선생님) "원숭이." "펭귄." 두 마디만 받기(media/prompts/VOICE-009-elevenlabs.txt) → 넣으면 모두 ElevenLabs
+  · 남은 것: ① (선생님, 2026-12-02 다시 셈) "원숭이." "펭귄." "동물을 눌러 봐요." 세 마디 받기(media/prompts/VOICE-009-elevenlabs.txt, 복사 화면) → 넣으면 모두 ElevenLabs, 그때 LCARD를 '동물을 눌러 봐요.'로 바꿈
     ② 게시판 글 59934 올림(2026-11-16), 💬·⏻ 주소에 넣음. (선생님) 서버 study/009/에 server-loader.html을 animal-riddle.html 이름으로 올렸는지 확인
   · 캡처 01~14·홍보 그림(tools/promo-pencil.html?app=009)은 연필풍으로 새로 찍음(2026-11-15).
 
