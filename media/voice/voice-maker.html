@@ -45,7 +45,7 @@ audio{height:28px;vertical-align:middle;margin-left:6px}
 <h2><b>1</b>어떤 목소리 묶음에 넣을까요</h2>
 <div class="row">
  <div><label for="pack">묶음</label>
-  <select id="pack"><option value="azure-sunhi-0.92">azure-sunhi-0.92 · Azure 선희 · 빠르기 0.92 (008 베타부터)</option><option value="leda-0.92">leda-0.92 · Google Leda · 빠르기 0.92 (001·003·005·006·009)</option><option value="leda-0.90">leda-0.90 · Google Leda · 빠르기 0.90 (007)</option></select></div>
+  <select id="pack"><option value="azure-sunhi-0.92">azure-sunhi-0.92 · Azure 선희 · 빠르기 0.92 (008 베타부터)</option><option value="leda-0.92">leda-0.92 · Google Leda · 빠르기 0.92 (001·003·005·006·009)</option><option value="leda-0.90">leda-0.90 · Google Leda · 빠르기 0.90 (007)</option><option value="kore-0.92">kore-0.92 · Google Kore · 빠르기 0.92 (014 학생 목소리 여)</option><option value="orus-0.92">orus-0.92 · Google Orus · 빠르기 0.92 (014 학생 목소리 남)</option></select></div>
  <div><label for="app">쓰는 앱 번호</label><input id="app" value="008" inputmode="numeric"></div>
 </div>
 </section>
@@ -65,7 +65,7 @@ audio{height:28px;vertical-align:middle;margin-left:6px}
 <h2><b>3</b>목소리 서비스와 키</h2>
 <div class="row">
  <div><label for="svc">서비스</label>
-  <select id="svc"><option value="azure">Azure Speech</option><option value="google">Google Cloud TTS · Chirp3-HD Leda</option></select></div>
+  <select id="svc"><option value="azure">Azure Speech</option><option value="google">Google Cloud TTS · Chirp3-HD (묶음에 맞는 목소리)</option></select></div>
  <div id="azRegionBox" hidden><label for="azRegion">Azure 지역(region)</label><input id="azRegion" placeholder="koreacentral"></div>
 </div>
 <div id="azVoiceBox" hidden><label for="azVoice">Azure 목소리</label><input id="azVoice" value="ko-KR-SunHiNeural"></div>
@@ -73,7 +73,7 @@ audio{height:28px;vertical-align:middle;margin-left:6px}
 <input id="key" type="password" autocomplete="off">
 <p class="note">키 받는 법: <a href="https://www.charum.org/study/doc.html?google-tts_guide" target="_blank" rel="noopener">Google 음성</a> · <a href="https://www.charum.org/study/doc.html?azure_guide" target="_blank" rel="noopener">Azure</a></p>
 <p class="note warn" id="azWarn" hidden>Azure 키는 Azure 포털 → Speech 리소스 → "키 및 엔드포인트"의 키 1과 지역(예: koreacentral)입니다. 무료(F0)는 1분에 20문장까지라 문장 사이에 3초씩 쉽니다(240문장이면 약 13분). <a href="https://www.charum.org/study/doc.html?azure_guide" target="_blank" rel="noopener">Azure 키 받는 법</a></p>
-<p class="note">한 수업의 목소리는 섞이지 않게, 묶음과 서비스·목소리가 짝이 맞아야 합니다(azure-sunhi-0.92 = Azure · ko-KR-SunHiNeural, leda = Google). 다른 Azure 목소리로 하려면 묶음을 그 이름으로 새로 정해야 하니 Claude에게 먼저 말해 주세요.</p>
+<p class="note">한 수업의 목소리는 섞이지 않게, 묶음과 서비스·목소리가 짝이 맞아야 합니다(azure-sunhi-0.92 = Azure · ko-KR-SunHiNeural, leda = Google Leda, kore·orus = Google Kore·Orus — 014 학생 목소리). 다른 Azure 목소리로 하려면 묶음을 그 이름으로 새로 정해야 하니 Claude에게 먼저 말해 주세요.</p>
 </section>
 
 <section>
@@ -107,6 +107,9 @@ const $=id=>document.getElementById(id);
 const BASE='https://shim-sung-hyun.github.io/web_app/media/voice/';
 const store={get:k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
 let MISSING=[], MADE=[];
+/* Google 묶음 → 목소리(2026-12-02 014 학생 목소리 Kore·Orus 더함). 묶음 하나 = 목소리 하나 */
+const GVOICE={'leda-0.92':'ko-KR-Chirp3-HD-Leda','leda-0.90':'ko-KR-Chirp3-HD-Leda','kore-0.92':'ko-KR-Chirp3-HD-Kore','orus-0.92':'ko-KR-Chirp3-HD-Orus'};
+const gVoice=()=>GVOICE[$('pack').value]||'ko-KR-Chirp3-HD-Leda';
 async function sha16(t){ const b=await crypto.subtle.digest('SHA-1',new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,16); }
 const oneSyl=t=>/^[가-힣][.?!]?$/.test(t.trim());
 function keyName(){ return $('svc').value==='azure'?'webapp.azureKey':'webapp.cloudKey'; }
@@ -136,7 +139,7 @@ async function synth(t){
   if(!key) throw new Error('키가 없습니다');
   if($('svc').value==='google'){
     const r=await fetch('https://texttospeech.googleapis.com/v1/text:synthesize',{method:'POST',headers:{'Content-Type':'application/json','X-Goog-Api-Key':key},
-      body:JSON.stringify({input:{text},voice:{languageCode:'ko-KR',name:'ko-KR-Chirp3-HD-Leda'},audioConfig:{audioEncoding:'LINEAR16',sampleRateHertz:24000,speakingRate:rate}})});
+      body:JSON.stringify({input:{text},voice:{languageCode:'ko-KR',name:gVoice()},audioConfig:{audioEncoding:'LINEAR16',sampleRateHertz:24000,speakingRate:rate}})});
     if(!r.ok) throw new Error('Google '+r.status+' '+(await r.text()).slice(0,120));
     const j=await r.json(), bin=atob(j.audioContent), u8=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u8[i]=bin.charCodeAt(i); return u8;
   }
@@ -159,7 +162,7 @@ $('make').onclick=async()=>{
   $('makeNote').textContent=MADE.length+'문장을 만들었습니다. 들어 보고 zip을 받으세요.';
 };
 $('zip').onclick=async()=>{
-  const z=new JSZip(), meta={pack:$('pack').value,app:$('app').value.trim(),service:$('svc').value,voice:$('svc').value==='google'?'ko-KR-Chirp3-HD-Leda':$('azVoice').value.trim(),made:new Date().toISOString().slice(0,10),lines:MADE.map(m=>({t:m.t,h:m.h,oneSyl:oneSyl(m.say||m.t),say:m.say||undefined}))};
+  const z=new JSZip(), meta={pack:$('pack').value,app:$('app').value.trim(),service:$('svc').value,voice:$('svc').value==='google'?gVoice():$('azVoice').value.trim(),made:new Date().toISOString().slice(0,10),lines:MADE.map(m=>({t:m.t,h:m.h,oneSyl:oneSyl(m.say||m.t),say:m.say||undefined}))};
   MADE.forEach(m=>z.file(m.h+'.wav',m.wav)); z.file('voice-meta.json',JSON.stringify(meta,null,1));
   const b=await z.generateAsync({type:'blob'}), a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='voice-'+meta.pack+'-'+meta.app+'-'+meta.made+'.zip'; a.click();
 };
