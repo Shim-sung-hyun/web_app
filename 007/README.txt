@@ -98,8 +98,11 @@
 - 사용 횟수(2026-11-23): 공통 모듈 usage. 열 때 Usage.open('007'), 다 함 = endScreen(수업 끝, 시연 빼고) — 통합본에 넣고 split.py에서 Usage.done(). 보기: charum.org/charum-api/usage-admin.php
 
 [다음 할 일] (2026-11-04)
-- (2026-12-02) 목소리를 ElevenLabs Roger로 바꾸는 중: 받을 글 media/prompts/VOICE-007-elevenlabs.txt(복사 화면 ?f=VOICE-007-elevenlabs.txt), 1~5편 2,335마디·약 24,200자
-  → 무료 한 달 10,000자라 석 달(1달째 공통+1편 · 2달째 2·3·5편 · 3달째 4편). 요청 글↔앱 말 짝은 media/voice/elevenlabs-roger/007-plan.json
+- (2026-12-02) 목소리를 ElevenLabs Roger로 바꾸는 중: 받을 글 media/prompts/VOICE-007-elevenlabs.txt(복사 화면 ?f=VOICE-007-elevenlabs.txt), 1~5편 2,153마디·약 21,000자
+  → 무료 한 달 10,000자라 석 달(1달째 공통+1편 약 6,500 · 2달째 2·3·5편 약 7,900 · 3달째 4편 약 6,600).
+  먹이 주기(2026-12-02 시험해 정함): "○○가 ○○을 잘 먹어요."만 받고, 맛있게·냠냠은 '을/를' 뒤(잘의 ㅈ 앞 멎는 곳)에서 잘라 끝말 덩어리를 이어 붙여 파일로 만듦(앱은 그대로).
+    끝말 덩어리 = media/voice/elevenlabs-roger/007-feed-ends.mp3(시험 2 녹음: 개가 뼈다귀를 잘 먹어요. 맛있게 먹어요. 냠냠 먹어요. — 맛있게 약 2.06~3.54초, 냠냠 3.54초~), 이을 때 쉼 없이 0.012초 겹침·소리 크기 맞춤.
+    주어(○○가)를 따로 떼어 잇는 것은 어떻게 해도 '호랑이각'처럼 잘려 들려 버림(ㅅ 앞엔 멎는 곳이 없고, 쉼을 넣으면 억양이 안 맞음). 동물·먹이 짝이 거의 겹치지 않아 떼도 글자가 줄지 않음. 요청 글↔앱 말 짝은 media/voice/elevenlabs-roger/007-plan.json
   (낱말 한 번으로 "우유"·"우유,"·"우유." 셋, sayFix 발음 고침은 요청 글에서 원래 글자로). 받은 mp3를 자르고 넣은 뒤 앱이 elevenlabs-roger를 읽게 바꾸기(008처럼 그 수업 말이 다 있으면 ElevenLabs, 아니면 Leda — 섞지 않음)·출처 elevenlabs.io 표시
 - (끝남 2026-11-25) 2편 공개. 남은 일: 선생님이 서버에 server-loader-2.html 올리기·게시판 2편 글 쓰기 → 글 번호를 받아 오류 알리기 주소 나누기
 - 3편 학교에서(36낱말) 공개 준비 — 소리·그림 확인부터
