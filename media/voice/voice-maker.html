@@ -83,6 +83,24 @@ audio{height:28px;vertical-align:middle;margin-left:6px}
 <ol class="list" id="made"></ol>
 </section>
 <p class="note">한 글자 이름(개·소·말·곰·벌 등)은 "글자. 개." 속에서 만들고, 넣을 때 마지막 마디만 잘라 씁니다(도구가 알아서).</p>
+
+<section id="audition">
+<h2><b>✱</b>목소리 후보 들어 보기</h2>
+<p class="note" style="margin-top:0">새 묶음을 정하기 전에 여러 목소리로 같은 문장을 들어 보고 고릅니다. 묶음에 넣지 않고 듣기만 합니다. 처음 쓰는 곳: <b>014 학생 목소리</b>(판에서 학생이 말하는 목소리 — 안내 목소리인 선희·Leda는 뺐습니다).</p>
+<div class="row">
+ <div><label for="auKeyAz">Azure 키 <span style="font-weight:400">(이 기기에만)</span></label><input id="auKeyAz" type="password" autocomplete="off"></div>
+ <div><label for="auReg">Azure 지역</label><input id="auReg" placeholder="koreacentral"></div>
+ <div><label for="auKeyG">Google 음성 키 <span style="font-weight:400">(이 기기에만)</span></label><input id="auKeyG" type="password" autocomplete="off"></div>
+</div>
+<p class="note">키는 하나만 있어도 됩니다 — 그 서비스 후보만 들립니다. 키 받는 법: <a href="https://www.charum.org/study/doc.html?azure_guide" target="_blank" rel="noopener">Azure</a> · <a href="https://www.charum.org/study/doc.html?google-tts_guide" target="_blank" rel="noopener">Google 음성</a></p>
+<div class="row">
+ <div><label for="auLines">들어 볼 문장 (한 줄에 하나)</label><textarea id="auLines" style="min-height:110px"></textarea></div>
+ <div style="flex:0 0 160px"><label for="auRate">빠르기</label><select id="auRate"><option>0.88</option><option>0.90</option><option selected>0.92</option><option>0.95</option><option>1.00</option></select></div>
+</div>
+<div id="auList" style="margin-top:12px"></div>
+<p class="note" id="auPick"></p>
+<p class="note">이름 옆 '여·남'은 목소리 결이고, 나이 느낌은 들어 보고 정하세요. 마음에 드는 목소리에 ★를 누르면 아래에 한 줄이 생깁니다 — 그 줄을 Claude에게 주세요.</p>
+</section>
 </main>
 <script>
 const $=id=>document.getElementById(id);
@@ -145,6 +163,53 @@ $('zip').onclick=async()=>{
   MADE.forEach(m=>z.file(m.h+'.wav',m.wav)); z.file('voice-meta.json',JSON.stringify(meta,null,1));
   const b=await z.generateAsync({type:'blob'}), a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='voice-'+meta.pack+'-'+meta.app+'-'+meta.made+'.zip'; a.click();
 };
+/* 목소리 후보 들어 보기(2026-12-02, 014 학생 목소리 고르기). ?audition=014 로 열면 이 칸으로 바로.
+   후보마다 '만들어 듣기'를 눌러야 그 후보만 만듦(키 사용량 아낌). 만든 소리는 이 화면에만, 저장 안 함 */
+const AU_SETS={'014':{note:'014 학생 목소리',lines:['물 주세요.','선생님, 도와주세요.','친구랑 공 놀고 싶어요.','아니요, 싫어요.']}};
+const AU_VOICES=[
+ ['az','ko-KR-JiMinNeural','여'],['az','ko-KR-YuJinNeural','여'],['az','ko-KR-SeoHyeonNeural','여 · 어린 결'],
+ ['az','ko-KR-HyunsuNeural','남'],['az','ko-KR-InJoonNeural','남'],['az','ko-KR-GookMinNeural','남'],
+ ['g','ko-KR-Chirp3-HD-Zephyr','여'],['g','ko-KR-Chirp3-HD-Kore','여'],['g','ko-KR-Chirp3-HD-Aoede','여'],
+ ['g','ko-KR-Chirp3-HD-Puck','남'],['g','ko-KR-Chirp3-HD-Orus','남'],['g','ko-KR-Chirp3-HD-Fenrir','남']];
+const auQ=new URLSearchParams(location.search).get('audition'), auSet=AU_SETS[auQ]||AU_SETS['014'];
+$('auLines').value=auSet.lines.join('\n');
+$('auKeyAz').value=store.get('webapp.azureKey'); $('auKeyG').value=store.get('webapp.cloudKey'); $('auReg').value=store.get('webapp.azureRegion');
+$('auKeyAz').onchange=()=>store.set('webapp.azureKey',$('auKeyAz').value.trim());
+$('auKeyG').onchange=()=>store.set('webapp.cloudKey',$('auKeyG').value.trim());
+$('auReg').onchange=()=>store.set('webapp.azureRegion',$('auReg').value.trim());
+const auStarKey='webapp.voiceAudition.'+(auQ||'014');
+let auStars=[]; try{ auStars=JSON.parse(store.get(auStarKey)||'[]'); }catch(e){}
+async function auSynth(svc,name,text){
+  const rate=+$('auRate').value;
+  if(svc==='g'){ const key=$('auKeyG').value.trim(); if(!key) throw new Error('Google 키가 없습니다');
+    const r=await fetch('https://texttospeech.googleapis.com/v1/text:synthesize',{method:'POST',headers:{'Content-Type':'application/json','X-Goog-Api-Key':key},
+      body:JSON.stringify({input:{text},voice:{languageCode:'ko-KR',name},audioConfig:{audioEncoding:'LINEAR16',sampleRateHertz:24000,speakingRate:rate}})});
+    if(!r.ok) throw new Error('Google '+r.status); const j=await r.json(), bin=atob(j.audioContent), u8=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u8[i]=bin.charCodeAt(i); return u8; }
+  const key=$('auKeyAz').value.trim(), reg=$('auReg').value.trim(); if(!key||!reg) throw new Error('Azure 키·지역이 없습니다');
+  const ssml='<speak version="1.0" xml:lang="ko-KR"><voice name="'+name+'"><prosody rate="'+Math.round((rate-1)*100)+'%">'+text.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</prosody></voice></speak>';
+  const r=await fetch('https://'+reg+'.tts.speech.microsoft.com/cognitiveservices/v1',{method:'POST',headers:{'Ocp-Apim-Subscription-Key':key,'Content-Type':'application/ssml+xml','X-Microsoft-OutputFormat':'riff-24khz-16bit-mono-pcm'},body:ssml});
+  if(!r.ok) throw new Error('Azure '+r.status); return new Uint8Array(await r.arrayBuffer());
+}
+function auShow(){ const s=AU_VOICES.filter(v=>auStars.includes(v[1]));
+  $('auPick').innerHTML=s.length?'<b>고른 목소리 줄</b>: <code>'+auSet.note+': '+s.map(v=>v[1]+'('+v[2]+')').join(', ')+' · 빠르기 '+$('auRate').value+'</code>':''; }
+$('auRate').onchange=auShow;
+$('auList').innerHTML=AU_VOICES.map((v,i)=>'<div class="au" data-i="'+i+'" style="border-top:1px solid var(--line);padding:8px 0">'
+  +'<button class="ghost au-star" style="padding:4px 10px;margin-right:8px" aria-pressed="false">☆</button>'
+  +'<b>'+(v[0]==='az'?'Azure ':'Google ')+v[1].replace(/^ko-KR-(Chirp3-HD-)?/,'').replace(/Neural$/,'')+'</b> <span class="note">'+v[2]+'</span> '
+  +'<button class="au-go" style="padding:4px 12px;margin-left:8px">만들어 듣기</button><span class="au-out"></span></div>').join('');
+document.querySelectorAll('#auList .au').forEach(row=>{ const v=AU_VOICES[+row.dataset.i], star=row.querySelector('.au-star'), out=row.querySelector('.au-out');
+  const paint=()=>{ const on=auStars.includes(v[1]); star.textContent=on?'★':'☆'; star.setAttribute('aria-pressed',on); }; paint();
+  star.onclick=()=>{ auStars=auStars.includes(v[1])?auStars.filter(x=>x!==v[1]):[...auStars,v[1]]; store.set(auStarKey,JSON.stringify(auStars)); paint(); auShow(); };
+  row.querySelector('.au-go').onclick=async e=>{ const btn=e.currentTarget; btn.disabled=true; out.innerHTML=' <span class="note">만드는 중…</span>';
+    const lines=$('auLines').value.split('\n').map(s=>s.trim()).filter(Boolean), auds=[];
+    try{ for(const t of lines){ const wav=await auSynth(v[0],v[1],t); const a=document.createElement('audio'); a.controls=true; a.title=t; a.src=URL.createObjectURL(new Blob([wav],{type:'audio/wav'})); auds.push(a); if(v[0]==='az') await new Promise(r=>setTimeout(r,3100)); }
+      out.innerHTML=''; auds.forEach((a,k)=>{ const d=document.createElement('div'); d.style.cssText='font-size:14px;margin:2px 0 0 4px'; d.textContent=lines[k]; d.appendChild(a); out.appendChild(d); });
+      auds.forEach((a,k)=>{ a.onended=()=>{ if(auds[k+1]) setTimeout(()=>auds[k+1].play(),500); }; }); if(auds[0]) auds[0].play(); btn.textContent='다시 만들기'; }
+    catch(err){ out.innerHTML=' <span class="note warn">'+err.message+(/40[13]/.test(err.message)?' — 키·지역을 확인하세요':'')+'</span>'; }
+    btn.disabled=false; };
+});
+auShow();
+if(auQ) setTimeout(()=>$('audition').scrollIntoView({behavior:'smooth'}),300);
 </script>
 </body>
 </html>
