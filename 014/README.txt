@@ -48,7 +48,7 @@
 - 앱 번호 014(2026-12-02 선생님).
 - 학생 목소리(2026-12-03 선생님: ElevenLabs로 바꿈 — 처음 고른 Google Kore·Orus는 만들기 전이라 묶음 없음): 여 → elevenlabs-014-f, 남 → elevenlabs-014-m.
   안내 목소리(선희·Leda·Roger)와 섞지 않음. 같은 문장을 두 묶음에 짝으로, 학생마다 여·남을 선생님이 고름. 목소리(청소년처럼 들리는 여·남)는 선생님이 ElevenLabs 목소리 모음에서 고름 → 이름을 묶음 index.json·여기에 적기.
-  받을 글 media/prompts/VOICE-014-elevenlabs.txt(8장, 284줄·1,892자, 두 목소리면 약 4,000자). 자르기: python3 tools/el-cut.py 받은.zip --list media/prompts/VOICE-014-elevenlabs.txt --app 014 --pack elevenlabs-014-f(남은 -m) --review 폴더
+  받을 글 media/prompts/VOICE-014-elevenlabs.txt(7장, 285줄·1,900자, 두 목소리면 약 4,000자). 자르기: python3 tools/el-cut.py 받은.zip --list media/prompts/VOICE-014-elevenlabs.txt --app 014 --pack elevenlabs-014-f(남은 -m) --review 폴더
   무료 한 달 10,000자는 007 Roger(2·3달째)와 나눠 씀 — 어느 달에 받을지 선생님과 정함.
 - 그림으로 나타내기 어려운 말은 그림 없이 글자+색 테두리, 자리로 익힘(2026-12-03 선생님): 다 했어요·몰라요·필요해요·없어요, 예·아니요·도와주세요·어려워요·더·그만. 나 = 학생 사진.
 
