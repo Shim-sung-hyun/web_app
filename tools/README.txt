@@ -54,7 +54,7 @@
 
  [선생님 화면 도구 — 브라우저로 여는 html(주소: https://shim-sung-hyun.github.io/web_app/ + 경로). 자리는 옮기지 않음(주소가 바뀌면 불편)]
   tools/index.html                  도구 모음 한 장(선생님이 열어 보는 곳, https://shim-sung-hyun.github.io/web_app/tools/) — 아래 화면을 새로 만들거나 바꾸면 여기도 함께 고침
-  media/voice/voice-maker.html      목소리 만들기(?app=010처럼 앱 고르기) → 받은 zip은 voice-add.py · ?audition=014 목소리 후보 들어 보기(Azure·Google 여러 목소리로 같은 문장, ★ 고른 줄을 Claude에게)
+  media/voice/voice-maker.html      목소리 만들기(?app=010처럼 앱 고르기) → 받은 zip은 voice-add.py · ?app=014(&pack=orus-0.92) 014 학생 목소리 · ?audition=014 목소리 후보 들어 보기(Azure·Google 여러 목소리로 같은 문장, ★ 고른 줄을 Claude에게)
   media/prompts/copy.html           프롬프트 복사(?f=파일이름, 단추로 복사·복사한 장은 노랗게) — 새 글은 FILES에 한 줄
   media/library.html                자료실(탭: 그림·사진 / 목소리 / 자료 보내기 — 2026-11-26 다른 선생님이 그림·소리를 보냄 → donate-admin "새로 온 자료" → "자료 정리해 줘"(media/contrib/CONTRIB.md)) — 다른 선생님도 그림·배경·소품·사진(승인한 것만)을 찾아 보고 받기·zip, 목소리는 문장으로 찾아 듣고 받기. 나누는 범위 media/share.json(2026-11-25)
   charum.org/charum-api/share-review.php  사진 나눔 승인(관리자 로그인, 원본 server/charum-api/share-review.php, 2026-11-26 잠금) — 고른 사진의 "승인 줄"을 Claude에게 → Claude가 media/share.json의 photos를 고침
