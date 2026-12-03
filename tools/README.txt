@@ -48,7 +48,7 @@
   learn-scene.js   학습용 장면 learn.jpg(무대 소품을 채운 한 장, 동물 서는 앞 땅은 비움 — 008 학습 장면) · 곳 이름과 --seed로 다시, 고른 seed는 media/stage/learn-scene.json
   webp-slim.py     다 만든 소품·동물 webp를 마지막에 가볍게 — 색 품질 80, 알파·가로세로 그대로(밑동·모양 지도·touchup 원본 붓이 그대로 맞음), 8% 넘게 줄 때만. stage-intake가 부름, touchup 손질 뒤에도
  [공통 모듈·자료]
-  el-cut.py        ElevenLabs로 받은 목소리 장(한 장에 여러 줄, 장 번호 폴더의 mp3 zip)을 줄마다 잘라 elevenlabs-roger에 넣기(2026-12-03, 007) — 음성 인식으로 줄 맞춤·한 글자는 순서대로·--plan의 keys·splice(먹이 주기 끝말 잇기)·--review 귀로 확인할 mp3 · --dry. 자세한 것은 아래 7
+  el-cut.py        ElevenLabs로 받은 목소리 장(한 장에 여러 줄, 장 번호 폴더의 mp3 zip)을 줄마다 잘라 elevenlabs-roger(--pack로 다른 묶음, 014 학생 목소리)에 넣기(2026-12-03, 007) — 음성 인식으로 줄 맞춤·한 글자는 순서대로·--plan의 keys·splice(먹이 주기 끝말 잇기)·--review 귀로 확인할 mp3 · --dry. 자세한 것은 아래 7
   sync-modules.py  common/의 모듈 원본을 앱마다 넣기 · voice-add.py 목소리 zip을 mp3로 넣기 · trash.py 버릴 파일(그림·사진·소리는 저절로 media/archive 보관함 — 비우지 않음)·버린 도구 보관함
   (007/tools/split.py 는 007 편 판 만들기 — 007 README)
 
