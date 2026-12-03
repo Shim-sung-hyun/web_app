@@ -131,6 +131,15 @@ body.nocolor .cell{--kc:#CFD5DB}
 .compact .cell b,.compact .cell.noimg b{font-size:var(--cellFS,16px);letter-spacing:-.03em}
 .compact #sent .txt{font-size:clamp(20px,4vw,30px)}
 .compact #sent .act button{min-width:64px;font-size:15px;padding:0 10px}
+#places{position:fixed;inset:0;z-index:15;background:var(--desk);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:16px 70px 16px 16px}
+body.setup #places{display:none!important}
+#places h2{font-family:var(--f-display);font-weight:400;font-size:clamp(28px,4vw,44px);margin:0;color:var(--blue-d)}
+#placeGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px;width:min(1100px,100%)}
+.pl{background:#fff;border:4px solid #fff;border-radius:18px;box-shadow:0 2px 0 rgba(0,0,0,.05),0 6px 16px rgba(30,40,50,.08);display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px;cursor:pointer;touch-action:manipulation}
+.pl img{width:100%;aspect-ratio:1;object-fit:contain;pointer-events:none}
+.pl b{font-size:clamp(18px,2.4vw,28px)}
+.pl.guess{border-color:#9DB8DE}
+#placeBtn{flex:0 0 auto;width:calc(var(--rowH,96px) * .8);border:2px solid var(--line);border-radius:12px;background:#fff center/80% no-repeat;cursor:pointer;padding:0}
 #done{position:fixed;inset:0;background:var(--desk);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;z-index:25}
 #done h2{font-family:var(--f-display);font-weight:400;font-size:46px;margin:0;color:var(--blue-d)}
 
@@ -171,7 +180,8 @@ body:not(.admin) #admin{display:none}
     <h2><span class="no">2</span>무엇을</h2>
     <div class="row steps" id="steps"></div>
     <div class="sub" id="subChoice"><b>사진 몇 장 중에서</b><div class="row" id="nChoice"></div></div>
-    <div class="sub" id="subSit"><b>상황</b><div class="row" id="sits"></div>
+    <div class="sub" id="subSit"><b>장소(상황)</b><div class="row" id="sits"></div>
+      <b style="margin-top:12px">시작할 때 "지금 어디예요?" 묻기</b><div class="row" id="askOpt"></div>
       <b style="margin-top:12px">이 학생의 단계 <span style="font-weight:400;color:var(--ink-2);font-size:14px">— 칸 자리는 단계가 올라가도 그대로예요</span></b><div class="row" id="lvOpt"></div></div>
     <div class="sub"><b>학생 목소리</b><div class="row" id="voices"></div><div class="hint" id="voiceNote" style="margin-top:8px"></div></div>
     <details class="more"><summary>더 정하기 — 숨길 낱말 · 칸 색 · 사진 이름</summary>
@@ -179,6 +189,7 @@ body:not(.admin) #admin{display:none}
         <div class="hint">중·고등학생에게는 그네·미끄럼틀·시소·인형·풍선이 어려 보일 수 있어요.</div>
         <div id="hideList"></div></div>
       <div class="sub"><b>칸 테두리 색</b><div class="row" id="colorOpt"></div></div>
+      <div class="sub"><b>급식 시간(이때는 "지금 어디예요?"에서 급식실을 살짝 권함)</b><div class="row"><input class="field" type="time" id="lunchA"> ~ <input class="field" type="time" id="lunchB"></div></div>
       <div class="sub" id="gateSub"><b>관문(실물 ↔ 사진) 단계도 보이기</b><div class="hint">수업에서는 이미 그림을 아는 학생이 많아 기본으로 숨겨요.</div><div class="row" id="gateOpt"></div></div>
       <div class="sub"><b>사진 아래 낱말 글자</b><div class="row" id="labelOpt"></div></div>
       <div class="sub"><b>움직이는 그림(누른 칸만 두 번, 지금은 '마셔요')</b><div class="row" id="animOpt"></div></div>
@@ -207,13 +218,14 @@ body:not(.admin) #admin{display:none}
   <div id="modelTag" class="hide">시범</div>
   <div id="photoArea" class="photos hide"></div>
   <div id="boardB" class="hide">
-    <div id="sent"><div class="slot" id="s1"></div><div class="slot" id="s2"></div><div class="txt" id="sTxt"></div>
+    <div id="sent"><button type="button" id="placeBtn" aria-label="장소 바꾸기"></button><div class="slot" id="s1"></div><div class="slot" id="s2"></div><div class="txt" id="sTxt"></div>
       <div class="act"><button id="sSay" type="button">다시<br>말하기</button><button id="sClr" type="button">지우기</button></div></div>
     <div id="sug"></div><div id="sugTag">이어질 말</div>
     <div id="grid"></div>
     <div id="side"></div>
   </div>
 </div>
+<div id="places" class="hide"><h2>지금 어디예요?</h2><div id="placeGrid"></div></div>
 <div id="big" class="hide"></div>
 <div id="done" class="hide"><h2>오늘은 여기까지</h2></div>
 <div id="rotate"><div class="ph"></div><p>기기를 가로로 돌려 주세요</p></div>
@@ -783,7 +795,9 @@ const IMG={밥:'bap',물:'mul',우유:'uyu',주스:'juseu',국수:'guksu',반찬
   미끄럼틀:'mikkeureomteul',시소:'siso',인형:'inhyeong',풍선:'pungseon',줄넘기:'julneomgi',책:'chaek',색종이:'saekjongi',크레파스:'keurepaseu',
   스케치북:'seukechibuk',텔레비전:'telrebijeon',컴퓨터:'keompyuteo',화장실:'hwajangsil',보건실:'bogeonsil',교실:'gyosil',운동장:'undongjang',
   급식실:'geupsiksil',가위:'gawi',연필:'yeonpil',지우개:'jiugae',공책:'gongchaek',가방:'gabang',신발:'sinbal',물통:'multong',밴드:'baendeu',약:'yak',
-  사물함:'samulham',의자:'uija',창문:'changmun',문:'mun',선생님:'seonsaengnim',엄마:'eomma',아빠:'appa',할머니:'halmeoni',할아버지:'halabeoji'};
+  사물함:'samulham',의자:'uija',창문:'changmun',문:'mun',선생님:'seonsaengnim',엄마:'eomma',아빠:'appa',할머니:'halmeoni',할아버지:'halabeoji',
+  집:'jip',버스:'beoseu',정류장:'jeongryujang',횡단보도:'hoengdanbodo',신호등:'sinhodeung',침대:'chimdae',마트:'mateu',편의점:'pyeonuijeom',
+  돈:'don',카드:'kadeu',우산:'usan',택시:'taeksi',지하철:'jihacheol',휴대폰:'hyudaepon',엘리베이터:'elribeiteo'};
 /* 움직임·상태 그림(014 기준 인물, media/actions/) — 같은 낱말의 여러 꼴이 한 그림을 씀 */
 const ACT={마셔요:'masida',마실래요:'masida',먹어요:'meokda',먹을래요:'meokda','열어 주세요':'yeolda',아파요:'apeuda',졸려요:'jollida'};
 /* 움직이는 장면(누를 때만 2번 돌고 멈춤, 칸에서는 정지 그림) */
@@ -799,32 +813,33 @@ function play(el,w){
 }
 
 /* 서술어 꼴 → 종류 */
-const PRED_A=new Set(['좋아요','싫어요','맛있어요','배고파요','뜨거워요','차가워요','기뻐요','아파요','졸려요','목말라요','재미있어요']);
+const PRED_A=new Set(['좋아요','싫어요','맛있어요','배고파요','뜨거워요','차가워요','기뻐요','아파요','졸려요','목말라요','재미있어요','무서워요','없어요']);
 const kindOf=w=>PEOPLE.has(w)?'p':SOCIAL.has(w)?'s':/요$/.test(w)?(PRED_A.has(w)?'a':'v'):'n';
-const PEOPLE=new Set(['나','너','선생님','친구','엄마','아빠']);
+const PEOPLE=new Set(['나','너','선생님','친구','엄마','아빠','할머니','할아버지']);
 const SOCIAL=new Set(['예','아니요','도와주세요','어려워요','더','그만']);
 const SIDE=['도와주세요','예','아니요','어려워요'];   /* 예·아니요가 1단계 덩어리와 같은 줄(가운데 두 줄)에 오게 */
 
 /* 상황마다 24칸 — 자리는 바뀌지 않음(숨긴 낱말은 빈칸) */
+/* ── 판 짜기(2026-12-03): 핵심어 자리는 모든 판에서 같음 — 장소를 바꿔도 이름(상황) 칸만 바뀜, 손이 기억하는 자리가 이어짐 ──
+   4줄 × 6칸(칸 번호 0~23). 1단계 = 가운데 두 줄 왼쪽 세 칸씩(6·7·8 / 12·13·14), 2단계 = 그 오른쪽(9·10·11 / 15·16·17), 3단계 = 맨 위·아래 줄.
+   고정: 0 나 · 1 친구 · 11 선생님(부르기) · 12 주세요 · 13 더 · 14 싫어요 · 17 그만 · 18 좋아요 (+ 오른쪽 도와주세요·예·아니요·어려워요)
+   상황 칸: 1단계 6·7·8 / 2단계 9·10·15·16 / 3단계 2~5·19~23 */
+const CORE={0:'나',1:'친구',11:'선생님',12:'주세요',13:'더',14:'싫어요',17:'그만',18:'좋아요'};
+const SLOT={1:[6,7,8],2:[9,10,15,16],3:[2,3,4,5,19,20,21,22,23]};
+function board(name,place,img,w1,w2,w3){
+  const cells=Array(24).fill(''); Object.entries(CORE).forEach(([k,v])=>cells[k]=v);
+  [[1,w1],[2,w2],[3,w3]].forEach(([l,ws])=>ws.forEach((w,i)=>cells[SLOT[l][i]]=w));
+  const lv1=[...SLOT[1].map(i=>cells[i]),'주세요','더','싫어요'], lv2=[...SLOT[2].map(i=>cells[i]),'선생님','그만'];
+  return {name,place,img,cells,lv:[lv1,lv2]};
+}
 const SIT={
-  /* 4줄 × 6칸. 1단계 = 가운데 두 줄 왼쪽 세 칸(한 덩어리), 2단계 = 그 오른쪽 세 칸, 3단계 = 맨 위·맨 아래 줄.
-     덩어리 안에서는 위가 이름(명사), 아래가 서술어·핵심 낱말 */
-  meal:{name:'급식',cells:['나','국수','김치','고기','빵','사과',
-    '밥','물','우유','반찬','숟가락','선생님',
-    '주세요','더','싫어요','먹어요','마셔요','맛있어요',
-    '젓가락','컵','휴지','좋아요','배고파요','뜨거워요'],
-    lv:[['밥','물','우유','주세요','더','싫어요'],['반찬','숟가락','선생님','먹어요','마셔요','맛있어요']]},
-  play:{name:'놀이',cells:['나','친구','줄넘기','그네','미끄럼틀','시소',
-    '공','책','컴퓨터','텔레비전','크레파스','선생님',
-    '좋아요','싫어요','그만','놀아요','봐요','더',
-    '인형','색종이','스케치북','해요','그려요','기뻐요'],
-    lv:[['공','책','컴퓨터','좋아요','싫어요','그만'],['텔레비전','크레파스','선생님','놀아요','봐요','더']]},
-  help:{name:'도움',cells:['나','친구','교실','운동장','물티슈','약',
-    '화장실','보건실','휴지','물통','밴드','가방',
-    '아파요','쉬어요','선생님','가요','열어 주세요','목말라요',
-    '신발','사물함','창문','문','닦아요','졸려요'],
-    lv:[['화장실','보건실','휴지','아파요','쉬어요','선생님'],['물통','밴드','가방','가요','열어 주세요','목말라요']]}
+  meal:board('급식','급식실','geupsiksil',['밥','물','우유'],['반찬','숟가락','먹어요','마셔요'],['국수','김치','고기','사과','맛있어요','배고파요','뜨거워요','젓가락','컵']),
+  play:board('놀이','운동장','undongjang',['공','책','컴퓨터'],['텔레비전','크레파스','놀아요','봐요'],['줄넘기','그네','미끄럼틀','시소','해요','그려요','기뻐요','색종이','스케치북']),
+  help:board('도움','보건실','bogeonsil',['화장실','보건실','아파요'],['휴지','밴드','가요','쉬어요'],['교실','물티슈','약','가방','열어 주세요','목말라요','졸려요','물통','신발']),
+  home:board('집','집','jip',['텔레비전','밥','물'],['침대','휴대폰','봐요','쉬어요'],['엄마','아빠','할머니','할아버지','먹어요','졸려요','배고파요','화장실','우산']),
+  bus:board('버스·길','버스','beoseu',['버스','집','화장실'],['정류장','휴대폰','가요','내려요'],['마트','편의점','택시','지하철','타요','무서워요','기다려요','돈','카드'])
 };
+
 /* 이어질 말(추천) — 낱말마다 최대 5개, 늘 같은 차례(자리 기억). 의미 호응(모자를 쓰다·신발을 신다)이 곧 추천의 뼈대 */
 const S_FOOD=['주세요','더 주세요','먹을래요','맛있어요','싫어요'];
 const S_DRINK=['주세요','더 주세요','마실래요','차가워요','싫어요'];
@@ -849,7 +864,12 @@ const SUG={
   사물함:['열어 주세요'],창문:S_OPEN,문:S_OPEN,
   나:['배고파요','아파요','졸려요','좋아요','싫어요'],
   선생님:['도와주세요','봐요','좋아요'],
-  친구:['놀고 싶어요','좋아요','싫어요']
+  친구:['놀고 싶어요','좋아요','싫어요'],
+  집:['가고 싶어요','갈래요','가요'],버스:['타고 싶어요','탈래요','내려요'],정류장:['가요','내려요'],
+  마트:S_PLACE,편의점:S_PLACE,택시:['타고 싶어요','탈래요'],지하철:['타고 싶어요','탈래요'],
+  돈:['주세요','없어요','필요해요'],카드:['주세요','없어요','필요해요'],우산:['주세요','필요해요','없어요'],
+  침대:['자고 싶어요','쉬고 싶어요'],휴대폰:['주세요','보고 싶어요','하고 싶어요'],
+  엄마:['보고 싶어요','도와주세요','좋아요'],아빠:['보고 싶어요','도와주세요','좋아요'],할머니:['보고 싶어요','좋아요'],할아버지:['보고 싶어요','좋아요']
 };
 const DEMO=[['tissue','휴지'],['toothbrushes','칫솔'],['towel','수건'],['wall-clock','시계'],['milk-basket','우유'],['tangerine','귤'],
   ['ukulele','우쿨렐레'],['glasses','안경'],['washbasin','세면대'],['bottles','병'],['laptop','노트북'],['toilet','변기']];
@@ -879,7 +899,9 @@ set.step=set.step||'door1'; set.n=set.n||2; set.sit=set.sit||'meal'; set.voice=s
 /* 쓰임: 처음엔 기기를 보고 짐작(손가락으로 쓰는 작은 화면 = 학생 기기 → 내 말판) */
 if(!set.use){ const small=Math.min(screen.width,screen.height)<900, touch=navigator.maxTouchPoints>0; set.use=(small&&touch)?'aac':'class'; }
 if(set.use==='class'&&!set.gates&&/door/.test(set.step)) set.step='boardB';
-set.hide=set.hide||{}; if(set.anim==null) set.anim=true; if(set.color==null) set.color=true; if(set.label==null) set.label=true;
+set.hide=set.hide||{}; set.lunch=set.lunch||['11:40','13:10']; if(!SIT[set.sit]) set.sit='meal';
+const askPlace=()=>set.ask==null?set.use==='aac':set.ask;   /* 기본: 내 말판은 묻고, 수업은 선생님이 고른 장소로 바로 */
+if(set.anim==null) set.anim=true; if(set.color==null) set.color=true; if(set.label==null) set.label=true;
 let LOG=RecordKit.json(KEY+'log',[]);
 LOG=Roster.purge(LOG,r=>r.s); RecordKit.save(KEY+'log',LOG);
 let COUNT=RecordKit.json(KEY+'count',{});
@@ -926,7 +948,7 @@ function linesFor(step){
   else PH.forEach(p=>p.name&&L.add(p.name.trim()+'.'));
   return [...L];
 }
-window.lines014=()=>{ const all=new Set(); Object.keys(SIT).forEach(k=>{ const keep=set.sit; set.sit=k; linesFor('boardB').forEach(x=>all.add(x)); set.sit=keep; }); return [...all]; };
+window.lines014=()=>{ const all=new Set(); Object.values(SIT).forEach(x=>all.add(x.place+'.')); Object.keys(SIT).forEach(k=>{ const keep=set.sit; set.sit=k; linesFor('boardB').forEach(x=>all.add(x)); set.sit=keep; }); return [...all]; };
 async function checkPack(){
   usePack=false; if(!packFiles) return;
   const need=linesFor(set.step); const names=await Promise.all(need.map(sha16));
@@ -977,6 +999,8 @@ function drawSetup(){
   opts($('nChoice'),[2,3,4,6].map(n=>({id:String(n),name:n+'장'})),String(set.n),v=>{ set.n=+v; save(); drawSetup(); });
   opts($('lvOpt'),[{id:'1',name:'1단계',sub:'6칸 + 예·아니요'},{id:'2',name:'2단계',sub:'12칸 + 4칸'},{id:'3',name:'3단계',sub:'24칸 모두'}],String(levelOf()),v=>{ set.lv=set.lv||{}; if(set.who) set.lv[set.who]=+v; save(); drawSetup(); });
   opts($('sits'),Object.keys(SIT).map(k=>({id:k,name:SIT[k].name})),set.sit,v=>{ set.sit=v; save(); drawSetup(); });
+  opts($('askOpt'),[{id:'1',name:'묻기'},{id:'0',name:'위에서 고른 장소로 바로'}],askPlace()?'1':'0',v=>{ set.ask=v==='1'; save(); drawSetup(); });
+  $('lunchA').value=set.lunch[0]; $('lunchB').value=set.lunch[1];
   opts($('voices'),[{id:'kore',name:'여학생 목소리',sub:'Kore'},{id:'orus',name:'남학생 목소리',sub:'Orus'}],set.voice,async v=>{ set.voice=v; save(); pickVoice(); drawSetup(); await loadPack(); voiceNote(); });
   opts($('colorOpt'),[{id:'1',name:'낱말 종류마다 색'},{id:'0',name:'모두 회색'}],set.color?'1':'0',v=>{ set.color=v==='1'; save(); drawSetup(); });
   opts($('animOpt'),[{id:'1',name:'움직이기'},{id:'0',name:'멈춘 그림만'}],set.anim?'1':'0',v=>{ set.anim=v==='1'; save(); drawSetup(); });
@@ -998,6 +1022,7 @@ function drawPhotos(){
   $('demoNote').classList.toggle('hide',!PH.some(p=>p.src));
   canStart();
 }
+['lunchA','lunchB'].forEach((id,i)=>$(id).onchange=e=>{ if(e.target.value){ set.lunch[i]=e.target.value; save(); } });
 $('photoList').addEventListener('input',e=>{ const d=e.target.closest('.ph'); if(!d) return; const p=PH.find(x=>x.id===d.dataset.id); p.name=e.target.value.trim(); clearTimeout(p._t); p._t=setTimeout(()=>{ const {_t,...q}=p; DB.put(q); canStart(); },300); });
 $('photoList').addEventListener('click',async e=>{ if(!e.target.classList.contains('x')) return; const d=e.target.closest('.ph'); if(!confirm('이 사진을 뺄까요?')) return; await DB.del(d.dataset.id); PH=PH.filter(p=>p.id!==d.dataset.id); drawPhotos(); });
 $('phFile').onchange=async e=>{ for(const f of e.target.files) await addPhoto(f,''); e.target.value=''; };
@@ -1028,7 +1053,7 @@ async function start(){
   ['photoArea','boardB','cue','prog'].forEach(id=>$(id).classList.add('hide'));
   await checkPack();
   S.turn=0; S.seen=[];
-  if(set.step==='boardB') startB(); else startPhotos();
+  if(set.step==='boardB'){ if(askPlace()) showPlaces(); else startB(); } else startPhotos();
 }
 /* 관문 1·관문 2·판 A — 사진 칸 */
 function photoGrid(list){
@@ -1095,7 +1120,17 @@ function layoutB(){
   $('boardB').style.gap=cp?'6px':''; $('boardB').style.padding=cp?'6px 58px 6px 6px':'';
   document.documentElement.style.setProperty('--cellW',rowH*1.05+'px');
 }
-function startB(){ $('boardB').classList.remove('hide'); layoutB(); B.s1=B.s2=null; drawBoard(); }
+/* 지금 어디예요? — 카드 자리는 늘 같음. 급식 시간이면 급식실 카드에 옅은 테두리로 권하기만(고르는 건 학생) */
+function lunchNow(){ const d=new Date(), t=d.toTimeString().slice(0,5), wd=d.getDay(); return wd>0&&wd<6&&t>=set.lunch[0]&&t<=set.lunch[1]; }
+function showPlaces(){
+  stopSay(); $('boardB').classList.add('hide');
+  $('placeGrid').innerHTML=Object.entries(SIT).map(([k,x])=>`<div class="pl${k==='meal'&&lunchNow()?' guess':''}" data-k="${k}"><img src="${MEDIA}words/${x.img}.webp" alt=""><b>${esc(x.place)}</b></div>`).join('');
+  $('places').classList.remove('hide');
+}
+pressed($('placeGrid'),el=>{ const k=el.dataset.k; if(!SIT[k]) return; set.sit=k; save(); say(SIT[k].place+'.'); log({w:SIT[k].place}); $('places').classList.add('hide'); startB(); });
+$('placeBtn').addEventListener('pointerdown',e=>{ e.preventDefault(); if(document.body.classList.contains('admin')) return; showPlaces(); });
+function startB(){ $('boardB').classList.remove('hide'); $('places').classList.add('hide'); layoutB(); B.s1=B.s2=null; drawBoard();
+  $('placeBtn').style.backgroundImage=`url(${MEDIA}words/${SIT[set.sit].img}.webp)`; $('placeBtn').classList.toggle('hide',!askPlace()); }
 function drawBoard(){
   /* 휴대폰 1·2단계: 열린 가운데 두 줄만 크게(자리 차례는 칠판과 같음). 3단계와 큰 화면은 네 줄 모두 */
   const cp=isCompact()&&levelOf()<3, L=levelOf();
@@ -1147,7 +1182,7 @@ function setAdmin(on){
 $('aModel').onclick=()=>{ S.model=!S.model; $('aModel').classList.toggle('on',S.model); $('modelTag').classList.toggle('hide',!S.model); };
 $('aSkip').onclick=()=>{ setAdmin(false); goFull(); S.turn++; S.busy=false; $('big').classList.add('hide'); nextTurn(); };
 $('aBack').onclick=()=>{ setAdmin(false); goFull(); };
-$('aSetup').onclick=()=>{ setAdmin(false); S.model=false; $('modelTag').classList.add('hide'); stopSay(); document.body.classList.add('setup'); drawSetup(); };
+$('aSetup').onclick=()=>{ $('places').classList.add('hide'); setAdmin(false); S.model=false; $('modelTag').classList.add('hide'); stopSay(); document.body.classList.add('setup'); drawSetup(); };
 $('aCsv').onclick=()=>{
   if(set.use==='aac'){ const c=COUNT[set.who]||{}; const rows=Object.entries(c).sort((a,b)=>b[1]-a[1]).map(([w,n])=>[Roster.nameOf(set.who)||'',w,n]);
     RecordKit.download('다음말그림판-쓴말-'+new Date().toISOString().slice(0,10)+'.csv',RecordKit.csv(['학생','말','횟수'],rows)); return; }
