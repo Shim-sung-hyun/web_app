@@ -2881,6 +2881,8 @@ async function stageChoice(st, w, run) {
   const right = cards.find(c => c.dataset.w === w);
   const instr = st === 2 ? '똑같은 글자를 찾아 눌러요.' : st === 3 ? (R.lv === 3 ? '그림에 맞는 글자를 찾아 눌러요.' : eul(w) + ' 찾아 눌러요.') : (R.lv === 1 ? w + ', 글자에 맞는 그림을 찾아 눌러요.' : '글자에 맞는 그림을 찾아 눌러요.');
   const okSay = w + '.';
+  /* 수준 1 그림 찾기: 바로 앞에서 낱말을 말했으니 첫 안내는 낱말 없이, 8초 뒤 다시 말할 때만 낱말을 넣음("바나나. 바나나, …" 겹침 막기, 2026-12-03) */
+  const instr0 = st === 4 && R.lv === 1 ? '글자에 맞는 그림을 찾아 눌러요.' : instr;
 
   let locked = false, helped = false, resolved = false, timers = [], wrongs = [];
   const clearT = () => { timers.forEach(clearTimeout); timers = []; };
@@ -2906,7 +2908,7 @@ async function stageChoice(st, w, run) {
         if (!right.querySelector('.ok')) { const ok = document.createElement('span'); ok.className = 'ok'; ok.textContent = '✓'; right.appendChild(ok); }
         cards.filter(x => x !== right).forEach(x => x.classList.add('faded'));
         Rec.add(w, st, helped ? 'helped' : 'direct', null, wrongs);
-        try { await wait(200, run); await say(okSay, run); await wait(500, run); clearInterval(chk); res(); }
+        try { await wait(200, run); await say(okSay, run); await wait(900, run); clearInterval(chk); res(); }   /* 맞힌 낱말 뒤 쉼 0.9초(전 0.5초) — 다음 안내와 차례가 또렷하게 */
         catch (e) { clearInterval(chk); rej(e); }
       } else if (!helped) {
         locked = true; clearT();
@@ -2917,7 +2919,7 @@ async function stageChoice(st, w, run) {
     (async () => {
       try {
         await wait(200, run);
-        const sp = say(instr, run);
+        const sp = say(instr0, run);
         await wait(1000, run);
         choices.style.transition = 'opacity .5s ease'; choices.style.opacity = 1; choices.style.pointerEvents = '';
         await sp; if (!resolved) armTimers();
