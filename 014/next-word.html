@@ -72,7 +72,7 @@ body.setup #stage{display:none}
 #cue{position:absolute;left:16px;top:12px;font-size:15px;color:#8A939B;z-index:5}
 #modelTag{position:absolute;right:16px;top:12px;font-size:14px;color:#fff;background:#B8860B;border-radius:999px;padding:4px 12px;z-index:5}
 
-/* 문·판 A: 사진 칸 */
+/* 관문·판 A: 사진 칸 */
 .photos{flex:1;display:grid;gap:22px;padding:56px 32px 32px;align-content:center;justify-content:center}
 .pc{background:#fff;border-radius:18px;border:3px solid #fff;box-shadow:0 2px 0 rgba(0,0,0,.06),0 6px 18px rgba(30,40,50,.08);padding:10px;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;touch-action:manipulation;transition:transform .25s,opacity .4s}
 .pc img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;display:block;pointer-events:none}
@@ -153,14 +153,14 @@ body:not(.admin) #admin{display:none}
 
   <section class="card" id="c3">
     <h2><span class="no">3</span>이 학생의 사진</h2>
-    <p class="hint">문 1·2와 판 A는 <b>학생이 날마다 쓰는 실물을 찍은 사진</b>으로 합니다(같은 물건의 사진이어야 '알아보기'가 됩니다). 사진은 이 기기에만 저장돼요. 사진 아래 칸에 낱말을 적어 주세요 — 그 말을 학생 목소리로 말합니다. 이름을 '나'로 적은 사진은 판 B의 '나' 칸에 들어가요.</p>
+    <p class="hint">관문 1·2와 판 A는 <b>학생이 날마다 쓰는 실물을 찍은 사진</b>으로 합니다(같은 물건의 사진이어야 '알아보기'가 됩니다). 사진은 이 기기에만 저장돼요. 사진 아래 칸에 낱말을 적어 주세요 — 그 말을 학생 목소리로 말합니다. 이름을 '나'로 적은 사진은 판 B의 '나' 칸에 들어가요.</p>
     <div class="row">
       <button class="mini pri" id="phPhone" type="button">휴대폰으로 찍어 보내기</button>
       <label class="mini" style="display:inline-block">이 기기에서 고르기·찍기<input id="phFile" type="file" accept="image/*" multiple hidden></label>
       <button class="mini" id="phDemo" type="button">예시 사진 12장 넣기</button>
     </div>
     <div id="photoList"></div>
-    <div class="note hide" id="demoNote">예시 사진은 화면을 살펴보는 데만 쓰세요. 교실에 같은 실물이 없으면 문 1이 되지 않아요.</div>
+    <div class="note hide" id="demoNote">예시 사진은 화면을 살펴보는 데만 쓰세요. 교실에 같은 실물이 없으면 관문 1이 되지 않아요.</div>
   </section>
 
   <div id="startBar"><button id="startBtn" type="button">시작</button><div id="startWhy"></div></div>
@@ -814,8 +814,8 @@ const SUG={
 const DEMO=[['tissue','휴지'],['toothbrushes','칫솔'],['towel','수건'],['wall-clock','시계'],['milk-basket','우유'],['tangerine','귤'],
   ['ukulele','우쿨렐레'],['glasses','안경'],['washbasin','세면대'],['bottles','병'],['laptop','노트북'],['toilet','변기']];
 const STEPS=[
-  {id:'door1',name:'문 1 알아보기',sub:'실물 ↔ 그 사진'},
-  {id:'door2',name:'문 2 대신하기',sub:'사진으로 달라고 하기'},
+  {id:'door1',name:'관문 1 알아보기',sub:'실물 ↔ 그 사진'},
+  {id:'door2',name:'관문 2 대신하기',sub:'사진으로 달라고 하기'},
   {id:'boardA',name:'판 A',sub:'사진만 있는 판'},
   {id:'boardB',name:'판 B',sub:'그림 + 이어질 말'}
 ];
@@ -965,7 +965,7 @@ async function start(){
   S.turn=0; S.seen=[];
   if(set.step==='boardB') startB(); else startPhotos();
 }
-/* 문 1·문 2·판 A — 사진 칸 */
+/* 관문 1·관문 2·판 A — 사진 칸 */
 function photoGrid(list){
   const A=$('photoArea'); A.classList.remove('hide'); A.classList.toggle('nolabel',!set.label);
   const n=list.length, cols=n<=2?n:n<=4?n===3?3:2:n<=6?3:4, rows=Math.ceil(n/cols);
@@ -1003,7 +1003,7 @@ pressed($('photoArea'),async el=>{
     S.busy=true; if(S.first) log({w:p.name,pick:p.name,ok:1});
     say(p.name+'.'); await bigShow(p,2600); S.busy=false; S.turn++; nextTurn(); return;
   }
-  /* 문 2·판 A: 누른 사진을 학생 목소리로 */
+  /* 관문 2·판 A: 누른 사진을 학생 목소리로 */
   S.busy=true; log({w:p.name}); say(p.name+'.');
   if(set.step==='door2'){ await bigShow(p,6000); S.busy=false; window.Usage&&Usage.done(); photoGrid(shuffle(usablePhotos()).slice(0,set.n)); }
   else { el.classList.add('lit'); setTimeout(()=>{ el.classList.remove('lit'); },1200); S.busy=false; }
@@ -1071,7 +1071,7 @@ $('aSetup').onclick=()=>{ setAdmin(false); S.model=false; $('modelTag').classLis
 $('aCsv').onclick=()=>{
   const name=id=>Roster.nameOf(id)||id, step=id=>(STEPS.find(s=>s.id===id)||{}).name||id;
   const rows=LOG.map(r=>[new Date(r.t).toLocaleString('ko-KR'),name(r.s),step(r.m),r.w||'',r.pick||'',r.ok==null?'':(r.ok?'처음에 맞음':'처음에 다른 것'),r.sug==null?'':(r.sug?'이어질 말 줄':'칸')]);
-  RecordKit.download('다음말그림판-기록-'+new Date().toISOString().slice(0,10)+'.csv',RecordKit.csv(['때','학생','단계','말','누른 사진','문 1','어디서'],rows));
+  RecordKit.download('다음말그림판-기록-'+new Date().toISOString().slice(0,10)+'.csv',RecordKit.csv(['때','학생','단계','말','누른 사진','관문 1','어디서'],rows));
 };
 AdminButton.hold({isOpen:()=>document.body.classList.contains('admin'),canOpen:()=>!document.body.classList.contains('setup'),open:()=>setAdmin(true),close:()=>{ setAdmin(false); goFull(); },bubble:true});
 
