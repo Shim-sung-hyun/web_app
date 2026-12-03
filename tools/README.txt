@@ -48,6 +48,7 @@
   learn-scene.js   학습용 장면 learn.jpg(무대 소품을 채운 한 장, 동물 서는 앞 땅은 비움 — 008 학습 장면) · 곳 이름과 --seed로 다시, 고른 seed는 media/stage/learn-scene.json
   webp-slim.py     다 만든 소품·동물 webp를 마지막에 가볍게 — 색 품질 80, 알파·가로세로 그대로(밑동·모양 지도·touchup 원본 붓이 그대로 맞음), 8% 넘게 줄 때만. stage-intake가 부름, touchup 손질 뒤에도
  [공통 모듈·자료]
+  el-cut.py        ElevenLabs로 받은 목소리 장(한 장에 여러 줄, 장 번호 폴더의 mp3 zip)을 줄마다 잘라 elevenlabs-roger에 넣기(2026-12-03, 007) — 음성 인식으로 줄 맞춤·한 글자는 순서대로·--plan의 keys·splice(먹이 주기 끝말 잇기)·--review 귀로 확인할 mp3 · --dry. 자세한 것은 아래 7
   sync-modules.py  common/의 모듈 원본을 앱마다 넣기 · voice-add.py 목소리 zip을 mp3로 넣기 · trash.py 버릴 파일(그림·사진·소리는 저절로 media/archive 보관함 — 비우지 않음)·버린 도구 보관함
   (007/tools/split.py 는 007 편 판 만들기 — 007 README)
 
@@ -197,6 +198,17 @@
  하는 일: voice-maker.html에서 받은 zip(wav + voice-meta.json)을 mp3로 바꿔 media/voice/<묶음>/에 넣고 index.json(files·used_by)을 고칩니다.
    한 글자 이름("개.")은 "글자. 개."로 만든 소리라 마지막 마디만 잘라 넣습니다. 문장과 파일 이름(SHA-1 앞 16자리)이 맞지 않으면 넣지 않습니다.
    Azure로 만든 소리는 Leda와 목소리가 달라 같은 묶음에 넣지 않습니다(--pack 다른묶음).
+
+7. ElevenLabs 목소리 장 자르기 — el-cut.py (2026-12-03)
+
+   python3 tools/el-cut.py 받은.zip [더.zip] --list media/prompts/VOICE-007-elevenlabs.txt --app 007 --plan media/voice/elevenlabs-roger/007-plan.json --review /tmp/확인
+   (--only 03,07 몇 장만 · --dry 넣지 않고 보기만. faster-whisper가 없으면 pip install faster-whisper — 처음에 음성 인식 모델을 받음)
+
+ 하는 일: 복사 화면 글(■ NN장 ▼…▲)의 줄과 받은 mp3를 맞춰 줄마다 자름. 장 하나를 두 번 받았으면 줄마다 더 잘 들리는 쪽.
+   쉼으로 나눔 → 음성 인식 → 조각 수가 맞으면 순서대로(순서가 아주 안 맞을 때만 글로 맞춤: 숨·흥얼 조각 버림, 붙은 두 줄은 가운데 조용한 곳에서 나눔), 한 글자 장은 늘 순서대로.
+   이름 = 앱 말 SHA-1 앞 16자리. 다른 앱이 먼저 넣은 소리는 덮어쓰지 않고 used_by에 앱만 더함. 다 넣은 뒤 media-index.py.
+   --review의 '의심되는말'·'한글자_낱말속에서'(낱말 → 글자 차례로)를 선생님께 드려 귀로 확인(한 글자는 따로 들으면 알기 어려움 — 2026-12-02 선생님).
+   인식이 한 줄을 잘못 들으면 글로 맞출 때 줄이 밀릴 수 있음(007 9장 '해예요'→'헤엘') — 그래서 조각 수가 맞으면 순서대로가 먼저.
 
 - trash.py : 버릴 자료 상자. 안 쓰는 파일을 _trash/<날짜>/로 옮기고(--why 이유), 90일 지나면 --empty로 비움. 도구는 --tool(tools/attic/, 180일)·--revive
 - defringe.py : 흰 테두리·틈 지우기(2026-11-13). 동물·소품 둘레의 흰 테두리, 가지·갈기 사이 흰 종이를 지움(안쪽 흰 곳은 남김). 풀·나무는 --plant(잎 사이 종이도, 잎 속 흰 점은 잎 색으로), 줄기가 하얗지 않은 나무는 --gaps(가지 사이 종이), 바위·흙은 --depth 3 --fill(몸 안 작은 구멍 메움). 잔뿌리 사이처럼 촘촘한 틈의 살짝 회색인 종이는 --paper [185] --below <줄기 몫>(2026-11-15 땅속 뿌리 — 흰 바위·흰 털에는 쓰지 말 것). 지우면 끊기는 잔뿌리·풀·수풀의 흰 기는 --tint --bg 배경.jpg [--band y0,y1](흰 곳을 그 무대 배경색으로 물들임). 초원(2026-11-15): 빽빽한 풀·덤불 둘레는 --halo, 회백색 잔가지 덤불처럼 가운데 흰 곳이 필요한 것은 --edge .03(바깥에서 3% 띠 안만). 제자리에서 고침, --dry는 셈만.
