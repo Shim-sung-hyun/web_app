@@ -10,4 +10,5 @@ gidarida 기다리다 · jada 자다(침대에 누움 — 쉬다와 구별) · s
 tada·naerida·sinda·beotda(+ -1·-2·-3) 타다·내리다·신다·벗다 장면(2026-12-03 빙 '바탕 + 자세 고치기', 장마다 크기가 달라 버스·의자 기준으로 맞춤 — 버스는 앞부분, 의자는 앉는 판~다리 끝).
   정지 그림: tada·naerida·sinda = 2번, beotda = 3번(벗은 신발을 듦 — 신다 2번과 덜 닮게). sinda-1은 벗다 3번(신발을 들고 양말 발)을 씀 — 빙의 신다 1번은 보는 각도가 달라서. 버스 행선지 판 번호 100(2026-12-03 선생님) — 6장 모두 같은 자리에 주황 전광판 글자로 넣음(Inter Display Bold, 맞춘 원본 위에 쓰고 자름).
 juda 주다 · dakda 닦다 · ssitda 씻다 · geurida 그리다 · gada 가다 · nolda 놀다 · swida 쉬다 · boda 보다 · deutda 듣다 · jota 좋다 · silta 싫다 · gippeuda 기쁘다 · seulpeuda 슬프다 · tteugeopda 뜨겁다 · masitda 맛있다 · baegopeuda 배고프다 (2026-12-03 빙, 기준 그림 붙임)
-hwanada 화나다 · museopda 무섭다 · chagapda 차갑다 (2026-12-03 다시 받음, 딱풀은 media/words/ttakpul). 다시 받는 중: 목마르다(가 빈 병+목 / 나 운동 뒤), 문 장면(열다·닫다), 의자 장면(일어서다·앉다) — PROMPTS-014-retake-bing.txt. 하다는 그림 없이 글자.
+hwanada 화나다 · museopda 무섭다 · chagapda 차갑다 (2026-12-03 다시 받음, 딱풀은 media/words/ttakpul). mongmareuda 목마르다(다: 땀·숨참·손 닿지 않는 물에 손을 뻗음 — '빈 컵'은 그림 도구가 못 그려서 거꾸로).
+yeolda·datda(+1~3) 문 3장(닫힘→반→활짝), 닫다 = 거꾸로. 정지: 열다 3번·닫다 1번. ireoseoda·anda(+1~3) 의자 3장(앉음→반→섬), 앉다 = 거꾸로. 정지: 일어서다 2번·앉다 1번. 문틀·의자 기준으로 맞춤(2026-12-03 빙). 옛 yeolda·anda는 보관함. 하다는 그림 없이 글자.
