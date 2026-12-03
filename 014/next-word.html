@@ -66,6 +66,8 @@ details.more summary{cursor:pointer;color:var(--ink-2);font-size:15px}
 #hideList label.off{text-decoration:line-through;color:#9AA2A9;background:#F4F5F6}
 #startBar{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--desk);border-top:1px solid var(--line);padding:10px max(18px,calc((100% - 860px) / 2)) calc(10px + env(safe-area-inset-bottom,0px))}   /* 바닥에 붙은 시작 줄(2026-12-03 선생님) */
 body:not(.setup) #startBar{display:none}
+/* 내 말판(학생 기기): 관리 단추는 보이지 않고 같은 자리를 3초 누를 때만 고리가 나타남 */
+body.mine:not(.admin) #adminBtn:not(.ab-hold){opacity:0!important}
 body.setup #chCorner{bottom:calc(104px + env(safe-area-inset-bottom,0px))!important}
 #startBtn{width:100%;font-family:var(--f-display);font-size:24px;padding:16px;border:0;border-radius:14px;background:var(--blue);color:#fff;cursor:pointer}
 #startBtn:disabled{background:#AAB6C4;cursor:default}
@@ -190,6 +192,7 @@ body:not(.admin) #admin{display:none}
     <div id="aacSave" class="sub hide"><b>인터넷 없이 쓰기</b>
       <div class="row"><button class="mini pri" id="saveBtn" type="button">이 기기에 그림·목소리 저장</button></div>
       <div id="saveState"></div></div>
+    <div id="aacFull" class="sub hide"><b>늘 전체화면으로</b><div class="hint">시작하면 전체화면이 되고, 중간에 꺼져도 학생이 판을 한 번 누르면 다시 전체화면이 돼요.<br>가장 좋은 방법은 <b>홈 화면에 추가</b>(앱처럼 설치)예요 — 아이콘으로 열면 처음부터 주소창 없이 열려요. 아이폰은 이 방법만 돼요: 사파리 아래 공유 단추 → '홈 화면에 추가'. 안드로이드 크롬: 오른쪽 위 ⋮ → '홈 화면에 추가' 또는 '앱 설치'.</div></div>
   </section>
 
   <section class="card" id="c1">
@@ -1016,7 +1019,7 @@ function drawSetup(){
   $('useNote').innerHTML=set.use==='aac'
     ?'이 기기는 <b>학생 한 명의 말판</b>이에요. 다음부터는 켜면 바로 판이 열리고, 설정은 오른쪽 아래 관리 버튼(3초)으로 바꿔요. 맞다·틀리다 기록 없이 <b>쓴 말 횟수</b>만 이 기기에 남아요. 휴대폰은 가로로 쓰고, <b>2단계까지</b>를 권해요(칸이 손가락보다 작아지지 않게).'
     :'선생님이 이끄는 수업이에요. 시범 보이기·기록·CSV를 써요. 관문은 \'더 정하기\'에서 켤 수 있어요.';
-  $('aacSave').classList.toggle('hide',set.use!=='aac');
+  $('aacSave').classList.toggle('hide',set.use!=='aac'); $('aacFull').classList.toggle('hide',set.use!=='aac');
   $('c1t').textContent=set.use==='aac'?'이 기기의 주인':'누구와';
   $('gateSub').classList.toggle('hide',set.use==='aac');
   opts($('gateOpt'),[{id:'0',name:'숨기기'},{id:'1',name:'보이기'}],set.gates?'1':'0',v=>{ set.gates=v==='1'; if(!set.gates&&/door/.test(set.step)) set.step='boardB'; save(); drawSetup(); });
@@ -1075,9 +1078,18 @@ const S={model:false,turn:0,target:null,busy:false};
 const pressed=(el,fn)=>{ /* 전자칠판: 누르는 순간 반응(지침 3절) */
   el.addEventListener('pointerdown',e=>{ if(document.body.classList.contains('admin')) return; const c=e.target.closest('[data-k]'); if(!c) return; e.preventDefault(); fn(c); });
 };
-function goFull(){ const d=document.documentElement; if(!document.fullscreenElement&&d.requestFullscreen) d.requestFullscreen().catch(()=>{}); }
+/* 전체화면(2026-12-03 선생님: 늘 전체화면, 꺼지면 돌아오게)
+   - 브라우저는 '손가락으로 누른 바로 그때'만 전체화면을 허락함 → 시작 단추, 그리고 꺼진 뒤에는 학생이 판을 처음 누르는 순간 다시 켬(누른 칸도 그대로 말함).
+   - 켜지면 가로로 잠금(안드로이드). 아이폰 사파리는 전체화면이 없어 '홈 화면에 추가'(앱처럼 설치)로만 — 그때는 이미 주소창이 없음. */
+const isApp=()=>matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches||navigator.standalone===true;
+const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
+function goFull(){ const d=document.documentElement, rq=d.requestFullscreen||d.webkitRequestFullscreen; if(fsEl()||!rq||isApp()) return;
+  try{ const p=rq.call(d,{navigationUI:'hide'}); const lock=()=>{ try{ screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{}); }catch(e){} };
+    p&&p.then?p.then(lock).catch(()=>{}):lock(); }catch(e){} }
+const fsBack=()=>{ const c=document.body.classList; if(c.contains('setup')||c.contains('admin')) return; goFull(); };
+document.addEventListener('pointerup',fsBack,true); document.addEventListener('touchend',fsBack,true);
 async function start(){
-  stopSay(); document.body.classList.remove('setup'); if(set.use!=='aac') goFull();
+  stopSay(); document.body.classList.remove('setup'); document.body.classList.toggle('mine',set.use==='aac'); goFull();
   document.body.classList.toggle('nocolor',!set.color);
   $('done').classList.add('hide'); $('big').classList.add('hide');
   ['photoArea','boardB','cue','prog'].forEach(id=>$(id).classList.add('hide'));
@@ -1241,7 +1253,7 @@ $('aCsv').onclick=()=>{
   const rows=LOG.map(r=>[new Date(r.t).toLocaleString('ko-KR'),name(r.s),step(r.m),r.w||'',r.pick||'',r.ok==null?'':(r.ok?'처음에 맞음':'처음에 다른 것'),r.sug==null?'':(r.sug?'이어질 말 줄':'칸')]);
   RecordKit.download('다음말그림판-기록-'+new Date().toISOString().slice(0,10)+'.csv',RecordKit.csv(['때','학생','단계','말','누른 사진','관문 1','어디서'],rows));
 };
-AdminButton.hold({isOpen:()=>document.body.classList.contains('admin'),canOpen:()=>!document.body.classList.contains('setup'),open:()=>setAdmin(true),close:()=>{ setAdmin(false); goFull(); },bubble:true});
+AdminButton.hold({holding:'ab-hold',isOpen:()=>document.body.classList.contains('admin'),canOpen:()=>!document.body.classList.contains('setup'),open:()=>setAdmin(true),close:()=>{ setAdmin(false); goFull(); },bubble:true});
 
 $('startBtn').onclick=start;
 /* ── 인터넷 없이 쓰기: 이 학생이 쓰는 그림·목소리를 캐시에 넣음(sw.js가 꺼내 줌) ── */
