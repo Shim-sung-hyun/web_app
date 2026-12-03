@@ -186,13 +186,13 @@ body:not(.admin) #admin{display:none}
   <p class="lead">실물 → 사진 → 그림 → 두 낱말 문장. 학생이 누르면 학생의 목소리로 말합니다. 앱이 먼저 말하거나 맞다·틀렸다 소리를 내지 않습니다.</p>
 
   <section class="card use" id="c0">
-    <h2>어떻게 쓰나요?</h2>
+    <h2 id="c0h">어떻게 쓰나요?</h2>
     <div class="row" id="useOpt"></div>
     <div class="hint" id="useNote" style="margin:10px 0 0"></div>
     <div id="aacSave" class="sub hide"><b>인터넷 없이 쓰기</b>
       <div class="row"><button class="mini pri" id="saveBtn" type="button">이 기기에 그림·목소리 저장</button></div>
       <div id="saveState"></div></div>
-    <div id="aacFull" class="sub hide"><b>늘 전체화면으로</b><div class="hint">시작하면 전체화면이 되고, 중간에 꺼져도 학생이 판을 한 번 누르면 다시 전체화면이 돼요.<br>가장 좋은 방법은 <b>홈 화면에 추가</b>(앱처럼 설치)예요 — 아이콘으로 열면 처음부터 주소창 없이 열려요. 아이폰은 이 방법만 돼요: 사파리 아래 공유 단추 → '홈 화면에 추가'. 안드로이드 크롬: 오른쪽 위 ⋮ → '홈 화면에 추가' 또는 '앱 설치'.</div></div>
+    <div id="aacFull" class="sub hide"><b>늘 전체화면으로</b><div class="hint">시작하면 전체화면이 되고, 중간에 꺼져도 학생이 판을 한 번 누르면 다시 전체화면이 돼요.<br>가장 좋은 방법은 <strong>홈 화면에 추가</strong>(앱처럼 설치)예요 — 아이콘으로 열면 처음부터 주소창 없이 열려요. 아이폰은 이 방법만 돼요: 사파리 아래 공유 단추 → '홈 화면에 추가'. 안드로이드 크롬: 오른쪽 위 ⋮ → '홈 화면에 추가' 또는 '앱 설치'.</div></div>
   </section>
 
   <section class="card" id="c1">
@@ -920,13 +920,20 @@ function shown(w,side){
 }
 const TURNS=6;
 
+/* ══════════ 두 앱(2026-12-03 선생님: 학습과 사용을 겉으로 완전히 나눔, 자원·판은 함께) ══════════
+   이 파일(next-word.html)이 원본 = 학습용 '다음 말 그림판'. python3 014/tools/split.py 를 돌리면 사용용 '내 말판'(my-board.html)이 만들어짐 — my-board.html은 손으로 고치지 않음. */
+const APP='learn';
 /* ══════════ 저장 ══════════ */
-const KEY='webapp.014.';
+const KEY=APP==='use'?'webapp.014m.':'webapp.014.';
+/* 옛 기기(한 앱에서 '내 말판'을 고른 기기)의 설정·기록을 내 말판으로 옮기고, 학습용 쪽은 수업으로 되돌림 */
+if(APP==='use'&&RecordKit.ls.get('webapp.014m.set')==null){ try{ const o=JSON.parse(RecordKit.ls.get('webapp.014.set')||'null');
+  if(o&&o.use==='aac'){ ['set','log','count'].forEach(k=>{ const v=RecordKit.ls.get('webapp.014.'+k); if(v!=null) RecordKit.ls.set('webapp.014m.'+k,v); }); o.use='class'; o.step='boardB'; RecordKit.ls.set('webapp.014.set',JSON.stringify(o)); } }catch(e){} }
+if(APP==='learn'){ try{ const o=JSON.parse(RecordKit.ls.get(KEY+'set')||'null'); if(o&&o.use==='aac'){ location.replace('my-board.html'+location.search); } }catch(e){} }
 const set=RecordKit.json(KEY+'set',{});
 const save=()=>RecordKit.save(KEY+'set',set);
 set.step=set.step||'door1'; set.n=set.n||2; set.sit=set.sit||'meal'; set.voice=set.voice||'kore';
 /* 쓰임: 처음엔 기기를 보고 짐작(손가락으로 쓰는 작은 화면 = 학생 기기 → 내 말판) */
-if(!set.use){ const small=Math.min(screen.width,screen.height)<900, touch=navigator.maxTouchPoints>0; set.use=(small&&touch)?'aac':'class'; }
+set.use=APP==='use'?'aac':'class'; if(set.use==='aac'&&set.step==='boardA') set.step='boardB';
 if(set.use==='class'&&!set.gates&&/door/.test(set.step)) set.step='boardB';
 set.hide=set.hide||{}; set.lunch=set.lunch||['11:40','13:10']; set.gap=set.gap||60; if(!SIT[set.sit]) set.sit='meal';
 const askPlace=()=>set.ask==null?set.use==='aac':set.ask;   /* 기본: 내 말판은 묻고, 수업은 선생님이 고른 장소로 바로 */
@@ -1015,15 +1022,16 @@ function drawWho(){
 }
 function drawSetup(){
   drawWho();
-  opts($('useOpt'),[{id:'class',name:'① 수업',sub:'전자칠판·컴퓨터 — 선생님과 함께 문장 만들기'},{id:'aac',name:'② 내 말판',sub:'학생의 태블릿·휴대폰 — 켜면 바로 판'}],set.use,v=>{ set.use=v; if(v==='class'&&/door/.test(set.step)&&!set.gates) set.step='boardB'; save(); drawSetup(); });
+  $('useOpt').classList.add('hide'); $('c0h').textContent=set.use==='aac'?'이 기기에서 쓰기':'수업 준비';
+  if(0) opts($('useOpt'),[{id:'class',name:'① 수업',sub:'전자칠판·컴퓨터 — 선생님과 함께 문장 만들기'},{id:'aac',name:'② 내 말판',sub:'학생의 태블릿·휴대폰 — 켜면 바로 판'}],set.use,v=>{ set.use=v; if(v==='class'&&/door/.test(set.step)&&!set.gates) set.step='boardB'; save(); drawSetup(); });
   $('useNote').innerHTML=set.use==='aac'
-    ?'이 기기는 <b>학생 한 명의 말판</b>이에요. 다음부터는 켜면 바로 판이 열리고, 설정은 오른쪽 아래 관리 버튼(3초)으로 바꿔요. 맞다·틀리다 기록 없이 <b>쓴 말 횟수</b>만 이 기기에 남아요. 휴대폰은 가로로 쓰고, <b>2단계까지</b>를 권해요(칸이 손가락보다 작아지지 않게).'
-    :'선생님이 이끄는 수업이에요. 시범 보이기·기록·CSV를 써요. 관문은 \'더 정하기\'에서 켤 수 있어요.';
+    ?'이 기기는 <b>학생 한 명의 말판</b>이에요. 다음부터는 켜면 바로 판이 열리고, 설정은 판 화면 <b>오른쪽 아래 구석을 3초</b> 누르면 열려요(학생에게는 단추가 보이지 않아요). 수업에서 쓰는 판은 따로 있는 \'다음 말 그림판\'이고, 칸 자리는 두 앱이 같아요. 맞다·틀리다 기록 없이 <b>쓴 말 횟수</b>만 이 기기에 남아요. 휴대폰은 가로로 쓰고, <b>2단계까지</b>를 권해요(칸이 손가락보다 작아지지 않게).'
+    :'선생님이 이끄는 수업이에요. 시범 보이기·기록·CSV를 써요. 관문은 \'더 정하기\'에서 켤 수 있어요. 학생 기기에서 쓰는 말판은 따로 있는 <a href="my-board.html">내 말판</a>이고, 칸 자리는 두 앱이 같아요.';
   $('aacSave').classList.toggle('hide',set.use!=='aac'); $('aacFull').classList.toggle('hide',set.use!=='aac');
   $('c1t').textContent=set.use==='aac'?'이 기기의 주인':'누구와';
   $('gateSub').classList.toggle('hide',set.use==='aac');
   opts($('gateOpt'),[{id:'0',name:'숨기기'},{id:'1',name:'보이기'}],set.gates?'1':'0',v=>{ set.gates=v==='1'; if(!set.gates&&/door/.test(set.step)) set.step='boardB'; save(); drawSetup(); });
-  const stepList=set.use==='aac'?STEPS.map(x=>/door/.test(x.id)?{...x,sub:'처음 준비 · '+x.sub}:x):STEPS.filter(x=>set.gates||!/door/.test(x.id));
+  const stepList=set.use==='aac'?STEPS.filter(x=>x.id!=='boardA').map(x=>/door/.test(x.id)?{...x,name:x.name.replace('관문','점검'),sub:'선생님 점검(도상을 넘었는지) · '+x.sub}:x):STEPS.filter(x=>set.gates||!/door/.test(x.id));
   opts($('steps'),stepList,set.step,v=>{ set.step=v; save(); drawSetup(); });
   opts($('nChoice'),[2,3,4,6].map(n=>({id:String(n),name:n+'장'})),String(set.n),v=>{ set.n=+v; save(); drawSetup(); });
   opts($('lvOpt'),[{id:'1',name:'1단계',sub:'6칸 + 예·아니요'},{id:'2',name:'2단계',sub:'12칸 + 4칸'},{id:'3',name:'3단계',sub:'24칸 모두'}],String(levelOf()),v=>{ set.lv=set.lv||{}; if(set.who) set.lv[set.who]=+v; save(); drawSetup(); });
@@ -1259,7 +1267,7 @@ $('startBtn').onclick=start;
 /* ── 인터넷 없이 쓰기: 이 학생이 쓰는 그림·목소리를 캐시에 넣음(sw.js가 꺼내 줌) ── */
 if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost')) navigator.serviceWorker.register('sw.js').catch(()=>{});
 async function offlineUrls(){
-  const U=new Set([location.href.split('?')[0],new URL('next-word.webmanifest',location.href).href]);
+  const U=new Set([location.href.split('?')[0],document.querySelector('link[rel=manifest]').href]);
   Object.values(SIT).forEach(st=>st.cells.concat(SIDE).forEach(w=>{ const i=imgOf(w); if(i) U.add(i); (SUG[w]||[]).forEach(x=>{ const j=imgOf(x); if(j) U.add(j); }); }));
   Object.values(ANIM).forEach(fr=>fr.forEach(f=>U.add(MEDIA+'actions/'+f+'.webp')));
   PH.forEach(p=>{ if(p.src) U.add(p.src); });
