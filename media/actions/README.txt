@@ -9,3 +9,5 @@ masida-1/-2/-3 마시다 장면(컵 들기 → 입에 대기 → 마시기)
 gidarida 기다리다 · jada 자다(침대에 누움 — 쉬다와 구별) · sinda 신다(가운데 장면, 전후 장면은 다시 받는 중) · chingu 친구(기준 인물 + 또래 한 명, 사람 낱말이지만 같은 그림풍이라 여기 둠) (2026-12-03)
 tada·naerida·sinda·beotda(+ -1·-2·-3) 타다·내리다·신다·벗다 장면(2026-12-03 빙 '바탕 + 자세 고치기', 장마다 크기가 달라 버스·의자 기준으로 맞춤 — 버스는 앞부분, 의자는 앉는 판~다리 끝).
   정지 그림: tada·naerida·sinda = 2번, beotda = 3번(벗은 신발을 듦 — 신다 2번과 덜 닮게). sinda-1은 벗다 3번(신발을 들고 양말 발)을 씀 — 빙의 신다 1번은 보는 각도가 달라서. 버스 행선지 판 번호 100(2026-12-03 선생님) — 6장 모두 같은 자리에 주황 전광판 글자로 넣음(Inter Display Bold, 맞춘 원본 위에 쓰고 자름).
+juda 주다 · dakda 닦다 · ssitda 씻다 · geurida 그리다 · gada 가다 · nolda 놀다 · swida 쉬다 · boda 보다 · deutda 듣다 · jota 좋다 · silta 싫다 · gippeuda 기쁘다 · seulpeuda 슬프다 · tteugeopda 뜨겁다 · masitda 맛있다 · baegopeuda 배고프다 (2026-12-03 빙, 기준 그림 붙임)
+다시 받는 중: 화나다·무섭다·차갑다·목마르다, 문 장면(열다·닫다), 의자 장면(일어서다·앉다) — PROMPTS-014-retake-bing.txt. 하다는 그림 없이 글자.
