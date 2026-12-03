@@ -12,3 +12,4 @@ tada·naerida·sinda·beotda(+ -1·-2·-3) 타다·내리다·신다·벗다 장
 juda 주다 · dakda 닦다 · ssitda 씻다 · geurida 그리다 · gada 가다 · nolda 놀다 · swida 쉬다 · boda 보다 · deutda 듣다 · jota 좋다 · silta 싫다 · gippeuda 기쁘다 · seulpeuda 슬프다 · tteugeopda 뜨겁다 · masitda 맛있다 · baegopeuda 배고프다 (2026-12-03 빙, 기준 그림 붙임)
 hwanada 화나다 · museopda 무섭다 · chagapda 차갑다 (2026-12-03 다시 받음, 딱풀은 media/words/ttakpul). mongmareuda 목마르다(다: 땀·숨참·손 닿지 않는 물에 손을 뻗음 — '빈 컵'은 그림 도구가 못 그려서 거꾸로).
 yeolda·datda(+1~3) 문 3장(닫힘→반→활짝), 닫다 = 거꾸로. 정지: 열다 3번·닫다 1번. ireoseoda·anda(+1~3) 의자 3장(앉음→반→섬), 앉다 = 거꾸로. 정지: 일어서다 2번·앉다 1번. 문틀·의자 기준으로 맞춤(2026-12-03 빙). 옛 yeolda·anda는 보관함. 하다는 그림 없이 글자.
+<이름>-c.webp 판 칸에 쓰는 그림(2026-12-03 선생님 "행동이 안 보임" → 014/tools/mkcell.py). 윗몸 낱말은 얼굴·손·물건만 남겨 키우고 옷은 옅은 회색, 온몸 낱말(가다·타다·내리다·앉다·문 등)은 빈 곳만 잘라냄. 움직이는 장면·원본은 그대로.

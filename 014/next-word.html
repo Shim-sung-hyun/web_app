@@ -98,15 +98,23 @@ body.setup #stage{display:none}
 #sent .txt{flex:1;display:flex;align-items:center;font-size:clamp(26px,3.4vw,40px);font-weight:700;padding:0 12px;color:var(--ink)}
 #sent .act{flex:0 0 auto;display:flex;gap:8px}
 #sent .act button{border:0;border-radius:12px;background:var(--blue-l);color:var(--blue-d);font-size:18px;padding:0 18px;cursor:pointer;min-width:84px}
-#sug{grid-column:1/2;display:grid;grid-template-columns:repeat(5,1fr);gap:10px;height:calc(var(--rowH,96px) * .9)}
+#sug{grid-column:1/2;display:grid;grid-template-columns:repeat(5,1fr);gap:10px;height:calc(var(--rowH,96px) * 1.2)}
+.compact #sug{height:calc(var(--rowH,96px) * .95)}
 #sug .cell{min-height:0;height:100%}
+/* 추천 칸은 넓고 낮아서 그림을 글자 옆에 둠 — 그림이 칸 높이만큼 커짐 */
+#sug .cell:not(.noimg){flex-direction:row;gap:6px;padding:3px 6px}
+#sug .cell:not(.noimg) img{flex:0 0 auto;height:100%;width:auto;max-width:50%}
+#sug .cell:not(.noimg) b{flex:1;min-width:0;font-size:clamp(14px,1.55vw,22px);letter-spacing:-.03em}
+.compact #sug .cell:not(.noimg){gap:2px;padding:2px 3px}
+.compact #sug .cell:not(.noimg) img{max-width:38%}
+.compact #sug .cell:not(.noimg) b{font-size:calc(var(--cellFS,16px) * .84);letter-spacing:-.06em}
 #sug .cell{border-style:solid}
 #sug .empty{border:2px dashed #E1E5EA;border-radius:12px;background:transparent}
 .lv1 #sug .empty{visibility:hidden}.lv1 #sugTag{visibility:hidden}
 #sugTag{grid-column:2/3;align-self:center;font-size:13.5px;color:#8A939B;text-align:center;line-height:1.4}
 #grid{display:grid;grid-template-columns:repeat(var(--cols,6),1fr);grid-template-rows:repeat(4,minmax(0,1fr));gap:10px;min-height:0}
 #side{display:grid;grid-template-rows:repeat(4,minmax(0,1fr));gap:10px;min-height:0}
-.cell{background:#fff;border:5px solid var(--kc,#CFD5DB);border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;min-height:0;overflow:hidden;position:relative}
+.cell{background:#fff;border:5px solid var(--kc,#CFD5DB);border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:3px 3px 4px;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;min-height:0;overflow:hidden;position:relative}
 .cell img{max-width:100%;flex:1;min-height:0;object-fit:contain;pointer-events:none}
 .cell b{font-size:clamp(16px,1.9vw,24px);font-weight:700;line-height:1.15;text-align:center;word-break:keep-all}
 .cell.noimg b{font-size:clamp(20px,2.4vw,30px)}
@@ -803,9 +811,9 @@ const IMG={풀:'ttakpul',밥:'bap',물:'mul',우유:'uyu',주스:'juseu',국수:
   돈:'don',카드:'kadeu',우산:'usan',택시:'taeksi',지하철:'jihacheol',휴대폰:'hyudaepon',엘리베이터:'elribeiteo'};
 /* 움직임·상태 그림(014 기준 인물, media/actions/) — 같은 낱말의 여러 꼴이 한 그림을 씀 */
 const ACT={'닫아 주세요':'datda',목말라요:'mongmareuda',무서워요:'museopda',차가워요:'chagapda',화나요:'hwanada',주세요:'juda','더 주세요':'juda','다시 주세요':'juda',그려요:'geurida','그리고 싶어요':'geurida',봐요:'boda','보고 싶어요':'boda',볼래요:'boda',가요:'gada','가고 싶어요':'gada',갈래요:'gada',놀아요:'nolda','놀고 싶어요':'nolda',쉬어요:'swida','쉬고 싶어요':'swida',좋아요:'jota',싫어요:'silta',기뻐요:'gippeuda',뜨거워요:'tteugeopda',맛있어요:'masitda',배고파요:'baegopeuda',타요:'tada',탈래요:'tada','타고 싶어요':'tada',내려요:'naerida',벗을래요:'beotda',친구:'chingu',기다려요:'gidarida','자고 싶어요':'jada',신을래요:'sinda','신겨 주세요':'sinda',마셔요:'masida',마실래요:'masida',먹어요:'meokda',먹을래요:'meokda','열어 주세요':'yeolda',아파요:'apeuda',졸려요:'jollida'};
-/* 움직이는 장면(누를 때만 2번 돌고 멈춤, 칸에서는 정지 그림) */
+/* 움직이는 장면(누를 때만 2번 돌고 멈춤, 칸에서는 정지 그림 -c: 얼굴·손만 남겨 키우고 옷은 옅은 회색) */
 const ANIM={masida:['masida-1','masida-2','masida-3'],tada:['tada-1','tada-2','tada-3'],naerida:['naerida-1','naerida-2','naerida-3'],sinda:['sinda-1','sinda-2','sinda-3'],beotda:['beotda-1','beotda-2','beotda-3'],yeolda:['yeolda-1','yeolda-2','yeolda-3'],datda:['datda-1','datda-2','datda-3'],ireoseoda:['ireoseoda-1','ireoseoda-2','ireoseoda-3'],anda:['anda-1','anda-2','anda-3']};
-const imgOf=w=>ACT[w]?MEDIA+'actions/'+ACT[w]+'.webp':IMG[w]?MEDIA+'words/'+IMG[w]+'.webp':null;
+const imgOf=w=>ACT[w]?MEDIA+'actions/'+ACT[w]+'-c.webp':IMG[w]?MEDIA+'words/'+IMG[w]+'.webp':null;
 function play(el,w){
   const fr=ANIM[ACT[w]]; const img=el&&el.querySelector('img'); if(!fr||!img||!set.anim) return;
   const still=img.src, seq=[...fr,...fr], ms=[700,500,1000];
