@@ -802,9 +802,9 @@ const IMG={밥:'bap',물:'mul',우유:'uyu',주스:'juseu',국수:'guksu',반찬
   집:'jip',버스:'beoseu',정류장:'jeongryujang',횡단보도:'hoengdanbodo',신호등:'sinhodeung',침대:'chimdae',마트:'mateu',편의점:'pyeonuijeom',
   돈:'don',카드:'kadeu',우산:'usan',택시:'taeksi',지하철:'jihacheol',휴대폰:'hyudaepon',엘리베이터:'elribeiteo'};
 /* 움직임·상태 그림(014 기준 인물, media/actions/) — 같은 낱말의 여러 꼴이 한 그림을 씀 */
-const ACT={친구:'chingu',기다려요:'gidarida','자고 싶어요':'jada',신을래요:'sinda','신겨 주세요':'sinda',마셔요:'masida',마실래요:'masida',먹어요:'meokda',먹을래요:'meokda','열어 주세요':'yeolda',아파요:'apeuda',졸려요:'jollida'};
+const ACT={타요:'tada',탈래요:'tada','타고 싶어요':'tada',내려요:'naerida',벗을래요:'beotda',친구:'chingu',기다려요:'gidarida','자고 싶어요':'jada',신을래요:'sinda','신겨 주세요':'sinda',마셔요:'masida',마실래요:'masida',먹어요:'meokda',먹을래요:'meokda','열어 주세요':'yeolda',아파요:'apeuda',졸려요:'jollida'};
 /* 움직이는 장면(누를 때만 2번 돌고 멈춤, 칸에서는 정지 그림) */
-const ANIM={masida:['masida-1','masida-2','masida-3']};
+const ANIM={masida:['masida-1','masida-2','masida-3'],tada:['tada-1','tada-2','tada-3'],naerida:['naerida-1','naerida-2','naerida-3'],sinda:['sinda-1','sinda-2','sinda-3'],beotda:['beotda-1','beotda-2','beotda-3']};
 const imgOf=w=>ACT[w]?MEDIA+'actions/'+ACT[w]+'.webp':IMG[w]?MEDIA+'words/'+IMG[w]+'.webp':null;
 function play(el,w){
   const fr=ANIM[ACT[w]]; const img=el&&el.querySelector('img'); if(!fr||!img||!set.anim) return;
@@ -864,7 +864,7 @@ const SUG={
   책:S_SEE,텔레비전:S_SEE,컴퓨터:['하고 싶어요','할래요','좋아요','싫어요'],
   색종이:S_ART,크레파스:['주세요','그리고 싶어요','좋아요','싫어요'],스케치북:['주세요','그리고 싶어요','좋아요','싫어요'],
   화장실:S_PLACE,보건실:S_PLACE,교실:S_PLACE,운동장:S_PLACE,
-  가방:['주세요','열어 주세요'],신발:['주세요','신을래요','신겨 주세요'],물통:['주세요','열어 주세요','마실래요'],
+  가방:['주세요','열어 주세요'],신발:['주세요','신을래요','신겨 주세요','벗을래요'],물통:['주세요','열어 주세요','마실래요'],
   사물함:['열어 주세요'],창문:S_OPEN,문:S_OPEN,
   나:['배고파요','아파요','졸려요','좋아요','싫어요'],
   선생님:['도와주세요','봐요','좋아요'],
@@ -1117,6 +1117,7 @@ function cellHTML(w,extra,side){
   if(!w||set.hide[w]||(extra==null&&!shown(w,side))) return `<div class="cell blank"></div>`;
   const k=kindOf(w); let img=imgOf(w);
   if(w==='나'){ const me=PH.find(p=>p.name==='나'); if(me) img=phUrl(me); }
+  if(ACT[w]==='tada'&&/sugc/.test(extra||'')&&['그네','미끄럼틀','시소'].includes(B.s1)) img=null;   /* 타다 그림은 버스라 놀이기구 뒤에서는 글자만 */
   return `<div class="cell k-${k}${img?'':' noimg'}${extra||''}" data-k="${esc(w)}">${img?`<img src="${esc(img)}" alt="">`:''}<b>${esc(w)}</b></div>`;
 }
 const isCompact=()=>Math.min(innerWidth,innerHeight)<600;   /* 휴대폰 */
