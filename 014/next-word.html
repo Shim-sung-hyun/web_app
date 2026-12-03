@@ -64,9 +64,12 @@ details.more summary{cursor:pointer;color:var(--ink-2);font-size:15px}
 #hideList label{border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:14.5px;cursor:pointer;background:#fff}
 #hideList input{display:none}
 #hideList label.off{text-decoration:line-through;color:#9AA2A9;background:#F4F5F6}
-#startBar{position:sticky;bottom:0;padding:10px 0 4px;background:linear-gradient(transparent,var(--desk) 30%)}
+#startBar{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--desk);border-top:1px solid var(--line);padding:10px max(18px,calc((100% - 860px) / 2)) calc(10px + env(safe-area-inset-bottom,0px))}   /* 바닥에 붙은 시작 줄(2026-12-03 선생님) */
+body:not(.setup) #startBar{display:none}
+body.setup #chCorner{bottom:calc(104px + env(safe-area-inset-bottom,0px))!important}
 #startBtn{width:100%;font-family:var(--f-display);font-size:24px;padding:16px;border:0;border-radius:14px;background:var(--blue);color:#fff;cursor:pointer}
 #startBtn:disabled{background:#AAB6C4;cursor:default}
+@media (max-height:500px){#startBar{padding-top:6px;padding-bottom:calc(6px + env(safe-area-inset-bottom,0px))}#startBtn{padding:9px;font-size:20px}#startWhy{font-size:12.5px}body.setup #chCorner{bottom:calc(78px + env(safe-area-inset-bottom,0px))!important}}
 #startWhy{text-align:center;color:var(--ink-2);font-size:14.5px;margin-top:6px;min-height:1.4em}
 
 /* ── 학생 화면 ── */
@@ -253,7 +256,7 @@ body:not(.admin) #admin{display:none}
 
 <!-- ───────── 관리 메뉴 ───────── -->
 <div id="admin"><div class="box">
-  <h3>선생님 메뉴</h3>
+  <h3 id="admTitle">선생님 메뉴</h3>
   <p id="admWho"></p>
   <div class="row"><button class="opt" id="aModel" type="button">시범 보이기<small>누른 것을 기록하지 않아요</small></button>
     <button class="opt" id="aSkip" type="button">이번 차례 넘기기</button></div>
@@ -1224,6 +1227,7 @@ function setAdmin(on){
   document.body.classList.toggle('admin',on); AdminButton.sync();
   if(on){ stopSay(); if(document.fullscreenElement) document.exitFullscreen().catch(()=>{});
     $('admWho').textContent=(Roster.nameOf(set.who)||'')+' · '+(STEPS.find(s=>s.id===set.step)||{}).name+(set.step==='boardB'?' · '+SIT[set.sit].name+' · '+levelOf()+'단계':'');
+    $('admTitle').textContent=set.use==='aac'?'설정':'선생님 메뉴'; $('aModel').classList.toggle('hide',set.use==='aac');   /* 학생 개인 기기에는 선생님 기능(시범·수업 끝내기)을 두지 않음 */
     $('aModel').classList.toggle('on',S.model); $('aSkip').classList.toggle('hide',set.step!=='door1'); }
 }
 $('aModel').onclick=()=>{ S.model=!S.model; $('aModel').classList.toggle('on',S.model); $('modelTag').classList.toggle('hide',!S.model); };
@@ -1393,7 +1397,7 @@ window.EndLesson = (function () {
   setInterval(tick, 400);
   return { set: function (x) { for (var k in x) o[k] = x[k]; tick(); } };
 })();
-</script><script>EndLesson.set({board:'https://www.charum.org/webapp',when:()=>document.body.classList.contains('admin')});</script>
+</script><script>EndLesson.set({board:'https://www.charum.org/webapp',when:()=>document.body.classList.contains('admin')&&set.use!=='aac'});</script>
 <script id="reportLink">
 /* 차름 공통 모듈: 오류·의견 알리기(reportLink) — 원본은 common/reportLink.js. 앱 안의 <script id="reportLink">는 tools/sync-modules.py가 복사해 넣은 것이라 손으로 고치지 않는다.
    선생님 화면(설정·관리 메뉴)에서만 왼쪽 아래에 작게 "💬 오류·의견 알리기". 누르면 차름 게시판 이 앱 글의 댓글 칸이 새 탭으로(로그인 없이 댓글 가능).
