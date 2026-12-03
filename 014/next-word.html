@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>[차름 국어] 다음 말 그림판 (가칭)</title>
+<link rel="manifest" href="next-word.webmanifest">
+<meta name="theme-color" content="#3D6FB6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="다음 말">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap">
@@ -110,6 +116,21 @@ body.setup #stage{display:none}
 body.nocolor .cell{--kc:#CFD5DB}
 
 /* 끝 */
+.use .opt{min-width:220px;text-align:left}
+#saveState{font-size:14.5px;color:var(--ink-2);margin-top:8px;line-height:1.55}
+#rotate{position:fixed;inset:0;z-index:60;background:var(--desk);display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;text-align:center;padding:24px}
+#rotate .ph{width:70px;height:110px;border:5px solid var(--blue);border-radius:14px;animation:turn 2.4s ease-in-out infinite}
+#rotate p{font-size:20px;margin:0}
+@keyframes turn{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+@media (orientation:portrait) and (max-width:600px){ body:not(.setup):not(.admin) #rotate{display:flex} }
+#grid.two{grid-template-rows:repeat(2,minmax(0,1fr))}
+#side.one{grid-template-rows:repeat(2,minmax(0,1fr))}
+#side.two{grid-template-columns:1fr 1fr;grid-template-rows:repeat(2,minmax(0,1fr))}
+.compact #sent{min-height:0}
+.compact .cell{border-width:4px;border-radius:11px;padding:2px}
+.compact .cell b,.compact .cell.noimg b{font-size:var(--cellFS,16px);letter-spacing:-.03em}
+.compact #sent .txt{font-size:clamp(20px,4vw,30px)}
+.compact #sent .act button{min-width:64px;font-size:15px;padding:0 10px}
 #done{position:fixed;inset:0;background:var(--desk);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;z-index:25}
 #done h2{font-family:var(--f-display);font-weight:400;font-size:46px;margin:0;color:var(--blue-d)}
 
@@ -131,8 +152,17 @@ body:not(.admin) #admin{display:none}
   <h1>다음 말 그림판 <small>가칭 · 시험판</small></h1>
   <p class="lead">실물 → 사진 → 그림 → 두 낱말 문장. 학생이 누르면 학생의 목소리로 말합니다. 앱이 먼저 말하거나 맞다·틀렸다 소리를 내지 않습니다.</p>
 
+  <section class="card use" id="c0">
+    <h2>어떻게 쓰나요?</h2>
+    <div class="row" id="useOpt"></div>
+    <div class="hint" id="useNote" style="margin:10px 0 0"></div>
+    <div id="aacSave" class="sub hide"><b>인터넷 없이 쓰기</b>
+      <div class="row"><button class="mini pri" id="saveBtn" type="button">이 기기에 그림·목소리 저장</button></div>
+      <div id="saveState"></div></div>
+  </section>
+
   <section class="card" id="c1">
-    <h2><span class="no">1</span>누구와</h2>
+    <h2><span class="no">1</span><span id="c1t">누구와</span></h2>
     <div class="row" id="who"></div>
     <details class="more"><summary>학생 명단 넣기·빼기</summary><div id="rosterBox" style="margin-top:10px"></div></details>
   </section>
@@ -149,6 +179,7 @@ body:not(.admin) #admin{display:none}
         <div class="hint">중·고등학생에게는 그네·미끄럼틀·시소·인형·풍선이 어려 보일 수 있어요.</div>
         <div id="hideList"></div></div>
       <div class="sub"><b>칸 테두리 색</b><div class="row" id="colorOpt"></div></div>
+      <div class="sub" id="gateSub"><b>관문(실물 ↔ 사진) 단계도 보이기</b><div class="hint">수업에서는 이미 그림을 아는 학생이 많아 기본으로 숨겨요.</div><div class="row" id="gateOpt"></div></div>
       <div class="sub"><b>사진 아래 낱말 글자</b><div class="row" id="labelOpt"></div></div>
       <div class="sub"><b>움직이는 그림(누른 칸만 두 번, 지금은 '마셔요')</b><div class="row" id="animOpt"></div></div>
     </details>
@@ -185,6 +216,7 @@ body:not(.admin) #admin{display:none}
 </div>
 <div id="big" class="hide"></div>
 <div id="done" class="hide"><h2>오늘은 여기까지</h2></div>
+<div id="rotate"><div class="ph"></div><p>기기를 가로로 돌려 주세요</p></div>
 
 <!-- ───────── 관리 메뉴 ───────── -->
 <div id="admin"><div class="box">
@@ -844,10 +876,16 @@ const KEY='webapp.014.';
 const set=RecordKit.json(KEY+'set',{});
 const save=()=>RecordKit.save(KEY+'set',set);
 set.step=set.step||'door1'; set.n=set.n||2; set.sit=set.sit||'meal'; set.voice=set.voice||'kore';
+/* 쓰임: 처음엔 기기를 보고 짐작(손가락으로 쓰는 작은 화면 = 학생 기기 → 내 말판) */
+if(!set.use){ const small=Math.min(screen.width,screen.height)<900, touch=navigator.maxTouchPoints>0; set.use=(small&&touch)?'aac':'class'; }
+if(set.use==='class'&&!set.gates&&/door/.test(set.step)) set.step='boardB';
 set.hide=set.hide||{}; if(set.anim==null) set.anim=true; if(set.color==null) set.color=true; if(set.label==null) set.label=true;
 let LOG=RecordKit.json(KEY+'log',[]);
 LOG=Roster.purge(LOG,r=>r.s); RecordKit.save(KEY+'log',LOG);
-const log=row=>{ if(S.model) return; row.s=set.who; row.t=Date.now(); row.m=set.step; LOG.push(row); RecordKit.save(KEY+'log',LOG); };
+let COUNT=RecordKit.json(KEY+'count',{});
+const log=row=>{ if(S.model) return;
+  if(set.use==='aac'&&/board/.test(set.step)){ if(!row.w) return; const c=COUNT[set.who]=COUNT[set.who]||{}; c[row.w]=(c[row.w]||0)+1; RecordKit.save(KEY+'count',COUNT); return; }
+  row.s=set.who; row.t=Date.now(); row.m=set.step; LOG.push(row); RecordKit.save(KEY+'log',LOG); };
 
 /* 사진: IndexedDB(학생마다), 긴 변 900px로 줄여 저장 */
 const DB=(()=>{ let dbp=null;
@@ -926,7 +964,16 @@ function drawWho(){
 }
 function drawSetup(){
   drawWho();
-  opts($('steps'),STEPS,set.step,v=>{ set.step=v; save(); drawSetup(); });
+  opts($('useOpt'),[{id:'class',name:'① 수업',sub:'전자칠판·컴퓨터 — 선생님과 함께 문장 만들기'},{id:'aac',name:'② 내 말판',sub:'학생의 태블릿·휴대폰 — 켜면 바로 판'}],set.use,v=>{ set.use=v; if(v==='class'&&/door/.test(set.step)&&!set.gates) set.step='boardB'; save(); drawSetup(); });
+  $('useNote').innerHTML=set.use==='aac'
+    ?'이 기기는 <b>학생 한 명의 말판</b>이에요. 다음부터는 켜면 바로 판이 열리고, 설정은 오른쪽 아래 관리 버튼(3초)으로 바꿔요. 맞다·틀리다 기록 없이 <b>쓴 말 횟수</b>만 이 기기에 남아요. 휴대폰은 가로로 쓰고, <b>2단계까지</b>를 권해요(칸이 손가락보다 작아지지 않게).'
+    :'선생님이 이끄는 수업이에요. 시범 보이기·기록·CSV를 써요. 관문은 \'더 정하기\'에서 켤 수 있어요.';
+  $('aacSave').classList.toggle('hide',set.use!=='aac');
+  $('c1t').textContent=set.use==='aac'?'이 기기의 주인':'누구와';
+  $('gateSub').classList.toggle('hide',set.use==='aac');
+  opts($('gateOpt'),[{id:'0',name:'숨기기'},{id:'1',name:'보이기'}],set.gates?'1':'0',v=>{ set.gates=v==='1'; if(!set.gates&&/door/.test(set.step)) set.step='boardB'; save(); drawSetup(); });
+  const stepList=set.use==='aac'?STEPS.map(x=>/door/.test(x.id)?{...x,sub:'처음 준비 · '+x.sub}:x):STEPS.filter(x=>set.gates||!/door/.test(x.id));
+  opts($('steps'),stepList,set.step,v=>{ set.step=v; save(); drawSetup(); });
   opts($('nChoice'),[2,3,4,6].map(n=>({id:String(n),name:n+'장'})),String(set.n),v=>{ set.n=+v; save(); drawSetup(); });
   opts($('lvOpt'),[{id:'1',name:'1단계',sub:'6칸 + 예·아니요'},{id:'2',name:'2단계',sub:'12칸 + 4칸'},{id:'3',name:'3단계',sub:'24칸 모두'}],String(levelOf()),v=>{ set.lv=set.lv||{}; if(set.who) set.lv[set.who]=+v; save(); drawSetup(); });
   opts($('sits'),Object.keys(SIT).map(k=>({id:k,name:SIT[k].name})),set.sit,v=>{ set.sit=v; save(); drawSetup(); });
@@ -975,7 +1022,7 @@ const pressed=(el,fn)=>{ /* 전자칠판: 누르는 순간 반응(지침 3절) *
 };
 function goFull(){ const d=document.documentElement; if(!document.fullscreenElement&&d.requestFullscreen) d.requestFullscreen().catch(()=>{}); }
 async function start(){
-  stopSay(); document.body.classList.remove('setup'); goFull();
+  stopSay(); document.body.classList.remove('setup'); if(set.use!=='aac') goFull();
   document.body.classList.toggle('nocolor',!set.color);
   $('done').classList.add('hide'); $('big').classList.add('hide');
   ['photoArea','boardB','cue','prog'].forEach(id=>$(id).classList.add('hide'));
@@ -1036,16 +1083,28 @@ function cellHTML(w,extra,side){
   if(w==='나'){ const me=PH.find(p=>p.name==='나'); if(me) img=phUrl(me); }
   return `<div class="cell k-${k}${img?'':' noimg'}${extra||''}" data-k="${esc(w)}">${img?`<img src="${esc(img)}" alt="">`:''}<b>${esc(w)}</b></div>`;
 }
+const isCompact=()=>Math.min(innerWidth,innerHeight)<600;   /* 휴대폰 */
 function layoutB(){
   const vv=window.visualViewport, W=vv?vv.width:innerWidth, H=vv?vv.height:innerHeight;
   document.documentElement.style.setProperty('--vh',H+'px');
-  const side=Math.max(110,Math.min(180,W*.13)); document.documentElement.style.setProperty('--side',side+'px');
-  const rowH=Math.max(80,Math.min(130,H*.13)); document.documentElement.style.setProperty('--rowH',rowH+'px');
+  const cp=isCompact(), two=cp&&levelOf()===2;
+  document.body.classList.toggle('compact',cp);
+  const side=cp?(two?W*.24:W*.13):Math.max(110,Math.min(180,W*.13)); document.documentElement.style.setProperty('--side',side+'px');
+  const rowH=cp?Math.max(54,H*.17):Math.max(80,Math.min(130,H*.13)); document.documentElement.style.setProperty('--rowH',rowH+'px');
+  { const gw=(W-side-70)/6, sw=two?side/2:side; document.documentElement.style.setProperty('--cellFS',Math.max(12,Math.min(20,Math.min(gw,sw)/5.3))+'px'); }
+  $('boardB').style.gap=cp?'6px':''; $('boardB').style.padding=cp?'6px 58px 6px 6px':'';
   document.documentElement.style.setProperty('--cellW',rowH*1.05+'px');
 }
-function startB(){ $('boardB').classList.remove('hide'); layoutB(); B.s1=B.s2=null;
-  $('grid').innerHTML=SIT[set.sit].cells.map(w=>cellHTML(w)).join('');
-  $('side').innerHTML=SIDE.map(w=>cellHTML(w,undefined,true)).join('');
+function startB(){ $('boardB').classList.remove('hide'); layoutB(); B.s1=B.s2=null; drawBoard(); }
+function drawBoard(){
+  /* 휴대폰 1·2단계: 열린 가운데 두 줄만 크게(자리 차례는 칠판과 같음). 3단계와 큰 화면은 네 줄 모두 */
+  const cp=isCompact()&&levelOf()<3, L=levelOf();
+  const cells=SIT[set.sit].cells, rows=cp?cells.slice(6,18):cells;
+  $('grid').classList.toggle('two',cp);
+  $('grid').innerHTML=rows.map(w=>cellHTML(w)).join('');
+  const side=cp?(L===1?['예','아니요']:['예','도와주세요','아니요','어려워요']):SIDE;
+  $('side').classList.toggle('one',cp&&L===1); $('side').classList.toggle('two',cp&&L===2);
+  $('side').innerHTML=side.map(w=>cellHTML(w,undefined,true)).join('');
   $('boardB').classList.toggle('lv1',levelOf()===1);
   drawSent(); drawSug();
 }
@@ -1076,7 +1135,7 @@ pressed($('sug'),el=>{ flash(el); pressB(el.dataset.k,true); play($('s2'),el.dat
 $('sSay').addEventListener('pointerdown',e=>{ e.preventDefault(); const t=sentence(); if(t) say(t+'.'); });
 $('sClr').addEventListener('pointerdown',e=>{ e.preventDefault(); stopSay(); B.s1=B.s2=null; drawSent(); drawSug(); });
 window.visualViewport&&visualViewport.addEventListener('resize',()=>{ if(!document.body.classList.contains('setup')&&set.step==='boardB') layoutB(); });
-addEventListener('resize',()=>{ if(document.body.classList.contains('setup')) return; if(set.step==='boardB') layoutB(); });
+addEventListener('resize',()=>{ if(document.body.classList.contains('setup')) return; if(set.step==='boardB'){ const was=document.body.classList.contains('compact'); layoutB(); if(was!==isCompact()){ drawBoard(); drawSent(); drawSug(); } } });
 
 /* ══════════ 관리 메뉴 ══════════ */
 function setAdmin(on){
@@ -1090,6 +1149,8 @@ $('aSkip').onclick=()=>{ setAdmin(false); goFull(); S.turn++; S.busy=false; $('b
 $('aBack').onclick=()=>{ setAdmin(false); goFull(); };
 $('aSetup').onclick=()=>{ setAdmin(false); S.model=false; $('modelTag').classList.add('hide'); stopSay(); document.body.classList.add('setup'); drawSetup(); };
 $('aCsv').onclick=()=>{
+  if(set.use==='aac'){ const c=COUNT[set.who]||{}; const rows=Object.entries(c).sort((a,b)=>b[1]-a[1]).map(([w,n])=>[Roster.nameOf(set.who)||'',w,n]);
+    RecordKit.download('다음말그림판-쓴말-'+new Date().toISOString().slice(0,10)+'.csv',RecordKit.csv(['학생','말','횟수'],rows)); return; }
   const name=id=>Roster.nameOf(id)||id, step=id=>(STEPS.find(s=>s.id===id)||{}).name||id;
   const rows=LOG.map(r=>[new Date(r.t).toLocaleString('ko-KR'),name(r.s),step(r.m),r.w||'',r.pick||'',r.ok==null?'':(r.ok?'처음에 맞음':'처음에 다른 것'),r.sug==null?'':(r.sug?'이어질 말 줄':'칸')]);
   RecordKit.download('다음말그림판-기록-'+new Date().toISOString().slice(0,10)+'.csv',RecordKit.csv(['때','학생','단계','말','누른 사진','관문 1','어디서'],rows));
@@ -1097,7 +1158,33 @@ $('aCsv').onclick=()=>{
 AdminButton.hold({isOpen:()=>document.body.classList.contains('admin'),canOpen:()=>!document.body.classList.contains('setup'),open:()=>setAdmin(true),close:()=>{ setAdmin(false); goFull(); },bubble:true});
 
 $('startBtn').onclick=start;
-(async()=>{ drawSetup(); await loadPhotos(); await loadPack(); voiceNote(); })();
+/* ── 인터넷 없이 쓰기: 이 학생이 쓰는 그림·목소리를 캐시에 넣음(sw.js가 꺼내 줌) ── */
+if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost')) navigator.serviceWorker.register('sw.js').catch(()=>{});
+async function offlineUrls(){
+  const U=new Set([location.href.split('?')[0],new URL('next-word.webmanifest',location.href).href]);
+  Object.values(SIT).forEach(st=>st.cells.concat(SIDE).forEach(w=>{ const i=imgOf(w); if(i) U.add(i); (SUG[w]||[]).forEach(x=>{ const j=imgOf(x); if(j) U.add(j); }); }));
+  Object.values(ANIM).forEach(fr=>fr.forEach(f=>U.add(MEDIA+'actions/'+f+'.webp')));
+  PH.forEach(p=>{ if(p.src) U.add(p.src); });
+  if(packFiles){ U.add(MEDIA+'voice/'+PACK[set.voice]+'/index.json');
+    const lines=new Set(); Object.keys(SIT).forEach(k=>{ const keep=set.sit; set.sit=k; linesFor('boardB').forEach(x=>lines.add(x)); set.sit=keep; }); PH.forEach(p=>p.name&&lines.add(p.name+'.'));
+    for(const t of lines){ const n=await sha16(t); if(packFiles.has(n)) U.add(MEDIA+'voice/'+PACK[set.voice]+'/'+n+'.mp3'); } }
+  return [...U];
+}
+$('saveBtn').onclick=async()=>{
+  if(!('caches' in window)){ $('saveState').textContent='이 브라우저는 저장을 못 해요. 크롬이나 사파리로 열어 주세요.'; return; }
+  const urls=await offlineUrls(), c=await caches.open('charum-014'); let ok=0, bad=0;
+  for(const u of urls){ try{ const r=await fetch(u,{cache:'reload'}); if(r.ok){ await c.put(u,r); ok++; } else bad++; }catch(e){ bad++; } $('saveState').textContent=`저장하는 중… ${ok+bad} / ${urls.length}`; }
+  set.saved=Date.now(); save();
+  $('saveState').innerHTML=`저장했어요: 그림·목소리 ${ok}개${bad?` (못 받은 것 ${bad}개 — 인터넷이 될 때 다시 눌러 주세요)`:''}.<br>`
+    +(packFiles?'':'아직 학생 목소리 묶음이 없어 기기 목소리로 말해요(안드로이드는 설정 → 텍스트 음성 변환에서 한국어 음성 데이터를 내려받아 두면 인터넷 없이도 말해요). ')
+    +'홈 화면에 놓으면 앱처럼 열려요: 크롬은 메뉴 ⋮ → 홈 화면에 추가, 아이폰 사파리는 공유 → 홈 화면에 추가.';
+};
+function saveNote(){ if(set.saved) $('saveState').textContent='마지막으로 저장한 때: '+new Date(set.saved).toLocaleString('ko-KR')+' — 낱말이나 사진을 바꾸면 다시 눌러 주세요.'; }
+
+(async()=>{ drawSetup(); saveNote(); await loadPhotos(); await loadPack(); voiceNote();
+  /* 내 말판: 주인과 판이 정해져 있으면 설정 화면 없이 바로 판 */
+  if(set.use==='aac'&&set.who&&Roster.has(set.who)&&/board/.test(set.step)&&!$('startBtn').disabled) start();
+})();
 </script>
 
 <script id="holdBubble">
@@ -1421,6 +1508,6 @@ window.HomeLink = (function () {
     at: function (left, top) { var r = document.documentElement.style; if (left != null) r.setProperty('--hl-left', left + 'px'); if (top != null) r.setProperty('--hl-top', top + 'px'); }
   };
 })();
-</script><script>HomeLink.setup('#c1');</script>
+</script><script>HomeLink.setup('#c0');</script>
 </body>
 </html>
