@@ -2,7 +2,7 @@
 """ElevenLabs로 받은 목소리(한 장에 여러 줄)를 줄마다 잘라 media/voice/elevenlabs-roger/에 넣기 (2026-12-03, 007에서 씀)
 
   python3 tools/el-cut.py 받은.zip [더.zip …] --list media/prompts/VOICE-007-elevenlabs.txt --app 007
-      [--plan media/voice/elevenlabs-roger/007-plan.json] [--only 03,07] [--dry] [--review 폴더]
+      [--plan media/voice/elevenlabs-roger/007-plan.json] [--pack elevenlabs-roger] [--only 03,07] [--dry] [--review 폴더]
 
  받는 쪽(선생님): 복사 화면의 장(■ 07장 …)을 붙여 만들고, mp3를 장 번호 폴더(07/ 또는 07장/)에 넣어 zip으로.
    한 장을 두 번 만들어 넣어도 됨(둘 중 줄마다 더 잘 들리는 쪽을 고름). 폴더 이름이 숫자가 아니면 ■ 이름에 그 글이 든 장(예: 잠자리).
@@ -102,7 +102,10 @@ def main():
     ap = argparse.ArgumentParser(description='ElevenLabs 목소리 장을 줄마다 잘라 넣기')
     ap.add_argument('zips', nargs='+'); ap.add_argument('--list', required=True); ap.add_argument('--app', required=True)
     ap.add_argument('--plan'); ap.add_argument('--only'); ap.add_argument('--dry', action='store_true'); ap.add_argument('--review')
+    ap.add_argument('--pack', default='elevenlabs-roger', help='넣을 묶음 폴더(media/voice/아래). 014 학생 목소리는 elevenlabs-014-f / elevenlabs-014-m')
     o = ap.parse_args()
+    global OUT; OUT = os.path.join(ROOT, 'media/voice', o.pack); os.makedirs(OUT, exist_ok=True)
+    if not os.path.exists(os.path.join(OUT, 'index.json')): json.dump({'files': [], 'used_by': {}}, open(os.path.join(OUT, 'index.json'), 'w', encoding='utf-8'))
     cards = read_list(o.list)
     plan = json.load(open(o.plan, encoding='utf-8')) if o.plan else {'map': {}}
     MAP = plan.get('map', {})

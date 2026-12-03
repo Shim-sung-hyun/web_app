@@ -937,9 +937,9 @@ async function addPhoto(blob,name,src){
 }
 
 /* ══════════ 목소리 ══════════
-   학생 목소리 묶음(kore-0.92 / orus-0.92)에 이 판의 말이 다 있으면 그 소리, 하나라도 없으면 그 판 전체를 기기 목소리로(섞지 않음, 지침 5절).
+   학생 목소리 묶음(elevenlabs-014-f / -m)에 이 판의 말이 다 있으면 그 소리, 하나라도 없으면 그 판 전체를 기기 목소리로(섞지 않음, 지침 5절).
    안내 목소리(선희·Leda)는 쓰지 않음 — 판에서 나오는 말은 학생의 말이다. */
-const PACK={kore:'kore-0.92',orus:'orus-0.92'};
+const PACK={kore:'elevenlabs-014-f',orus:'elevenlabs-014-m'};   /* 2026-12-03 선생님: 학생 목소리는 ElevenLabs(여·남). 묶음이 오기 전에는 기기 목소리 */
 let packFiles=null, usePack=false;
 async function sha16(t){ const b=await crypto.subtle.digest('SHA-1',new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,16); }
 async function loadPack(){
@@ -1008,7 +1008,7 @@ function drawSetup(){
   $('askWrap').classList.toggle('hide',set.use==='aac'); $('gapWrap').classList.toggle('hide',set.use!=='aac');
   opts($('gapOpt'),[20,40,60,120].map(n=>({id:String(n),name:n<60?n+'분':(n/60)+'시간'})),String(set.gap),v=>{ set.gap=+v; save(); drawSetup(); });
   $('lunchA').value=set.lunch[0]; $('lunchB').value=set.lunch[1];
-  opts($('voices'),[{id:'kore',name:'여학생 목소리',sub:'Kore'},{id:'orus',name:'남학생 목소리',sub:'Orus'}],set.voice,async v=>{ set.voice=v; save(); pickVoice(); drawSetup(); await loadPack(); voiceNote(); });
+  opts($('voices'),[{id:'kore',name:'여학생 목소리',sub:'ElevenLabs'},{id:'orus',name:'남학생 목소리',sub:'ElevenLabs'}],set.voice,async v=>{ set.voice=v; save(); pickVoice(); drawSetup(); await loadPack(); voiceNote(); });
   opts($('colorOpt'),[{id:'1',name:'낱말 종류마다 색'},{id:'0',name:'모두 회색'}],set.color?'1':'0',v=>{ set.color=v==='1'; save(); drawSetup(); });
   opts($('animOpt'),[{id:'1',name:'움직이기'},{id:'0',name:'멈춘 그림만'}],set.anim?'1':'0',v=>{ set.anim=v==='1'; save(); drawSetup(); });
   opts($('labelOpt'),[{id:'1',name:'보이기'},{id:'0',name:'감추기'}],set.label?'1':'0',v=>{ set.label=v==='1'; save(); drawSetup(); });
