@@ -103,6 +103,7 @@
 - (2026-12-02) 목소리를 ElevenLabs Roger로 바꾸는 중 — 1편·공통 다 넣음(914개, 1편 수업은 이제 ElevenLabs, 2026-12-02 선생님이 한 글자·의심되는 말까지 들어 보고 확인 끝). 남은 것 2·3·5편(2달째)·4편(3달째).
   앱: 수업을 열 때 Speech.pickLesson(lessonVoiceTexts(words)) — 기본 목소리이고 그 수업 말(보기·고르기·쓰기·그 낱말 놀이)이 elevenlabs-roger에 다 있으면 ElevenLabs, 아니면 Leda(섞지 않음). 설정 목소리 칸·1편 설명서에 "목소리: elevenlabs.io (ElevenLabs)".
   1편은 바뀌기 전 목록(커밋 65bf012, 24장·먹이 주기 세 끝말 통째)으로 받음 — 그 판 그대로 잘라 넣음. 잠자리 6마디는 다시 받은 장(잠-자리). 맛있게·냠냠 잠자리 둘만 이어 붙임.
+  자르기 도구: python3 tools/el-cut.py 받은.zip --list media/prompts/VOICE-007-elevenlabs.txt --app 007 --plan media/voice/elevenlabs-roger/007-plan.json --review 폴더 (tools/README 7)
   자르기: 쉼으로 나눈 뒤 음성 인식(faster-whisper small)으로 들은 글과 줄을 맞춤(숨·흥얼 조각 버림, 붙은 두 줄은 가운데 조용한 곳에서 나눔), 한 글자 장은 조각 수가 맞으면 순서대로. 9장은 인식이 '해예요'를 '헤엘'로 들어 줄이 한 칸 밀렸었음 → 조각 수가 맞으면 순서대로 맞춘 것과 견줘 볼 것(달이에요·해예요 바로잡음, 선생님 확인). 008이 먼저 넣은 이름 10개(고양이. 등)는 008 소리를 그대로 같이 씀.
   받을 글: 받을 글 media/prompts/VOICE-007-elevenlabs.txt(복사 화면 ?f=VOICE-007-elevenlabs.txt), 1~5편 2,153마디·약 21,000자
   → 무료 한 달 10,000자라 석 달(1달째 공통+1편 약 6,500 · 2달째 2·3·5편 약 7,900 · 3달째 4편 약 6,600).
