@@ -147,6 +147,7 @@ body:not(.admin) #admin{display:none}
         <div id="hideList"></div></div>
       <div class="sub"><b>칸 테두리 색</b><div class="row" id="colorOpt"></div></div>
       <div class="sub"><b>사진 아래 낱말 글자</b><div class="row" id="labelOpt"></div></div>
+      <div class="sub"><b>움직이는 그림(누른 칸만 두 번, 지금은 '마셔요')</b><div class="row" id="animOpt"></div></div>
     </details>
   </section>
 
@@ -748,7 +749,19 @@ const IMG={밥:'bap',물:'mul',우유:'uyu',주스:'juseu',국수:'guksu',반찬
   스케치북:'seukechibuk',텔레비전:'telrebijeon',컴퓨터:'keompyuteo',화장실:'hwajangsil',보건실:'bogeonsil',교실:'gyosil',운동장:'undongjang',
   급식실:'geupsiksil',가위:'gawi',연필:'yeonpil',지우개:'jiugae',공책:'gongchaek',가방:'gabang',신발:'sinbal',물통:'multong',밴드:'baendeu',약:'yak',
   사물함:'samulham',의자:'uija',창문:'changmun',문:'mun',선생님:'seonsaengnim',엄마:'eomma',아빠:'appa',할머니:'halmeoni',할아버지:'halabeoji'};
-const imgOf=w=>IMG[w]?MEDIA+'words/'+IMG[w]+'.webp':null;
+/* 움직임·상태 그림(014 기준 인물, media/actions/) — 같은 낱말의 여러 꼴이 한 그림을 씀 */
+const ACT={마셔요:'masida',마실래요:'masida',먹어요:'meokda',먹을래요:'meokda','열어 주세요':'yeolda',아파요:'apeuda',졸려요:'jollida'};
+/* 움직이는 장면(누를 때만 2번 돌고 멈춤, 칸에서는 정지 그림) */
+const ANIM={masida:['masida-1','masida-2','masida-3']};
+const imgOf=w=>ACT[w]?MEDIA+'actions/'+ACT[w]+'.webp':IMG[w]?MEDIA+'words/'+IMG[w]+'.webp':null;
+function play(el,w){
+  const fr=ANIM[ACT[w]]; const img=el&&el.querySelector('img'); if(!fr||!img||!set.anim) return;
+  const still=img.src, seq=[...fr,...fr], ms=[700,500,1000];
+  clearTimeout(img._a); let i=0;
+  const step=()=>{ if(i>=seq.length){ img.src=still; return; } img.src=MEDIA+'actions/'+seq[i]+'.webp'; img._a=setTimeout(step,ms[i%3]); i++; };
+  fr.forEach(f=>{ const im=new Image(); im.src=MEDIA+'actions/'+f+'.webp'; });
+  step();
+}
 
 /* 서술어 꼴 → 종류 */
 const PRED_A=new Set(['좋아요','싫어요','맛있어요','배고파요','뜨거워요','차가워요','기뻐요','아파요','졸려요','목말라요','재미있어요']);
@@ -814,7 +827,7 @@ const KEY='webapp.014.';
 const set=RecordKit.json(KEY+'set',{});
 const save=()=>RecordKit.save(KEY+'set',set);
 set.step=set.step||'door1'; set.n=set.n||2; set.sit=set.sit||'meal'; set.voice=set.voice||'kore';
-set.hide=set.hide||{}; if(set.color==null) set.color=true; if(set.label==null) set.label=true;
+set.hide=set.hide||{}; if(set.anim==null) set.anim=true; if(set.color==null) set.color=true; if(set.label==null) set.label=true;
 let LOG=RecordKit.json(KEY+'log',[]);
 LOG=Roster.purge(LOG,r=>r.s); RecordKit.save(KEY+'log',LOG);
 const log=row=>{ if(S.model) return; row.s=set.who; row.t=Date.now(); row.m=set.step; LOG.push(row); RecordKit.save(KEY+'log',LOG); };
@@ -901,6 +914,7 @@ function drawSetup(){
   opts($('sits'),Object.keys(SIT).map(k=>({id:k,name:SIT[k].name})),set.sit,v=>{ set.sit=v; save(); drawSetup(); });
   opts($('voices'),[{id:'kore',name:'여학생 목소리',sub:'Kore'},{id:'orus',name:'남학생 목소리',sub:'Orus'}],set.voice,async v=>{ set.voice=v; save(); pickVoice(); drawSetup(); await loadPack(); voiceNote(); });
   opts($('colorOpt'),[{id:'1',name:'낱말 종류마다 색'},{id:'0',name:'모두 회색'}],set.color?'1':'0',v=>{ set.color=v==='1'; save(); drawSetup(); });
+  opts($('animOpt'),[{id:'1',name:'움직이기'},{id:'0',name:'멈춘 그림만'}],set.anim?'1':'0',v=>{ set.anim=v==='1'; save(); drawSetup(); });
   opts($('labelOpt'),[{id:'1',name:'보이기'},{id:'0',name:'감추기'}],set.label?'1':'0',v=>{ set.label=v==='1'; save(); drawSetup(); });
   $('subChoice').classList.toggle('hide',!/door/.test(set.step));
   $('subSit').classList.toggle('hide',set.step!=='boardB');
@@ -1036,9 +1050,9 @@ function pressB(w,fromSug){
   drawSent(); drawSug();
 }
 const flash=el=>{ el.classList.add('press'); setTimeout(()=>el.classList.remove('press'),160); };
-pressed($('grid'),el=>{ flash(el); pressB(el.dataset.k,false); });
+pressed($('grid'),el=>{ flash(el); pressB(el.dataset.k,false); play($('s2'),el.dataset.k); });
 pressed($('side'),el=>{ flash(el); pressB(el.dataset.k,false); });
-pressed($('sug'),el=>{ flash(el); pressB(el.dataset.k,true); });
+pressed($('sug'),el=>{ flash(el); pressB(el.dataset.k,true); play($('s2'),el.dataset.k); });
 $('sSay').addEventListener('pointerdown',e=>{ e.preventDefault(); const t=sentence(); if(t) say(t+'.'); });
 $('sClr').addEventListener('pointerdown',e=>{ e.preventDefault(); stopSay(); B.s1=B.s2=null; drawSent(); drawSug(); });
 addEventListener('resize',()=>{ if(document.body.classList.contains('setup')) return; if(set.step==='boardB') layoutB(); });
