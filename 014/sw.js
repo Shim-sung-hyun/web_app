@@ -1,6 +1,6 @@
 /* 014 다음 말 그림판 — 인터넷 없이 쓰기(내 말판). 2026-12-03
    앱이 "이 기기에 저장"으로 그림·목소리를 캐시(charum-014)에 넣어 두면, 여기서 그 캐시를 먼저 꺼내 줌.
-   앱 파일(html)은 인터넷이 되면 새로 받아 캐시를 갈아 끼우고, 안 되면 캐시로 엶. */
+   앱 파일(html)·목록(index.json)은 인터넷 먼저(안 되면 캐시). 그림·소리는 캐시를 먼저 보여 주고 뒤에서 새로 받아 둠. */
 const CACHE='charum-014';
 self.addEventListener('install',e=>{ self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['next-word.html','next-word.webmanifest','icon-192.png','icon-512.png']).catch(()=>{}))); });
 self.addEventListener('activate',e=>{ e.waitUntil(self.clients.claim()); });
@@ -14,6 +14,7 @@ self.addEventListener('fetch',e=>{
       .catch(()=>caches.match(r.url.split('?')[0]).then(m=>m||caches.match('next-word.html'))));
     return;
   }
-  /* 그림·소리·글꼴: 캐시 먼저, 없으면 받아서 넣어 둠 */
-  e.respondWith(caches.match(r).then(m=>m||fetch(r).then(res=>{ if(res.ok||res.type==='opaque'){ const c=res.clone(); caches.open(CACHE).then(k=>k.put(r,c)); } return res; })));
+  /* 그림·소리·글꼴: 저장된 것을 먼저 보여 주고, 뒤에서 새로 받아 갈아 둠(다음에 열 때 새 그림) — 2026-12-03 선생님: 와이파이가 되는 곳이 대부분 */
+  const fresh=fetch(r).then(res=>{ if(res.ok||res.type==='opaque'){ const c=res.clone(); caches.open(CACHE).then(k=>k.put(r,c)); } return res; });
+  e.respondWith(caches.match(r).then(m=>{ if(m){ e.waitUntil(fresh.catch(()=>{})); return m; } return fresh; }));
 });
