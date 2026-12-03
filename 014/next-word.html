@@ -64,7 +64,7 @@ details.more summary{cursor:pointer;color:var(--ink-2);font-size:15px}
 #startWhy{text-align:center;color:var(--ink-2);font-size:14.5px;margin-top:6px;min-height:1.4em}
 
 /* ── 학생 화면 ── */
-#stage{position:fixed;inset:0;display:flex;flex-direction:column}
+#stage{position:fixed;left:0;top:0;width:100%;height:var(--vh,100%);display:flex;flex-direction:column}
 body.setup #stage{display:none}
 #prog{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:6px;z-index:5}
 #prog i{width:26px;height:8px;border-radius:4px;background:#D5DCE5}
@@ -87,14 +87,16 @@ body.setup #stage{display:none}
 /* 판 B */
 #boardB{flex:1;min-height:0;display:grid;grid-template-columns:1fr var(--side,150px);grid-template-rows:auto auto minmax(0,1fr);gap:10px;padding:12px 76px 12px 12px}
 #sent{grid-column:1/3;display:flex;gap:10px;align-items:stretch;background:#fff;border-radius:16px;padding:8px;border:1px solid var(--line);min-height:var(--rowH,96px)}
-#sent .slot{flex:0 0 var(--cellW,120px);border:2px dashed #DCE1E6;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px;overflow:hidden}
+#sent .slot{flex:0 0 var(--cellW,120px);height:var(--rowH,96px);border:2px dashed #DCE1E6;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px;overflow:hidden}
 #sent .slot.f{border-style:solid}
 #sent .txt{flex:1;display:flex;align-items:center;font-size:clamp(26px,3.4vw,40px);font-weight:700;padding:0 12px;color:var(--ink)}
 #sent .act{flex:0 0 auto;display:flex;gap:8px}
 #sent .act button{border:0;border-radius:12px;background:var(--blue-l);color:var(--blue-d);font-size:18px;padding:0 18px;cursor:pointer;min-width:84px}
-#sug{grid-column:1/2;display:grid;grid-template-columns:repeat(5,1fr);gap:10px;min-height:calc(var(--rowH,96px) * .8)}
+#sug{grid-column:1/2;display:grid;grid-template-columns:repeat(5,1fr);gap:10px;height:calc(var(--rowH,96px) * .9)}
+#sug .cell{min-height:0;height:100%}
 #sug .cell{border-style:solid}
 #sug .empty{border:2px dashed #E1E5EA;border-radius:12px;background:transparent}
+.lv1 #sug .empty{visibility:hidden}.lv1 #sugTag{visibility:hidden}
 #sugTag{grid-column:2/3;align-self:center;font-size:13.5px;color:#8A939B;text-align:center;line-height:1.4}
 #grid{display:grid;grid-template-columns:repeat(var(--cols,6),1fr);grid-template-rows:repeat(4,minmax(0,1fr));gap:10px;min-height:0}
 #side{display:grid;grid-template-rows:repeat(4,minmax(0,1fr));gap:10px;min-height:0}
@@ -139,7 +141,8 @@ body:not(.admin) #admin{display:none}
     <h2><span class="no">2</span>무엇을</h2>
     <div class="row steps" id="steps"></div>
     <div class="sub" id="subChoice"><b>사진 몇 장 중에서</b><div class="row" id="nChoice"></div></div>
-    <div class="sub" id="subSit"><b>상황</b><div class="row" id="sits"></div></div>
+    <div class="sub" id="subSit"><b>상황</b><div class="row" id="sits"></div>
+      <b style="margin-top:12px">이 학생의 단계 <span style="font-weight:400;color:var(--ink-2);font-size:14px">— 칸 자리는 단계가 올라가도 그대로예요</span></b><div class="row" id="lvOpt"></div></div>
     <div class="sub"><b>학생 목소리</b><div class="row" id="voices"></div><div class="hint" id="voiceNote" style="margin-top:8px"></div></div>
     <details class="more"><summary>더 정하기 — 숨길 낱말 · 칸 색 · 사진 이름</summary>
       <div class="sub" style="border:0;margin-top:6px"><b>숨길 낱말(누르면 숨김 — 칸은 빈자리로 남아 다른 칸이 움직이지 않아요)</b>
@@ -767,23 +770,28 @@ function play(el,w){
 const PRED_A=new Set(['좋아요','싫어요','맛있어요','배고파요','뜨거워요','차가워요','기뻐요','아파요','졸려요','목말라요','재미있어요']);
 const kindOf=w=>PEOPLE.has(w)?'p':SOCIAL.has(w)?'s':/요$/.test(w)?(PRED_A.has(w)?'a':'v'):'n';
 const PEOPLE=new Set(['나','너','선생님','친구','엄마','아빠']);
-const SOCIAL=new Set(['예','아니요','도와주세요','어려워요']);
-const SIDE=['예','아니요','도와주세요','어려워요'];
+const SOCIAL=new Set(['예','아니요','도와주세요','어려워요','더','그만']);
+const SIDE=['도와주세요','예','아니요','어려워요'];   /* 예·아니요가 1단계 덩어리와 같은 줄(가운데 두 줄)에 오게 */
 
 /* 상황마다 24칸 — 자리는 바뀌지 않음(숨긴 낱말은 빈칸) */
 const SIT={
-  meal:{name:'급식',cells:['나','선생님','친구','주세요','먹어요','마셔요',
-    '밥','국수','반찬','김치','고기','빵',
-    '물','우유','사과','숟가락','젓가락','컵',
-    '휴지','좋아요','싫어요','맛있어요','배고파요','뜨거워요']},
-  play:{name:'놀이',cells:['나','선생님','친구','놀아요','해요','봐요',
-    '공','줄넘기','그네','미끄럼틀','시소','인형',
-    '책','색종이','크레파스','스케치북','텔레비전','컴퓨터',
-    '풍선','그려요','가요','좋아요','싫어요','기뻐요']},
-  help:{name:'도움',cells:['나','선생님','친구','가요','열어 주세요','닦아요',
-    '화장실','보건실','교실','운동장','물티슈','휴지',
-    '밴드','약','가방','신발','물통','사물함',
-    '창문','쉬어요','아파요','졸려요','목말라요','문']}
+  /* 4줄 × 6칸. 1단계 = 가운데 두 줄 왼쪽 세 칸(한 덩어리), 2단계 = 그 오른쪽 세 칸, 3단계 = 맨 위·맨 아래 줄.
+     덩어리 안에서는 위가 이름(명사), 아래가 서술어·핵심 낱말 */
+  meal:{name:'급식',cells:['나','국수','김치','고기','빵','사과',
+    '밥','물','우유','반찬','숟가락','선생님',
+    '주세요','더','싫어요','먹어요','마셔요','맛있어요',
+    '젓가락','컵','휴지','좋아요','배고파요','뜨거워요'],
+    lv:[['밥','물','우유','주세요','더','싫어요'],['반찬','숟가락','선생님','먹어요','마셔요','맛있어요']]},
+  play:{name:'놀이',cells:['나','친구','줄넘기','그네','미끄럼틀','시소',
+    '공','책','컴퓨터','텔레비전','크레파스','선생님',
+    '좋아요','싫어요','그만','놀아요','봐요','더',
+    '인형','색종이','스케치북','해요','그려요','기뻐요'],
+    lv:[['공','책','컴퓨터','좋아요','싫어요','그만'],['텔레비전','크레파스','선생님','놀아요','봐요','더']]},
+  help:{name:'도움',cells:['나','친구','교실','운동장','물티슈','약',
+    '화장실','보건실','휴지','물통','밴드','가방',
+    '아파요','쉬어요','선생님','가요','열어 주세요','목말라요',
+    '신발','사물함','창문','문','닦아요','졸려요'],
+    lv:[['화장실','보건실','휴지','아파요','쉬어요','선생님'],['물통','밴드','가방','가요','열어 주세요','목말라요']]}
 };
 /* 이어질 말(추천) — 낱말마다 최대 5개, 늘 같은 차례(자리 기억). 의미 호응(모자를 쓰다·신발을 신다)이 곧 추천의 뼈대 */
 const S_FOOD=['주세요','더 주세요','먹을래요','맛있어요','싫어요'];
@@ -820,6 +828,15 @@ const STEPS=[
   {id:'boardB',name:'판 B',sub:'그림 + 이어질 말'}
 ];
 const HIDE_KID=['그네','미끄럼틀','시소','인형','풍선'];
+/* 단계(마스킹): 자리는 처음부터 24칸으로 정해 두고, 1단계는 6칸 + 예·아니요, 2단계는 12칸 + 오른쪽 4칸, 3단계는 모두.
+   보이지 않는 칸은 빈자리로 남아 다른 칸이 당겨 오지 않음 — 손이 기억하는 자리가 끝까지 같음(LAMP·점진적 노출 방식) */
+const SIDE_LV=[['예','아니요'],['예','아니요','도와주세요','어려워요']];
+const levelOf=()=>(set.lv&&set.lv[set.who])||1;
+function shown(w,side){
+  const L=levelOf(); if(L>=3) return true;
+  if(side) return SIDE_LV[L-1].includes(w);
+  const lv=SIT[set.sit].lv; return lv[0].includes(w)||(L>=2&&lv[1].includes(w));
+}
 const TURNS=6;
 
 /* ══════════ 저장 ══════════ */
@@ -911,6 +928,7 @@ function drawSetup(){
   drawWho();
   opts($('steps'),STEPS,set.step,v=>{ set.step=v; save(); drawSetup(); });
   opts($('nChoice'),[2,3,4,6].map(n=>({id:String(n),name:n+'장'})),String(set.n),v=>{ set.n=+v; save(); drawSetup(); });
+  opts($('lvOpt'),[{id:'1',name:'1단계',sub:'6칸 + 예·아니요'},{id:'2',name:'2단계',sub:'12칸 + 4칸'},{id:'3',name:'3단계',sub:'24칸 모두'}],String(levelOf()),v=>{ set.lv=set.lv||{}; if(set.who) set.lv[set.who]=+v; save(); drawSetup(); });
   opts($('sits'),Object.keys(SIT).map(k=>({id:k,name:SIT[k].name})),set.sit,v=>{ set.sit=v; save(); drawSetup(); });
   opts($('voices'),[{id:'kore',name:'여학생 목소리',sub:'Kore'},{id:'orus',name:'남학생 목소리',sub:'Orus'}],set.voice,async v=>{ set.voice=v; save(); pickVoice(); drawSetup(); await loadPack(); voiceNote(); });
   opts($('colorOpt'),[{id:'1',name:'낱말 종류마다 색'},{id:'0',name:'모두 회색'}],set.color?'1':'0',v=>{ set.color=v==='1'; save(); drawSetup(); });
@@ -1012,24 +1030,26 @@ function finish(){ ProgBar.draw($('prog'),TURNS,TURNS); $('cue').classList.add('
 
 /* 판 B */
 const B={s1:null,s2:null};
-function cellHTML(w,extra){
-  if(!w||set.hide[w]) return `<div class="cell blank"></div>`;
+function cellHTML(w,extra,side){
+  if(!w||set.hide[w]||(extra==null&&!shown(w,side))) return `<div class="cell blank"></div>`;
   const k=kindOf(w); let img=imgOf(w);
   if(w==='나'){ const me=PH.find(p=>p.name==='나'); if(me) img=phUrl(me); }
   return `<div class="cell k-${k}${img?'':' noimg'}${extra||''}" data-k="${esc(w)}">${img?`<img src="${esc(img)}" alt="">`:''}<b>${esc(w)}</b></div>`;
 }
 function layoutB(){
-  const W=innerWidth, H=innerHeight;
+  const vv=window.visualViewport, W=vv?vv.width:innerWidth, H=vv?vv.height:innerHeight;
+  document.documentElement.style.setProperty('--vh',H+'px');
   const side=Math.max(110,Math.min(180,W*.13)); document.documentElement.style.setProperty('--side',side+'px');
   const rowH=Math.max(80,Math.min(130,H*.13)); document.documentElement.style.setProperty('--rowH',rowH+'px');
   document.documentElement.style.setProperty('--cellW',rowH*1.05+'px');
 }
 function startB(){ $('boardB').classList.remove('hide'); layoutB(); B.s1=B.s2=null;
   $('grid').innerHTML=SIT[set.sit].cells.map(w=>cellHTML(w)).join('');
-  $('side').innerHTML=SIDE.map(w=>cellHTML(w)).join('');
+  $('side').innerHTML=SIDE.map(w=>cellHTML(w,undefined,true)).join('');
+  $('boardB').classList.toggle('lv1',levelOf()===1);
   drawSent(); drawSug();
 }
-function slotHTML(w){ return w?cellHTML(w).replace('class="cell','class="cell f'):''; }
+function slotHTML(w){ return w?cellHTML(w,'').replace('class="cell','class="cell f'):''; }
 function drawSent(){
   $('s1').innerHTML=B.s1?slotHTML(B.s1):''; $('s1').classList.toggle('f',!!B.s1);
   $('s2').innerHTML=B.s2?slotHTML(B.s2):''; $('s2').classList.toggle('f',!!B.s2);
@@ -1055,13 +1075,14 @@ pressed($('side'),el=>{ flash(el); pressB(el.dataset.k,false); });
 pressed($('sug'),el=>{ flash(el); pressB(el.dataset.k,true); play($('s2'),el.dataset.k); });
 $('sSay').addEventListener('pointerdown',e=>{ e.preventDefault(); const t=sentence(); if(t) say(t+'.'); });
 $('sClr').addEventListener('pointerdown',e=>{ e.preventDefault(); stopSay(); B.s1=B.s2=null; drawSent(); drawSug(); });
+window.visualViewport&&visualViewport.addEventListener('resize',()=>{ if(!document.body.classList.contains('setup')&&set.step==='boardB') layoutB(); });
 addEventListener('resize',()=>{ if(document.body.classList.contains('setup')) return; if(set.step==='boardB') layoutB(); });
 
 /* ══════════ 관리 메뉴 ══════════ */
 function setAdmin(on){
   document.body.classList.toggle('admin',on); AdminButton.sync();
   if(on){ stopSay(); if(document.fullscreenElement) document.exitFullscreen().catch(()=>{});
-    $('admWho').textContent=(Roster.nameOf(set.who)||'')+' · '+(STEPS.find(s=>s.id===set.step)||{}).name+(set.step==='boardB'?' · '+SIT[set.sit].name:'');
+    $('admWho').textContent=(Roster.nameOf(set.who)||'')+' · '+(STEPS.find(s=>s.id===set.step)||{}).name+(set.step==='boardB'?' · '+SIT[set.sit].name+' · '+levelOf()+'단계':'');
     $('aModel').classList.toggle('on',S.model); $('aSkip').classList.toggle('hide',set.step!=='door1'); }
 }
 $('aModel').onclick=()=>{ S.model=!S.model; $('aModel').classList.toggle('on',S.model); $('modelTag').classList.toggle('hide',!S.model); };
