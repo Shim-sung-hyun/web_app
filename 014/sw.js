@@ -1,0 +1,19 @@
+/* 014 다음 말 그림판 — 인터넷 없이 쓰기(내 말판). 2026-12-03
+   앱이 "이 기기에 저장"으로 그림·목소리를 캐시(charum-014)에 넣어 두면, 여기서 그 캐시를 먼저 꺼내 줌.
+   앱 파일(html)은 인터넷이 되면 새로 받아 캐시를 갈아 끼우고, 안 되면 캐시로 엶. */
+const CACHE='charum-014';
+self.addEventListener('install',e=>{ self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['next-word.html','next-word.webmanifest','icon-192.png','icon-512.png']).catch(()=>{}))); });
+self.addEventListener('activate',e=>{ e.waitUntil(self.clients.claim()); });
+const keepable=u=>u.origin===location.origin||/fonts\.(googleapis|gstatic)\.com$/.test(u.hostname);
+self.addEventListener('fetch',e=>{
+  const r=e.request; if(r.method!=='GET') return;
+  const u=new URL(r.url); if(!keepable(u)) return;
+  if(r.mode==='navigate'||/\.html$/.test(u.pathname)||/index\.json$/.test(u.pathname)){
+    /* 앱·목록: 인터넷 먼저, 안 되면 캐시 */
+    e.respondWith(fetch(r).then(res=>{ if(res.ok){ const c=res.clone(); caches.open(CACHE).then(k=>k.put(r.url.split('?')[0],c)); } return res; })
+      .catch(()=>caches.match(r.url.split('?')[0]).then(m=>m||caches.match('next-word.html'))));
+    return;
+  }
+  /* 그림·소리·글꼴: 캐시 먼저, 없으면 받아서 넣어 둠 */
+  e.respondWith(caches.match(r).then(m=>m||fetch(r).then(res=>{ if(res.ok||res.type==='opaque'){ const c=res.clone(); caches.open(CACHE).then(k=>k.put(r,c)); } return res; })));
+});
