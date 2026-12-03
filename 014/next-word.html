@@ -108,6 +108,15 @@ body.setup #stage{display:none}
 .compact #sug .cell:not(.noimg){gap:2px;padding:2px 3px}
 .compact #sug .cell:not(.noimg) img{max-width:38%}
 .compact #sug .cell:not(.noimg) b{font-size:calc(var(--cellFS,16px) * .84);letter-spacing:-.06em}
+/* 크게 고르기(2026-12-03 선생님 디자인, 발달장애 학생 기본 켬): 낱말을 고르면 아래 칸 대신 이어질 말만 크게 — 예·아니요 줄은 그대로 */
+#boardB.focus #grid,#boardB.focus #sugTag{display:none}
+#boardB.focus #sug{grid-row:3;grid-column:1;height:auto;min-height:0;gap:12px}
+#boardB.focus #side{grid-row:3;grid-column:2}
+#boardB.focus #sug .cell:not(.noimg){flex-direction:column;gap:4px;padding:6px}
+#boardB.focus #sug .cell:not(.noimg) img{flex:1;width:100%;height:auto;max-width:100%;min-height:0}
+#boardB.focus #sug .cell b,#boardB.focus #sug .cell:not(.noimg) b{flex:0 0 auto;font-size:clamp(18px,2.3vw,30px);letter-spacing:-.03em}
+.compact #boardB.focus #sug .cell b{font-size:calc(var(--cellFS,16px) * 1.1)}
+#boardB.focus #sug .empty{display:none}
 #sug .cell{border-style:solid}
 #sug .empty{border:2px dashed #E1E5EA;border-radius:12px;background:transparent}
 .lv1 #sug .empty{visibility:hidden}.lv1 #sugTag{visibility:hidden}
@@ -204,6 +213,7 @@ body:not(.admin) #admin{display:none}
       <div class="sub" id="gateSub"><b>관문(실물 ↔ 사진) 단계도 보이기</b><div class="hint">수업에서는 이미 그림을 아는 학생이 많아 기본으로 숨겨요.</div><div class="row" id="gateOpt"></div></div>
       <div class="sub"><b>사진 아래 낱말 글자</b><div class="row" id="labelOpt"></div></div>
       <div class="sub"><b>움직이는 그림(누른 칸만 두 번, 지금은 '마셔요')</b><div class="row" id="animOpt"></div></div>
+      <div class="sub" id="focusSub"><b>크게 고르기(내 말판)</b><div class="hint">낱말을 고르면 아래 칸 대신 이어질 말만 크게 보여요. 고르고 나면 1~2초 뒤 돌아와요.</div><div class="row" id="focusOpt"></div></div>
     </details>
   </section>
 
@@ -914,7 +924,7 @@ if(!set.use){ const small=Math.min(screen.width,screen.height)<900, touch=naviga
 if(set.use==='class'&&!set.gates&&/door/.test(set.step)) set.step='boardB';
 set.hide=set.hide||{}; set.lunch=set.lunch||['11:40','13:10']; set.gap=set.gap||60; if(!SIT[set.sit]) set.sit='meal';
 const askPlace=()=>set.ask==null?set.use==='aac':set.ask;   /* 기본: 내 말판은 묻고, 수업은 선생님이 고른 장소로 바로 */
-if(set.anim==null) set.anim=true; if(set.color==null) set.color=true; if(set.label==null) set.label=true;
+if(set.anim==null) set.anim=true; if(set.focus==null) set.focus=true; if(set.color==null) set.color=true; if(set.label==null) set.label=true;
 let LOG=RecordKit.json(KEY+'log',[]);
 LOG=Roster.purge(LOG,r=>r.s); RecordKit.save(KEY+'log',LOG);
 let COUNT=RecordKit.json(KEY+'count',{});
@@ -1018,6 +1028,8 @@ function drawSetup(){
   $('lunchA').value=set.lunch[0]; $('lunchB').value=set.lunch[1];
   opts($('voices'),[{id:'kore',name:'여학생 목소리',sub:'Kore'},{id:'orus',name:'남학생 목소리',sub:'Orus'}],set.voice,async v=>{ set.voice=v; save(); pickVoice(); drawSetup(); await loadPack(); voiceNote(); });
   opts($('colorOpt'),[{id:'1',name:'낱말 종류마다 색'},{id:'0',name:'모두 회색'}],set.color?'1':'0',v=>{ set.color=v==='1'; save(); drawSetup(); });
+  opts($('focusOpt'),[{id:'1',name:'켜기'},{id:'0',name:'끄기(모두 한 화면)'}],set.focus?'1':'0',v=>{ set.focus=v==='1'; save(); drawSetup(); });
+  $('focusSub').classList.toggle('hide',set.use!=='aac');
   opts($('animOpt'),[{id:'1',name:'움직이기'},{id:'0',name:'멈춘 그림만'}],set.anim?'1':'0',v=>{ set.anim=v==='1'; save(); drawSetup(); });
   opts($('labelOpt'),[{id:'1',name:'보이기'},{id:'0',name:'감추기'}],set.label?'1':'0',v=>{ set.label=v==='1'; save(); drawSetup(); });
   $('subChoice').classList.toggle('hide',!/door/.test(set.step));
@@ -1176,16 +1188,25 @@ function drawSent(){
 }
 function sentence(){ return [B.s1,B.s2].filter(Boolean).join(' '); }
 function drawSug(){
-  const list=(B.s1&&!B.s2&&SUG[B.s1])||[];
+  const hold=B.s2&&Date.now()<(B.holdUntil||0);   /* 크게 고르기: 고른 뒤 잠깐 그대로 두었다가 아래 칸으로 */
+  const list=(B.s1&&(!B.s2||hold)&&SUG[B.s1])||[];
+  const fc=focusOn()&&list.length>0; $('boardB').classList.toggle('focus',fc);
+  const sg=$('sug'); sg.style.gridTemplateColumns=sg.style.gridTemplateRows='';
+  if(fc){ const n=Math.min(5,list.length), r=sg.getBoundingClientRect(), lab=isCompact()?26:44;   /* 한 줄과 두 줄 가운데 그림이 더 커지는 쪽 */
+    const one=Math.min(r.width/n,r.height-lab), c2=Math.ceil(n/2), two=n>2?Math.min(r.width/c2,r.height/2-lab):0;
+    if(two>one){ sg.style.gridTemplateColumns=`repeat(${c2*2},1fr)`; sg.style.gridTemplateRows='repeat(2,minmax(0,1fr))'; sg.dataset.two=n; } else { sg.style.gridTemplateColumns=`repeat(${n},1fr)`; delete sg.dataset.two; } }
+  else delete sg.dataset.two;
   let h=''; for(let i=0;i<5;i++) h+=list[i]?cellHTML(list[i],' sugc'):'<div class="empty"></div>';
-  $('sug').innerHTML=h;
+  sg.innerHTML=h;
+  if(sg.dataset.two){ const cs=[...sg.querySelectorAll('.cell')], c2=Math.ceil(cs.length/2); cs.forEach((c,i)=>{ c.style.gridColumn=(i===c2&&cs.length%2)?'2 / span 2':'span 2'; }); }
 }
+const focusOn=()=>set.use==='aac'&&set.focus;
 function touchLast(){ set.last=set.last||{}; if(set.who){ set.last[set.who]={t:Date.now(),sit:set.sit}; save(); } }
 function pressB(w,fromSug){ touchLast();
   const k=kindOf(w);
   if(k==='s'){ B.s1=w; B.s2=null; say(w+'.'); log({w}); }
   else if(k==='n'||k==='p'){ B.s1=w; B.s2=null; say(w+'.'); }
-  else { B.s2=w; if(B.s1){ say(sentence()+'.'); log({w:sentence(),sug:fromSug?1:0}); window.Usage&&Usage.done(); } else { say(w+'.'); log({w}); } }
+  else { B.s2=w; if(fromSug&&focusOn()){ B.holdUntil=Date.now()+1500; setTimeout(drawSug,1550); } if(B.s1){ say(sentence()+'.'); log({w:sentence(),sug:fromSug?1:0}); window.Usage&&Usage.done(); } else { say(w+'.'); log({w}); } }
   drawSent(); drawSug();
 }
 const flash=el=>{ el.classList.add('press'); setTimeout(()=>el.classList.remove('press'),160); };
@@ -1193,9 +1214,10 @@ pressed($('grid'),el=>{ flash(el); pressB(el.dataset.k,false); play($('s2'),el.d
 pressed($('side'),el=>{ flash(el); pressB(el.dataset.k,false); });
 pressed($('sug'),el=>{ flash(el); pressB(el.dataset.k,true); play($('s2'),el.dataset.k); });
 $('sSay').addEventListener('pointerdown',e=>{ e.preventDefault(); const t=sentence(); if(t) say(t+'.'); });
+$('s1').addEventListener('pointerdown',e=>{ if(!focusOn()||!B.s1) return; e.preventDefault(); stopSay(); B.s1=B.s2=null; drawSent(); drawSug(); });   /* 크게 고르기에서 문장 줄의 낱말을 누르면 아래 칸으로 */
 $('sClr').addEventListener('pointerdown',e=>{ e.preventDefault(); stopSay(); B.s1=B.s2=null; drawSent(); drawSug(); });
 window.visualViewport&&visualViewport.addEventListener('resize',()=>{ if(!document.body.classList.contains('setup')&&set.step==='boardB') layoutB(); });
-addEventListener('resize',()=>{ if(document.body.classList.contains('setup')) return; if(set.step==='boardB'){ const was=document.body.classList.contains('compact'); layoutB(); if(was!==isCompact()){ drawBoard(); drawSent(); drawSug(); } } });
+addEventListener('resize',()=>{ if(document.body.classList.contains('setup')) return; if(set.step==='boardB'){ const was=document.body.classList.contains('compact'); layoutB(); if(was!==isCompact()){ drawBoard(); drawSent(); drawSug(); } else if(focusOn()) drawSug(); } });
 
 /* ══════════ 관리 메뉴 ══════════ */
 function setAdmin(on){
