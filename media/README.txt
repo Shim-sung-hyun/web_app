@@ -29,5 +29,6 @@
   catalog.json  전체 목록 · synonyms.json 비슷한 말
   fonts/      글꼴(학교안심 바른바탕 B)       007
   materials/  물질 카드 결 사진(빙, 받는 중)    010              materials/README.txt
+  actions/    움직임·상태 그림(기준 인물)·장면  014              actions/README.txt
 
 ■ 앱 폴더에 두는 것: 앱.html, 앱01.jpg~ 캡처, 앱-promo.jpg, 앱_manual.html, 앱_guide.html, README.txt
