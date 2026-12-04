@@ -1619,10 +1619,15 @@ function cyPress(it,cell){ touchLast(); clearTimeout(C.hold);
   if(it.label==='집에 가요'&&set.reg.addr) showAddr();
   C.item=it; cySay(); window.Usage&&Usage.done(); cyBar();
   /* 다 말한 말: 위 문장 줄에 그림·글자, 소리로 말함 → 아래 칸은 더 필요 없으니 비움(2026-12-04 선생님). 1.5초 뒤 첫 화면 */
-  $('sug').innerHTML=''; CYCUR=[]; const wait=2000; IDLE.busy=Date.now()+wait;
-  /* 다 말하고 2초 동안 아무것도 안 누르면 '지금 어디예요?'로(2026-12-04 선생님). 왼쪽 위 있던 곳을 누르면 그 곳 첫 화면 */
-  C.hold=setTimeout(()=>{ if(!$('big').classList.contains('hide')) return; B.done=true; cyReset(); showPlaces(); },wait);
+  $('sug').innerHTML=''; CYCUR=[];
+  /* 다 말하고 2초 동안 아무것도 안 누르면 '지금 어디예요?'로(2026-12-04 선생님). 왼쪽 위 있던 곳을 누르면 그 곳 첫 화면.
+     2초는 소리가 다 끝난 뒤부터 셈(2026-12-04 선생님: 말이 끝나기 전에 돌아가는 일) — 소리가 길거나 늦게 받아져도 끝까지 들음 */
+  holdAfterSay(()=>{ if(!$('big').classList.contains('hide')) return; B.done=true; cyReset(); showPlaces(); });
 }
+const speakingNow=()=>(audio&&!audio.paused&&!audio.ended)||('speechSynthesis' in window&&(speechSynthesis.speaking||speechSynthesis.pending));
+function holdAfterSay(fn,quiet=2000){ let q=0, all=0; IDLE.busy=Date.now()+quiet+400;
+  const tick=()=>{ all+=200; q=speakingNow()&&all<15000?0:q+200; IDLE.busy=Date.now()+quiet-q+400; if(q>=quiet) return fn(); C.hold=setTimeout(tick,200); };
+  C.hold=setTimeout(tick,200); }
 function showAddr(){ const B=$('big'); B.innerHTML=`<div class="addr"><small>우리 집 주소</small><b>${esc(set.reg.addr)}</b><span>눌러서 닫기</span></div>`;
   B.classList.remove('hide'); B.onpointerdown=()=>{ B.classList.add('hide'); B.onpointerdown=null; cyReset(); }; }
 
