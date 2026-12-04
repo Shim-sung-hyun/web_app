@@ -111,6 +111,7 @@ body.setup #stage{display:none}
 #sent{grid-column:1/3;display:flex;gap:10px;align-items:stretch;background:#fff;border-radius:16px;padding:8px;border:1px solid var(--line);min-height:var(--rowH,96px)}
 #sent .slot{flex:0 0 var(--cellW,120px);height:var(--rowH,96px);border:2px dashed #DCE1E6;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px;overflow:hidden}
 #sent .slot.f{border-style:solid}
+#sent .slot.off{display:none}   /* 뒤에 이어질 말이 없으면 칸 없음(2026-12-04 선생님) */
 #sent .txt{flex:1;display:flex;align-items:center;font-size:clamp(26px,3.4vw,40px);font-weight:700;padding:0 12px;color:var(--ink)}
 #sent .act{flex:0 0 auto;display:flex;gap:8px}
 #sent .act button{border:0;border-radius:12px;background:var(--blue-l);color:var(--blue-d);font-size:18px;padding:0 18px;cursor:pointer;min-width:84px}
@@ -1336,8 +1337,10 @@ function drawBoard(){
 function slotHTML(w){ return w?cellHTML(w,'').replace('class="cell','class="cell f'):''; }
 function drawSent(){
   if(CYON()) return cyBar();
-  $('s1').innerHTML=B.s1?slotHTML(B.s1):''; $('s1').classList.toggle('f',!!B.s1);
-  $('s2').innerHTML=B.s2?slotHTML(B.s2):''; $('s2').classList.toggle('f',!!B.s2);
+  /* 문장 칸: 처음엔 한 칸. 채운 말 뒤에 이어질 말이 있으면 점선 칸이 생기고, 끝나면 칸 없음(2026-12-04 선생님) */
+  const one=!B.s1&&B.s2?B.s2:B.s1, two=B.s1?B.s2:null, more=!!(B.s1&&!B.s2&&kindOf(B.s1)!=='s'&&(SUG[B.s1]||[]).length);
+  $('s1').innerHTML=one?slotHTML(one):''; $('s1').classList.toggle('f',!!one);
+  $('s2').innerHTML=two?slotHTML(two):''; $('s2').classList.toggle('f',!!two); $('s2').classList.toggle('off',!two&&!more);
   [$('s1'),$('s2')].forEach(s=>{ const c=s.querySelector('.cell'); if(c){ c.removeAttribute('data-k'); c.style.width='100%'; c.style.height='100%'; c.style.border='0'; } });
   $('sTxt').textContent=sentence();
 }
@@ -1432,6 +1435,8 @@ function cyDraw(){
 function cyBar(){
   let a=C.hub?{label:C.hub}:C.who?{label:C.who,call:1}:null, b=C.item;
   if(!a&&b){ a=b; b=null; }   /* 첫 화면에서 바로 고른 말(내려요 등)은 장소 옆 첫 칸으로 */
+  const more=!!(a&&!b&&!C.item);   /* 중심 말·부르는 말 뒤에는 이어질 말 칸(점선), 다 말했으면 칸 없음 */
+  $('s2').classList.toggle('off',!b&&!more);
   $('s1').innerHTML=a?cyCell(a,0,' f'):''; $('s1').classList.toggle('f',!!a);
   $('s2').innerHTML=b?cyCell(b,0,' f'):''; $('s2').classList.toggle('f',!!b);
   [$('s1'),$('s2')].forEach(x=>{ const c=x.querySelector('.cell'); if(c){ c.removeAttribute('data-i'); c.style.cssText='width:100%;height:100%;border:0'; } });
