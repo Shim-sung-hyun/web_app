@@ -169,6 +169,8 @@ body.nocolor .cell{--kc:#CFD5DB}
 #places .plMain{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;min-width:0}
 #placeSide{flex:0 0 var(--side,150px);display:grid;grid-template-rows:repeat(4,minmax(0,1fr));gap:10px}
 body.setup #places{display:none!important}
+#plBack{position:absolute;left:14px;top:14px;width:clamp(84px,11vw,120px);aspect-ratio:1;border:3px solid var(--line);border-radius:14px;background:#fff center/80% no-repeat;cursor:pointer;padding:0}
+#plBack.hide{display:none}
 #places h2{font-family:var(--f-display);font-weight:400;font-size:clamp(28px,4vw,44px);margin:0;color:var(--blue-d)}
 #placeGrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px;width:min(1100px,100%)}
 .pl{background:#fff;border:4px solid #fff;border-radius:18px;box-shadow:0 2px 0 rgba(0,0,0,.05),0 6px 16px rgba(30,40,50,.08);display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px;cursor:pointer;touch-action:manipulation}
@@ -271,7 +273,7 @@ body:not(.admin) #admin{display:none}
     <div id="side"></div>
   </div>
 </div>
-<div id="places" class="hide"><div class="plMain"><h2>지금 어디예요?</h2><div id="placeGrid"></div></div><div id="placeSide"></div></div>
+<div id="places" class="hide"><button type="button" id="plBack" class="hide" aria-label="있던 곳으로"></button><div class="plMain"><h2>지금 어디예요?</h2><div id="placeGrid"></div></div><div id="placeSide"></div></div>
 <div id="big" class="hide"></div>
 <div id="done" class="hide"><h2>오늘은 여기까지</h2></div>
 <div id="rotate"><div class="ph"></div><p>기기를 가로로 돌려 주세요</p></div>
@@ -1312,10 +1314,14 @@ function guessPlace(){ const d=new Date(), t=d.toTimeString().slice(0,5), wd=d.g
 function lunchNow(){ const d=new Date(), t=d.toTimeString().slice(0,5), wd=d.getDay(); return wd>0&&wd<6&&t>=set.lunch[0]&&t<=set.lunch[1]; }
 function showPlaces(){
   stopSay(); $('boardB').classList.add('hide');
-  $('placeGrid').innerHTML=Object.entries(PLACES()).map(([k,x])=>`<div class="pl${k===guessPlace()?' guess':''}" data-k="${k}"><img src="${MEDIA}words/${x.img}.webp" alt=""><b>${esc(x.place)}</b></div>`).join('');
+  const mark=CYON()&&B.done&&PLACES()[set.sit]?set.sit:guessPlace();   /* 다 말하고 온 때는 있던 곳을, 처음엔 시간으로 짐작한 곳을 표시 */
+  $('placeGrid').innerHTML=Object.entries(PLACES()).map(([k,x])=>`<div class="pl${k===mark?' guess':''}" data-k="${k}"><img src="${MEDIA}words/${x.img}.webp" alt=""><b>${esc(x.place)}</b></div>`).join('');
   $('placeSide').innerHTML=CYON()?CY_FIX.map(w=>cellHTML(w,'')).join(''):SIDE.map(w=>cellHTML(w,'')).join('');   /* 장소를 고르기 전에도 도와주세요·예·아니요 */
-  layoutB(); $('places').classList.remove('hide');
+  /* 내 말판: 왼쪽 위(판의 장소 단추와 같은 자리)에 있던 곳 — 누르면 그 곳의 첫 화면으로(2026-12-04 선생님) */
+  const P=PLACES()[set.sit], back=CYON()&&P&&B.done; $('plBack').classList.toggle('hide',!back); if(back) $('plBack').style.backgroundImage=`url(${MEDIA}words/${P.img}.webp)`;
+  B.done=false; layoutB(); $('places').classList.remove('hide');
 }
+$('plBack').addEventListener('pointerdown',e=>{ e.preventDefault(); const P=PLACES()[set.sit]; if(!P) return; touchLast(); say(P.place+'.'); $('places').classList.add('hide'); startB(); });
 pressed($('placeSide'),el=>{ flash(el); say(el.dataset.k+'.'); log({w:el.dataset.k}); });
 pressed($('placeGrid'),el=>{ const k=el.dataset.k, P=PLACES(); if(!P[k]) return; set.sit=k; save(); touchLast(); say(P[k].place+'.'); log({w:P[k].place}); $('places').classList.add('hide'); startB(); });
 $('placeBtn').addEventListener('pointerdown',e=>{ e.preventDefault(); if(document.body.classList.contains('admin')) return; showPlaces(); });
@@ -1454,8 +1460,9 @@ function cyPress(it,cell){ touchLast(); clearTimeout(C.hold);
   if(it.label==='집에 가요'&&set.reg.addr) showAddr();
   C.item=it; cySay(); window.Usage&&Usage.done(); cyBar();
   /* 다 말한 말: 위 문장 줄에 그림·글자, 소리로 말함 → 아래 칸은 더 필요 없으니 비움(2026-12-04 선생님). 1.5초 뒤 첫 화면 */
-  $('sug').innerHTML=''; CYCUR=[]; const wait=1500; IDLE.busy=Date.now()+wait;
-  C.hold=setTimeout(()=>{ if(!$('big').classList.contains('hide')) return; cyReset(); },wait);   /* 다 말하면 첫 화면으로 */
+  $('sug').innerHTML=''; CYCUR=[]; const wait=2000; IDLE.busy=Date.now()+wait;
+  /* 다 말하고 2초 동안 아무것도 안 누르면 '지금 어디예요?'로(2026-12-04 선생님). 왼쪽 위 있던 곳을 누르면 그 곳 첫 화면 */
+  C.hold=setTimeout(()=>{ if(!$('big').classList.contains('hide')) return; B.done=true; cyReset(); showPlaces(); },wait);
 }
 function showAddr(){ const B=$('big'); B.innerHTML=`<div class="addr"><small>우리 집 주소</small><b>${esc(set.reg.addr)}</b><span>눌러서 닫기</span></div>`;
   B.classList.remove('hide'); B.onpointerdown=()=>{ B.classList.add('hide'); B.onpointerdown=null; cyReset(); }; }
