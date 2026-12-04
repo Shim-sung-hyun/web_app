@@ -1424,8 +1424,10 @@ $('placeBtn').addEventListener('pointerdown',e=>{ e.preventDefault(); if(documen
 /* 켤 때 한 번만 "지금 어디예요?" 묻기(2026-12-04 선생님: 처음 시작만). 학생 목소리 녹음이 없어 기기 목소리. 브라우저가 누르기 전 소리를 막으면,
    처음 누른 곳이 곳·네모·예아니요가 아닐 때(빈 곳·위 줄) 그때 물음 — 이미 곳을 고르는 학생에게 끼어들지 않게 */
 let asked0=false, askLater=false;
-function askOnce(){ if(asked0) return; asked0=true; setTimeout(()=>{ if(!C.pick) return; if(navigator.userActivation&&!navigator.userActivation.hasBeenActive){ askLater=true; return; } say('지금 어디예요?'); },700); }
-document.addEventListener('pointerdown',e=>{ if(!askLater) return; askLater=false; if(C.pick&&!e.target.closest('#sug .cell,#side,.yn,#sTxt,#adminBtn')) say('지금 어디예요?'); },true);
+function askOnce(){ if(asked0) return; asked0=true; setTimeout(()=>{ if(!C.pick) return; if(navigator.userActivation&&!navigator.userActivation.hasBeenActive){ askLater=true; return; } askSay(); },700); }
+document.addEventListener('pointerdown',e=>{ if(!askLater) return; askLater=false; if(C.pick&&!e.target.closest('#sug .cell,#side,.yn,#sTxt,#adminBtn')) askSay(); },true);
+/* 묻는 말은 학생 목소리와 다르게 안내 목소리 Roger(2026-12-04 선생님) — 파일이 없으면 기기 목소리 */
+async function askSay(){ stopSay(); try{ const a=new Audio(MEDIA+'voice/elevenlabs-roger/'+await sha16('지금 어디예요?')+'.mp3'); audio=a; await a.play(); }catch(e){ speakDev('지금 어디예요?'); } }
 function enterPick(){ stopSay(); const last=B.done&&CY[set.sit]?set.sit:null; B.done=false; clearTimeout(C.hold);
   C.pick={last}; C.who='';C.help=false;C.hub=null;C.item=null;
   $('places').classList.add('hide'); $('boardB').classList.remove('hide'); $('boardB').classList.add('pick'); $('boardB').classList.toggle('first',!last); layoutB();
@@ -1495,8 +1497,8 @@ $('side').addEventListener('pointerdown',e=>{ if(!CYON()||document.body.classLis
   if(C.pick){ const k=C.pick.last||(CY[set.sit]?set.sit:guessPlace()); set.sit=k; save(); startB(); }   /* 장소를 고르는 중에 눌러도 바로 그 말의 카드로(2026-12-04 선생님) — 곳은 있던 곳(처음이면 시간 짐작) */
   if(CYH[w]){ C.help=false; C.item=null; clearTimeout(C.hold); cyPress({label:w,say:w,hub:w}); } else { C.hub=null; C.help=false; cyPress({label:w,say:w}); } },true);   /* 싫어요 = 바로 끝나는 말 */
 pressed($('sug'),el=>{ flash(el); pressB(el.dataset.k,true); });
-$('sTxt').addEventListener('pointerdown',e=>{ if(C.pick){ e.preventDefault(); say('지금 어디예요?'); } });
-$('sSay').addEventListener('pointerdown',e=>{ e.preventDefault(); if(C.pick) return say('지금 어디예요?'); const t=CYON()?cySentence():sentence(); if(t) say(t+'.'); });
+$('sTxt').addEventListener('pointerdown',e=>{ if(C.pick){ e.preventDefault(); askSay(); } });
+$('sSay').addEventListener('pointerdown',e=>{ e.preventDefault(); if(C.pick) return askSay(); const t=CYON()?cySentence():sentence(); if(t) say(t+'.'); });
 $('s1').addEventListener('pointerdown',e=>{ if(CYON()){ e.preventDefault(); clearTimeout(C.hold); if(C.item) C.item=null; else if(C.hub){ C.hub=null; C.help=false; } else C.who=''; cyDraw(); return; }   /* 순환판: 문장 줄 앞 카드 = 한 단계 뒤로 */
   if(!focusOn()||!B.s1) return; e.preventDefault(); stopSay(); B.s1=B.s2=null; drawSent(); drawSug(); });   /* 크게 고르기에서 문장 줄의 낱말을 누르면 아래 칸으로 */
 $('sClr').addEventListener('pointerdown',e=>{ e.preventDefault(); stopSay(); if(CYON()){ clearTimeout(C.hold); cyReset(); return; } B.s1=B.s2=null; drawSent(); drawSug(); });
