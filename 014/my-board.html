@@ -1419,7 +1419,7 @@ function enterPick(){ stopSay(); const last=B.done&&CY[set.sit]?set.sit:null; B.
   pb.style.backgroundImage=last?`url(${MEDIA}words/${CY[last].img}.webp)`:'none';
   if(last&&set.anim){ void pb.offsetWidth; pb.classList.add('glow'); }
   cyDraw(); }
-function pickPlace(k){ if(!CY[k]) return; set.sit=k; save(); touchLast(); say(CY[k].place+'.'); log({w:CY[k].place}); C.pick=null; startB(); }
+function pickPlace(k){ if(!CY[k]) return; set.sit=k; save(); touchLast(); log({w:CY[k].place}); C.pick=null; startB(); }   /* 곳 이름은 읽지 않음(2026-12-04 선생님: 보건실은 상황일 뿐, 중요한 건 그다음 말) */
 function startB(){ C.pick=null; $('boardB').classList.remove('pick'); $('placeBtn').classList.remove('empty','last','glow'); $('boardB').classList.remove('hide'); $('places').classList.add('hide'); layoutB(); B.s1=B.s2=null; C.who='';C.help=false;C.hub=null;C.item=null; drawBoard();
   $('placeBtn').style.backgroundImage=`url(${MEDIA}words/${PLACES()[set.sit].img}.webp)`; $('placeBtn').classList.toggle('hide',!askPlace()); }
 function drawBoard(){
@@ -1477,7 +1477,9 @@ $('sug').addEventListener('pointerdown',e=>{ if(!CYON()||document.body.classList
   const c=e.target.closest('[data-i]'); if(!c) return; e.preventDefault(); e.stopImmediatePropagation(); flash(c); const it=CYCUR[+c.dataset.i]; if(it&&it.place) return pickPlace(it.place); cyPress(it,c); },true);
 $('side').addEventListener('pointerdown',e=>{ if(!CYON()||document.body.classList.contains('admin')) return; const y=e.target.closest('[data-yn]'); const c=e.target.closest('[data-i]'); if(!y&&!c) return; e.preventDefault(); e.stopImmediatePropagation();
   if(y){ if(Date.now()-(C.ynT||0)<900) return; C.ynT=Date.now(); say(y.dataset.yn+'.'); log({w:y.dataset.yn}); return; }   /* 장난으로 연달아 눌러도 한 번만 */
-  flash(c); const w=CY_FIX[+c.dataset.i]; if(CYH[w]) cyPress({label:w,say:w,hub:w}); else { C.hub=null; C.help=false; cyPress({label:w,say:w}); } },true);   /* 싫어요 = 바로 끝나는 말 */
+  flash(c); const w=CY_FIX[+c.dataset.i];
+  if(C.pick){ const k=C.pick.last||(CY[set.sit]?set.sit:guessPlace()); set.sit=k; save(); startB(); }   /* 장소를 고르는 중에 눌러도 바로 그 말의 카드로(2026-12-04 선생님) — 곳은 있던 곳(처음이면 시간 짐작) */
+  if(CYH[w]){ C.help=false; C.item=null; clearTimeout(C.hold); cyPress({label:w,say:w,hub:w}); } else { C.hub=null; C.help=false; cyPress({label:w,say:w}); } },true);   /* 싫어요 = 바로 끝나는 말 */
 pressed($('sug'),el=>{ flash(el); pressB(el.dataset.k,true); });
 $('sSay').addEventListener('pointerdown',e=>{ e.preventDefault(); if(C.pick) return say('지금 어디예요?'); const t=CYON()?cySentence():sentence(); if(t) say(t+'.'); });
 $('s1').addEventListener('pointerdown',e=>{ if(CYON()){ e.preventDefault(); clearTimeout(C.hold); if(C.item) C.item=null; else if(C.hub){ C.hub=null; C.help=false; } else C.who=''; cyDraw(); return; }   /* 순환판: 문장 줄 앞 카드 = 한 단계 뒤로 */
