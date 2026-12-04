@@ -120,6 +120,9 @@ body.setup #stage{display:none}
 #sent .slot.f{border-style:solid}
 #sent .slot.off{display:none}   /* 뒤에 이어질 말이 없으면 칸 없음(2026-12-04 선생님) */
 #sent .txt{flex:1;display:flex;align-items:center;font-size:clamp(26px,3.4vw,40px);font-weight:700;padding:0 12px;color:var(--ink)}
+/* 처음 곳 고르기(직전 곳 없음, 2026-12-04 선생님 그림): 빈 곳 칸·다시 말하기 없이 '지금 어디예요?'만 가운데. 글자를 누르면 읽어 줌. 오른쪽 끝은 숨은 관리 단추 */
+#boardB.pick.first #placeBtn,#boardB.pick.first #sSay{display:none}
+#boardB.pick.first #sTxt{justify-content:center;cursor:pointer}
 #sent .act{flex:0 0 auto;display:flex;gap:8px}
 /* 내 말판: 숨은 관리 단추를 오른쪽 아래(아니요 자리)에서 '다시 말하기' 앞으로(2026-12-04 선생님) — 아니요를 가리지 않게. 누르는 자리는 단추 둘레만 */
 #sent .act #adminBtn{position:relative;right:auto;bottom:auto;align-self:center;flex:none;min-width:0;padding:0;margin-right:4px}
@@ -1220,7 +1223,7 @@ function drawSetup(){
   $('useOpt').classList.add('hide'); $('c0h').textContent=set.use==='aac'?'이 기기에서 쓰기':'수업 준비';
   if(0) opts($('useOpt'),[{id:'class',name:'① 수업',sub:'전자칠판·컴퓨터 — 선생님과 함께 문장 만들기'},{id:'aac',name:'② 내 말판',sub:'학생의 태블릿·휴대폰 — 켜면 바로 판'}],set.use,v=>{ set.use=v; if(v==='class'&&/door/.test(set.step)&&!set.gates) set.step='boardB'; save(); drawSetup(); });
   $('useNote').innerHTML=set.use==='aac'
-    ?'이 기기는 <b>학생 한 명의 말판</b>이에요. 다음부터는 켜면 바로 판이 열리고, 설정은 판 화면 <b>위 줄 '다시 말하기' 바로 왼쪽 빈자리를 3초</b> 누르면 열려요(학생에게는 단추가 보이지 않아요). 수업에서 쓰는 판은 따로 있는 \'다음 말 그림판\'이고, 칸 자리는 두 앱이 같아요. 맞다·틀리다 기록 없이 <b>쓴 말 횟수</b>만 이 기기에 남아요. 휴대폰은 가로로 쓰고, <b>2단계까지</b>를 권해요(칸이 손가락보다 작아지지 않게).'
+    ?'이 기기는 <b>학생 한 명의 말판</b>이에요. 다음부터는 켜면 바로 판이 열리고, 설정은 판 화면 <b>위 줄 ‘다시 말하기’ 바로 왼쪽 빈자리를 3초</b> 누르면 열려요(학생에게는 단추가 보이지 않아요). 수업에서 쓰는 판은 따로 있는 \'다음 말 그림판\'이고, 칸 자리는 두 앱이 같아요. 맞다·틀리다 기록 없이 <b>쓴 말 횟수</b>만 이 기기에 남아요. 휴대폰은 가로로 쓰고, <b>2단계까지</b>를 권해요(칸이 손가락보다 작아지지 않게).'
     :'선생님이 이끄는 수업이에요. 시범 보이기·기록·CSV를 써요. 관문은 \'더 정하기\'에서 켤 수 있어요. 학생 기기에서 쓰는 말판은 따로 있는 <a href="my-board.html">내 말판</a>이고, 칸 자리는 두 앱이 같아요.';
   $('aacSave').classList.toggle('hide',set.use!=='aac'); $('aacReg').classList.toggle('hide',set.use!=='aac');
   document.querySelectorAll('#regBox [data-reg]').forEach(i=>{ if(document.activeElement!==i){ const v=set.reg[i.dataset.reg]; i.value=Array.isArray(v)?v.join(', '):(v||''); } }); $('aacFull').classList.toggle('hide',set.use!=='aac');
@@ -1420,13 +1423,13 @@ $('placeBtn').addEventListener('pointerdown',e=>{ e.preventDefault(); if(documen
 /* 내 말판 장소 고르기 = 판 안에서(2026-12-04): 처음 7곳 3·4, 다 말하고 온 때는 있던 곳이 위 줄 왼쪽(장소 단추 자리, 은은히 빛남) + 나머지 6곳 3·3 */
 function enterPick(){ stopSay(); const last=B.done&&CY[set.sit]?set.sit:null; B.done=false; clearTimeout(C.hold);
   C.pick={last}; C.who='';C.help=false;C.hub=null;C.item=null;
-  $('places').classList.add('hide'); $('boardB').classList.remove('hide'); $('boardB').classList.add('pick'); layoutB();
+  $('places').classList.add('hide'); $('boardB').classList.remove('hide'); $('boardB').classList.add('pick'); $('boardB').classList.toggle('first',!last); layoutB();
   const pb=$('placeBtn'); pb.classList.remove('hide','glow'); pb.classList.toggle('empty',!last); pb.classList.toggle('last',!!last);
   pb.style.backgroundImage=last?`url(${MEDIA}words/${CY[last].img}.webp)`:'none';
   if(last&&set.anim){ void pb.offsetWidth; pb.classList.add('glow'); }
   cyDraw(); }
 function pickPlace(k){ if(!CY[k]) return; set.sit=k; save(); touchLast(); log({w:CY[k].place}); C.pick=null; startB(); }   /* 곳 이름은 읽지 않음(2026-12-04 선생님: 보건실은 상황일 뿐, 중요한 건 그다음 말) */
-function startB(){ C.pick=null; $('boardB').classList.remove('pick'); $('placeBtn').classList.remove('empty','last','glow'); $('boardB').classList.remove('hide'); $('places').classList.add('hide'); layoutB(); B.s1=B.s2=null; C.who='';C.help=false;C.hub=null;C.item=null; drawBoard();
+function startB(){ C.pick=null; $('boardB').classList.remove('pick','first'); $('placeBtn').classList.remove('empty','last','glow'); $('boardB').classList.remove('hide'); $('places').classList.add('hide'); layoutB(); B.s1=B.s2=null; C.who='';C.help=false;C.hub=null;C.item=null; drawBoard();
   $('placeBtn').style.backgroundImage=`url(${MEDIA}words/${PLACES()[set.sit].img}.webp)`; $('placeBtn').classList.toggle('hide',!askPlace()); }
 function drawBoard(){
   if(CYON()) return cyDraw();
@@ -1487,6 +1490,7 @@ $('side').addEventListener('pointerdown',e=>{ if(!CYON()||document.body.classLis
   if(C.pick){ const k=C.pick.last||(CY[set.sit]?set.sit:guessPlace()); set.sit=k; save(); startB(); }   /* 장소를 고르는 중에 눌러도 바로 그 말의 카드로(2026-12-04 선생님) — 곳은 있던 곳(처음이면 시간 짐작) */
   if(CYH[w]){ C.help=false; C.item=null; clearTimeout(C.hold); cyPress({label:w,say:w,hub:w}); } else { C.hub=null; C.help=false; cyPress({label:w,say:w}); } },true);   /* 싫어요 = 바로 끝나는 말 */
 pressed($('sug'),el=>{ flash(el); pressB(el.dataset.k,true); });
+$('sTxt').addEventListener('pointerdown',e=>{ if(C.pick){ e.preventDefault(); say('지금 어디예요?'); } });
 $('sSay').addEventListener('pointerdown',e=>{ e.preventDefault(); if(C.pick) return say('지금 어디예요?'); const t=CYON()?cySentence():sentence(); if(t) say(t+'.'); });
 $('s1').addEventListener('pointerdown',e=>{ if(CYON()){ e.preventDefault(); clearTimeout(C.hold); if(C.item) C.item=null; else if(C.hub){ C.hub=null; C.help=false; } else C.who=''; cyDraw(); return; }   /* 순환판: 문장 줄 앞 카드 = 한 단계 뒤로 */
   if(!focusOn()||!B.s1) return; e.preventDefault(); stopSay(); B.s1=B.s2=null; drawSent(); drawSug(); });   /* 크게 고르기에서 문장 줄의 낱말을 누르면 아래 칸으로 */
