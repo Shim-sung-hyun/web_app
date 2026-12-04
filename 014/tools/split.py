@@ -11,7 +11,7 @@ R = [
     ('<meta name="theme-color" content="#3D6FB6">', '<meta name="theme-color" content="#2F8F78">'),
     ('<meta name="apple-mobile-web-app-title" content="다음 말">', '<meta name="apple-mobile-web-app-title" content="내 말판">'),
     ('<link rel="apple-touch-icon" href="icon-192.png">', '<link rel="apple-touch-icon" href="my-icon-192.png">'),
-    ("<h1>다음 말 그림판 <small>가칭 · 시험판</small></h1>", "<h1>내 말판 <small>시험판</small></h1>"),
+    ("<h1>다음 말 그림판 <small>가칭 · 시험판</small>", "<h1>내 말판 <small>시험판</small>"),
     ("const APP='learn';", "const APP='use';"),
 ]
 for a, b in R:
