@@ -236,7 +236,7 @@ body:not(.admin) #admin{display:none}
       <div class="sub"><b>급식 시간(이때는 "지금 어디예요?"에서 급식실을 살짝 권함)</b><div class="row"><input class="field" type="time" id="lunchA"> ~ <input class="field" type="time" id="lunchB"></div></div>
       <div class="sub" id="gateSub"><b>관문(실물 ↔ 사진) 단계도 보이기</b><div class="hint">수업에서는 이미 그림을 아는 학생이 많아 기본으로 숨겨요.</div><div class="row" id="gateOpt"></div></div>
       <div class="sub"><b>사진 아래 낱말 글자</b><div class="row" id="labelOpt"></div></div>
-      <div class="sub"><b>움직이는 그림(장면 그림이 있는 칸: 내려요·타요·마셔요 등)</b><div class="hint">처음만: 판이 열리면 장면 칸이 한 칸씩 차례로 두 바퀴 움직이고, 그 뒤로는 누를 때만. 주의가 쉽게 흩어지는 학생은 '누를 때만'.</div><div class="row" id="animOpt"></div></div>
+      <div class="sub"><b>움직이는 그림(장면 그림이 있는 칸: 내려요·타요·마셔요 등)</b><div class="hint">처음 한 번씩: 화면이 열리고 1초쯤 뒤 장면 칸이 한 칸씩 차례로 딱 한 번 움직이고, 그 뒤로는 누를 때만(한 번). 되풀이하면 '내려요'가 내리는지 타는지 헷갈려서 한 번만. 주의가 쉽게 흩어지는 학생은 '누를 때만'.</div><div class="row" id="animOpt"></div></div>
       <div class="sub" id="focusSub"><b>크게 고르기(내 말판)</b><div class="hint">낱말을 고르면 아래 칸 대신 이어질 말만 크게 보여요. 고르고 나면 1~2초 뒤 돌아와요.</div><div class="row" id="focusOpt"></div>
         <b style="margin-top:12px">예·아니요(오른쪽 아래 작게)</b><div class="hint">대답은 보통 고를 것(밥·빵)을 눌러 하면 돼요. 예·아니요는 작게 두고, 연달아 눌러도 한 번만 말해요.</div><div class="row" id="ynOpt"></div></div>
     </details>
@@ -854,24 +854,25 @@ const imgOf=w=>ACT[w]?MEDIA+'actions/'+ACT[w]+'-c.webp':IMG[w]?MEDIA+'words/'+IM
 /* 장면 넘기기(2026-12-04): 누른 그 칸에서 1→2→3(-c = 칸 그림과 같은 자리로 자름, 014/tools/mkscene.py). 수업은 두 번, 내 말판은 한 번. 끝나면 멈춘 그림 */
 function play(el,w,once){
   const fr=ANIM[ACT[w]]; const img=el&&el.querySelector('img'); if(!fr||!img||!set.anim) return 0;
-  const still=img.src, seq=once?fr:[...fr,...fr], ms=[800,700,1100];
+  const still=img.src, seq=fr, ms=[800,700,1100];   /* 2026-12-04 선생님: 되풀이하면 '내리는지 뒤로 타는지' 헷갈림 → 어디서나 딱 한 번 */
   clearTimeout(img._a); let i=0;
   const step=()=>{ if(!img.isConnected) return; if(i>=seq.length){ img.src=still; return; } img.src=MEDIA+'actions/'+seq[i]+'-c.webp'; img._a=setTimeout(step,ms[i%3]); i++; };
   fr.forEach(f=>{ const im=new Image(); im.src=MEDIA+'actions/'+f+'-c.webp'; });
   step(); const t=seq.length/3*2600; IDLE.busy=Date.now()+t; return t;
 }
 /* 늘 움직이기(2026-12-04 선생님: 첫 화면부터 움직여야 처음 보고 뜻을 안다). 혼란을 줄이려고 한 번에 한 칸씩 차례로:
-   장면 한 번(약 2.6초) → 0.9초 멈춤 → 다음 칸. 장면 칸이 하나면 그 칸만 되풀이. 누른 칸이 넘어가는 동안은 쉼.
-   설정(set.animMode): first = 화면(칸 묶음)이 바뀔 때마다 두 바퀴만, 그 뒤 누를 때만(기본) · always = 늘 · press = 누를 때만 · set.anim=false = 멈춘 그림만 */
-const IDLE={t:null,i:0,busy:0,n:0,sig:''};
+   화면(칸 묶음)이 열리고 0.85초 뒤 → 장면 칸마다 딱 한 번씩 차례로(장면 약 2.6초, 칸 사이 0.85초) → 그 뒤로는 누를 때만(한 번).
+   (2026-12-04 선생님: 되풀이하면 '내려요'가 내리는지 뒤로 타는지 헷갈림 — 한 번씩이 뜻은 전하고 혼란은 가장 적음)
+   설정(set.animMode): first = 처음 한 번씩(기본) · press = 누를 때만 · set.anim=false = 멈춘 그림만 */
+const IDLE={t:null,i:0,busy:0,n:0,sig:''}; const GAP=850;
 const cellWord=c=>c.dataset.k||((c.querySelector('b')||{}).textContent||'').trim();
 function idleTick(){ clearTimeout(IDLE.t);
   const on=set.anim&&!$('boardB').classList.contains('hide')&&!document.body.classList.contains('admin')&&$('big').classList.contains('hide');
   const cells=on?[...document.querySelectorAll('#boardB .cell')].filter(c=>!c.closest('#s1,#s2')&&c.offsetParent&&c.querySelector('img')&&ANIM[ACT[cellWord(c)]]):[];
-  const sig=cells.map(cellWord).join('|'); if(sig!==IDLE.sig){ IDLE.sig=sig; IDLE.n=0; IDLE.i=0; }
-  const done=set.animMode==='press'||(set.animMode==='first'&&IDLE.n>=cells.length*2);
-  if(!cells.length||done||Date.now()<IDLE.busy){ IDLE.t=setTimeout(idleTick,700); return; }
-  IDLE.n++; const c=cells[IDLE.i++%cells.length]; const t=play(c,cellWord(c),true); IDLE.t=setTimeout(idleTick,t+900);
+  const sig=cells.map(cellWord).join('|'); if(sig!==IDLE.sig){ IDLE.sig=sig; IDLE.n=0; IDLE.i=0; IDLE.busy=Math.max(IDLE.busy,Date.now()+GAP); }   /* 열자마자 말고 0.85초 뒤 */
+  const done=set.animMode==='press'||IDLE.n>=cells.length;
+  if(!cells.length||done||Date.now()<IDLE.busy){ IDLE.t=setTimeout(idleTick,150); return; }
+  IDLE.n++; const c=cells[IDLE.i++%cells.length]; const t=play(c,cellWord(c),true); IDLE.busy=Date.now()+t+GAP; IDLE.t=setTimeout(idleTick,t+GAP);
 }
 const playAt=(box,w)=>{ const c=[...box.querySelectorAll('[data-k]')].find(x=>x.dataset.k===w); if(!(c&&play(c,w))) play($('s2'),w); };   /* 누른 칸이 화면에 남아 있으면 그 칸, 없으면 문장 줄 */
 
@@ -1012,7 +1013,7 @@ if(set.use==='class'&&!set.gates&&/door/.test(set.step)) set.step='boardB';
 set.hide=set.hide||{}; set.lunch=set.lunch||['11:40','13:10']; set.gap=set.gap||60; if(!(APP==='use'?CY:SIT)[set.sit]) set.sit='meal';
 const askPlace=()=>set.ask==null?set.use==='aac':set.ask;   /* 기본: 내 말판은 묻고, 수업은 선생님이 고른 장소로 바로 */
 set.reg=set.reg||{food:[],place:[],family:[],addr:''}; if(!set.dev) set.dev=[...crypto.getRandomValues(new Uint8Array(12))].map(x=>(x%36).toString(36)).join('')+Date.now().toString(36); if(set.yn==null) set.yn=true;
-if(set.anim==null) set.anim=true; if(!set.animMode) set.animMode='first'; if(set.focus==null) set.focus=true; if(set.color==null) set.color=true; if(set.label==null) set.label=true;
+if(set.anim==null) set.anim=true; if(set.animMode!=='press') set.animMode='first'; if(set.focus==null) set.focus=true; if(set.color==null) set.color=true; if(set.label==null) set.label=true;
 let LOG=RecordKit.json(KEY+'log',[]);
 LOG=Roster.purge(LOG,r=>r.s); RecordKit.save(KEY+'log',LOG);
 let COUNT=RecordKit.json(KEY+'count',{});
@@ -1170,7 +1171,7 @@ function drawSetup(){
   opts($('focusOpt'),[{id:'1',name:'켜기'},{id:'0',name:'끄기(모두 한 화면)'}],set.focus?'1':'0',v=>{ set.focus=v==='1'; save(); drawSetup(); });
   $('focusSub').classList.toggle('hide',set.use!=='aac');
   opts($('ynOpt'),[{id:'1',name:'작게 보이기'},{id:'0',name:'숨기기'}],set.yn?'1':'0',v=>{ set.yn=v==='1'; save(); drawSetup(); });
-  opts($('animOpt'),[{id:'first',name:'처음만',sub:'두 바퀴 뒤 누를 때만'},{id:'always',name:'늘 움직이기'},{id:'press',name:'누를 때만'},{id:'0',name:'멈춘 그림만'}],set.anim?set.animMode:'0',v=>{ set.anim=v!=='0'; if(set.anim) set.animMode=v; IDLE.n=0; save(); drawSetup(); });
+  opts($('animOpt'),[{id:'first',name:'처음 한 번씩',sub:'열고 1초쯤 뒤 차례로'},{id:'press',name:'누를 때만'},{id:'0',name:'멈춘 그림만'}],set.anim?set.animMode:'0',v=>{ set.anim=v!=='0'; if(set.anim) set.animMode=v; IDLE.n=0; save(); drawSetup(); });
   opts($('labelOpt'),[{id:'1',name:'보이기'},{id:'0',name:'감추기'}],set.label?'1':'0',v=>{ set.label=v==='1'; save(); drawSetup(); });
   $('subChoice').classList.toggle('hide',!/door/.test(set.step));
   $('subSit').classList.toggle('hide',set.step!=='boardB');
