@@ -851,14 +851,16 @@ const ACT={추워요:'chupda',더워요:'deopda',피곤해요:'pigonhada',시끄
 /* 움직이는 장면(누를 때만 2번 돌고 멈춤, 칸에서는 정지 그림 -c: 얼굴·손만 남겨 키우고 옷은 옅은 회색) */
 const ANIM={masida:['masida-1','masida-2','masida-3'],tada:['tada-1','tada-2','tada-3'],naerida:['naerida-1','naerida-2','naerida-3'],sinda:['sinda-1','sinda-2','sinda-3'],beotda:['beotda-1','beotda-2','beotda-3'],yeolda:['yeolda-1','yeolda-2','yeolda-3'],datda:['datda-1','datda-2','datda-3'],ireoseoda:['ireoseoda-1','ireoseoda-2','ireoseoda-3'],anda:['anda-1','anda-2','anda-3']};
 const imgOf=w=>ACT[w]?MEDIA+'actions/'+ACT[w]+'-c.webp':IMG[w]?MEDIA+'words/'+IMG[w]+'.webp':null;
-function play(el,w){
-  const fr=ANIM[ACT[w]]; const img=el&&el.querySelector('img'); if(!fr||!img||!set.anim) return;
-  const still=img.src, seq=[...fr,...fr], ms=[700,500,1000];
+/* 장면 넘기기(2026-12-04): 누른 그 칸에서 1→2→3(-c = 칸 그림과 같은 자리로 자름, 014/tools/mkscene.py). 수업은 두 번, 내 말판은 한 번. 끝나면 멈춘 그림 */
+function play(el,w,once){
+  const fr=ANIM[ACT[w]]; const img=el&&el.querySelector('img'); if(!fr||!img||!set.anim) return 0;
+  const still=img.src, seq=once?fr:[...fr,...fr], ms=[700,600,1000];
   clearTimeout(img._a); let i=0;
-  const step=()=>{ if(i>=seq.length){ img.src=still; return; } img.src=MEDIA+'actions/'+seq[i]+'.webp'; img._a=setTimeout(step,ms[i%3]); i++; };
-  fr.forEach(f=>{ const im=new Image(); im.src=MEDIA+'actions/'+f+'.webp'; });
-  step();
+  const step=()=>{ if(!img.isConnected) return; if(i>=seq.length){ img.src=still; return; } img.src=MEDIA+'actions/'+seq[i]+'-c.webp'; img._a=setTimeout(step,ms[i%3]); i++; };
+  fr.forEach(f=>{ const im=new Image(); im.src=MEDIA+'actions/'+f+'-c.webp'; });
+  step(); return seq.length/3*2300;
 }
+const playAt=(box,w)=>{ const c=[...box.querySelectorAll('[data-k]')].find(x=>x.dataset.k===w); if(!(c&&play(c,w))) play($('s2'),w); };   /* 누른 칸이 화면에 남아 있으면 그 칸, 없으면 문장 줄 */
 
 /* 서술어 꼴 → 종류 */
 const PRED_A=new Set(['좋아요','싫어요','맛있어요','배고파요','뜨거워요','차가워요','기뻐요','아파요','졸려요','목말라요','재미있어요','무서워요','없어요']);
@@ -1348,14 +1350,14 @@ function pressB(w,fromSug){ touchLast();
   drawSent(); drawSug();
 }
 const flash=el=>{ el.classList.add('press'); setTimeout(()=>el.classList.remove('press'),160); };
-pressed($('grid'),el=>{ flash(el); pressB(el.dataset.k,false); play($('s2'),el.dataset.k); });
+pressed($('grid'),el=>{ flash(el); pressB(el.dataset.k,false); playAt($('grid'),el.dataset.k); });
 pressed($('side'),el=>{ flash(el); pressB(el.dataset.k,false); });
 /* 순환판: data-i로 고름 */
 $('sug').addEventListener('pointerdown',e=>{ if(!CYON()||document.body.classList.contains('admin')) return; const c=e.target.closest('[data-i]'); if(!c) return; e.preventDefault(); e.stopImmediatePropagation(); flash(c); cyPress(CYCUR[+c.dataset.i],c); },true);
 $('side').addEventListener('pointerdown',e=>{ if(!CYON()||document.body.classList.contains('admin')) return; const y=e.target.closest('[data-yn]'); const c=e.target.closest('[data-i]'); if(!y&&!c) return; e.preventDefault(); e.stopImmediatePropagation();
   if(y){ if(Date.now()-(C.ynT||0)<900) return; C.ynT=Date.now(); say(y.dataset.yn+'.'); log({w:y.dataset.yn}); return; }   /* 장난으로 연달아 눌러도 한 번만 */
   flash(c); C.who=C.who; cyPress({label:CY_FIX[+c.dataset.i],say:CY_FIX[+c.dataset.i],hub:CY_FIX[+c.dataset.i]}); },true);
-pressed($('sug'),el=>{ flash(el); pressB(el.dataset.k,true); play($('s2'),el.dataset.k); });
+pressed($('sug'),el=>{ flash(el); pressB(el.dataset.k,true); playAt($('sug'),el.dataset.k); });
 $('sSay').addEventListener('pointerdown',e=>{ e.preventDefault(); const t=CYON()?cySentence():sentence(); if(t) say(t+'.'); });
 $('s1').addEventListener('pointerdown',e=>{ if(CYON()){ e.preventDefault(); clearTimeout(C.hold); if(C.item) C.item=null; else if(C.hub){ C.hub=null; C.help=false; } else C.who=''; cyDraw(); return; }   /* 순환판: 문장 줄 앞 카드 = 한 단계 뒤로 */
   if(!focusOn()||!B.s1) return; e.preventDefault(); stopSay(); B.s1=B.s2=null; drawSent(); drawSug(); });   /* 크게 고르기에서 문장 줄의 낱말을 누르면 아래 칸으로 */
@@ -1431,11 +1433,7 @@ function cyPress(it,cell){ touchLast(); clearTimeout(C.hold);
   if(it.label==='집에 가요'&&set.reg.addr) showAddr();
   C.item=it; cySay(); window.Usage&&Usage.done(); cyBar();
   /* 장면이 있는 말: 누른 그 큰 칸에서 1→2→3을 한 번 넘기고(2026-12-04 선생님: 움직임은 누른 곳, 멈춘 그림은 위 문장 줄), 다 본 뒤 첫 화면으로 */
-  const fr=set.anim&&ANIM[ACT[it.label]], img=cell&&cell.querySelector('img');
-  let wait=1500;
-  if(fr&&img){ const still=img.src, ms=[700,600,1000]; let i=0; wait=ms.reduce((a,b)=>a+b)+700;
-    const step=()=>{ if(!img.isConnected) return; if(i>=fr.length){ img.src=still; return; } img.src=MEDIA+'actions/'+fr[i]+'-c.webp'; setTimeout(step,ms[i]); i++; };   /* -c = 멈춘 그림과 같은 자리로 자른 장면(014/tools/mkscene.py) */
-    fr.forEach(f=>{ const im=new Image(); im.src=MEDIA+'actions/'+f+'-c.webp'; }); step(); }
+  const t=play(cell,it.label,true); const wait=t?t+700:1500;
   C.hold=setTimeout(()=>{ if(!$('big').classList.contains('hide')) return; cyReset(); },wait);   /* 다 말하면 첫 화면으로 */
 }
 function showAddr(){ const B=$('big'); B.innerHTML=`<div class="addr"><small>우리 집 주소</small><b>${esc(set.reg.addr)}</b><span>눌러서 닫기</span></div>`;

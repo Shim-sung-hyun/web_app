@@ -4,7 +4,8 @@
 import numpy as np
 from PIL import Image
 SCENES = ['tada', 'naerida', 'sinda', 'beotda', 'yeolda', 'datda', 'ireoseoda', 'anda']
-UP = {}   # masida(윗몸)는 멈춘 그림 옷이 회색이라 색이 맞지 않음 — 내 말판에 마셔요 칸이 생기면 그때 mkcell의 pop()을 함께 씀
+UP = {'masida': (0, 0, 512)}   # 윗몸 낱말(장면 원본은 멈춘 그림보다 크게 찍혀 있어 통째로), 옷을 회색으로 하는 pop()도 같이
+exec(open('014/tools/mkcell.py', encoding='utf-8').read().split('import sys,glob,os')[0])   # pop() 가져오기
 def box(b):
     if b in UP: x, y, s = UP[b]; return (x, y, x + s, y + s)
     im = Image.open(f'media/actions/{b}.webp').convert('RGB')   # mkcell.py 온몸 낱말과 같은 셈
@@ -14,5 +15,7 @@ def box(b):
 for b in SCENES + list(UP):
     bx = box(b)
     for i in (1, 2, 3):
-        Image.open(f'media/actions/{b}-{i}.webp').convert('RGB').crop(bx).resize((384, 384), Image.LANCZOS).save(f'media/actions/{b}-{i}-c.webp', quality=82)
+        c = Image.open(f'media/actions/{b}-{i}.webp').convert('RGB').crop(bx)
+        if b in UP: c = pop(c)
+        c.resize((384, 384), Image.LANCZOS).save(f'media/actions/{b}-{i}-c.webp', quality=82)
     print(b, bx, end=' | ')
