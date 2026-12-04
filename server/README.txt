@@ -31,6 +31,11 @@ charum.org 서버에 올리는 파일의 원본입니다. GitHub Pages에서는 
                     점검: /charum-api/relay.php?ping → "ok": true
   relay-admin.php   사진 다리 관리자 화면(관리자 로그인). 연수 코드 만들기·켜고 끄기·끝나는 날·하루 한도, 이달 사용량, 부른 주소.
                     주소: https://www.charum.org/charum-api/relay-admin.php
+  voice-lib.php     학생 목소리 부탁 공통 부분(기록 폴더 voice-req-data/ 웹에서 막음, Google 음성 부르기). 2026-12-04
+  voice-req.php     014 내 말판이 등록한 말의 문장을 보내고(ask)·받아 가고(get)·받았다고 알림(ack → 지움). 점검 ?ping
+  voice-admin.php   학생 목소리 부탁 관리자 화면(관리자 로그인) — 읽는 법 고치기·빼기·만들기·거절.
+                    주소: https://www.charum.org/charum-api/voice-admin.php
+  voice-config.sample.php → 서버에서 voice-config.php로 이름 바꾸고 Google 음성(Cloud TTS) 키를 넣음. 저장소에는 넣지 않음.
 
 ■ charum-api/file-relay.php  파일 보내기(누구나, 2026-10-29). 기록 charum-api/file-relay-data/. 점검 ?ping → "version": "2026-10-29", 이달 사용량.
   study/file.html 불러오기(본문 relay/file.html).

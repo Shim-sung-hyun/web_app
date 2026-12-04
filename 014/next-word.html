@@ -207,7 +207,8 @@ body:not(.admin) #admin{display:none}
       <div id="regBox"><label>좋아하는 음식 — '먹어요·주세요'에 나와요</label><input class="field" data-reg="food" placeholder="예: 떡볶이, 치킨">
       <label>좋아하는 곳 — 집 '밖에 나가요'에 나와요</label><input class="field" data-reg="place" placeholder="예: 한강, 도서관">
       <label>가족(부르는 말, 이름 말고) — 집 '가족'에 나와요</label><input class="field" data-reg="family" placeholder="예: 엄마, 아빠, 형">
-      <label>집 주소 — 길 '집에 가요'를 누르면 크게 보여요</label><input class="field" data-reg="addr" placeholder="예: ○○시 ○○로 12"></div></div>
+      <label>집 주소 — 길 '집에 가요'를 누르면 크게 보여요</label><input class="field" data-reg="addr" placeholder="예: ○○시 ○○로 12"></div>
+      <div class="hint" id="vrNote"></div><div class="hint">등록한 말은 차름 선생님께 학생 목소리로 만들어 달라고 저절로 부탁해요(학생 이름은 보내지 않아요). 만들어지면 다음에 켤 때 이 기기에 저장돼요.</div></div>
     <div id="aacFull" class="sub hide"><b>늘 전체화면으로</b><div class="hint">시작하면 전체화면이 되고, 중간에 꺼져도 학생이 판을 한 번 누르면 다시 전체화면이 돼요.<br>가장 좋은 방법은 <strong>홈 화면에 추가</strong>(앱처럼 설치)예요 — 아이콘으로 열면 처음부터 주소창 없이 열려요. 아이폰은 이 방법만 돼요: 사파리 아래 공유 단추 → '홈 화면에 추가'. 안드로이드 크롬: 오른쪽 위 ⋮ → '홈 화면에 추가' 또는 '앱 설치'.</div></div>
   </section>
 
@@ -990,7 +991,7 @@ set.use=APP==='use'?'aac':'class'; if(set.use==='aac'&&set.step==='boardA') set.
 if(set.use==='class'&&!set.gates&&/door/.test(set.step)) set.step='boardB';
 set.hide=set.hide||{}; set.lunch=set.lunch||['11:40','13:10']; set.gap=set.gap||60; if(!(APP==='use'?CY:SIT)[set.sit]) set.sit='meal';
 const askPlace=()=>set.ask==null?set.use==='aac':set.ask;   /* 기본: 내 말판은 묻고, 수업은 선생님이 고른 장소로 바로 */
-set.reg=set.reg||{food:[],place:[],family:[],addr:''}; if(set.yn==null) set.yn=true;
+set.reg=set.reg||{food:[],place:[],family:[],addr:''}; if(!set.dev) set.dev=[...crypto.getRandomValues(new Uint8Array(12))].map(x=>(x%36).toString(36)).join('')+Date.now().toString(36); if(set.yn==null) set.yn=true;
 if(set.anim==null) set.anim=true; if(set.focus==null) set.focus=true; if(set.color==null) set.color=true; if(set.label==null) set.label=true;
 let LOG=RecordKit.json(KEY+'log',[]);
 LOG=Roster.purge(LOG,r=>r.s); RecordKit.save(KEY+'log',LOG);
@@ -1001,10 +1002,11 @@ const log=row=>{ if(S.model) return;
 
 /* 사진: IndexedDB(학생마다), 긴 변 900px로 줄여 저장 */
 const DB=(()=>{ let dbp=null;
-  const open=()=>dbp||(dbp=new Promise((ok,no)=>{ const r=indexedDB.open('charum-014',1); r.onupgradeneeded=()=>r.result.createObjectStore('ph',{keyPath:'id'}); r.onsuccess=()=>ok(r.result); r.onerror=()=>no(r.error); }));
-  const tx=async(m,f)=>{ const d=await open(); return new Promise((ok,no)=>{ const t=d.transaction('ph',m), s=t.objectStore('ph'); const r=f(s); t.oncomplete=()=>ok(r&&r.result); t.onerror=()=>no(t.error); }); };
+  const open=()=>dbp||(dbp=new Promise((ok,no)=>{ const r=indexedDB.open('charum-014',2); r.onupgradeneeded=()=>{ const d=r.result; if(!d.objectStoreNames.contains('ph')) d.createObjectStore('ph',{keyPath:'id'}); if(!d.objectStoreNames.contains('vc')) d.createObjectStore('vc',{keyPath:'k'}); }; r.onsuccess=()=>ok(r.result); r.onerror=()=>no(r.error); }));
+  const tx=async(m,f,st='ph')=>{ const d=await open(); return new Promise((ok,no)=>{ const t=d.transaction(st,m), s=t.objectStore(st); const r=f(s); t.oncomplete=()=>ok(r&&r.result); t.onerror=()=>no(t.error); }); };
   return { all:async sid=>(await tx('readonly',s=>s.getAll())||[]).filter(p=>p.sid===sid).sort((a,b)=>a.at-b.at),
-    put:p=>tx('readwrite',s=>s.put(p)), del:id=>tx('readwrite',s=>s.delete(id)) };
+    put:p=>tx('readwrite',s=>s.put(p)), del:id=>tx('readwrite',s=>s.delete(id)),
+    vcAll:async()=>await tx('readonly',s=>s.getAll(),'vc')||[], vcPut:v=>tx('readwrite',s=>s.put(v),'vc') };
 })();
 async function shrink(blob){
   const bmp=await createImageBitmap(blob); const k=Math.min(1,900/Math.max(bmp.width,bmp.height));
@@ -1062,15 +1064,50 @@ if('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged=pi
 let audio=null;
 async function say(text,parts){
   stopSay();
+  const P=parts&&parts.length?parts:[text];
+  if(P.some(p=>VC.has(vk(p)))&&P.every(p=>VC.has(vk(p))||(usePack&&!hasReg(p)))){   /* 등록한 말을 학생 목소리로 받아 두었으면: 받은 조각 + 묶음 조각(같은 목소리) */
+    try{ for(const p of P){ const a=new Audio(VC.get(vk(p))||MEDIA+'voice/'+PACK[set.voice]+'/'+await sha16(p)+'.mp3'); audio=a; await a.play();
+        await new Promise(ok=>{ a.onended=ok; a.onpause=ok; a.onerror=ok; }); if(audio!==a) return; } return; }catch(e){} }
+  if(P.some(hasReg)){ speakDev(text); return; }   /* 아직 받지 못한 등록한 말 = 기기 목소리(선생님이 허락한 예외) */
   if(usePack&&parts&&parts.length>1){   /* 순환판: "선생님." + "머리 아파요." 처럼 한 조각씩 이어서(이어 붙인 말을 따로 녹음하지 않음) */
     try{ for(const p of parts){ const a=new Audio(MEDIA+'voice/'+PACK[set.voice]+'/'+await sha16(p)+'.mp3'); audio=a; await a.play();
         await new Promise(ok=>{ a.onended=ok; a.onpause=ok; a.onerror=ok; }); if(audio!==a) return; } return; }catch(e){} }
   if(usePack){ try{ audio=new Audio(MEDIA+'voice/'+PACK[set.voice]+'/'+await sha16(text)+'.mp3'); await audio.play(); return; }catch(e){} }
+  speakDev(text);
+}
+function speakDev(text){
   if(!('speechSynthesis' in window)) return;
   const u=new SpeechSynthesisUtterance(text.replace(/\.$/,'')); u.lang='ko-KR'; if(koVoice) u.voice=koVoice;
   u.rate=.92; u.pitch=set.voice==='orus'?1.0:1.12; speechSynthesis.speak(u);
 }
 const REGW=()=>[...(set.reg.food||[]),...(set.reg.place||[]),...(set.reg.family||[])];
+const hasReg=p=>REGW().some(w=>p.includes(w));
+/* ══ 학생 목소리 부탁(2026-12-04) ══ 등록한 말의 문장을 charum.org로 보냄(학생 이름 없음) → 관리자가 확인하고 만듦 → 이 기기가 받아 저장 → 서버에서 지움.
+   받기 전까지는 기기 목소리. 서버: server/charum-api/voice-req.php */
+const VR_API='https://www.charum.org/charum-api/voice-req.php';
+const VC=new Map(); const vk=t=>set.voice+'|'+t;
+function regLines(){ const r=set.reg, L=new Set(), ok=s=>s.length<=30&&/^[가-힣0-9A-Za-z ,]+\.$/.test(s);
+  (r.food||[]).forEach(w=>{ L.add(w+' 먹어요.'); L.add(w+' 주세요.'); }); (r.place||[]).forEach(w=>L.add(w+' 가요.')); (r.family||[]).forEach(w=>L.add(w+'.'));
+  return [...L].filter(ok); }
+async function vcLoad(){ try{ (await DB.vcAll()).forEach(v=>{ if(!VC.has(v.k)) VC.set(v.k,URL.createObjectURL(v.blob)); }); }catch(e){} }
+async function vrPost(b){ const r=await fetch(VR_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({dev:set.dev},b))}); return r.json(); }
+let vrInfo={wait:0,no:0,err:''};
+async function vrSync(){ if(APP!=='use') return;
+  try{ const j=await vrPost({a:'get'}); if(!j.ok) throw j.error; vrInfo={wait:0,no:0,err:''};
+    for(const q of j.reqs){ if(q.st==='wait'){ vrInfo.wait+=q.n; continue; }
+      if(q.st==='done') for(const [t,b64] of Object.entries(q.clips||{})){ const bin=Uint8Array.from(atob(b64),c=>c.charCodeAt(0)), blob=new Blob([bin],{type:'audio/mpeg'}), k=q.voice+'|'+t;
+          await DB.vcPut({k,blob}); if(VC.has(k)) URL.revokeObjectURL(VC.get(k)); VC.set(k,URL.createObjectURL(blob)); }
+      if(q.st==='no'){ vrInfo.no+=q.n; set.vrNo=[...new Set([...(set.vrNo||[]),...(q.lines||[]).map(t=>q.voice+'|'+t)])]; save(); }
+      await vrPost({a:'ack',id:q.id}); }
+  }catch(e){ vrInfo.err='연결 안 됨'; }
+  vrNote(); }
+async function vrAsk(){ if(APP!=='use') return; const no=new Set(set.vrNo||[]);
+  const need=regLines().filter(t=>!VC.has(vk(t))&&!no.has(vk(t))).slice(0,24); if(!need.length) return vrNote();
+  const sig=set.voice+'|'+need.join('/'); if(vrInfo.wait&&set.vrSent===sig) return vrNote();   /* 같은 부탁이 이미 기다리는 중이면 다시 보내지 않음(학교는 IP 하나를 함께 씀) */
+  try{ const j=await vrPost({a:'ask',voice:set.voice,lines:need}); if(j.ok){ set.vrSent=sig; save(); } vrInfo.err=j.ok?'':(j.error==='rate'?'오늘은 더 보낼 수 없음':'보내지 못함'); }catch(e){ vrInfo.err='연결 안 됨'; }
+  await vrSync(); }
+function vrNote(){ const el=$('vrNote'); if(!el) return; const L=regLines(), have=L.filter(t=>VC.has(vk(t))).length;
+  el.textContent=!L.length?'':'학생 목소리: '+L.length+'문장 가운데 '+have+'개 준비됨'+(vrInfo.wait?' · 선생님 확인 기다림 '+vrInfo.wait+'개':'')+(vrInfo.err?' · '+vrInfo.err:'')+(have<L.length?' — 준비 전에는 기기 목소리로 말해요.':''); }
 function stopSay(){ try{ if(audio){ audio.pause(); audio=null; } speechSynthesis&&speechSynthesis.cancel(); }catch(e){} }
 
 /* ══════════ 처음 설정 화면 ══════════ */
@@ -1107,7 +1144,7 @@ function drawSetup(){
   $('askWrap').classList.toggle('hide',set.use==='aac'); $('gapWrap').classList.toggle('hide',set.use!=='aac');
   opts($('gapOpt'),[20,40,60,120].map(n=>({id:String(n),name:n<60?n+'분':(n/60)+'시간'})),String(set.gap),v=>{ set.gap=+v; save(); drawSetup(); });
   $('lunchA').value=set.lunch[0]; $('lunchB').value=set.lunch[1];
-  opts($('voices'),[{id:'kore',name:'여학생 목소리',sub:'Kore'},{id:'orus',name:'남학생 목소리',sub:'Orus'}],set.voice,async v=>{ set.voice=v; save(); pickVoice(); drawSetup(); await loadPack(); voiceNote(); });
+  opts($('voices'),[{id:'kore',name:'여학생 목소리',sub:'Kore'},{id:'orus',name:'남학생 목소리',sub:'Orus'}],set.voice,async v=>{ set.voice=v; save(); pickVoice(); drawSetup(); await loadPack(); voiceNote(); vrAsk(); });
   opts($('colorOpt'),[{id:'1',name:'낱말 종류마다 색'},{id:'0',name:'모두 회색'}],set.color?'1':'0',v=>{ set.color=v==='1'; save(); drawSetup(); });
   opts($('focusOpt'),[{id:'1',name:'켜기'},{id:'0',name:'끄기(모두 한 화면)'}],set.focus?'1':'0',v=>{ set.focus=v==='1'; save(); drawSetup(); });
   $('focusSub').classList.toggle('hide',set.use!=='aac');
@@ -1120,7 +1157,7 @@ function drawSetup(){
   $('hideList').innerHTML=words.map(w=>`<label class="${set.hide[w]?'off':''}"><input type="checkbox" data-w="${esc(w)}" ${set.hide[w]?'checked':''}>${esc(w)}</label>`).join('');
   canStart();
 }
-$('regBox').addEventListener('change',e=>{ const k=e.target.dataset.reg; if(!k) return; const v=e.target.value.trim(); set.reg[k]=k==='addr'?v:v.split(/[,，、]/).map(x=>x.trim()).filter(Boolean).slice(0,8); save(); });
+$('regBox').addEventListener('change',e=>{ const k=e.target.dataset.reg; if(!k) return; const v=e.target.value.trim(); set.reg[k]=k==='addr'?v:v.split(/[,，、]/).map(x=>x.trim()).filter(Boolean).slice(0,8); save(); if(k!=='addr') vrAsk(); });
 $('hideList').onchange=e=>{ const w=e.target.dataset.w; if(!w) return; if(e.target.checked) set.hide[w]=1; else delete set.hide[w]; save(); drawSetup(); };
 function voiceNote(){
   $('voiceNote').textContent=packFiles?'학생 목소리 묶음이 있어요. 판의 말이 다 갖춰지면 그 목소리로, 아니면 이 기기의 목소리로 말해요.'
@@ -1378,9 +1415,7 @@ function cyReset(){ C.who='';C.help=false;C.hub=null;C.item=null; cyDraw(); }
 function cySay(){ const t=cySentence(); if(!t) return; log({w:t});
   const parts=[]; if(C.who) parts.push(C.who+'.'); if(C.help&&C.hub!=='도와주세요') parts.push('도와주세요.');
   const body=C.item?C.item.say:(C.hub&&!(CYH[C.hub]||{}).silent)?C.hub:''; if(body) parts.push(body+'.');
-  if(parts.some(p=>REGW().some(w=>p.includes(w)))){ usePackSave=usePack; usePack=false; say(t+'.'); usePack=usePackSave; return; }   /* 등록한 말은 기기 목소리 */
   say(t+'.',parts); }
-let usePackSave=false;
 function cyPress(it){ touchLast(); clearTimeout(C.hold);
   if(it.call){ C.who=it.label; C.hub=null; C.item=null; say(it.label+'.'); cyDraw(); return; }   /* 부르는 말: 앞에 붙고 첫 화면으로 */
   if(it.hub){ if(it.hub==='도와주세요') C.help=true; else if(C.hub!=='도와주세요') C.help=false;
@@ -1437,7 +1472,7 @@ $('saveBtn').onclick=async()=>{
 };
 function saveNote(){ if(set.saved) $('saveState').textContent='마지막으로 저장한 때: '+new Date(set.saved).toLocaleString('ko-KR')+' — 낱말이나 사진을 바꾸면 다시 눌러 주세요.'; }
 
-(async()=>{ drawSetup(); saveNote(); await loadPhotos(); await loadPack(); voiceNote();
+(async()=>{ drawSetup(); saveNote(); await loadPhotos(); await loadPack(); voiceNote(); await vcLoad(); vrNote(); vrSync().then(vrAsk);
   /* 내 말판: 주인과 판이 정해져 있으면 설정 화면 없이 바로 판 */
   if(set.use==='aac'&&set.who&&Roster.has(set.who)&&/board/.test(set.step)&&!$('startBtn').disabled) start();
 })();
