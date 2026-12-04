@@ -48,4 +48,4 @@ c6cf501e37e718e6  조각23  북극늑대.
 자르기 도구(2026-12-03): tools/el-cut.py — 받은 장 zip을 줄마다 잘라 여기에 넣음(tools/README 7).
 
 014 내 말판 묻는 말(2026-12-04): a590651b9dcb7e32  "지금 어디예요?" — 선생님이 받은 4파일(3번씩 읽기) 가운데 14:11:32 _v4_1 첫 번째(1.2초, 고른 크기).
-  받은 목소리 이름이 "Roger - Calm, Clear and Neutral"(008의 Laid-Back Casual Resonant와 이름이 다름) — 다른 목소리면 이 한 줄만 다시 받기.
+  목소리는 "Roger - Calm, Clear and Neutral"(무료). 008·007의 Laid-Back Casual Resonant는 지금 유료라(2026-12-04 선생님) 이 한 줄은 그대로 씀 — 앞으로 무료로 받는 안내 말은 Calm, Clear and Neutral.
