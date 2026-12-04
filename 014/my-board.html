@@ -1351,7 +1351,7 @@ const flash=el=>{ el.classList.add('press'); setTimeout(()=>el.classList.remove(
 pressed($('grid'),el=>{ flash(el); pressB(el.dataset.k,false); play($('s2'),el.dataset.k); });
 pressed($('side'),el=>{ flash(el); pressB(el.dataset.k,false); });
 /* 순환판: data-i로 고름 */
-$('sug').addEventListener('pointerdown',e=>{ if(!CYON()||document.body.classList.contains('admin')) return; const c=e.target.closest('[data-i]'); if(!c) return; e.preventDefault(); e.stopImmediatePropagation(); flash(c); cyPress(CYCUR[+c.dataset.i]); },true);
+$('sug').addEventListener('pointerdown',e=>{ if(!CYON()||document.body.classList.contains('admin')) return; const c=e.target.closest('[data-i]'); if(!c) return; e.preventDefault(); e.stopImmediatePropagation(); flash(c); cyPress(CYCUR[+c.dataset.i],c); },true);
 $('side').addEventListener('pointerdown',e=>{ if(!CYON()||document.body.classList.contains('admin')) return; const y=e.target.closest('[data-yn]'); const c=e.target.closest('[data-i]'); if(!y&&!c) return; e.preventDefault(); e.stopImmediatePropagation();
   if(y){ if(Date.now()-(C.ynT||0)<900) return; C.ynT=Date.now(); say(y.dataset.yn+'.'); log({w:y.dataset.yn}); return; }   /* 장난으로 연달아 눌러도 한 번만 */
   flash(c); C.who=C.who; cyPress({label:CY_FIX[+c.dataset.i],say:CY_FIX[+c.dataset.i],hub:CY_FIX[+c.dataset.i]}); },true);
@@ -1412,7 +1412,8 @@ function cyDraw(){
   cyBar();
 }
 function cyBar(){
-  const a=C.hub?{label:C.hub}:C.who?{label:C.who,call:1}:null, b=C.item;
+  let a=C.hub?{label:C.hub}:C.who?{label:C.who,call:1}:null, b=C.item;
+  if(!a&&b){ a=b; b=null; }   /* 첫 화면에서 바로 고른 말(내려요 등)은 장소 옆 첫 칸으로 */
   $('s1').innerHTML=a?cyCell(a,0,' f'):''; $('s1').classList.toggle('f',!!a);
   $('s2').innerHTML=b?cyCell(b,0,' f'):''; $('s2').classList.toggle('f',!!b);
   [$('s1'),$('s2')].forEach(x=>{ const c=x.querySelector('.cell'); if(c){ c.removeAttribute('data-i'); c.style.cssText='width:100%;height:100%;border:0'; } });
@@ -1423,13 +1424,19 @@ function cySay(){ const t=cySentence(); if(!t) return; log({w:t});
   const parts=[]; if(C.who) parts.push(C.who+'.'); if(C.help&&C.hub!=='도와주세요') parts.push('도와주세요.');
   const body=C.item?C.item.say:(C.hub&&!(CYH[C.hub]||{}).silent)?C.hub:''; if(body) parts.push(body+'.');
   say(t+'.',parts); }
-function cyPress(it){ touchLast(); clearTimeout(C.hold);
+function cyPress(it,cell){ touchLast(); clearTimeout(C.hold);
   if(it.call){ C.who=it.label; C.hub=null; C.item=null; C.help=false; say(it.label+'.'); cyDraw(); play($('s1'),it.label); return; }   /* 부르는 말: 앞에 붙고, 그 사람에게 할 말이 크게 열림 */
   if(it.hub){ if(it.hub==='도와주세요') C.help=true; else if(C.hub!=='도와주세요') C.help=false;
     C.hub=it.hub; C.item=null; if(!CYH[it.hub].silent) cySay(); cyDraw(); play($('s1'),it.hub); return; }
   if(it.label==='집에 가요'&&set.reg.addr) showAddr();
-  C.item=it; cySay(); window.Usage&&Usage.done(); cyBar(); play($('s2'),it.label);
-  C.hold=setTimeout(()=>{ if(!$('big').classList.contains('hide')) return; cyReset(); },1500);   /* 다 말하면 첫 화면으로 */
+  C.item=it; cySay(); window.Usage&&Usage.done(); cyBar();
+  /* 장면이 있는 말: 누른 그 큰 칸에서 1→2→3을 한 번 넘기고(2026-12-04 선생님: 움직임은 누른 곳, 멈춘 그림은 위 문장 줄), 다 본 뒤 첫 화면으로 */
+  const fr=set.anim&&ANIM[ACT[it.label]], img=cell&&cell.querySelector('img');
+  let wait=1500;
+  if(fr&&img){ const still=img.src, ms=[700,600,1000]; let i=0; wait=ms.reduce((a,b)=>a+b)+700;
+    const step=()=>{ if(!img.isConnected) return; if(i>=fr.length){ img.src=still; return; } img.src=MEDIA+'actions/'+fr[i]+'-c.webp'; setTimeout(step,ms[i]); i++; };   /* -c = 멈춘 그림과 같은 자리로 자른 장면(014/tools/mkscene.py) */
+    fr.forEach(f=>{ const im=new Image(); im.src=MEDIA+'actions/'+f+'-c.webp'; }); step(); }
+  C.hold=setTimeout(()=>{ if(!$('big').classList.contains('hide')) return; cyReset(); },wait);   /* 다 말하면 첫 화면으로 */
 }
 function showAddr(){ const B=$('big'); B.innerHTML=`<div class="addr"><small>우리 집 주소</small><b>${esc(set.reg.addr)}</b><span>눌러서 닫기</span></div>`;
   B.classList.remove('hide'); B.onpointerdown=()=>{ B.classList.add('hide'); B.onpointerdown=null; cyReset(); }; }
