@@ -67,6 +67,8 @@ details.more summary{cursor:pointer;color:var(--ink-2);font-size:15px}
 #startBar{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--desk);border-top:1px solid var(--line);padding:10px max(18px,calc((100% - 860px) / 2)) calc(10px + env(safe-area-inset-bottom,0px))}   /* 바닥에 붙은 시작 줄(2026-12-03 선생님) */
 body:not(.setup) #startBar{display:none}
 /* 순환판(내 말판) */
+#boardB.cy #sent{margin-right:calc(12px - var(--padR,76px))}
+body.compact #boardB.cy #sent{margin-right:calc(6px - var(--padR,58px))}
 #boardB.cy #side{display:flex;flex-direction:column;gap:0;min-height:0;margin-right:calc(-1 * var(--padR,76px))}
 
 #boardB.cy #side .yn{flex:0 0 auto;display:flex;gap:6px;margin-top:8px}   /* 큰 칸들과 조금 떨어뜨림 */
@@ -157,6 +159,7 @@ body.setup #stage{display:none}
 .fixbox::before,.fam>i.lv{left:calc(50% - 1.5px);top:5%;bottom:5%;width:3px;background:linear-gradient(to bottom,rgba(70,88,104,0),rgba(70,88,104,.8) 50%,rgba(70,88,104,0))}
 .fixbox::after,.fam>i.lh{top:calc(50% - 1.5px);left:5%;right:5%;height:3px;background:linear-gradient(to right,rgba(70,88,104,0),rgba(70,88,104,.8) 50%,rgba(70,88,104,0))}
 .fam>i.lv.lo{top:52%}
+.fixbox .cell b{font-size:1em!important;letter-spacing:-.04em;white-space:nowrap}
 .fixbox .cell{border:0;border-radius:0;background:transparent;box-shadow:none;height:auto;flex:none;min-width:0}
 .fixbox .cell.press{transform:none;background:#FFF1CC}
 #boardB.cy #side .yn{margin-left:auto;margin-top:auto}   /* 네모는 위(문장 줄 바로 아래), 예·아니요는 맨 아래 */
@@ -180,6 +183,15 @@ body.setup #stage{display:none}
 .fam.f5 .bl,.fam.f5 .br{flex-direction:column}
 .fam .mid{position:absolute;left:30%;top:30%;width:40%;height:40%;box-sizing:border-box;border-radius:50%;background:#fff;border:3px solid #9DB8DE;z-index:3;padding:9% 6% 7%;box-shadow:0 2px 8px rgba(30,40,50,.12)}
 .fam .mid b{font-size:clamp(13px,1.5vw,20px)!important}
+.k-pl{--kc:#E2E6EA}.cell.k-pl.guess{--kc:#9DB8DE}
+/* 장소 고르기도 판 틀 그대로(2026-12-04 선생님): 위 줄 = "지금 어디예요?", 카드 자리 = 장소, 오른쪽 네모·예아니요 그대로 */
+#boardB.pick #s1,#boardB.pick #s2,#boardB.pick #sClr{display:none}
+#placeBtn.empty{border:2px dashed #DCE1E6;background:none;cursor:default}
+#placeBtn.last{border:3px solid #E0B04A}
+#placeBtn.glow{animation:plGlow 1.15s ease-in-out .85s 3}   /* 있던 곳: 은은하게 3번 숨 쉬듯 빛나고 멈춤 */
+@keyframes plGlow{0%,100%{box-shadow:0 0 0 0 rgba(240,190,80,0);background-color:#fff}50%{box-shadow:0 0 0 9px rgba(240,190,80,.28);background-color:#FFF6E0}}
+#sug.p7{grid-template-columns:repeat(8,minmax(0,1fr))!important}
+#sug.p7 .cell{grid-column:span 2}#sug.p7 .cell:first-child{grid-column:2/span 2}
 .k-p{--kc:var(--k-p)}.k-n{--kc:var(--k-n)}.k-v{--kc:var(--k-v)}.k-a{--kc:var(--k-a)}.k-s{--kc:var(--k-s)}.k-q{--kc:var(--k-q)}
 body.nocolor .cell{--kc:#CFD5DB}
 
@@ -1363,6 +1375,7 @@ function guessPlace(){ const d=new Date(), t=d.toTimeString().slice(0,5), wd=d.g
   if(lunchNow()) return 'meal'; if(school&&t>='08:40'&&t<='15:30') return 'room'; return 'home'; }
 function lunchNow(){ const d=new Date(), t=d.toTimeString().slice(0,5), wd=d.getDay(); return wd>0&&wd<6&&t>=set.lunch[0]&&t<=set.lunch[1]; }
 function showPlaces(){
+  if(CYON()) return enterPick();
   stopSay(); $('boardB').classList.add('hide');
   const mark=CYON()&&B.done&&PLACES()[set.sit]?set.sit:guessPlace();   /* 다 말하고 온 때는 있던 곳을, 처음엔 시간으로 짐작한 곳을 표시 */
   const card=(k,x)=>`<div class="pl${k===mark?' guess':''}" data-k="${k}"><img src="${MEDIA}words/${x.img}.webp" alt=""><b>${esc(x.place)}</b></div>`;
@@ -1396,8 +1409,17 @@ addEventListener('resize',sizePl);
 $('plBack').addEventListener('pointerdown',e=>{ e.preventDefault(); const P=PLACES()[set.sit]; if(!P) return; touchLast(); say(P.place+'.'); $('places').classList.add('hide'); startB(); });
 pressed($('placeSide'),el=>{ flash(el); say(el.dataset.k+'.'); log({w:el.dataset.k}); });
 pressed($('placeGrid'),el=>{ const k=el.dataset.k, P=PLACES(); if(!P[k]) return; set.sit=k; save(); touchLast(); say(P[k].place+'.'); log({w:P[k].place}); $('places').classList.add('hide'); startB(); });
-$('placeBtn').addEventListener('pointerdown',e=>{ e.preventDefault(); if(document.body.classList.contains('admin')) return; showPlaces(); });
-function startB(){ $('boardB').classList.remove('hide'); $('places').classList.add('hide'); layoutB(); B.s1=B.s2=null; C.who='';C.help=false;C.hub=null;C.item=null; drawBoard();
+$('placeBtn').addEventListener('pointerdown',e=>{ e.preventDefault(); if(document.body.classList.contains('admin')) return; if(C.pick){ if(C.pick.last) pickPlace(C.pick.last); return; } showPlaces(); });
+/* 내 말판 장소 고르기 = 판 안에서(2026-12-04): 처음 7곳 3·4, 다 말하고 온 때는 있던 곳이 위 줄 왼쪽(장소 단추 자리, 은은히 빛남) + 나머지 6곳 3·3 */
+function enterPick(){ stopSay(); const last=B.done&&CY[set.sit]?set.sit:null; B.done=false; clearTimeout(C.hold);
+  C.pick={last}; C.who='';C.help=false;C.hub=null;C.item=null;
+  $('places').classList.add('hide'); $('boardB').classList.remove('hide'); $('boardB').classList.add('pick'); layoutB();
+  const pb=$('placeBtn'); pb.classList.remove('hide','glow'); pb.classList.toggle('empty',!last); pb.classList.toggle('last',!!last);
+  pb.style.backgroundImage=last?`url(${MEDIA}words/${CY[last].img}.webp)`:'none';
+  if(last&&set.anim){ void pb.offsetWidth; pb.classList.add('glow'); }
+  cyDraw(); }
+function pickPlace(k){ if(!CY[k]) return; set.sit=k; save(); touchLast(); say(CY[k].place+'.'); log({w:CY[k].place}); C.pick=null; startB(); }
+function startB(){ C.pick=null; $('boardB').classList.remove('pick'); $('placeBtn').classList.remove('empty','last','glow'); $('boardB').classList.remove('hide'); $('places').classList.add('hide'); layoutB(); B.s1=B.s2=null; C.who='';C.help=false;C.hub=null;C.item=null; drawBoard();
   $('placeBtn').style.backgroundImage=`url(${MEDIA}words/${PLACES()[set.sit].img}.webp)`; $('placeBtn').classList.toggle('hide',!askPlace()); }
 function drawBoard(){
   if(CYON()) return cyDraw();
@@ -1451,12 +1473,12 @@ pressed($('grid'),el=>{ flash(el); pressB(el.dataset.k,false); });
 pressed($('side'),el=>{ flash(el); pressB(el.dataset.k,false); });
 /* 순환판: data-i로 고름 */
 $('sug').addEventListener('pointerdown',e=>{ if(!CYON()||document.body.classList.contains('admin')) return; const f=e.target.closest('[data-f]'); if(f){ e.preventDefault(); e.stopImmediatePropagation(); flash(f); cyPress({label:f.dataset.f,call:1},f.closest('.cell')); return; }   /* 가족 칸 안의 사람 = 바로 그 사람 */
-  const c=e.target.closest('[data-i]'); if(!c) return; e.preventDefault(); e.stopImmediatePropagation(); flash(c); cyPress(CYCUR[+c.dataset.i],c); },true);
+  const c=e.target.closest('[data-i]'); if(!c) return; e.preventDefault(); e.stopImmediatePropagation(); flash(c); const it=CYCUR[+c.dataset.i]; if(it&&it.place) return pickPlace(it.place); cyPress(it,c); },true);
 $('side').addEventListener('pointerdown',e=>{ if(!CYON()||document.body.classList.contains('admin')) return; const y=e.target.closest('[data-yn]'); const c=e.target.closest('[data-i]'); if(!y&&!c) return; e.preventDefault(); e.stopImmediatePropagation();
   if(y){ if(Date.now()-(C.ynT||0)<900) return; C.ynT=Date.now(); say(y.dataset.yn+'.'); log({w:y.dataset.yn}); return; }   /* 장난으로 연달아 눌러도 한 번만 */
   flash(c); const w=CY_FIX[+c.dataset.i]; if(CYH[w]) cyPress({label:w,say:w,hub:w}); else { C.hub=null; C.help=false; cyPress({label:w,say:w}); } },true);   /* 싫어요 = 바로 끝나는 말 */
 pressed($('sug'),el=>{ flash(el); pressB(el.dataset.k,true); });
-$('sSay').addEventListener('pointerdown',e=>{ e.preventDefault(); const t=CYON()?cySentence():sentence(); if(t) say(t+'.'); });
+$('sSay').addEventListener('pointerdown',e=>{ e.preventDefault(); if(C.pick) return say('지금 어디예요?'); const t=CYON()?cySentence():sentence(); if(t) say(t+'.'); });
 $('s1').addEventListener('pointerdown',e=>{ if(CYON()){ e.preventDefault(); clearTimeout(C.hold); if(C.item) C.item=null; else if(C.hub){ C.hub=null; C.help=false; } else C.who=''; cyDraw(); return; }   /* 순환판: 문장 줄 앞 카드 = 한 단계 뒤로 */
   if(!focusOn()||!B.s1) return; e.preventDefault(); stopSay(); B.s1=B.s2=null; drawSent(); drawSug(); });   /* 크게 고르기에서 문장 줄의 낱말을 누르면 아래 칸으로 */
 $('sClr').addEventListener('pointerdown',e=>{ e.preventDefault(); stopSay(); if(CYON()){ clearTimeout(C.hold); cyReset(); return; } B.s1=B.s2=null; drawSent(); drawSug(); });
@@ -1484,6 +1506,8 @@ function cyExpand(list){ const out=[];
     if(r.length) r.forEach(n=>out.push(n)); else if(m[1]==='food') out.push(['맛있는 거','맛있는 거 '+(list===CYH.주세요.next?'주세요':'먹어요')]); });
   return out; }
 function cyList(){   /* 지금 크게 보일 카드들 */
+  if(C.pick){ const ord=['room','home','help','meal','play','bus','road'].filter(k=>CY[k]&&k!==C.pick.last), g=C.pick.last?null:guessPlace();
+    return ord.map(k=>({label:CY[k].place,place:k,img:CY[k].img,guess:k===g})); }
   if(C.hub&&CYH[C.hub]) return cyExpand(CYH[C.hub].next).map(x=>x&&x.call?{label:x.call,call:1}:cyItem(x,C.hub));
   if(C.who) return (CALL_NEXT[C.who]||CALL_NEXT.family).map(x=>({label:x,say:x,hub:x}));
   return CY[set.sit].cells.map(x=>Array.isArray(x)?{label:x[0],say:x[1],end:1}:CALL.has(x)?{label:x,call:1}:CYH[x]?{label:x,say:x,hub:x}:{label:x,say:x,end:1});
@@ -1505,6 +1529,7 @@ function famCell(i,extra){ const L=famList(), n=L.length;
   else { const q=n===5?L.slice(1):L; h=part(q[0],'tl')+part(q[1],'tr')+part(q[2],'bl')+part(q[3],'br')+'<i class="lh"></i><i class="lv"></i>'+(n===5?part(L[0],'mid'):''); }
   return `<div class="cell k-p fam f${n}${extra||''}" data-i="${i}">${h}</div>`; }
 function cyCell(it,i,extra){
+  if(it.place) return `<div class="cell k-pl${it.guess?' guess':''}${extra||''}" data-i="${i}"><img src="${MEDIA}words/${it.img}.webp" alt=""><b>${esc(it.label)}</b></div>`;
   if(it.label==='가족'&&/sugc/.test(extra||'')&&CY[set.sit]&&CY[set.sit].cells.includes('가족')&&!C.hub&&!C.who) return famCell(i,extra);
   const ak=it.say&&it.say!==it.label&&ACT[it.say]?it.say:it.label;   /* 말 전체에 장면이 있으면 그것(화장실 → 가고 싶어요 = 화장실 장면) */
   let img=ak!==it.label?imgOf(ak):cyImg(it.label); const k=(it.call||it.label==='가족')?'p':kindOf(it.label); if(!/ f/.test(extra||'')) img=firstImg(ak,img);
@@ -1521,12 +1546,13 @@ function cyDraw(){
   cyGrid(); cyBar(); cySide();
 }
 function cyGrid(){ const sg=$('sug'), n=CYCUR.length; if(!n) return;
+  sg.classList.toggle('p7',!!C.pick&&n===7); if(C.pick){ sg.style.gridTemplateColumns=n===7?'':'repeat(3,1fr)'; sg.style.gridTemplateRows='repeat(2,minmax(0,1fr))'; return; }
   const r=sg.getBoundingClientRect(), lab=isCompact()?26:44; let best=[1,n,0];   /* 그림이 가장 커지는 줄 수 */
   for(let rows=1;rows<=4;rows++){ const cols=Math.ceil(n/rows), sz=Math.min(r.width/cols,r.height/rows-lab); if(sz>best[2]) best=[rows,cols,sz]; }
   sg.style.gridTemplateColumns=`repeat(${best[1]},1fr)`; sg.style.gridTemplateRows=`repeat(${best[0]},minmax(0,1fr))`; }
 /* 네모를 정사각으로: 기둥 너비와 (높이 - 예·아니요) 가운데 작은 쪽 */
 function fitFix(col,want){ const box=col&&col.querySelector('.fixbox'); if(!box||!col.offsetParent) return; const yn=col.querySelector('.yn');
-  const sz=Math.floor(Math.min(want||1e4,col.clientWidth,col.clientHeight-(yn?yn.offsetHeight+8:0))); box.style.width=box.style.height=sz+'px'; if(yn) yn.style.width=sz+'px'; }
+  const sz=Math.floor(Math.min(want||1e4,col.clientWidth,col.clientHeight-(yn?yn.offsetHeight+8:0))); box.style.width=box.style.height=sz+'px'; box.style.fontSize=Math.max(11,Math.min(24,sz*.078))+'px';   /* 글자도 네모 크기에 맞춤(도와주세요 다섯 글자가 칸에 들어가게) */ if(yn) yn.style.width=sz+'px'; }
 /* 판: 네모 = 가운데 큰 칸 하나 크기(네 칸 하나 = 큰 칸의 1/2) — 기둥 너비를 큰 칸에 맞춰 몇 번 다시 잼(2026-12-04 선생님) */
 function cySide(){ if(!CYON()||$('boardB').classList.contains('hide')) return; const R=document.documentElement.style, padR=parseFloat(R.getPropertyValue('--padR'))||76;
   let cw=0; for(let k=0;k<4;k++){ cyGrid(); const c=$('sug').querySelector('.cell'); if(!c) return; cw=Math.round(c.getBoundingClientRect().width); const cur=$('side').getBoundingClientRect().width;
@@ -1534,6 +1560,7 @@ function cySide(){ if(!CYON()||$('boardB').classList.contains('hide')) return; c
   fitFix($('side'),cw); }
 addEventListener('resize',()=>{ cySide(); });
 function cyBar(){
+  if(C.pick){ $('sTxt').textContent='지금 어디예요?'; return; }
   let a=C.hub?{label:C.hub}:C.who?{label:C.who,call:1}:null, b=C.item;
   if(!a&&b){ a=b; b=null; }   /* 첫 화면에서 바로 고른 말(내려요 등)은 장소 옆 첫 칸으로 */
   const more=!!(a&&!b&&!C.item);   /* 중심 말·부르는 말 뒤에는 이어질 말 칸(점선), 다 말했으면 칸 없음 */
