@@ -948,10 +948,10 @@ const cellWord=c=>c.dataset.a||c.dataset.k||((c.querySelector('b')||{}).textCont
 function idleTick(){ clearTimeout(IDLE.t);
   const on=set.anim&&!$('boardB').classList.contains('hide')&&!document.body.classList.contains('admin')&&$('big').classList.contains('hide');
   const all=on?[...document.querySelectorAll('#boardB .cell')].filter(c=>!c.closest('#s1,#s2')&&c.offsetParent&&c.querySelector('img')&&ANIM[ACT[cellWord(c)]]):[];
-  const sig=all.map(cellWord).join('|'); if(sig!==IDLE.sig){ IDLE.sig=sig; IDLE.busy=Math.max(IDLE.busy,Date.now()+GAP); }   /* 화면이 바뀌면 열자마자 말고 0.85초 뒤 */
+  const sig=all.map(cellWord).join('|'); if(sig!==IDLE.sig){ IDLE.sig=sig; IDLE.busy=Date.now()+GAP; }   /* 화면이 바뀌면 열자마자 말고 0.85초 뒤 — 앞 화면 움직임이 남아 있어도 기다리지 않음(2026-12-04 선생님: 쉬고 싶어요가 늦게 움직이던 일) */
   const cells=all.filter(c=>!IDLE.played.has(cellWord(c)));
   if(!cells.length||Date.now()<IDLE.busy){ IDLE.t=setTimeout(idleTick,150); return; }
-  const c=cells[0], w=cellWord(c); IDLE.played.add(w); const t=play(c,w,true); IDLE.busy=Date.now()+t+GAP; IDLE.t=setTimeout(idleTick,t+GAP);
+  const c=cells[0], w=cellWord(c); IDLE.played.add(w); const t=play(c,w,true); IDLE.busy=Date.now()+t+GAP; IDLE.t=setTimeout(idleTick,150);   /* 늘 0.15초마다 살핌 — 화면이 바뀌면 바로 알아챔 */
 }
 /* 아직 안 움직인 장면 칸은 1번 장면으로 시작 → 1→2→3 앞으로만 넘어가고 3번에서 멈춤(뒤로 가 보이지 않게). 한 번 움직인 뒤·문장 줄은 멈춘 그림(-c).
    누를 때는 움직이지 않음(2026-12-04 선생님: 움직임은 뜻을 알게 하려는 것 — 알고 누른 뒤에는 필요 없음) */
