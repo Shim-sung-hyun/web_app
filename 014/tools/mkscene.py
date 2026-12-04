@@ -5,7 +5,7 @@ import numpy as np
 from PIL import Image
 SCENES = ['tada', 'naerida', 'sinda', 'beotda', 'yeolda', 'datda', 'ireoseoda', 'anda',
           'juda', 'ye', 'aniyo', 'eopseojida', 'sikkeureopda', 'deomeokda', 'geumanmeokda', 'hwajangsil', 'dowajuda', 'gada',
-          'bakk', 'gongnori', 'jajeongeotada', 'kikbodeutada', 'swida', 'jada', 'gidarida', 'chupda', 'deopda']   # 2026-12-04 장면 묶음
+          'bakk', 'gongnori', 'jajeongeotada', 'kikbodeutada', 'swida', 'jada', 'gidarida', 'chupda', 'deopda', 'mateopda', 'otipgi']   # 2026-12-04 장면 묶음
 UP = {'masida': (0, 0, 512)}   # 윗몸 낱말(장면 원본은 멈춘 그림보다 크게 찍혀 있어 통째로), 옷을 회색으로 하는 pop()도 같이
 _src = open('014/tools/mkcell.py', encoding='utf-8').read()
 exec(_src.split('import sys,glob,os')[0])   # pop() 가져오기
