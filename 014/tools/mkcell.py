@@ -47,7 +47,7 @@ from PIL import Image
 import numpy as np
 # 윗몸 낱말: (x0,y0,변) — 얼굴·손·물건만 남겨 키우고 옷은 회색
 UP={'apeuda':(60,10,390),'baegopeuda':(35,5,450),'boda':(67,0,346),'deutda':(100,10,340),
-'gippeuda':(54,5,403),'hwanada':(75,5,360),'jollida':(120,10,300),'jota':(75,20,333),'juda':(100,13,320),
+'gippeuda':(54,5,403),'hwanada':(75,5,360),'jollida':(120,10,300),'jota':(75,20,333),
 'masida':(95,10,320),'masitda':(140,10,300),'meokda':(50,5,415),'museopda':(85,5,360),'seulpeuda':(115,5,280),
 'silta':(133,0,294),'ssitda':(70,5,420),'tteugeopda':(75,5,410),'chagapda':(20,0,470),'dakda':(20,10,480),'geurida':(19,20,474)}
 for f in sorted(glob.glob('media/actions/*.webp')):

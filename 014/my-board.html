@@ -73,7 +73,10 @@ body:not(.setup) #startBar{display:none}
 #boardB.cy #side .yn{flex:0 0 auto;display:flex;gap:6px;margin-top:8px}   /* 큰 칸들과 조금 떨어뜨림 */
 body.compact #boardB.cy #side{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1fr) minmax(0,1fr) auto;gap:6px}   /* 휴대폰 가로: 고정 칸 4장을 2줄 2칸으로 */
 body.compact #boardB.cy #side .yn{grid-column:1/3;margin-top:2px}
-#boardB.cy #side .yn button{flex:1;min-width:0;padding:7px 2px;font:inherit;font-size:14px;font-weight:700;border:2px solid #E6BFD0;border-radius:10px;background:#fff;color:#9A4B6B;cursor:pointer;touch-action:manipulation}
+#boardB.cy #side .yn img{width:24px;height:24px;border-radius:6px;object-fit:cover;flex:0 0 auto}   /* 예·아니요 작은 그림(고개 끄덕·젓기, 2026-12-04) */
+body.compact #boardB.cy #side .yn button{flex-direction:row;gap:3px}
+body.compact #boardB.cy #side .yn img{width:20px;height:20px}
+#boardB.cy #side .yn button{flex:1;min-width:0;padding:3px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;white-space:nowrap;line-height:1.15;font:inherit;font-size:14px;font-weight:700;border:2px solid #E6BFD0;border-radius:10px;background:#fff;color:#9A4B6B;cursor:pointer;touch-action:manipulation}
 #big .addr{background:#fff;border-radius:20px;padding:28px 34px;max-width:86vw;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.12)}
 #big .addr small{display:block;font-size:18px;color:#6B7680;margin-bottom:10px}
 #big .addr b{display:block;font-size:clamp(26px,4.4vw,48px);line-height:1.35;word-break:keep-all}
@@ -841,7 +844,7 @@ window.AdminHold = (function () {
    종류 t: p 사람(노랑) · n 이름(주황) · v 움직임(초록) · a 상태(파랑) · s 사회적 말(분홍) · q 묻는 말(보라, 2차)
    그림 img: media/words/의 007 낱말 그림. 움직임·상태 그림은 아직 없음(그림풍 고르는 중) → 글자 칸. */
 const MEDIA='https://shim-sung-hyun.github.io/web_app/media/';
-const IMG={온도:'ondo',풀:'ttakpul',밥:'bap',물:'mul',우유:'uyu',주스:'juseu',국수:'guksu',반찬:'banchan',김치:'gimchi',고기:'gogi',빵:'ppang',과자:'gwaja',사과:'sagwa',바나나:'banana',
+const IMG={옷:'ot',학용품:'hagyongpum',태블릿:'taebeullit',드라이브:'deuraibeu',궁궐:'gunggwol',온도:'ondo',풀:'ttakpul',밥:'bap',물:'mul',우유:'uyu',주스:'juseu',국수:'guksu',반찬:'banchan',김치:'gimchi',고기:'gogi',빵:'ppang',과자:'gwaja',사과:'sagwa',바나나:'banana',
   숟가락:'sutgarak',젓가락:'jeotgarak',포크:'pokeu',컵:'keop',그릇:'geureut',빨대:'ppaldae',휴지:'hyuji',물티슈:'multisyu',공:'gong',그네:'geune',
   미끄럼틀:'mikkeureomteul',시소:'siso',인형:'inhyeong',풍선:'pungseon',줄넘기:'julneomgi',책:'chaek',색종이:'saekjongi',크레파스:'keurepaseu',
   스케치북:'seukechibuk',텔레비전:'telrebijeon',컴퓨터:'keompyuteo',화장실:'hwajangsil',보건실:'bogeonsil',교실:'gyosil',운동장:'undongjang',
@@ -850,11 +853,12 @@ const IMG={온도:'ondo',풀:'ttakpul',밥:'bap',물:'mul',우유:'uyu',주스:'
   집:'jip',버스:'beoseu',정류장:'jeongryujang',횡단보도:'hoengdanbodo',신호등:'sinhodeung',침대:'chimdae',마트:'mateu',편의점:'pyeonuijeom',
   돈:'don',카드:'kadeu',우산:'usan',택시:'taeksi',지하철:'jihacheol',휴대폰:'hyudaepon',엘리베이터:'elribeiteo'};
 /* 움직임·상태 그림(014 기준 인물, media/actions/) — 같은 낱말의 여러 꼴이 한 그림을 씀 */
-const ACT={추워요:'chupda',더워요:'deopda',피곤해요:'pigonhada',시끄러워요:'sikkeureopda',맛없어요:'mateopda','그만 먹어요':'geumanmeokda',도와주세요:'dowajuda',
+const ACT={예:'ye',아니요:'aniyo',없어졌어요:'eopseojida','더 먹어요':'deomeokda',공:'gongnori',자전거:'jajeongeotada',킥보드:'kikbodeutada','밖에 나가요':'bakk','화장실 가고 싶어요':'hwajangsil',추워요:'chupda',더워요:'deopda',피곤해요:'pigonhada',시끄러워요:'sikkeureopda',맛없어요:'mateopda','그만 먹어요':'geumanmeokda',도와주세요:'dowajuda',
   머리:'mom-meori',눈:'mom-nun',귀:'mom-gwi',코:'mom-ko',입:'mom-ip',이:'mom-i',목:'mom-mok',배:'mom-bae',팔:'mom-pal',손:'mom-son',다리:'mom-dari',발:'mom-bal',성기:'mom-seonggi',등:'mom-deung',엉덩이:'mom-eongdeongi',
   '닫아 주세요':'datda',목말라요:'mongmareuda',무서워요:'museopda',차가워요:'chagapda',화나요:'hwanada',주세요:'juda','더 주세요':'juda','다시 주세요':'juda',그려요:'geurida','그리고 싶어요':'geurida',봐요:'boda','보고 싶어요':'boda',볼래요:'boda',가요:'gada','가고 싶어요':'gada',갈래요:'gada',놀아요:'nolda','놀고 싶어요':'nolda',쉬어요:'swida','쉬고 싶어요':'swida',좋아요:'jota',싫어요:'silta',기뻐요:'gippeuda',뜨거워요:'tteugeopda',맛있어요:'masitda',배고파요:'baegopeuda',타요:'tada',탈래요:'tada','타고 싶어요':'tada',내려요:'naerida',벗을래요:'beotda',친구:'chingu',기다려요:'gidarida','자고 싶어요':'jada',신을래요:'sinda','신겨 주세요':'sinda',마셔요:'masida',마실래요:'masida',먹어요:'meokda',먹을래요:'meokda','열어 주세요':'yeolda',아파요:'apeuda',졸려요:'jollida'};
 /* 움직이는 장면(누를 때만 2번 돌고 멈춤, 칸에서는 정지 그림 -c: 얼굴·손만 남겨 키우고 옷은 옅은 회색) */
-const ANIM={masida:['masida-1','masida-2','masida-3'],tada:['tada-1','tada-2','tada-3'],naerida:['naerida-1','naerida-2','naerida-3'],sinda:['sinda-1','sinda-2','sinda-3'],beotda:['beotda-1','beotda-2','beotda-3'],yeolda:['yeolda-1','yeolda-2','yeolda-3'],datda:['datda-1','datda-2','datda-3'],ireoseoda:['ireoseoda-1','ireoseoda-2','ireoseoda-3'],anda:['anda-1','anda-2','anda-3']};
+const ANIM={masida:['masida-1','masida-2','masida-3'],tada:['tada-1','tada-2','tada-3'],naerida:['naerida-1','naerida-2','naerida-3'],sinda:['sinda-1','sinda-2','sinda-3'],beotda:['beotda-1','beotda-2','beotda-3'],yeolda:['yeolda-1','yeolda-2','yeolda-3'],datda:['datda-1','datda-2','datda-3'],ireoseoda:['ireoseoda-1','ireoseoda-2','ireoseoda-3'],anda:['anda-1','anda-2','anda-3'],
+  juda:['juda-1','juda-2','juda-3'],ye:['ye-1','ye-2','ye-3'],aniyo:['aniyo-1','aniyo-2','aniyo-3'],eopseojida:['eopseojida-1','eopseojida-2','eopseojida-3'],sikkeureopda:['sikkeureopda-1','sikkeureopda-2','sikkeureopda-3'],deomeokda:['deomeokda-1','deomeokda-2','deomeokda-3'],geumanmeokda:['geumanmeokda-1','geumanmeokda-2','geumanmeokda-3'],hwajangsil:['hwajangsil-1','hwajangsil-2','hwajangsil-3'],dowajuda:['dowajuda-1','dowajuda-2','dowajuda-3'],gada:['gada-1','gada-2','gada-3'],bakk:['bakk-1','bakk-2','bakk-3'],gongnori:['gongnori-1','gongnori-2','gongnori-3'],jajeongeotada:['jajeongeotada-1','jajeongeotada-2','jajeongeotada-3'],kikbodeutada:['kikbodeutada-1','kikbodeutada-2','kikbodeutada-3'],swida:['swida-1','swida-2','swida-3'],jada:['jada-1','jada-2','jada-3'],gidarida:['gidarida-1','gidarida-2','gidarida-3'],chupda:['chupda-1','chupda-2','chupda-3'],deopda:['deopda-1','deopda-2','deopda-3'],jollida:['jollida-1','jollida-2','jollida-3'],baegopeuda:['baegopeuda-1','baegopeuda-2','baegopeuda-3']};   /* 2026-12-04 장면 묶음(맛없어요·옷 입기는 다시 받는 중) */
 const imgOf=w=>ACT[w]?MEDIA+'actions/'+ACT[w]+'-c.webp':IMG[w]?MEDIA+'words/'+IMG[w]+'.webp':null;
 /* 장면 넘기기(2026-12-04): 누른 그 칸에서 1→2→3(-c = 칸 그림과 같은 자리로 자름, 014/tools/mkscene.py). 수업은 두 번, 내 말판은 한 번. 끝나면 멈춘 그림 */
 function play(el,w,once){
@@ -870,7 +874,7 @@ function play(el,w,once){
    (2026-12-04 선생님: 되풀이하면 '내려요'가 내리는지 뒤로 타는지 헷갈림 — 한 번씩이 뜻은 전하고 혼란은 가장 적음)
    설정: 처음 한 번씩(set.anim, 기본) · 멈춘 그림만. 앱을 켠 뒤 한 번 움직인 말은 다시 와도 안 움직임(IDLE.played) */
 const IDLE={t:null,busy:0,sig:'',played:new Set()}; const GAP=850;   /* played = 이번에 켠 뒤 이미 한 번 움직인 말(다시 와도 안 움직임) */
-const cellWord=c=>c.dataset.k||((c.querySelector('b')||{}).textContent||'').trim();
+const cellWord=c=>c.dataset.a||c.dataset.k||((c.querySelector('b')||{}).textContent||'').trim();
 function idleTick(){ clearTimeout(IDLE.t);
   const on=set.anim&&!$('boardB').classList.contains('hide')&&!document.body.classList.contains('admin')&&$('big').classList.contains('hide');
   const all=on?[...document.querySelectorAll('#boardB .cell')].filter(c=>!c.closest('#s1,#s2')&&c.offsetParent&&c.querySelector('img')&&ANIM[ACT[cellWord(c)]]):[];
@@ -1427,8 +1431,9 @@ function cySentence(){
 }
 function cyImg(label){ const ph=PH.find(p=>p.name===label); return ph?phUrl(ph):imgOf(label); }
 function cyCell(it,i,extra){
-  let img=cyImg(it.label); const k=(it.call||it.label==='가족')?'p':kindOf(it.label); if(!/ f/.test(extra||'')) img=firstImg(it.label,img);
-  return `<div class="cell k-${k}${img?'':' noimg'}${extra||''}" data-i="${i}">${img?`<img src="${esc(img)}" alt="">`:''}<b>${esc(it.label)}</b></div>`;
+  const ak=it.say&&it.say!==it.label&&ACT[it.say]?it.say:it.label;   /* 말 전체에 장면이 있으면 그것(화장실 → 가고 싶어요 = 화장실 장면) */
+  let img=ak!==it.label?imgOf(ak):cyImg(it.label); const k=(it.call||it.label==='가족')?'p':kindOf(it.label); if(!/ f/.test(extra||'')) img=firstImg(ak,img);
+  return `<div class="cell k-${k}${img?'':' noimg'}${extra||''}" data-i="${i}"${ak!==it.label?` data-a="${esc(ak)}"`:''}>${img?`<img src="${esc(img)}" alt="">`:''}<b>${esc(it.label)}</b></div>`;
 }
 let CYCUR=[];
 function cyDraw(){
@@ -1439,7 +1444,7 @@ function cyDraw(){
   for(let rows=1;rows<=4;rows++){ const cols=Math.ceil(n/rows), sz=Math.min(r.width/cols,r.height/rows-lab); if(sz>best[2]) best=[rows,cols,sz]; }
   sg.style.gridTemplateColumns=`repeat(${best[1]},1fr)`; sg.style.gridTemplateRows=`repeat(${best[0]},minmax(0,1fr))`;
   $('side').className='cyfix'; $('side').innerHTML=CY_FIX.map((w,i)=>cyCell({label:w,say:w,hub:w},i)).join('')
-    +(set.yn?'<div class="yn"><button type="button" data-yn="예">예</button><button type="button" data-yn="아니요">아니요</button></div>':'');
+    +(set.yn?'<div class="yn">'+['예','아니요'].map(w=>`<button type="button" data-yn="${w}"><img src="${MEDIA}actions/${ACT[w]}-c.webp" alt="">${w}</button>`).join('')+'</div>':'');
   cyBar();
 }
 function cyBar(){
