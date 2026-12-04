@@ -68,11 +68,11 @@ details.more summary{cursor:pointer;color:var(--ink-2);font-size:15px}
 #startBar{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--desk);border-top:1px solid var(--line);padding:10px max(18px,calc((100% - 860px) / 2)) calc(10px + env(safe-area-inset-bottom,0px))}   /* 바닥에 붙은 시작 줄(2026-12-03 선생님) */
 body:not(.setup) #startBar{display:none}
 /* 순환판(내 말판) */
-#boardB.cy #side{display:flex;flex-direction:column;gap:10px;min-height:0}
-#boardB.cy #side .cell{flex:1;min-height:0}
+#boardB.cy #side{display:flex;flex-direction:column;gap:0;min-height:0;margin-right:calc(-1 * var(--padR,76px))}
+
 #boardB.cy #side .yn{flex:0 0 auto;display:flex;gap:6px;margin-top:8px}   /* 큰 칸들과 조금 떨어뜨림 */
-body.compact #boardB.cy #side{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1fr) minmax(0,1fr) auto;gap:6px}   /* 휴대폰 가로: 고정 칸 4장을 2줄 2칸으로 */
-body.compact #boardB.cy #side .yn{grid-column:1/3;margin-top:2px}
+body.compact #boardB.cy #side{gap:0}   /* 휴대폰 가로: 고정 칸 4장을 2줄 2칸으로 */
+body.compact #boardB.cy #side .yn{margin-top:4px}
 #boardB.cy #side .yn img{width:24px;height:24px;border-radius:6px;object-fit:cover;flex:0 0 auto}   /* 예·아니요 작은 그림(고개 끄덕·젓기, 2026-12-04) */
 body.compact #boardB.cy #side .yn button{flex-direction:row;gap:3px}
 body.compact #boardB.cy #side .yn img{width:20px;height:20px}
@@ -152,6 +152,35 @@ body.setup #stage{display:none}
 .cell.noimg b{font-size:clamp(20px,2.4vw,30px)}
 .cell.blank{visibility:hidden}
 .cell.press{transform:scale(.96);background:#F4F7FB}
+/* 늘 있는 네 칸(2026-12-04 선생님): 오른쪽 끝에 붙인 네모 하나, 가운데 + 로 나눔(가운데 진하고 끝으로 갈수록 옅게) — 한 덩이로 보이게 */
+.fixbox{position:relative;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;margin-left:auto;background:#fff;border:3px solid #C3CED8;border-right:0;border-radius:20px 0 0 20px;overflow:hidden;flex:0 0 auto;box-sizing:border-box}
+.fixbox::before,.fixbox::after,.fam>i{content:'';position:absolute;pointer-events:none;z-index:2}
+.fixbox::before,.fam>i.lv{left:calc(50% - 1.5px);top:5%;bottom:5%;width:3px;background:linear-gradient(to bottom,rgba(70,88,104,0),rgba(70,88,104,.8) 50%,rgba(70,88,104,0))}
+.fixbox::after,.fam>i.lh{top:calc(50% - 1.5px);left:5%;right:5%;height:3px;background:linear-gradient(to right,rgba(70,88,104,0),rgba(70,88,104,.8) 50%,rgba(70,88,104,0))}
+.fam>i.lv.lo{top:52%}
+.fixbox .cell{border:0;border-radius:0;background:transparent;box-shadow:none;height:auto;flex:none;min-width:0}
+.fixbox .cell.press{transform:none;background:#FFF1CC}
+#boardB.cy #side .yn{margin-left:auto;margin-top:8px}
+/* 가족 칸(2026-12-04 선생님): 1명 한 칸 · 2명 반반 · 3명 위(주 보호자)+아래 둘 · 4명 넷 · 5명 넷 + 가운데 동그라미(주 보호자). 누르면 바로 그 사람 */
+.cell.fam{display:block;padding:0}
+#boardB #sug .cell.fam{display:block;padding:0}
+.fam .fp{position:absolute;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;min-height:0;padding:6px 4px 4px;cursor:pointer;overflow:hidden}
+#boardB #sug .cell.fam .fp img,.fam .fp img{flex:none;min-height:0;width:auto;height:calc(100% - 1.7em);max-width:100%;object-fit:contain;pointer-events:none}
+.fam .fp b{flex:0 0 auto;font-size:clamp(15px,1.8vw,24px)!important;font-weight:700;line-height:1.15;white-space:nowrap}
+.fam .fp.noimg b{font-size:clamp(20px,2.6vw,34px)!important}
+.fam .fp.press{background:#F4F7FB}
+.fam.f1 .fp{left:0;top:0;width:100%;height:100%}
+.fam.f2 .l{left:0;top:0;width:50%;height:100%}.fam.f2 .r{left:50%;top:0;width:50%;height:100%}
+.fam.f3 .t{left:0;top:0;width:100%;height:50%}
+.fam .tl,.fam .tr,.fam .bl,.fam .br{width:50%;height:50%}.fam .tl{left:0;top:0}.fam .tr{left:50%;top:0}.fam .bl{left:0;top:50%}.fam .br{left:50%;top:50%}
+.fam.f4 .fp b,.fam.f5 .fp:not(.mid) b{font-size:clamp(13px,1.45vw,20px)!important}
+#boardB #sug .cell.fam.f5 .fp:not(.mid) img{flex:0 0 auto;width:56%;max-height:60%}
+.fam.f5 .fp.noimg:not(.mid) b{font-size:clamp(16px,1.9vw,26px)!important}
+.fam.f5 .tl,.fam.f5 .tr{justify-content:flex-start}.fam.f5 .bl,.fam.f5 .br{justify-content:flex-end}
+.fam.f5 .tl,.fam.f5 .bl{align-items:flex-start;padding-left:8%}.fam.f5 .tr,.fam.f5 .br{align-items:flex-end;padding-right:8%}
+.fam.f5 .bl,.fam.f5 .br{flex-direction:column}
+.fam .mid{position:absolute;left:30%;top:30%;width:40%;height:40%;box-sizing:border-box;border-radius:50%;background:#fff;border:3px solid #9DB8DE;z-index:3;padding:9% 6% 7%;box-shadow:0 2px 8px rgba(30,40,50,.12)}
+.fam .mid b{font-size:clamp(13px,1.5vw,20px)!important}
 .k-p{--kc:var(--k-p)}.k-n{--kc:var(--k-n)}.k-v{--kc:var(--k-v)}.k-a{--kc:var(--k-a)}.k-s{--kc:var(--k-s)}.k-q{--kc:var(--k-q)}
 body.nocolor .cell{--kc:#CFD5DB}
 
@@ -175,7 +204,8 @@ body.nocolor .cell{--kc:#CFD5DB}
 #places .plMain{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;min-width:0}
 #placeSide{flex:0 0 var(--side,150px);display:grid;grid-template-rows:repeat(4,minmax(0,1fr));gap:10px}
 body.setup #places{display:none!important}
-body.compact #placeSide{grid-template-columns:1fr 1fr;grid-template-rows:repeat(2,minmax(0,1fr))}   /* 휴대폰 가로: 판처럼 2줄 2칸(4칸 세로면 그림이 작아짐) */
+#places.cy #placeSide{display:flex;flex-direction:column;flex-basis:calc(var(--side,150px) + 76px);margin-right:-76px}
+body.compact #places:not(.cy) #placeSide{grid-template-columns:1fr 1fr;grid-template-rows:repeat(2,minmax(0,1fr))}   /* 휴대폰 가로: 판처럼 2줄 2칸(4칸 세로면 그림이 작아짐) */
 #plBack{position:absolute;left:14px;top:14px;width:clamp(84px,11vw,120px);aspect-ratio:1;border:3px solid var(--line);border-radius:14px;background:#fff center/80% no-repeat;cursor:pointer;padding:0}
 #plBack.hide{display:none}
 #places h2{font-family:var(--f-display);font-weight:400;font-size:clamp(28px,4vw,44px);margin:0;color:var(--blue-d)}
@@ -224,7 +254,8 @@ body:not(.admin) #admin{display:none}
     <div id="aacReg" class="sub hide"><b>등록(선생님·보호자만)</b><div class="hint">쉼표(,)로 나눠 적어요. 사진 칸에 같은 이름의 사진이 있으면 그 사진이 나와요.</div>
       <div id="regBox"><label>좋아하는 음식 — '먹어요·주세요'에 나와요</label><input class="field" data-reg="food" placeholder="예: 떡볶이, 치킨">
       <label>좋아하는 곳 — 집 '밖에 나가요'에 나와요</label><input class="field" data-reg="place" placeholder="예: 한강, 도서관">
-      <label>가족(부르는 말, 이름 말고) — 집 '가족'에 나와요</label><input class="field" data-reg="family" placeholder="예: 엄마, 아빠, 형">
+      <label>가족(부르는 말, 이름 말고, 5명까지) — 집 '가족' 칸에 나눠 나와요</label><input class="field" data-reg="family" placeholder="예: 엄마, 아빠, 형">
+      <div id="famMainRow" class="hide"><label>주 보호자 — 가족 칸 맨 앞(5명이면 가운데 동그라미)</label><div class="row" id="famMain"></div></div>
       <label>집 주소 — 길 '집에 가요'를 누르면 크게 보여요</label><input class="field" data-reg="addr" placeholder="예: ○○시 ○○로 12"></div>
       <div class="hint" id="vrNote"></div><div class="hint">등록한 말은 차름 선생님께 학생 목소리로 만들어 달라고 저절로 부탁해요(학생 이름은 보내지 않아요). 만들어지면 다음에 켤 때 이 기기에 저장돼요.</div></div>
     <div id="aacFull" class="sub hide"><b>늘 전체화면으로</b><div class="hint">시작하면 전체화면이 되고, 중간에 꺼져도 학생이 판을 한 번 누르면 다시 전체화면이 돼요.<br>가장 좋은 방법은 <strong>홈 화면에 추가</strong>(앱처럼 설치)예요 — 아이콘으로 열면 처음부터 주소창 없이 열려요. 아이폰은 이 방법만 돼요: 사파리 아래 공유 단추 → '홈 화면에 추가'. 안드로이드 크롬: 오른쪽 위 ⋮ → '홈 화면에 추가' 또는 '앱 설치'.</div></div>
@@ -1175,6 +1206,8 @@ function drawSetup(){
     :'선생님이 이끄는 수업이에요. 시범 보이기·기록·CSV를 써요. 관문은 \'더 정하기\'에서 켤 수 있어요. 학생 기기에서 쓰는 말판은 따로 있는 <a href="my-board.html">내 말판</a>이고, 칸 자리는 두 앱이 같아요.';
   $('aacSave').classList.toggle('hide',set.use!=='aac'); $('aacReg').classList.toggle('hide',set.use!=='aac');
   document.querySelectorAll('#regBox [data-reg]').forEach(i=>{ if(document.activeElement!==i){ const v=set.reg[i.dataset.reg]; i.value=Array.isArray(v)?v.join(', '):(v||''); } }); $('aacFull').classList.toggle('hide',set.use!=='aac');
+  { const F=set.reg.family||[]; $('famMainRow').classList.toggle('hide',F.length<2); const cur=F.includes(set.reg.famMain)?set.reg.famMain:F[0], sig=F.join(',')+'|'+cur;
+    if(F.length>=2&&$('famMain').dataset.sig!==sig){ $('famMain').dataset.sig=sig; opts($('famMain'),F.map(n=>({id:n,name:n})),cur,v=>{ set.reg.famMain=v; save(); drawSetup(); }); } }   /* 같으면 다시 그리지 않음: 칸에서 손을 떼며(change) 다시 그리면 누르던 단추가 사라짐 */
   $('c1t').textContent=set.use==='aac'?'이 기기의 주인':'누구와';
   $('gateSub').classList.toggle('hide',set.use==='aac');
   opts($('gateOpt'),[{id:'0',name:'숨기기'},{id:'1',name:'보이기'}],set.gates?'1':'0',v=>{ set.gates=v==='1'; if(!set.gates&&/door/.test(set.step)) set.step='boardB'; save(); drawSetup(); });
@@ -1200,7 +1233,7 @@ function drawSetup(){
   $('hideList').innerHTML=words.map(w=>`<label class="${set.hide[w]?'off':''}"><input type="checkbox" data-w="${esc(w)}" ${set.hide[w]?'checked':''}>${esc(w)}</label>`).join('');
   canStart();
 }
-$('regBox').addEventListener('change',e=>{ const k=e.target.dataset.reg; if(!k) return; const v=e.target.value.trim(); set.reg[k]=k==='addr'?v:v.split(/[,，、]/).map(x=>x.trim()).filter(Boolean).slice(0,8); save(); if(k!=='addr') vrAsk(); });
+$('regBox').addEventListener('change',e=>{ const k=e.target.dataset.reg; if(!k) return; const v=e.target.value.trim(); set.reg[k]=k==='addr'?v:v.split(/[,，、]/).map(x=>x.trim()).filter(Boolean).slice(0,k==='family'?5:8); if(k==='family'){ if(v.split(/[,，、]/).filter(x=>x.trim()).length>5) e.target.value=set.reg.family.join(', '); drawSetup(); }   /* 5명까지(2026-12-04 선생님) */ save(); if(k!=='addr') vrAsk(); });
 $('hideList').onchange=e=>{ const w=e.target.dataset.w; if(!w) return; if(e.target.checked) set.hide[w]=1; else delete set.hide[w]; save(); drawSetup(); };
 function voiceNote(){
   $('voiceNote').textContent=packFiles?'학생 목소리 묶음이 있어요. 판의 말이 다 갖춰지면 그 목소리로, 아니면 이 기기의 목소리로 말해요.'
@@ -1319,7 +1352,8 @@ function layoutB(){
   document.documentElement.style.setProperty('--vh',H+'px');
   const cp=isCompact(), two=cp&&levelOf()===2;
   document.body.classList.toggle('compact',cp);
-  const side=cp?(two||CYON()?W*.24:W*.13):Math.max(110,Math.min(180,W*.13)); document.documentElement.style.setProperty('--side',side+'px');
+  const padR=cp?58:76; document.documentElement.style.setProperty('--padR',padR+'px');
+  const side=CYON()?Math.round(W*(cp?.30:.27))-padR:cp?(two?W*.24:W*.13):Math.max(110,Math.min(180,W*.13)); document.documentElement.style.setProperty('--side',side+'px');   /* 내 말판: 네모 = 오른쪽 여백까지 붙임 */
   const rowH=cp?Math.max(54,H*.17):Math.max(80,Math.min(130,H*.13)); document.documentElement.style.setProperty('--rowH',rowH+'px');
   { const gw=(W-side-70)/6, sw=two?side/2:side; document.documentElement.style.setProperty('--cellFS',Math.max(12,Math.min(20,Math.min(gw,sw)/5.3))+'px'); }
   $('boardB').style.gap=cp?'6px':''; $('boardB').style.padding=cp?'6px 58px 6px 6px':'';
@@ -1341,10 +1375,10 @@ function showPlaces(){
     else h=row(ord.slice(0,3))+row(ord.slice(3));
     $('placeGrid').className='cyp'; $('placeGrid').innerHTML=h;
   } else { $('placeGrid').className=''; $('placeGrid').innerHTML=Object.entries(PL).map(([k,x])=>card(k,x)).join(''); }
-  $('placeSide').innerHTML=CYON()?CY_FIX.map(w=>cellHTML(w,'')).join(''):SIDE.map(w=>cellHTML(w,'')).join('');   /* 장소를 고르기 전에도 도와주세요·예·아니요 */
+  $('places').classList.toggle('cy',CYON()); $('placeSide').innerHTML=CYON()?'<div class="fixbox">'+CY_FIX.map(w=>cellHTML(w,'')).join('')+'</div>':SIDE.map(w=>cellHTML(w,'')).join('');   /* 장소를 고르기 전에도 도와주세요·예·아니요 */
   /* 내 말판: 왼쪽 위(판의 장소 단추와 같은 자리)에 있던 곳 — 누르면 그 곳의 첫 화면으로(2026-12-04 선생님) */
   $('plBack').classList.add('hide');   /* 있던 곳은 이제 가운데 큰 칸(2026-12-04) — 왼쪽 위 단추는 쓰지 않음 */
-  B.done=false; layoutB(); $('places').classList.remove('hide'); sizePl();
+  B.done=false; layoutB(); $('places').classList.remove('hide'); sizePl(); fitFix($('placeSide'));
 }
 const PLM={last:false};
 function sizePl(){   /* 칸 너비(--pw): 남은 높이·너비에 맞춤. 칸 높이 ≈ 너비 + 48(글자) */
@@ -1413,7 +1447,8 @@ const flash=el=>{ el.classList.add('press'); setTimeout(()=>el.classList.remove(
 pressed($('grid'),el=>{ flash(el); pressB(el.dataset.k,false); });
 pressed($('side'),el=>{ flash(el); pressB(el.dataset.k,false); });
 /* 순환판: data-i로 고름 */
-$('sug').addEventListener('pointerdown',e=>{ if(!CYON()||document.body.classList.contains('admin')) return; const c=e.target.closest('[data-i]'); if(!c) return; e.preventDefault(); e.stopImmediatePropagation(); flash(c); cyPress(CYCUR[+c.dataset.i],c); },true);
+$('sug').addEventListener('pointerdown',e=>{ if(!CYON()||document.body.classList.contains('admin')) return; const f=e.target.closest('[data-f]'); if(f){ e.preventDefault(); e.stopImmediatePropagation(); flash(f); cyPress({label:f.dataset.f,call:1},f.closest('.cell')); return; }   /* 가족 칸 안의 사람 = 바로 그 사람 */
+  const c=e.target.closest('[data-i]'); if(!c) return; e.preventDefault(); e.stopImmediatePropagation(); flash(c); cyPress(CYCUR[+c.dataset.i],c); },true);
 $('side').addEventListener('pointerdown',e=>{ if(!CYON()||document.body.classList.contains('admin')) return; const y=e.target.closest('[data-yn]'); const c=e.target.closest('[data-i]'); if(!y&&!c) return; e.preventDefault(); e.stopImmediatePropagation();
   if(y){ if(Date.now()-(C.ynT||0)<900) return; C.ynT=Date.now(); say(y.dataset.yn+'.'); log({w:y.dataset.yn}); return; }   /* 장난으로 연달아 눌러도 한 번만 */
   flash(c); const w=CY_FIX[+c.dataset.i]; if(CYH[w]) cyPress({label:w,say:w,hub:w}); else { C.hub=null; C.help=false; cyPress({label:w,say:w}); } },true);   /* 싫어요 = 바로 끝나는 말 */
@@ -1442,7 +1477,7 @@ function cyExpand(list){ const out=[];
   list.forEach(x=>{ const m=/^#(\w+)/.exec(typeof x==='string'?x:'');
     if(!m){ out.push(x); return; }
     const r=set.reg[m[1]]||[];
-    if(m[1]==='family'){ (r.length?r:['엄마','아빠']).forEach(n=>out.push({call:n})); return; }
+    if(m[1]==='family'){ famList().forEach(n=>out.push({call:n})); return; }
     if(r.length) r.forEach(n=>out.push(n)); else if(m[1]==='food') out.push(['맛있는 거','맛있는 거 '+(list===CYH.주세요.next?'주세요':'먹어요')]); });
   return out; }
 function cyList(){   /* 지금 크게 보일 카드들 */
@@ -1457,7 +1492,17 @@ function cySentence(){
   return [pre,body].filter(Boolean).join(' ').replace(/[,.]$/,'');
 }
 function cyImg(label){ const ph=PH.find(p=>p.name===label); return ph?phUrl(ph):imgOf(label); }
+function famList(){ const r=(set.reg.family||[]).slice(0,5), L=r.length?r:['엄마','아빠'], m=set.reg.famMain; return m&&L.includes(m)?[m,...L.filter(x=>x!==m)]:L; }   /* 주 보호자가 맨 앞 */
+function famCell(i,extra){ const L=famList(), n=L.length;
+  const part=(nm,c)=>{ const ph=PH.find(p=>p.name===nm), img=ph?phUrl(ph):IMG[nm]?MEDIA+'words/'+IMG[nm]+'.webp':null; return `<div class="fp ${c}${img?'':' noimg'}" data-f="${esc(nm)}">${img?`<img src="${esc(img)}" alt="">`:''}<b>${esc(nm)}</b></div>`; };
+  let h;
+  if(n===1) h=part(L[0],'p1');
+  else if(n===2) h=part(L[0],'l')+part(L[1],'r')+'<i class="lv"></i>';
+  else if(n===3) h=part(L[0],'t')+part(L[1],'bl')+part(L[2],'br')+'<i class="lh"></i><i class="lv lo"></i>';
+  else { const q=n===5?L.slice(1):L; h=part(q[0],'tl')+part(q[1],'tr')+part(q[2],'bl')+part(q[3],'br')+'<i class="lh"></i><i class="lv"></i>'+(n===5?part(L[0],'mid'):''); }
+  return `<div class="cell k-p fam f${n}${extra||''}" data-i="${i}">${h}</div>`; }
 function cyCell(it,i,extra){
+  if(it.label==='가족'&&/sugc/.test(extra||'')&&CY[set.sit]&&CY[set.sit].cells.includes('가족')&&!C.hub&&!C.who) return famCell(i,extra);
   const ak=it.say&&it.say!==it.label&&ACT[it.say]?it.say:it.label;   /* 말 전체에 장면이 있으면 그것(화장실 → 가고 싶어요 = 화장실 장면) */
   let img=ak!==it.label?imgOf(ak):cyImg(it.label); const k=(it.call||it.label==='가족')?'p':kindOf(it.label); if(!/ f/.test(extra||'')) img=firstImg(ak,img);
   return `<div class="cell k-${k}${img?'':' noimg'}${extra||''}" data-i="${i}"${ak!==it.label?` data-a="${esc(ak)}"`:''}>${img?`<img src="${esc(img)}" alt="">`:''}<b>${esc(it.label)}</b></div>`;
@@ -1470,10 +1515,14 @@ function cyDraw(){
   const r=sg.getBoundingClientRect(), lab=isCompact()?26:44; let best=[1,n,0];   /* 그림이 가장 커지는 줄 수 */
   for(let rows=1;rows<=4;rows++){ const cols=Math.ceil(n/rows), sz=Math.min(r.width/cols,r.height/rows-lab); if(sz>best[2]) best=[rows,cols,sz]; }
   sg.style.gridTemplateColumns=`repeat(${best[1]},1fr)`; sg.style.gridTemplateRows=`repeat(${best[0]},minmax(0,1fr))`;
-  $('side').className='cyfix'; $('side').innerHTML=CY_FIX.map((w,i)=>cyCell({label:w,say:w,hub:w},i)).join('')
+  $('side').className='cyfix'; $('side').innerHTML='<div class="fixbox">'+CY_FIX.map((w,i)=>cyCell({label:w,say:w,hub:w},i)).join('')+'</div>'
     +(set.yn?'<div class="yn">'+['예','아니요'].map(w=>`<button type="button" data-yn="${w}"><img src="${MEDIA}actions/${ACT[w]}-c.webp" alt="">${w}</button>`).join('')+'</div>':'');
-  cyBar();
+  cyBar(); fitFix($('side'));
 }
+/* 네모를 정사각으로: 기둥 너비와 (높이 - 예·아니요) 가운데 작은 쪽 */
+function fitFix(col){ const box=col&&col.querySelector('.fixbox'); if(!box||!col.offsetParent) return; const yn=col.querySelector('.yn');
+  const sz=Math.floor(Math.min(col.clientWidth,col.clientHeight-(yn?yn.offsetHeight+8:0))); box.style.width=box.style.height=sz+'px'; if(yn) yn.style.width=sz+'px'; }
+addEventListener('resize',()=>{ fitFix($('side')); fitFix($('placeSide')); });
 function cyBar(){
   let a=C.hub?{label:C.hub}:C.who?{label:C.who,call:1}:null, b=C.item;
   if(!a&&b){ a=b; b=null; }   /* 첫 화면에서 바로 고른 말(내려요 등)은 장소 옆 첫 칸으로 */
