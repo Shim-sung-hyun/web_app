@@ -18,7 +18,7 @@ for a, b in R:
     if s.count(a) != 1: sys.exit(f'찾지 못함(원본이 바뀜): {a}')
     s = s.replace(a, b)
 i = s.index('<p class="lead">'); j = s.index('</p>', i)
-s = s[:i] + '<p class="lead">학생이 쓰는 말판이에요. 그림을 누르면 학생의 목소리로 말합니다. 앱이 먼저 말하거나 맞다·틀렸다 소리를 내지 않습니다.' + s[j:]
+s = s[:i] + '<p class="lead">학생이 쓰는 말판이에요. 그림을 누르면 학생의 목소리로 말합니다. 켤 때 "지금 어디예요?"를 한 번 묻는 것 말고는 앱이 먼저 말하거나 맞다·틀렸다 소리를 내지 않습니다.' + s[j:]
 s = s.replace('<!DOCTYPE html>', '<!DOCTYPE html>\n<!-- 014/tools/split.py가 next-word.html에서 만든 파일 — 손으로 고치지 않음 -->', 1)
 (D / 'my-board.html').write_text(s, encoding='utf-8')
 print('my-board.html 만듦')

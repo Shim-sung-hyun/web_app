@@ -1421,13 +1421,18 @@ pressed($('placeSide'),el=>{ flash(el); say(el.dataset.k+'.'); log({w:el.dataset
 pressed($('placeGrid'),el=>{ const k=el.dataset.k, P=PLACES(); if(!P[k]) return; set.sit=k; save(); touchLast(); say(P[k].place+'.'); log({w:P[k].place}); $('places').classList.add('hide'); startB(); });
 $('placeBtn').addEventListener('pointerdown',e=>{ e.preventDefault(); if(document.body.classList.contains('admin')) return; if(C.pick){ if(C.pick.last) pickPlace(C.pick.last); return; } showPlaces(); });
 /* 내 말판 장소 고르기 = 판 안에서(2026-12-04): 처음 7곳 3·4, 다 말하고 온 때는 있던 곳이 위 줄 왼쪽(장소 단추 자리, 은은히 빛남) + 나머지 6곳 3·3 */
+/* 켤 때 한 번만 "지금 어디예요?" 묻기(2026-12-04 선생님: 처음 시작만). 학생 목소리 녹음이 없어 기기 목소리. 브라우저가 누르기 전 소리를 막으면,
+   처음 누른 곳이 곳·네모·예아니요가 아닐 때(빈 곳·위 줄) 그때 물음 — 이미 곳을 고르는 학생에게 끼어들지 않게 */
+let asked0=false, askLater=false;
+function askOnce(){ if(asked0) return; asked0=true; setTimeout(()=>{ if(!C.pick) return; if(navigator.userActivation&&!navigator.userActivation.hasBeenActive){ askLater=true; return; } say('지금 어디예요?'); },700); }
+document.addEventListener('pointerdown',e=>{ if(!askLater) return; askLater=false; if(C.pick&&!e.target.closest('#sug .cell,#side,.yn,#sTxt,#adminBtn')) say('지금 어디예요?'); },true);
 function enterPick(){ stopSay(); const last=B.done&&CY[set.sit]?set.sit:null; B.done=false; clearTimeout(C.hold);
   C.pick={last}; C.who='';C.help=false;C.hub=null;C.item=null;
   $('places').classList.add('hide'); $('boardB').classList.remove('hide'); $('boardB').classList.add('pick'); $('boardB').classList.toggle('first',!last); layoutB();
   const pb=$('placeBtn'); pb.classList.remove('hide','glow'); pb.classList.toggle('empty',!last); pb.classList.toggle('last',!!last);
   pb.style.backgroundImage=last?`url(${MEDIA}words/${CY[last].img}.webp)`:'none';
   if(last&&set.anim){ void pb.offsetWidth; pb.classList.add('glow'); }
-  cyDraw(); }
+  cyDraw(); if(CYON()&&!last) askOnce(); }
 function pickPlace(k){ if(!CY[k]) return; set.sit=k; save(); touchLast(); log({w:CY[k].place}); C.pick=null; startB(); }   /* 곳 이름은 읽지 않음(2026-12-04 선생님: 보건실은 상황일 뿐, 중요한 건 그다음 말) */
 function startB(){ C.pick=null; $('boardB').classList.remove('pick','first'); $('placeBtn').classList.remove('empty','last','glow'); $('boardB').classList.remove('hide'); $('places').classList.add('hide'); layoutB(); B.s1=B.s2=null; C.who='';C.help=false;C.hub=null;C.item=null; drawBoard();
   $('placeBtn').style.backgroundImage=`url(${MEDIA}words/${PLACES()[set.sit].img}.webp)`; $('placeBtn').classList.toggle('hide',!askPlace()); }
