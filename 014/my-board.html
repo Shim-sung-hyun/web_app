@@ -70,7 +70,9 @@ body:not(.setup) #startBar{display:none}
 /* 순환판(내 말판) */
 #boardB.cy #side{display:flex;flex-direction:column;gap:10px;min-height:0}
 #boardB.cy #side .cell{flex:1;min-height:0}
-#boardB.cy #side .yn{flex:0 0 auto;display:flex;gap:6px}
+#boardB.cy #side .yn{flex:0 0 auto;display:flex;gap:6px;margin-top:8px}   /* 큰 칸들과 조금 떨어뜨림 */
+body.compact #boardB.cy #side{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1fr) minmax(0,1fr) auto;gap:6px}   /* 휴대폰 가로: 고정 칸 4장을 2줄 2칸으로 */
+body.compact #boardB.cy #side .yn{grid-column:1/3;margin-top:2px}
 #boardB.cy #side .yn button{flex:1;min-width:0;padding:7px 2px;font:inherit;font-size:14px;font-weight:700;border:2px solid #E6BFD0;border-radius:10px;background:#fff;color:#9A4B6B;cursor:pointer;touch-action:manipulation}
 #big .addr{background:#fff;border-radius:20px;padding:28px 34px;max-width:86vw;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.12)}
 #big .addr small{display:block;font-size:18px;color:#6B7680;margin-bottom:10px}
@@ -970,7 +972,8 @@ const CYH={
 const CALL=new Set(['선생님']);   /* 부르는 말(가족은 등록한 이름) */
 /* 부르는 말을 누르면 열리는 말(선생님 한글 표 '사람으로 시작하기', 2026-12-04 고침: 화면이 그대로면 다음에 무엇을 누를지 몰라서) */
 const CALL_NEXT={선생님:['아파요','먹어요','가요','도와주세요','화장실'], family:['아파요','먹어요','주세요','밖에 나가요','놀아요','피곤해요','졸려요']};
-const CY_FIX=['아파요','화장실','도와주세요'];
+const CY_FIX=['싫어요','아파요','화장실','도와주세요'];   /* 오른쪽 고정 칸. 싫어요(2026-12-04): 맨 위 — 아래 끝의 작은 예·아니요와 가장 멀리(손이 헷갈리지 않게).
+   아니요 = 묻는 말에 대한 대답(고개 젓기), 싫어요 = 학생이 먼저 하는 거부(손바닥 밀기) — 자리·크기·그림·색이 모두 다름 */
 const CY={
   room:{name:'교실',place:'교실',img:'gyosil',cells:['선생님','친구','먹어요','주세요','온도','가요']},
   meal:{name:'식당',place:'식당',img:'geupsiksil',cells:['맛있어요','맛없어요']},
@@ -1303,7 +1306,7 @@ function layoutB(){
   document.documentElement.style.setProperty('--vh',H+'px');
   const cp=isCompact(), two=cp&&levelOf()===2;
   document.body.classList.toggle('compact',cp);
-  const side=cp?(two?W*.24:W*.13):Math.max(110,Math.min(180,W*.13)); document.documentElement.style.setProperty('--side',side+'px');
+  const side=cp?(two||CYON()?W*.24:W*.13):Math.max(110,Math.min(180,W*.13)); document.documentElement.style.setProperty('--side',side+'px');
   const rowH=cp?Math.max(54,H*.17):Math.max(80,Math.min(130,H*.13)); document.documentElement.style.setProperty('--rowH',rowH+'px');
   { const gw=(W-side-70)/6, sw=two?side/2:side; document.documentElement.style.setProperty('--cellFS',Math.max(12,Math.min(20,Math.min(gw,sw)/5.3))+'px'); }
   $('boardB').style.gap=cp?'6px':''; $('boardB').style.padding=cp?'6px 58px 6px 6px':'';
@@ -1382,7 +1385,7 @@ pressed($('side'),el=>{ flash(el); pressB(el.dataset.k,false); });
 $('sug').addEventListener('pointerdown',e=>{ if(!CYON()||document.body.classList.contains('admin')) return; const c=e.target.closest('[data-i]'); if(!c) return; e.preventDefault(); e.stopImmediatePropagation(); flash(c); cyPress(CYCUR[+c.dataset.i],c); },true);
 $('side').addEventListener('pointerdown',e=>{ if(!CYON()||document.body.classList.contains('admin')) return; const y=e.target.closest('[data-yn]'); const c=e.target.closest('[data-i]'); if(!y&&!c) return; e.preventDefault(); e.stopImmediatePropagation();
   if(y){ if(Date.now()-(C.ynT||0)<900) return; C.ynT=Date.now(); say(y.dataset.yn+'.'); log({w:y.dataset.yn}); return; }   /* 장난으로 연달아 눌러도 한 번만 */
-  flash(c); C.who=C.who; cyPress({label:CY_FIX[+c.dataset.i],say:CY_FIX[+c.dataset.i],hub:CY_FIX[+c.dataset.i]}); },true);
+  flash(c); const w=CY_FIX[+c.dataset.i]; if(CYH[w]) cyPress({label:w,say:w,hub:w}); else { C.hub=null; C.help=false; cyPress({label:w,say:w}); } },true);   /* 싫어요 = 바로 끝나는 말 */
 pressed($('sug'),el=>{ flash(el); pressB(el.dataset.k,true); });
 $('sSay').addEventListener('pointerdown',e=>{ e.preventDefault(); const t=CYON()?cySentence():sentence(); if(t) say(t+'.'); });
 $('s1').addEventListener('pointerdown',e=>{ if(CYON()){ e.preventDefault(); clearTimeout(C.hold); if(C.item) C.item=null; else if(C.hub){ C.hub=null; C.help=false; } else C.who=''; cyDraw(); return; }   /* 순환판: 문장 줄 앞 카드 = 한 단계 뒤로 */
