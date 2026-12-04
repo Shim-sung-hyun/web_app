@@ -121,6 +121,9 @@ body.setup #stage{display:none}
 #sent .slot.off{display:none}   /* 뒤에 이어질 말이 없으면 칸 없음(2026-12-04 선생님) */
 #sent .txt{flex:1;display:flex;align-items:center;font-size:clamp(26px,3.4vw,40px);font-weight:700;padding:0 12px;color:var(--ink)}
 #sent .act{flex:0 0 auto;display:flex;gap:8px}
+/* 내 말판: 숨은 관리 단추를 오른쪽 아래(아니요 자리)에서 '다시 말하기' 앞으로(2026-12-04 선생님) — 아니요를 가리지 않게. 누르는 자리는 단추 둘레만 */
+#sent .act #adminBtn{position:relative;right:auto;bottom:auto;align-self:center;flex:none;min-width:0;padding:0;margin-right:4px}
+#sent .act #adminBtn .ah-pad{left:-6px;top:-6px;right:-4px;bottom:-6px}
 #sent .act button{border:0;border-radius:12px;background:var(--blue-l);color:var(--blue-d);font-size:18px;padding:0 18px;cursor:pointer;min-width:84px}
 #sug{grid-column:1/2;display:grid;grid-template-columns:repeat(5,1fr);gap:10px;height:calc(var(--rowH,96px) * 1.2)}
 .compact #sug{height:calc(var(--rowH,96px) * .95)}
@@ -1217,7 +1220,7 @@ function drawSetup(){
   $('useOpt').classList.add('hide'); $('c0h').textContent=set.use==='aac'?'이 기기에서 쓰기':'수업 준비';
   if(0) opts($('useOpt'),[{id:'class',name:'① 수업',sub:'전자칠판·컴퓨터 — 선생님과 함께 문장 만들기'},{id:'aac',name:'② 내 말판',sub:'학생의 태블릿·휴대폰 — 켜면 바로 판'}],set.use,v=>{ set.use=v; if(v==='class'&&/door/.test(set.step)&&!set.gates) set.step='boardB'; save(); drawSetup(); });
   $('useNote').innerHTML=set.use==='aac'
-    ?'이 기기는 <b>학생 한 명의 말판</b>이에요. 다음부터는 켜면 바로 판이 열리고, 설정은 판 화면 <b>오른쪽 아래 구석을 3초</b> 누르면 열려요(학생에게는 단추가 보이지 않아요). 수업에서 쓰는 판은 따로 있는 \'다음 말 그림판\'이고, 칸 자리는 두 앱이 같아요. 맞다·틀리다 기록 없이 <b>쓴 말 횟수</b>만 이 기기에 남아요. 휴대폰은 가로로 쓰고, <b>2단계까지</b>를 권해요(칸이 손가락보다 작아지지 않게).'
+    ?'이 기기는 <b>학생 한 명의 말판</b>이에요. 다음부터는 켜면 바로 판이 열리고, 설정은 판 화면 <b>위 줄 '다시 말하기' 바로 왼쪽 빈자리를 3초</b> 누르면 열려요(학생에게는 단추가 보이지 않아요). 수업에서 쓰는 판은 따로 있는 \'다음 말 그림판\'이고, 칸 자리는 두 앱이 같아요. 맞다·틀리다 기록 없이 <b>쓴 말 횟수</b>만 이 기기에 남아요. 휴대폰은 가로로 쓰고, <b>2단계까지</b>를 권해요(칸이 손가락보다 작아지지 않게).'
     :'선생님이 이끄는 수업이에요. 시범 보이기·기록·CSV를 써요. 관문은 \'더 정하기\'에서 켤 수 있어요. 학생 기기에서 쓰는 말판은 따로 있는 <a href="my-board.html">내 말판</a>이고, 칸 자리는 두 앱이 같아요.';
   $('aacSave').classList.toggle('hide',set.use!=='aac'); $('aacReg').classList.toggle('hide',set.use!=='aac');
   document.querySelectorAll('#regBox [data-reg]').forEach(i=>{ if(document.activeElement!==i){ const v=set.reg[i.dataset.reg]; i.value=Array.isArray(v)?v.join(', '):(v||''); } }); $('aacFull').classList.toggle('hide',set.use!=='aac');
@@ -1615,6 +1618,7 @@ $('aCsv').onclick=()=>{
   RecordKit.download('다음말그림판-기록-'+new Date().toISOString().slice(0,10)+'.csv',RecordKit.csv(['때','학생','단계','말','누른 사진','관문 1','어디서'],rows));
 };
 AdminButton.hold({holding:'ab-hold',isOpen:()=>document.body.classList.contains('admin'),canOpen:()=>!document.body.classList.contains('setup'),open:()=>setAdmin(true),close:()=>{ setAdmin(false); goFull(); },bubble:true});
+if(CYON()){ const ab=$('adminBtn'), sa=$('sSay'); if(ab&&sa) sa.parentNode.insertBefore(ab,sa); }
 
 $('startBtn').onclick=start;
 /* 이 기기에 열린 판이 언제 고친 것인지(2026-12-04 선생님: 휴대폰에서 옛 판이 계속 보임 — 확인용) */
