@@ -853,9 +853,9 @@ const imgOf=w=>ACT[w]?MEDIA+'actions/'+ACT[w]+'-c.webp':IMG[w]?MEDIA+'words/'+IM
 /* 장면 넘기기(2026-12-04): 누른 그 칸에서 1→2→3(-c = 칸 그림과 같은 자리로 자름, 014/tools/mkscene.py). 수업은 두 번, 내 말판은 한 번. 끝나면 멈춘 그림 */
 function play(el,w,once){
   const fr=ANIM[ACT[w]]; const img=el&&el.querySelector('img'); if(!fr||!img||!set.anim) return 0;
-  const still=img.src, seq=fr, ms=[800,700,1100];   /* 2026-12-04 선생님: 되풀이하면 '내리는지 뒤로 타는지' 헷갈림 → 어디서나 딱 한 번 */
+  const seq=fr, ms=[800,700,1100];   /* 2026-12-04 선생님: 되풀이하면 '내리는지 뒤로 타는지' 헷갈림 → 어디서나 딱 한 번 */
   clearTimeout(img._a); let i=0;
-  const step=()=>{ if(!img.isConnected) return; if(i>=seq.length){ img.src=still; return; } img.src=MEDIA+'actions/'+seq[i]+'-c.webp'; img._a=setTimeout(step,ms[i%3]); i++; };
+  const step=()=>{ if(!img.isConnected) return; if(i>=seq.length) return;   /* 마지막 장에서 멈춤(멈춘 그림으로 되돌아가면 '내려왔다 뒤로 감'처럼 보임, 2026-12-04 선생님) */ img.src=MEDIA+'actions/'+seq[i]+'-c.webp'; img._a=setTimeout(step,ms[i%3]); i++; };
   fr.forEach(f=>{ const im=new Image(); im.src=MEDIA+'actions/'+f+'-c.webp'; });
   step(); const t=seq.length/3*2600; IDLE.busy=Date.now()+t; return t;
 }
@@ -873,6 +873,8 @@ function idleTick(){ clearTimeout(IDLE.t);
   if(!cells.length||done||Date.now()<IDLE.busy){ IDLE.t=setTimeout(idleTick,150); return; }
   IDLE.n++; const c=cells[IDLE.i++%cells.length]; const t=play(c,cellWord(c),true); IDLE.busy=Date.now()+t+GAP; IDLE.t=setTimeout(idleTick,t+GAP);
 }
+/* 판의 장면 칸은 1번 장면으로 시작 → 1→2→3 앞으로만 넘어가고 3번에서 멈춤(뒤로 가 보이지 않게). 문장 줄 칸은 멈춘 그림(-c) */
+const firstImg=(w,img)=>img&&set.anim&&ANIM[ACT[w]]?MEDIA+'actions/'+ANIM[ACT[w]][0]+'-c.webp':img;
 const playAt=(box,w)=>{ const c=[...box.querySelectorAll('[data-k]')].find(x=>x.dataset.k===w); if(!(c&&play(c,w))) play($('s2'),w); };   /* 누른 칸이 화면에 남아 있으면 그 칸, 없으면 문장 줄 */
 
 /* 서술어 꼴 → 종류 */
@@ -1288,6 +1290,7 @@ function cellHTML(w,extra,side){
   const k=kindOf(w); let img=imgOf(w);
   if(w==='나'){ const me=PH.find(p=>p.name==='나'); if(me) img=phUrl(me); }
   if(ACT[w]==='tada'&&/sugc/.test(extra||'')&&['그네','미끄럼틀','시소'].includes(B.s1)) img=null;   /* 타다 그림은 버스라 놀이기구 뒤에서는 글자만 */
+  if(extra==null||extra===' sugc') img=firstImg(w,img);
   return `<div class="cell k-${k}${img?'':' noimg'}${extra||''}" data-k="${esc(w)}">${img?`<img src="${esc(img)}" alt="">`:''}<b>${esc(w)}</b></div>`;
 }
 const isCompact=()=>Math.min(innerWidth,innerHeight)<600;   /* 휴대폰 */
@@ -1411,7 +1414,7 @@ function cySentence(){
 }
 function cyImg(label){ const ph=PH.find(p=>p.name===label); return ph?phUrl(ph):imgOf(label); }
 function cyCell(it,i,extra){
-  const img=cyImg(it.label), k=(it.call||it.label==='가족')?'p':kindOf(it.label);
+  let img=cyImg(it.label); const k=(it.call||it.label==='가족')?'p':kindOf(it.label); if(!/ f/.test(extra||'')) img=firstImg(it.label,img);
   return `<div class="cell k-${k}${img?'':' noimg'}${extra||''}" data-i="${i}">${img?`<img src="${esc(img)}" alt="">`:''}<b>${esc(it.label)}</b></div>`;
 }
 let CYCUR=[];
