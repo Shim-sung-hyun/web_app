@@ -72,7 +72,7 @@ body:not(.setup) #startBar{display:none}
 
 #boardB.cy #side .yn{flex:0 0 auto;display:flex;gap:6px;margin-top:8px}   /* 큰 칸들과 조금 떨어뜨림 */
 body.compact #boardB.cy #side{gap:0}   /* 휴대폰 가로: 고정 칸 4장을 2줄 2칸으로 */
-body.compact #boardB.cy #side .yn{margin-top:4px}
+
 #boardB.cy #side .yn img{width:24px;height:24px;border-radius:6px;object-fit:cover;flex:0 0 auto}   /* 예·아니요 작은 그림(고개 끄덕·젓기, 2026-12-04) */
 body.compact #boardB.cy #side .yn button{flex-direction:row;gap:3px}
 body.compact #boardB.cy #side .yn img{width:20px;height:20px}
@@ -160,7 +160,7 @@ body.setup #stage{display:none}
 .fam>i.lv.lo{top:52%}
 .fixbox .cell{border:0;border-radius:0;background:transparent;box-shadow:none;height:auto;flex:none;min-width:0}
 .fixbox .cell.press{transform:none;background:#FFF1CC}
-#boardB.cy #side .yn{margin-left:auto;margin-top:8px}
+#boardB.cy #side .yn{margin-left:auto;margin-top:auto}   /* 네모는 위(문장 줄 바로 아래), 예·아니요는 맨 아래 */
 /* 가족 칸(2026-12-04 선생님): 1명 한 칸 · 2명 반반 · 3명 위(주 보호자)+아래 둘 · 4명 넷 · 5명 넷 + 가운데 동그라미(주 보호자). 누르면 바로 그 사람 */
 .cell.fam{display:block;padding:0}
 #boardB #sug .cell.fam{display:block;padding:0}
@@ -1378,16 +1378,20 @@ function showPlaces(){
   $('places').classList.toggle('cy',CYON()); $('placeSide').innerHTML=CYON()?'<div class="fixbox">'+CY_FIX.map(w=>cellHTML(w,'')).join('')+'</div>':SIDE.map(w=>cellHTML(w,'')).join('');   /* 장소를 고르기 전에도 도와주세요·예·아니요 */
   /* 내 말판: 왼쪽 위(판의 장소 단추와 같은 자리)에 있던 곳 — 누르면 그 곳의 첫 화면으로(2026-12-04 선생님) */
   $('plBack').classList.add('hide');   /* 있던 곳은 이제 가운데 큰 칸(2026-12-04) — 왼쪽 위 단추는 쓰지 않음 */
-  B.done=false; layoutB(); $('places').classList.remove('hide'); sizePl(); fitFix($('placeSide'));
+  B.done=false; layoutB(); $('places').classList.remove('hide'); sizePl();
 }
 const PLM={last:false};
-function sizePl(){   /* 칸 너비(--pw): 남은 높이·너비에 맞춤. 칸 높이 ≈ 너비 + 48(글자) */
-  const g=$('placeGrid'); if(!g.classList.contains('cyp')||$('places').classList.contains('hide')) return;
+function sizePl(){   /* 늘 있는 네모 = 장소 칸 하나 크기(네 칸 하나 = 장소 칸의 1/2, 2026-12-04 선생님) — 장소 칸과 같이 커지고 작아짐 */
+  for(let k=0;k<3;k++){ const pw=sizePl1(); if(!pw) return; const ps=$('placeSide'), cur=ps.getBoundingClientRect().width; if(Math.abs(cur-pw)<4) break; ps.style.flexBasis=pw+'px'; }
+  fitFix($('placeSide'),parseFloat($('placeGrid').style.getPropertyValue('--pw')));
+}
+function sizePl1(){   /* 칸 너비(--pw): 남은 높이·너비에 맞춤. 칸 높이 ≈ 너비 + 48(글자) */
+  const g=$('placeGrid'); if(!g.classList.contains('cyp')||$('places').classList.contains('hide')) return 0;
   const m=document.querySelector('#places .plMain'), W=m.clientWidth, H=m.clientHeight-document.querySelector('#places h2').offsetHeight-18-8, G=16;
   let pw, wide=false;
   if(!PLM.last) pw=Math.min((W-3*G)/4,(H-G)/2-48);
   else { const tall=Math.min((W-2*G)/3,(H-2*G-3*48)/3.35), side=Math.min((W-3*G)/4.35,(H-G)/2-48); wide=tall<80&&side>tall; pw=wide?side:tall;   /* 선생님: 큰 칸은 질문 바로 아래 — 휴대폰처럼 낮은 화면에서만 왼쪽에 */ }
-  g.classList.toggle('wide',wide); g.style.setProperty('--pw',Math.max(60,Math.min(230,Math.floor(pw)))+'px');
+  pw=Math.max(60,Math.min(230,Math.floor(pw))); g.classList.toggle('wide',wide); g.style.setProperty('--pw',pw+'px'); return pw;
 }
 addEventListener('resize',sizePl);
 $('plBack').addEventListener('pointerdown',e=>{ e.preventDefault(); const P=PLACES()[set.sit]; if(!P) return; touchLast(); say(P.place+'.'); $('places').classList.add('hide'); startB(); });
@@ -1457,7 +1461,7 @@ $('sSay').addEventListener('pointerdown',e=>{ e.preventDefault(); const t=CYON()
 $('s1').addEventListener('pointerdown',e=>{ if(CYON()){ e.preventDefault(); clearTimeout(C.hold); if(C.item) C.item=null; else if(C.hub){ C.hub=null; C.help=false; } else C.who=''; cyDraw(); return; }   /* 순환판: 문장 줄 앞 카드 = 한 단계 뒤로 */
   if(!focusOn()||!B.s1) return; e.preventDefault(); stopSay(); B.s1=B.s2=null; drawSent(); drawSug(); });   /* 크게 고르기에서 문장 줄의 낱말을 누르면 아래 칸으로 */
 $('sClr').addEventListener('pointerdown',e=>{ e.preventDefault(); stopSay(); if(CYON()){ clearTimeout(C.hold); cyReset(); return; } B.s1=B.s2=null; drawSent(); drawSug(); });
-window.visualViewport&&visualViewport.addEventListener('resize',()=>{ if(!document.body.classList.contains('setup')&&set.step==='boardB') layoutB(); });
+window.visualViewport&&visualViewport.addEventListener('resize',()=>{ if(!document.body.classList.contains('setup')&&set.step==='boardB'){ layoutB(); cySide(); } });
 addEventListener('resize',()=>{ if(document.body.classList.contains('setup')) return; if(set.step==='boardB'){ const was=document.body.classList.contains('compact'); layoutB(); if(was!==isCompact()){ drawBoard(); drawSent(); drawSug(); } else if(CYON()) cyDraw(); else if(focusOn()) drawSug(); } });
 
 
@@ -1512,17 +1516,24 @@ function cyDraw(){
   const bb=$('boardB'); bb.classList.add('focus','cy'); bb.classList.remove('lv1');
   CYCUR=cyList(); const sg=$('sug'), n=CYCUR.length;
   sg.innerHTML=CYCUR.map((it,i)=>cyCell(it,i,' sugc')).join('');
-  const r=sg.getBoundingClientRect(), lab=isCompact()?26:44; let best=[1,n,0];   /* 그림이 가장 커지는 줄 수 */
-  for(let rows=1;rows<=4;rows++){ const cols=Math.ceil(n/rows), sz=Math.min(r.width/cols,r.height/rows-lab); if(sz>best[2]) best=[rows,cols,sz]; }
-  sg.style.gridTemplateColumns=`repeat(${best[1]},1fr)`; sg.style.gridTemplateRows=`repeat(${best[0]},minmax(0,1fr))`;
+
   $('side').className='cyfix'; $('side').innerHTML='<div class="fixbox">'+CY_FIX.map((w,i)=>cyCell({label:w,say:w,hub:w},i)).join('')+'</div>'
     +(set.yn?'<div class="yn">'+['예','아니요'].map(w=>`<button type="button" data-yn="${w}"><img src="${MEDIA}actions/${ACT[w]}-c.webp" alt="">${w}</button>`).join('')+'</div>':'');
-  cyBar(); fitFix($('side'));
+  cyGrid(); cyBar(); cySide();
 }
+function cyGrid(){ const sg=$('sug'), n=CYCUR.length; if(!n) return;
+  const r=sg.getBoundingClientRect(), lab=isCompact()?26:44; let best=[1,n,0];   /* 그림이 가장 커지는 줄 수 */
+  for(let rows=1;rows<=4;rows++){ const cols=Math.ceil(n/rows), sz=Math.min(r.width/cols,r.height/rows-lab); if(sz>best[2]) best=[rows,cols,sz]; }
+  sg.style.gridTemplateColumns=`repeat(${best[1]},1fr)`; sg.style.gridTemplateRows=`repeat(${best[0]},minmax(0,1fr))`; }
 /* 네모를 정사각으로: 기둥 너비와 (높이 - 예·아니요) 가운데 작은 쪽 */
-function fitFix(col){ const box=col&&col.querySelector('.fixbox'); if(!box||!col.offsetParent) return; const yn=col.querySelector('.yn');
-  const sz=Math.floor(Math.min(col.clientWidth,col.clientHeight-(yn?yn.offsetHeight+8:0))); box.style.width=box.style.height=sz+'px'; if(yn) yn.style.width=sz+'px'; }
-addEventListener('resize',()=>{ fitFix($('side')); fitFix($('placeSide')); });
+function fitFix(col,want){ const box=col&&col.querySelector('.fixbox'); if(!box||!col.offsetParent) return; const yn=col.querySelector('.yn');
+  const sz=Math.floor(Math.min(want||1e4,col.clientWidth,col.clientHeight-(yn?yn.offsetHeight+8:0))); box.style.width=box.style.height=sz+'px'; if(yn) yn.style.width=sz+'px'; }
+/* 판: 네모 = 가운데 큰 칸 하나 크기(네 칸 하나 = 큰 칸의 1/2) — 기둥 너비를 큰 칸에 맞춰 몇 번 다시 잼(2026-12-04 선생님) */
+function cySide(){ if(!CYON()||$('boardB').classList.contains('hide')) return; const R=document.documentElement.style, padR=parseFloat(R.getPropertyValue('--padR'))||76;
+  let cw=0; for(let k=0;k<4;k++){ cyGrid(); const c=$('sug').querySelector('.cell'); if(!c) return; cw=Math.round(c.getBoundingClientRect().width); const cur=$('side').getBoundingClientRect().width;
+    if(Math.abs(cur-cw)<6) break; R.setProperty('--side',Math.max(60,cw-padR)+'px'); }
+  fitFix($('side'),cw); }
+addEventListener('resize',()=>{ cySide(); });
 function cyBar(){
   let a=C.hub?{label:C.hub}:C.who?{label:C.who,call:1}:null, b=C.item;
   if(!a&&b){ a=b; b=null; }   /* 첫 화면에서 바로 고른 말(내려요 등)은 장소 옆 첫 칸으로 */
