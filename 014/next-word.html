@@ -1621,7 +1621,8 @@ function cySay(){ const t=cySentence(); if(!t) return; log({w:t});
 function cyPress(it,cell){ touchLast(); clearTimeout(C.hold);
   if(it.call){ C.who=it.label; C.hub=null; C.item=null; C.help=false; say(it.label+'.'); cyDraw(); return; }   /* 부르는 말: 앞에 붙고, 그 사람에게 할 말이 크게 열림 */
   if(it.hub){ if(it.hub==='도와주세요') C.help=true; else if(C.hub!=='도와주세요') C.help=false;
-    C.hub=it.hub; C.item=null; if(!CYH[it.hub].silent) cySay(); cyDraw(); return; }
+    C.hub=it.hub; C.item=null; if(!CYH[it.hub].silent){ log({w:it.hub}); say(it.hub+'.'); } cyDraw(); return; }
+  /* 가운데 말(다음 카드가 열리는 말)은 누른 낱말만 소리 — 엄마·먹어요·물에서 '엄마'가 거듭 나오지 않게(2026-12-04 선생님). 끝나는 말에서 문장 전체(엄마. 물 마셔요.) */
   if(it.label==='집에 가요'&&set.reg.addr) showAddr();
   C.item=it; cySay(); window.Usage&&Usage.done(); cyBar();
   /* 다 말한 말: 위 문장 줄에 그림·글자, 소리로 말함 → 아래 칸은 더 필요 없으니 비움(2026-12-04 선생님). 1.5초 뒤 첫 화면 */
