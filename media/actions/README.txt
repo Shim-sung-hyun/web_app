@@ -5,6 +5,7 @@
 이름 = 낱말 기본형 로마자. 장면은 이름-1·-2·-3(같은 자리로 자름, 앱이 차례로 넘김 — 누를 때만 두 번).
 
 masida 마시다 · meokda 먹다 · yeolda 열다(다시 받을 후보: 문이 열린 틈이 안 보임) · apeuda 아프다 · jollida 졸리다 · anda 앉다
+2026-12-04 장면 묶음(-1·-2·-3, 멈춤 장 = 이름.webp): juda ye aniyo eopseojida sikkeureopda deomeokda geumanmeokda hwajangsil(화장실 가고 싶어요 — words/hwajangsil은 화장실 방) dowajuda gada bakk gongnori jajeongeotada kikbodeutada swida jada gidarida(시계 바늘은 손으로 다시 그림) jollida chupda deopda baegopeuda
 masida-1/-2/-3 마시다 장면(컵 들기 → 입에 대기 → 마시기)
 gidarida 기다리다 · jada 자다(침대에 누움 — 쉬다와 구별) · sinda 신다(가운데 장면, 전후 장면은 다시 받는 중) · chingu 친구(기준 인물 + 또래 한 명, 사람 낱말이지만 같은 그림풍이라 여기 둠) (2026-12-03)
 tada·naerida·sinda·beotda(+ -1·-2·-3) 타다·내리다·신다·벗다 장면(2026-12-03 빙 '바탕 + 자세 고치기', 장마다 크기가 달라 버스·의자 기준으로 맞춤 — 버스는 앞부분, 의자는 앉는 판~다리 끝).
