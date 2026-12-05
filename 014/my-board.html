@@ -923,7 +923,8 @@ const IMG={옷:'ot',학용품:'hagyongpum',태블릿:'taebeullit',드라이브:'
   집:'jip',버스:'beoseu',정류장:'jeongryujang',횡단보도:'hoengdanbodo',신호등:'sinhodeung',침대:'chimdae',마트:'mateu',편의점:'pyeonuijeom',
   돈:'don',카드:'kadeu',우산:'usan',택시:'taeksi',지하철:'jihacheol',휴대폰:'hyudaepon',엘리베이터:'elribeiteo'};
 /* 움직임·상태 그림(014 기준 인물, media/actions/) — 같은 낱말의 여러 꼴이 한 그림을 씀 */
-const ACT={'옷 입기':'otipgi',예:'ye',아니요:'aniyo',없어졌어요:'eopseojida','더 먹어요':'deomeokda',공:'gongnori',자전거:'jajeongeotada',킥보드:'kikbodeutada','밖에 나가요':'bakk','화장실 가고 싶어요':'hwajangsil',추워요:'chupda',더워요:'deopda',피곤해요:'pigonhada',시끄러워요:'sikkeureopda',맛없어요:'mateopda','그만 먹어요':'geumanmeokda',도와주세요:'dowajuda',
+const ACT={'그만 먹어요·맛없음':'mateopda-3',   /* 맛없어요 뒤 그만 먹어요 — 짜증 난 얼굴 그림(geumanmeokda-b)을 받기 전까지 맛없어요 끝 장면 */
+'옷 입기':'otipgi',예:'ye',아니요:'aniyo',없어졌어요:'eopseojida','더 먹어요':'deomeokda',공:'gongnori',자전거:'jajeongeotada',킥보드:'kikbodeutada','밖에 나가요':'bakk','화장실 가고 싶어요':'hwajangsil',추워요:'chupda',더워요:'deopda',피곤해요:'pigonhada',시끄러워요:'sikkeureopda',맛없어요:'mateopda','그만 먹어요':'geumanmeokda',도와주세요:'dowajuda',
   머리:'mom-meori',눈:'mom-nun',귀:'mom-gwi',코:'mom-ko',입:'mom-ip',이:'mom-i',목:'mom-mok',배:'mom-bae',팔:'mom-pal',손:'mom-son',다리:'mom-dari',발:'mom-bal',성기:'mom-seonggi',등:'mom-deung',엉덩이:'mom-eongdeongi',
   '닫아 주세요':'datda',목말라요:'mongmareuda',무서워요:'museopda',차가워요:'chagapda',화나요:'hwanada',주세요:'juda','더 주세요':'juda','다시 주세요':'juda',그려요:'geurida','그리고 싶어요':'geurida',봐요:'boda','보고 싶어요':'boda',볼래요:'boda',가요:'gada','가고 싶어요':'gada',갈래요:'gada',놀아요:'nolda','놀고 싶어요':'nolda',쉬어요:'swida','쉬고 싶어요':'swida',좋아요:'jota',싫어요:'silta',기뻐요:'gippeuda',뜨거워요:'tteugeopda',맛있어요:'masitda',배고파요:'baegopeuda',타요:'tada',탈래요:'tada','타고 싶어요':'tada',내려요:'naerida',벗을래요:'beotda',친구:'chingu',기다려요:'gidarida','자고 싶어요':'jada',신을래요:'sinda','신겨 주세요':'sinda',마셔요:'masida',마실래요:'masida',먹어요:'meokda',먹을래요:'meokda','열어 주세요':'yeolda',아파요:'apeuda',졸려요:'jollida'};
 /* 움직이는 장면(누를 때만 2번 돌고 멈춤, 칸에서는 정지 그림 -c: 얼굴·손만 남겨 키우고 옷은 옅은 회색) */
@@ -943,19 +944,21 @@ function play(el,w,once){
    화면(칸 묶음)이 열리고 0.85초 뒤 → 장면 칸마다 딱 한 번씩 차례로(장면 약 2.6초, 칸 사이 0.85초). 누를 때는 안 움직임.
    (2026-12-04 선생님: 되풀이하면 '내려요'가 내리는지 뒤로 타는지 헷갈림 — 한 번씩이 뜻은 전하고 혼란은 가장 적음)
    설정: 처음 한 번씩(set.anim, 기본) · 멈춘 그림만. 앱을 켠 뒤 한 번 움직인 말은 다시 와도 안 움직임(IDLE.played) */
-const IDLE={t:null,busy:0,sig:'',played:new Set()}; const GAP=850;   /* played = 이번에 켠 뒤 이미 한 번 움직인 말(다시 와도 안 움직임) */
+const IDLE={t:null,busy:0,sig:'',played:new Map(),seen:new Set()}; const GAP=850;
+/* 다시 움직이기(2026-12-04 선생님): 확인하려고 다시 누를 수 있으니 같은 말은 1분 안에 두 번까지 움직임(장난으로 계속 누르면 그 뒤로는 멈춘 그림). 한 화면에서는 한 번 */
+const animRecent=w=>(IDLE.played.get(w)||[]).filter(t=>Date.now()-t<60000), canAnim=w=>animRecent(w).length<2;   /* played = 이번에 켠 뒤 이미 한 번 움직인 말(다시 와도 안 움직임) */
 const cellWord=c=>c.dataset.a||c.dataset.k||((c.querySelector('b')||{}).textContent||'').trim();
 function idleTick(){ clearTimeout(IDLE.t);
   const on=set.anim&&!$('boardB').classList.contains('hide')&&!document.body.classList.contains('admin')&&$('big').classList.contains('hide');
   const all=on?[...document.querySelectorAll('#boardB .cell')].filter(c=>!c.closest('#s1,#s2')&&c.offsetParent&&c.querySelector('img')&&ANIM[ACT[cellWord(c)]]):[];
-  const sig=all.map(cellWord).join('|'); if(sig!==IDLE.sig){ IDLE.sig=sig; IDLE.busy=Date.now()+GAP; }   /* 화면이 바뀌면 열자마자 말고 0.85초 뒤 — 앞 화면 움직임이 남아 있어도 기다리지 않음(2026-12-04 선생님: 쉬고 싶어요가 늦게 움직이던 일) */
-  const cells=all.filter(c=>!IDLE.played.has(cellWord(c)));
+  const sig=all.map(cellWord).join('|'); if(sig!==IDLE.sig){ IDLE.sig=sig; IDLE.seen=new Set(); IDLE.busy=Date.now()+GAP; }   /* 화면이 바뀌면 열자마자 말고 0.85초 뒤 — 앞 화면 움직임이 남아 있어도 기다리지 않음(2026-12-04 선생님: 쉬고 싶어요가 늦게 움직이던 일) */
+  const cells=all.filter(c=>{ const w=cellWord(c); return !IDLE.seen.has(w)&&canAnim(w); });
   if(!cells.length||Date.now()<IDLE.busy){ IDLE.t=setTimeout(idleTick,150); return; }
-  const c=cells[0], w=cellWord(c); IDLE.played.add(w); const t=play(c,w,true); IDLE.busy=Date.now()+t+GAP; IDLE.t=setTimeout(idleTick,150);   /* 늘 0.15초마다 살핌 — 화면이 바뀌면 바로 알아챔 */
+  const c=cells[0], w=cellWord(c); IDLE.seen.add(w); IDLE.played.set(w,[...animRecent(w),Date.now()]); const t=play(c,w,true); IDLE.busy=Date.now()+t+GAP; IDLE.t=setTimeout(idleTick,150);   /* 늘 0.15초마다 살핌 — 화면이 바뀌면 바로 알아챔 */
 }
 /* 아직 안 움직인 장면 칸은 1번 장면으로 시작 → 1→2→3 앞으로만 넘어가고 3번에서 멈춤(뒤로 가 보이지 않게). 한 번 움직인 뒤·문장 줄은 멈춘 그림(-c).
    누를 때는 움직이지 않음(2026-12-04 선생님: 움직임은 뜻을 알게 하려는 것 — 알고 누른 뒤에는 필요 없음) */
-const firstImg=(w,img)=>img&&set.anim&&ANIM[ACT[w]]&&!IDLE.played.has(w)?MEDIA+'actions/'+ANIM[ACT[w]][0]+'-c.webp':img;
+const firstImg=(w,img)=>img&&set.anim&&ANIM[ACT[w]]&&canAnim(w)?MEDIA+'actions/'+ANIM[ACT[w]][0]+'-c.webp':img;
 
 /* 서술어 꼴 → 종류 */
 const PRED_A=new Set(['좋아요','싫어요','맛있어요','배고파요','뜨거워요','차가워요','기뻐요','아파요','졸려요','목말라요','재미있어요','무서워요','없어요']);
@@ -1557,9 +1560,12 @@ function cyList(){   /* 지금 크게 보일 카드들 */
   return CY[set.sit].cells.map(x=>Array.isArray(x)?{label:x[0],say:x[1],end:1}:CALL.has(x)?{label:x,call:1}:CYH[x]?{label:x,say:x,hub:x}:{label:x,say:x,end:1});
 }
 function cyPre(){ return [C.who?C.who+',':'',C.help&&C.hub!=='도와주세요'?'도와주세요.':''].filter(Boolean).join(' '); }
+/* 누른 차례대로 끝 문장에 넣기(2026-12-04 선생님): 가운데 말이 끝 말 속에 없으면 앞에 둠 — 맛없어요 → 그만 먹어요 = "맛없어요, 그만 먹어요."
+   (이 → "이 아파요"처럼 이미 들어 있으면 그대로, 소리 없이 여는 말·도와주세요는 넣지 않음) */
+const hubLead=()=>C.hub&&C.item&&!(CYH[C.hub]||{}).silent&&!(CYH[C.hub]||{}).fmt&&C.hub!=='도와주세요'&&!(C.item.say||'').includes(C.hub)?C.hub:'';
 function cySentence(){
   const pre=cyPre(); let body='';
-  if(C.item) body=C.item.say; else if(C.hub&&!(CYH[C.hub]||{}).silent) body=C.hub;
+  if(C.item) body=[hubLead(),C.item.say].filter(Boolean).join(', '); else if(C.hub&&!(CYH[C.hub]||{}).silent) body=C.hub;
   return [pre,body].filter(Boolean).join(' ').replace(/[,.]$/,'');
 }
 function cyImg(label){ const ph=PH.find(p=>p.name===label); return ph?phUrl(ph):imgOf(label); }
@@ -1608,6 +1614,8 @@ function cyBar(){
   if(C.pick){ $('sTxt').textContent='지금 어디예요?'; return; }
   let a=C.hub?{label:C.hub}:C.who?{label:C.who,call:1}:null, b=C.item;
   if(!a&&b){ a=b; b=null; }   /* 첫 화면에서 바로 고른 말(내려요 등)은 장소 옆 첫 칸으로 */
+  const H=CYH[C.hub]||{}, itemFirst=H.fmt?H.fmt('□').startsWith('□'):((b&&b.say)||'').startsWith(b&&b.label)&&((b&&b.say)||'').indexOf(C.hub)>0;
+  if(a&&b&&C.hub&&!hubLead()&&itemFirst){ const t=a; a=b; b=t; }   /* 위 줄 그림도 어순대로(2026-12-04): 아파요 → 이 = [이][아파요] */
   const more=!!(a&&!b&&!C.item);   /* 중심 말·부르는 말 뒤에는 이어질 말 칸(점선), 다 말했으면 칸 없음 */
   $('s2').classList.toggle('off',!b&&!more);
   $('s1').innerHTML=a?cyCell(a,0,' f'):''; $('s1').classList.toggle('f',!!a);
@@ -1618,9 +1626,10 @@ function cyBar(){
 function cyReset(){ C.who='';C.help=false;C.hub=null;C.item=null; cyDraw(); }
 function cySay(){ const t=cySentence(); if(!t) return; log({w:t});
   const parts=[]; if(C.who) parts.push(C.who+'.'); if(C.help&&C.hub!=='도와주세요') parts.push('도와주세요.');
+  if(hubLead()) parts.push(hubLead()+'.');
   const body=C.item?C.item.say:(C.hub&&!(CYH[C.hub]||{}).silent)?C.hub:''; if(body) parts.push(body+'.');
   say(t+'.',parts); }
-function cyPress(it,cell){ touchLast(); clearTimeout(C.hold);
+function cyPress(it,cell){ touchLast(); clearTimeout(C.hold); IDLE.sig='';   /* 같은 칸을 다시 눌러도 새로 보인 화면으로 셈(다시 움직이기) */
   if(it.call){ C.who=it.label; C.hub=null; C.item=null; C.help=false; say(it.label+'.'); cyDraw(); return; }   /* 부르는 말: 앞에 붙고, 그 사람에게 할 말이 크게 열림 */
   if(it.hub){ if(it.hub==='도와주세요') C.help=true; else if(C.hub!=='도와주세요') C.help=false;
     C.hub=it.hub; C.item=null; if(!CYH[it.hub].silent){ log({w:it.hub}); say(it.hub+'.'); } cyDraw(); return; }
