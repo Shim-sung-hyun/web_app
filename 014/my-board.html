@@ -194,13 +194,14 @@ body.setup #stage{display:none}
 /* 장소 고르기도 판 틀 그대로(2026-12-04 선생님): 위 줄 = "지금 어디예요?", 카드 자리 = 장소, 오른쪽 네모·예아니요 그대로 */
 #boardB.pick #s1,#boardB.pick #s2,#boardB.pick #sClr{display:none}
 /* 곳 칸은 말이 아님(2026-12-04 선생님): 작게, 옅은 회색 바탕, 글자 없음, 오른쪽에 세로선 — 위 줄이 '곳 표시 | 말'로 읽히게 */
-#boardB.cy #placeBtn{width:calc(var(--rowH,96px) * .62);align-self:center;height:calc(var(--rowH,96px) * .62);background-color:#EEF1F4;background-size:78%;border:2px solid #DCE1E6;margin-right:8px;position:relative;overflow:visible}
+#boardB.cy #placeBtn{width:calc(var(--rowH,96px) * .7);align-self:center;height:calc(var(--rowH,96px) * .7);background-color:#fff;background-size:80%;border:2px solid #B9C6D2;box-shadow:0 1px 3px rgba(40,60,80,.12);margin-right:8px;position:relative;overflow:visible}
 #boardB.cy #placeBtn::after{content:'';position:absolute;right:-11px;top:-14%;bottom:-14%;width:2px;border-radius:2px;background:#D5DBE1}
 #boardB.cy #placeBtn.hide::after{display:none}
 #placeBtn.empty,#boardB.cy #placeBtn.empty{border:2px dashed #DCE1E6;background:none;cursor:default}
 #placeBtn.last,#boardB.cy #placeBtn.last{border:3px solid #E0B04A;background-color:#fff}
 #placeBtn.glow{animation:plGlow 1.15s ease-in-out .85s 3}   /* 있던 곳: 은은하게 3번 숨 쉬듯 빛나고 멈춤 */
 @keyframes plGlow{0%,100%{box-shadow:0 0 0 0 rgba(240,190,80,0);background-color:#fff}50%{box-shadow:0 0 0 9px rgba(240,190,80,.28);background-color:#FFF6E0}}
+#dwellBox{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:6px}#dwellBox .dw{font-size:15px;display:flex;align-items:center;gap:6px}#dwellBox select{font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:8px;background:#fff}
 #sug.p7{grid-template-columns:repeat(8,minmax(0,1fr))!important}
 #sug.p7 .cell{grid-column:span 2}#sug.p7 .cell:first-child{grid-column:2/span 2}
 /* 다 말하고 돌아왔을 때(2026-12-04 선생님, 처음 구상대로): 위에 직전 곳을 크게 하나, 아래에 나머지 6곳을 3/3 — 12칸 바탕, 작은 칸 4칸씩·큰 칸 가운데 6칸 */
@@ -302,7 +303,7 @@ body:not(.admin) #admin{display:none}
     <div class="sub" id="subChoice"><b>사진 몇 장 중에서</b><div class="row" id="nChoice"></div></div>
     <div class="sub" id="subSit"><div id="sitsWrap"><b>장소(상황)</b><div class="row" id="sits"></div></div>
       <div id="askWrap"><b style="margin-top:12px">시작할 때 "지금 어디예요?" 묻기</b><div class="row" id="askOpt"></div></div>
-      <div id="gapWrap"><b style="margin-top:12px">"지금 어디예요?" 다시 묻기 — 쓰지 않은 지 이만큼 지나면(그 안이면 쓰던 판으로 바로)</b><div class="row" id="gapOpt"></div></div>
+      <div id="gapWrap"><b style="margin-top:12px">곳마다 머무는 시간 — 마지막으로 쓴 뒤 이만큼 지나면 "지금 어디예요?"(그 안에는 다 말해도 그 곳 첫 화면)</b><div class="hint">곳이 바뀌면 학생이 위 줄 왼쪽 곳 칸을 눌러 바꿔요. 급식 시간이 되면 교실에 있던 학생에게 하루 한 번 물어요.</div><div id="dwellBox"></div></div>
       <div id="lvWrap"><b style="margin-top:12px">이 학생의 단계 <span style="font-weight:400;color:var(--ink-2);font-size:14px">— 칸 자리는 단계가 올라가도 그대로예요</span></b><div class="row" id="lvOpt"></div></div></div>
     <div class="sub"><b>학생 목소리</b><div class="row" id="voices"></div><div class="hint" id="voiceNote" style="margin-top:8px"></div></div>
     <details class="more"><summary id="moreSum">더 정하기 — 숨길 낱말 · 칸 색 · 사진 이름</summary>
@@ -1095,7 +1096,7 @@ set.step=set.step||'door1'; set.n=set.n||2; set.sit=set.sit||'meal'; set.voice=s
 /* 쓰임: 처음엔 기기를 보고 짐작(손가락으로 쓰는 작은 화면 = 학생 기기 → 내 말판) */
 set.use=APP==='use'?'aac':'class'; if(set.use==='aac'&&set.step==='boardA') set.step='boardB';
 if(set.use==='class'&&!set.gates&&/door/.test(set.step)) set.step='boardB';
-set.hide=set.hide||{}; set.lunch=set.lunch||['11:40','13:10']; set.gap=set.gap||60; if(!(APP==='use'?CY:SIT)[set.sit]) set.sit='meal';
+set.hide=set.hide||{}; set.lunch=set.lunch||['11:40','13:10']; set.gap=set.gap||60; set.dwell=Object.assign({home:480,room:60,meal:60,play:60,help:30,bus:30,road:30},set.dwell||{});   /* 장소마다 머무는 시간(분, 2026-12-05 선생님) — 마지막으로 쓴 뒤 이만큼 지나면 다시 묻기 */ if(!(APP==='use'?CY:SIT)[set.sit]) set.sit='meal';
 const askPlace=()=>set.ask==null?set.use==='aac':set.ask;   /* 기본: 내 말판은 묻고, 수업은 선생님이 고른 장소로 바로 */
 set.reg=set.reg||{food:[],place:[],family:[],addr:''}; if(!set.dev) set.dev=[...crypto.getRandomValues(new Uint8Array(12))].map(x=>(x%36).toString(36)).join('')+Date.now().toString(36); if(set.yn==null) set.yn=true;
 if(set.anim==null) set.anim=true; if(set.focus==null) set.focus=true; if(set.color==null) set.color=true; if(set.label==null) set.label=true;
@@ -1266,7 +1267,8 @@ function drawSetup(){
   opts($('sits'),Object.keys(SIT).map(k=>({id:k,name:SIT[k].name})),set.sit,v=>{ set.sit=v; save(); drawSetup(); });
   opts($('askOpt'),[{id:'1',name:'묻기'},{id:'0',name:'위에서 고른 장소로 바로'}],askPlace()?'1':'0',v=>{ set.ask=v==='1'; save(); drawSetup(); });
   $('askWrap').classList.toggle('hide',set.use==='aac'); $('gapWrap').classList.toggle('hide',set.use!=='aac');
-  opts($('gapOpt'),[20,40,60,120].map(n=>({id:String(n),name:n<60?n+'분':(n/60)+'시간'})),String(set.gap),v=>{ set.gap=+v; save(); drawSetup(); });
+  { const M=[10,20,30,60,120,240,480], nm=n=>n<60?n+'분':(n/60)+'시간';
+    if(CYON()) $('dwellBox').innerHTML=Object.keys(CY).map(k=>`<label class="dw">${esc(CY[k].name)} <select data-dw="${k}">${M.map(n=>`<option value="${n}"${set.dwell[k]===n?' selected':''}>${nm(n)}</option>`).join('')}</select></label>`).join(''); }
   $('lunchA').value=set.lunch[0]; $('lunchB').value=set.lunch[1];
   opts($('voices'),[{id:'kore',name:'여학생 목소리',sub:'Kore'},{id:'orus',name:'남학생 목소리',sub:'Orus'}],set.voice,async v=>{ set.voice=v; save(); pickVoice(); drawSetup(); await loadPack(); voiceNote(); vrAsk(); });
   opts($('colorOpt'),[{id:'1',name:'낱말 종류마다 색'},{id:'0',name:'모두 회색'}],set.color?'1':'0',v=>{ set.color=v==='1'; save(); drawSetup(); });
@@ -1282,6 +1284,7 @@ function drawSetup(){
   canStart();
 }
 $('regBox').addEventListener('change',e=>{ const k=e.target.dataset.reg; if(!k) return; const v=e.target.value.trim(); set.reg[k]=k==='addr'?v:v.split(/[,，、]/).map(x=>x.trim()).filter(Boolean).slice(0,k==='family'?5:8); if(k==='family'){ if(v.split(/[,，、]/).filter(x=>x.trim()).length>5) e.target.value=set.reg.family.join(', '); drawSetup(); }   /* 5명까지(2026-12-04 선생님) */ save(); if(k!=='addr') vrAsk(); });
+$('dwellBox').onchange=e=>{ const k=e.target.dataset.dw; if(!k) return; set.dwell[k]=+e.target.value; save(); };
 $('hideList').onchange=e=>{ const w=e.target.dataset.w; if(!w) return; if(e.target.checked) set.hide[w]=1; else delete set.hide[w]; save(); drawSetup(); };
 function voiceNote(){
   $('voiceNote').textContent=packFiles?'학생 목소리 묶음이 있어요. 판의 말이 다 갖춰지면 그 목소리로, 아니면 이 기기의 목소리로 말해요.'
@@ -1336,7 +1339,7 @@ async function start(){
   S.turn=0; S.seen=[];
   if(set.step==='boardB'){
     /* 내 말판(2026-12-03 선생님과 정함, 베타 때 다시 물어보기로): 방금 쓰던 중이면 그 판으로 바로, 오랜만이면 "지금 어디예요?" */
-    if(set.use==='aac'){ const L=(set.last||{})[set.who]; if(L&&PLACES()[L.sit]&&Date.now()-L.t<set.gap*60e3){ set.sit=L.sit; startB(); } else showPlaces(); }
+    if(set.use==='aac'){ const L=(set.last||{})[set.who]; if(L&&PLACES()[L.sit]&&Date.now()-L.t<dwellMs(L.sit)&&!lunchDue(L.sit)){ set.sit=L.sit; startB(); } else { if(L&&PLACES()[L.sit]){ set.sit=L.sit; B.done=!lunchDue(L.sit); } showPlaces(); } }
     else if(askPlace()) showPlaces(); else startB();
   } else startPhotos();
 }
@@ -1452,6 +1455,7 @@ $('placeBtn').addEventListener('pointerdown',e=>{ e.preventDefault(); if(documen
 /* 켤 때 한 번만 "지금 어디예요?" 묻기(2026-12-04 선생님: 처음 시작만). 학생 목소리 녹음이 없어 기기 목소리. 브라우저가 누르기 전 소리를 막으면,
    처음 누른 곳이 곳·네모·예아니요가 아닐 때(빈 곳·위 줄) 그때 물음 — 이미 곳을 고르는 학생에게 끼어들지 않게 */
 let asked0=false, askLater=false;
+function askOnceAgain(){ asked0=false; askLater=false; askOnce(); }
 function askOnce(){ if(asked0) return; asked0=true; setTimeout(()=>{ if(!C.pick) return; if(navigator.userActivation&&!navigator.userActivation.hasBeenActive){ askLater=true; return; } askSay(); },700); }
 document.addEventListener('pointerdown',e=>{ if(!askLater) return; askLater=false; if(C.pick&&!e.target.closest('#sug .cell,#side,.yn,#sTxt,#adminBtn')) askSay(); },true);
 /* 묻는 말은 학생 목소리와 다르게 안내 목소리 Roger(2026-12-04 선생님) — 파일이 없으면 기기 목소리 */
@@ -1460,7 +1464,7 @@ function enterPick(){ stopSay(); const last=B.done&&CY[set.sit]?set.sit:null; B.
   C.pick={last}; C.who='';C.help=false;C.hub=null;C.item=null;
   $('places').classList.add('hide'); $('boardB').classList.remove('hide'); $('boardB').classList.add('pick'); $('boardB').classList.toggle('first',!last); layoutB();
   cyDraw();   /* 곳 칸(위 줄)은 곳 고르기에서는 숨김 — 직전 곳은 카드 자리에 크게(2026-12-04) */
-  const big=$('sug').querySelector('.bigpl'); if(big&&set.anim) big.classList.add('glow'); if(CYON()&&!last) askOnce(); }
+  const big=$('sug').querySelector('.bigpl'); if(big&&set.anim) big.classList.add('glow'); if(CYON()) askOnce(); }   /* 켤 때 한 번(asked0), 오래 지나 다시 물을 때는 askOnceAgain */
 function pickPlace(k){ if(!CY[k]) return; set.sit=k; save(); touchLast(); log({w:CY[k].place}); C.pick=null; startB(); }   /* 곳 이름은 읽지 않음(2026-12-04 선생님: 보건실은 상황일 뿐, 중요한 건 그다음 말) */
 function startB(){ C.pick=null; $('boardB').classList.remove('pick','first'); $('placeBtn').classList.remove('empty','last','glow'); $('boardB').classList.remove('hide'); $('places').classList.add('hide'); layoutB(); B.s1=B.s2=null; C.who='';C.help=false;C.hub=null;C.item=null; drawBoard();
   $('placeBtn').style.backgroundImage=`url(${MEDIA}words/${PLACES()[set.sit].img}.webp)`; $('placeBtn').classList.toggle('hide',!askPlace()); }
@@ -1504,6 +1508,17 @@ function drawSug(){
 }
 const focusOn=()=>set.use==='aac'&&set.focus;
 function touchLast(){ set.last=set.last||{}; if(set.who){ set.last[set.who]={t:Date.now(),sit:set.sit}; save(); } }
+/* 한 곳에 머물기(2026-12-05 선생님): 다 말해도 그 곳 첫 화면으로. 마지막으로 쓴 뒤 그 곳의 시간이 지나면, 다음에 누를 때(켤 때) "지금 어디예요?"(직전 곳 크게).
+   급식 시간이 되면 교실에 있던 학생에게 하루 한 번 묻고 식당을 살짝 권함. 곳을 바꾸려면 위 줄 왼쪽 곳 칸 */
+const dwellMs=k=>((set.dwell||{})[k]||60)*60e3;
+const today=()=>new Date().toLocaleDateString('sv');
+function lunchDue(k){ return k==='room'&&!!set.lunch&&set.lunchAsked!==today()&&lunchNow(); }   /* 평일 급식 시간에만 */
+document.addEventListener('pointerdown',e=>{ if(!CYON()||C.pick||document.body.classList.contains('setup')||document.body.classList.contains('admin')||$('boardB').classList.contains('hide')) return;
+  if(e.target.closest('#adminBtn,#admin,#agDot')) return;
+  const L=(set.last||{})[set.who], stale=L&&Date.now()-L.t>dwellMs(set.sit), lunch=lunchDue(set.sit);
+  if(!stale&&!lunch) return;
+  e.preventDefault(); e.stopImmediatePropagation(); if(lunch) set.lunchAsked=today(); save();
+  B.done=!lunch; enterPick(); askOnceAgain(); },true);
 function pressB(w,fromSug){ touchLast();
   const k=kindOf(w);
   if(k==='s'){ B.s1=w; B.s2=null; say(w+'.'); log({w}); }
@@ -1640,7 +1655,7 @@ function cyPress(it,cell){ touchLast(); clearTimeout(C.hold); IDLE.sig='';   /* 
   $('sug').innerHTML=''; CYCUR=[];
   /* 다 말하고 2초 동안 아무것도 안 누르면 '지금 어디예요?'로(2026-12-04 선생님). 왼쪽 위 있던 곳을 누르면 그 곳 첫 화면.
      2초는 소리가 다 끝난 뒤부터 셈(2026-12-04 선생님: 말이 끝나기 전에 돌아가는 일) — 소리가 길거나 늦게 받아져도 끝까지 들음 */
-  holdAfterSay(()=>{ if(!$('big').classList.contains('hide')) return; B.done=true; cyReset(); showPlaces(); });
+  holdAfterSay(()=>{ if(!$('big').classList.contains('hide')) return; cyReset(); });   /* 그 곳 첫 화면으로(2026-12-05 선생님: 한 곳에 오래 머무름) */
 }
 const speakingNow=()=>(audio&&!audio.paused&&!audio.ended)||('speechSynthesis' in window&&(speechSynthesis.speaking||speechSynthesis.pending));
 function holdAfterSay(fn,quiet=2000){ let q=0, all=0; IDLE.busy=Date.now()+quiet+400;
