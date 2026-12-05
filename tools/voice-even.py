@@ -14,6 +14,7 @@
    4. 원래 꼴(mp3, 같은 표본율·한 채널·같은 비트)로 저장
  원본: 처음 돌릴 때만 media/archive/replaced/voice/<묶음>/<이름>.mp3 로 복사하고 media/archive/list.json 에 한 줄씩(이미 있으면 그대로 둠
    — 다시 돌려도 늘 원본에서 새로 만듦). --undo 는 그 원본을 제자리로.
+ 손으로 고친 줄: <묶음>/fix.json {"해시": "까닭"} 에 적은 소리는 건드리지 않음(2026-12-05 Hope '아파요'처럼 따로 고친 것)
  결과 표: <묶음>/even.json (줄마다 앞 빈 시간·빠르기 전후·바꾼 배율)
 """
 import argparse, datetime, hashlib, json, os, re, subprocess, sys
@@ -53,7 +54,8 @@ def main():
             print(f'{pk}: 원본 {n}개를 되돌림'); continue
         lines = json.load(open(a.lines, encoding='utf-8'))
         files = set(json.load(open(os.path.join(src, 'index.json'), encoding='utf-8'))['files'])
-        todo = [(t, h16(t)) for t in lines if h16(t) in files]
+        fx = os.path.join(src, 'fix.json'); fix = json.load(open(fx, encoding='utf-8')) if os.path.exists(fx) else {}
+        todo = [(t, h16(t)) for t in lines if h16(t) in files and h16(t) not in fix]
         os.makedirs(arc, exist_ok=True)
         def orig(h):   # 늘 원본에서
             p = os.path.join(arc, h + '.mp3'); return p if os.path.exists(p) else os.path.join(src, h + '.mp3')
