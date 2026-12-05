@@ -1133,12 +1133,13 @@ async function addPhoto(blob,name,src){
 /* ══════════ 목소리 ══════════
    학생 목소리 묶음(kore-0.92 / orus-0.92)에 이 판의 말이 다 있으면 그 소리, 하나라도 없으면 그 판 전체를 기기 목소리로(섞지 않음, 지침 5절).
    안내 목소리(선희·Leda)는 쓰지 않음 — 판에서 나오는 말은 학생의 말이다. */
-const PACK={kore:'kore-0.92',orus:'orus-0.92'};   /* 학생 목소리 Google Chirp3-HD Kore·Orus(2026-12-02 고름 → 12-03 ElevenLabs에 또래 목소리가 없어 되돌림). 묶음이 오기 전에는 기기 목소리 */
+const PACK={kore:'kore-0.92',orus:'orus-0.92'}, PACK_CY={kore:'elevenlabs-hope',orus:'elevenlabs-myungin'};   /* 2026-12-05 내 말판(순환판)은 ElevenLabs Hope·MyungIn으로 통일(선생님: 소리 빠르기·느낌이 들쭉날쭉). 다음 말 그림판은 그대로 Kore·Orus */
+const PK=()=>(CYON()?PACK_CY:PACK)[set.voice];   /* 학생 목소리 Google Chirp3-HD Kore·Orus(2026-12-02 고름 → 12-03 ElevenLabs에 또래 목소리가 없어 되돌림). 묶음이 오기 전에는 기기 목소리 */
 let packFiles=null, usePack=false;
 async function sha16(t){ const b=await crypto.subtle.digest('SHA-1',new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,16); }
 async function loadPack(){
   packFiles=null;
-  try{ const r=await fetch(MEDIA+'voice/'+PACK[set.voice]+'/index.json',{cache:'no-cache'}); if(r.ok){ const j=await r.json(); packFiles=new Set(j.files||[]); } }catch(e){}
+  try{ const r=await fetch(MEDIA+'voice/'+PK()+'/index.json',{cache:'no-cache'}); if(r.ok){ const j=await r.json(); packFiles=new Set(j.files||[]); } }catch(e){}
 }
 /* 순환판에서 나올 수 있는 말(등록한 말은 빼고 — 그 말은 기기 목소리). 부르는 말·도와주세요는 따로 한 파일씩 이어 붙여 말함 */
 function cyLines(sit){ const L=new Set(['예.','아니요.','도와주세요.','선생님.','엄마.','아빠.']);
@@ -1174,13 +1175,13 @@ async function say(text,parts){
   stopSay();
   const P=parts&&parts.length?parts:[text];
   if(P.some(p=>VC.has(vk(p)))&&P.every(p=>VC.has(vk(p))||(usePack&&!hasReg(p)))){   /* 등록한 말을 학생 목소리로 받아 두었으면: 받은 조각 + 묶음 조각(같은 목소리) */
-    try{ for(const p of P){ const a=new Audio(VC.get(vk(p))||MEDIA+'voice/'+PACK[set.voice]+'/'+await sha16(p)+'.mp3'); audio=a; await a.play();
+    try{ for(const p of P){ const a=new Audio(VC.get(vk(p))||MEDIA+'voice/'+PK()+'/'+await sha16(p)+'.mp3'); audio=a; await a.play();
         await new Promise(ok=>{ a.onended=ok; a.onpause=ok; a.onerror=ok; }); if(audio!==a) return; } return; }catch(e){} }
   if(P.some(hasReg)){ speakDev(text); return; }   /* 아직 받지 못한 등록한 말 = 기기 목소리(선생님이 허락한 예외) */
   if(usePack&&parts&&parts.length>1){   /* 순환판: "선생님." + "머리 아파요." 처럼 한 조각씩 이어서(이어 붙인 말을 따로 녹음하지 않음) */
-    try{ for(const p of parts){ const a=new Audio(MEDIA+'voice/'+PACK[set.voice]+'/'+await sha16(p)+'.mp3'); audio=a; await a.play();
+    try{ for(const p of parts){ const a=new Audio(MEDIA+'voice/'+PK()+'/'+await sha16(p)+'.mp3'); audio=a; await a.play();
         await new Promise(ok=>{ a.onended=ok; a.onpause=ok; a.onerror=ok; }); if(audio!==a) return; } return; }catch(e){} }
-  if(usePack){ try{ audio=new Audio(MEDIA+'voice/'+PACK[set.voice]+'/'+await sha16(text)+'.mp3'); await audio.play(); return; }catch(e){} }
+  if(usePack){ try{ audio=new Audio(MEDIA+'voice/'+PK()+'/'+await sha16(text)+'.mp3'); await audio.play(); return; }catch(e){} }
   speakDev(text);
 }
 function speakDev(text){
@@ -1270,7 +1271,7 @@ function drawSetup(){
   { const M=[10,20,30,60,120,240,480], nm=n=>n<60?n+'분':(n/60)+'시간';
     if(CYON()) $('dwellBox').innerHTML=Object.keys(CY).map(k=>`<label class="dw">${esc(CY[k].name)} <select data-dw="${k}">${M.map(n=>`<option value="${n}"${set.dwell[k]===n?' selected':''}>${nm(n)}</option>`).join('')}</select></label>`).join(''); }
   $('lunchA').value=set.lunch[0]; $('lunchB').value=set.lunch[1];
-  opts($('voices'),[{id:'kore',name:'여학생 목소리',sub:'Kore'},{id:'orus',name:'남학생 목소리',sub:'Orus'}],set.voice,async v=>{ set.voice=v; save(); pickVoice(); drawSetup(); await loadPack(); voiceNote(); vrAsk(); });
+  opts($('voices'),[{id:'kore',name:'여학생 목소리',sub:CYON()?'Hope':'Kore'},{id:'orus',name:'남학생 목소리',sub:CYON()?'MyungIn':'Orus'}],set.voice,async v=>{ set.voice=v; save(); pickVoice(); drawSetup(); await loadPack(); voiceNote(); vrAsk(); });
   opts($('colorOpt'),[{id:'1',name:'낱말 종류마다 색'},{id:'0',name:'모두 회색'}],set.color?'1':'0',v=>{ set.color=v==='1'; save(); drawSetup(); });
   opts($('focusOpt'),[{id:'1',name:'켜기'},{id:'0',name:'끄기(모두 한 화면)'}],set.focus?'1':'0',v=>{ set.focus=v==='1'; save(); drawSetup(); });
   $('focusSub').classList.toggle('hide',true);   /* 지금 판(곳→말)에서는 쓰지 않음 */
@@ -1696,9 +1697,9 @@ async function offlineUrls(){
   Object.values(SIT).forEach(st=>st.cells.concat(SIDE).forEach(w=>{ const i=imgOf(w); if(i) U.add(i); (SUG[w]||[]).forEach(x=>{ const j=imgOf(x); if(j) U.add(j); }); }));
   Object.values(ANIM).forEach(fr=>fr.forEach(f=>U.add(MEDIA+'actions/'+f+'.webp')));
   PH.forEach(p=>{ if(p.src) U.add(p.src); });
-  if(packFiles){ U.add(MEDIA+'voice/'+PACK[set.voice]+'/index.json');
+  if(packFiles){ U.add(MEDIA+'voice/'+PK()+'/index.json');
     const lines=new Set(); Object.keys(SIT).forEach(k=>{ const keep=set.sit; set.sit=k; linesFor('boardB').forEach(x=>lines.add(x)); set.sit=keep; }); PH.forEach(p=>p.name&&lines.add(p.name+'.'));
-    for(const t of lines){ const n=await sha16(t); if(packFiles.has(n)) U.add(MEDIA+'voice/'+PACK[set.voice]+'/'+n+'.mp3'); } }
+    for(const t of lines){ const n=await sha16(t); if(packFiles.has(n)) U.add(MEDIA+'voice/'+PK()+'/'+n+'.mp3'); } }
   return [...U];
 }
 $('saveBtn').onclick=async()=>{
