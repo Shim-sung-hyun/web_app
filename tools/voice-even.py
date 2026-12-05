@@ -10,7 +10,7 @@
    1. 말소리 자리 찾기: 10ms마다 크기를 재어 가장 큰 곳보다 32dB 아래보다 큰 첫·끝 자리
    2. 앞 0.05초 · 뒤 0.15초만 남기고 자름(끝에 짧은 페이드)
    3. 빠르기 = 한글 글자 수 ÷ 말소리 길이(3글자 이상만). 묶음의 가운데 값 md에 대해
-      0.85·md 보다 느리면 0.85·md까지, 1.18·md 보다 빠르면 1.18·md까지 atempo(높낮이 그대로), 바꾸는 폭은 20% 안
+      0.85·md 보다 느리면 0.85·md까지(네 글자 이상만 — 짧은 낱말을 빠르게 하면 첫소리가 묻힘), 1.18·md 보다 빠르면 1.18·md까지 atempo(높낮이 그대로), 바꾸는 폭은 20% 안
    4. 원래 꼴(mp3, 같은 표본율·한 채널·같은 비트)로 저장
  원본: 처음 돌릴 때만 media/archive/replaced/voice/<묶음>/<이름>.mp3 로 복사하고 media/archive/list.json 에 한 줄씩(이미 있으면 그대로 둠
    — 다시 돌려도 늘 원본에서 새로 만듦). --undo 는 그 원본을 제자리로.
@@ -65,9 +65,9 @@ def main():
         rate = [s / (b[2] - b[1]) if s >= 3 else None for s, b in zip(syl, B)]
         md = float(np.median([r for r in rate if r]))
         rep = []; jobs = []
-        for (t, h), (dur, on, off), r in zip(todo, B, rate):
+        for (t, h), (dur, on, off), r, s in zip(todo, B, rate, syl):
             f = 1.0
-            if r and r < SLOW * md: f = min(SLOW * md / r, 1 + MAXF)
+            if r and r < SLOW * md and s >= 4: f = min(SLOW * md / r, 1 + MAXF)   # 세 글자 이하 낱말은 끝을 늘여 말하는 게 자연스러워 빠르게 하지 않음(2026-12-05 '아파요'→'파요')
             elif r and r > FAST * md: f = max(FAST * md / r, 1 - MAXF)
             s0 = max(0.0, on - LEAD); s1 = min(dur, off + TAIL)
             rep.append({'t': t, 'h': h, 'lead': round(on, 2), 'rate': round(r, 1) if r else None, 'tempo': round(f, 3), 'len': round((s1 - s0) / f, 2)})
