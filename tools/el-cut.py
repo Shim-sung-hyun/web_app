@@ -15,6 +15,9 @@
       다른 앱이 먼저 넣은 같은 이름 파일은 덮어쓰지 않고 used_by에 앱만 더함
    5. --plan의 map: 요청 글 → keys(같은 소리로 저장할 앱 말들). splice가 있으면(먹이 주기) "○○가 ○○을"을 잘라 끝말 덩어리(007-feed-ends.mp3)를 이어 만듦
    6. --review 폴더에 귀로 확인할 것: 의심되는 줄 모음 · 한 글자를 낱말 속에서(낱말 → 글자 차례로) mp3
+ 주의(2026-12-05 014 '아파요'→'파요'): 음성 인식 없이 조각 수만 맞출 때 짧은 조각(0.25초 아래)을 '잡음'으로 버리지 말 것 —
+   '아빠·아파요'의 '아'처럼 첫 글자가 쉼으로 떨어져 나온 것일 수 있음. 버릴 땐 바로 뒤 조각에 붙이고, 넣은 뒤 녹음 전체에서 어느 줄에도
+   들지 않은 소리가 없는지 확인(같은 날 014에서 한 방법: 녹음 크기 -40dB 넘는 곳이 모두 어떤 줄 안에 드는지).
  다 넣은 뒤 python3 tools/media-index.py. 자세한 사정은 007 README '목소리를 ElevenLabs Roger로'.
 """
 import argparse, difflib, hashlib, json, os, re, subprocess, sys, tempfile, unicodedata, wave, zipfile
