@@ -1622,7 +1622,8 @@ function fitFix(col,want){ const box=col&&col.querySelector('.fixbox'); if(!box|
   const sz=Math.floor(Math.min(want||1e4,col.clientWidth,col.clientHeight-(yn?yn.offsetHeight+8:0))); box.style.width=box.style.height=sz+'px'; box.style.fontSize=Math.max(11,Math.min(24,sz*.078))+'px';   /* 글자도 네모 크기에 맞춤(도와주세요 다섯 글자가 칸에 들어가게) */ if(yn) yn.style.width=sz+'px'; }
 /* 판: 네모 = 가운데 큰 칸 하나 크기(네 칸 하나 = 큰 칸의 1/2) — 기둥 너비를 큰 칸에 맞춰 몇 번 다시 잼(2026-12-04 선생님) */
 function cySide(){ if(!CYON()||$('boardB').classList.contains('hide')) return; const R=document.documentElement.style, padR=parseFloat(R.getPropertyValue('--padR'))||76;
-  let cw=0; for(let k=0;k<4;k++){ cyGrid(); const c=$('sug').querySelector('.cell:not(.bigpl)'); if(!c) return; cw=Math.round(c.getBoundingClientRect().width); const cur=$('side').getBoundingClientRect().width;
+  const cap=Math.round($('boardB').getBoundingClientRect().width*.382);   /* 네모·예아니요가 너무 커지지 않게: 판 너비의 0.382(황금비 1/φ²) 위로는 안 큼 — 큰 칸이 둘뿐일 때(추워요·더워요)도 왼쪽 칸이 주인공(2026-12-05 선생님) */
+  let cw=0; for(let k=0;k<4;k++){ cyGrid(); const c=$('sug').querySelector('.cell:not(.bigpl)'); if(!c) return; cw=Math.min(cap,Math.round(c.getBoundingClientRect().width)); const cur=$('side').getBoundingClientRect().width;
     if(Math.abs(cur-cw)<6) break; R.setProperty('--side',Math.max(60,cw-padR)+'px'); }
   fitFix($('side'),cw); }
 addEventListener('resize',()=>{ cySide(); });
