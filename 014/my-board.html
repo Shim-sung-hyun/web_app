@@ -1633,8 +1633,8 @@ function cyBar(){
   if(!a&&b){ a=b; b=null; }   /* 첫 화면에서 바로 고른 말(내려요 등)은 장소 옆 첫 칸으로 */
   const H=CYH[C.hub]||{}, itemFirst=H.fmt?H.fmt('□').startsWith('□'):((b&&b.say)||'').startsWith(b&&b.label)&&((b&&b.say)||'').indexOf(C.hub)>0;
   if(a&&b&&C.hub&&!hubLead()&&itemFirst){ const t=a; a=b; b=t; }   /* 위 줄 그림도 어순대로(2026-12-04): 아파요 → 이 = [이][아파요] */
-  const more=!!(a&&!b&&!C.item);   /* 중심 말·부르는 말 뒤에는 이어질 말 칸(점선), 다 말했으면 칸 없음 */
-  $('s2').classList.toggle('off',!b&&!more);
+  /* 두 번째 칸은 두 번째 말을 골랐을 때만(2026-12-05 선생님: 빈 점선 칸이 있으면 꼭 더 골라야 하는 것처럼 느낌 — 부르는 말·중심 말은 혼자로도 말) */
+  $('s2').classList.toggle('off',!b);
   $('s1').innerHTML=a?cyCell(a,0,' f'):''; $('s1').classList.toggle('f',!!a);
   $('s2').innerHTML=b?cyCell(b,0,' f'):''; $('s2').classList.toggle('f',!!b);
   [$('s1'),$('s2')].forEach(x=>{ const c=x.querySelector('.cell'); if(c){ c.removeAttribute('data-i'); c.style.cssText='width:100%;height:100%;border:0'; } });
@@ -1646,10 +1646,15 @@ function cySay(){ const t=cySentence(); if(!t) return; log({w:t});
   if(hubLead()) parts.push(hubLead()+'.');
   const body=C.item?C.item.say:(C.hub&&!(CYH[C.hub]||{}).silent)?C.hub:''; if(body) parts.push(body+'.');
   say(t+'.',parts); }
+/* 혼자로도 말이 되는 말(부르는 말·먹어요 같은 중심 말): 말소리가 끝나고 10초 동안 다음 그림을 안 고르면 소리 없이 그 곳 첫 화면으로(2026-12-05 선생님).
+   10초 = 발달장애 학생이 듣고·훑어보고·손을 뻗는 시간(AAC '기대하며 기다리기' 5~10초 넘게). 빈 곳을 눌러도 계속 셈(그림·단추를 누르면 다른 화면으로 넘어가 이 기다림은 끝남).
+   기다리는 동안에도 다음 칸 움직임 그림은 그대로(busy를 잡지 않음). 온도처럼 소리 없는 묶음은 말이 아니라 기다리지 않음 */
+const ALONE_WAIT=10000;
+function waitAlone(){ holdAfterSay(()=>{ if(!$('big').classList.contains('hide')||C.item||C.pick) return; cyReset(); },ALONE_WAIT,false); }
 function cyPress(it,cell){ touchLast(); clearTimeout(C.hold); IDLE.sig='';   /* 같은 칸을 다시 눌러도 새로 보인 화면으로 셈(다시 움직이기) */
-  if(it.call){ C.who=it.label; C.hub=null; C.item=null; C.help=false; say(it.label+'.'); cyDraw(); return; }   /* 부르는 말: 앞에 붙고, 그 사람에게 할 말이 크게 열림 */
+  if(it.call){ C.who=it.label; C.hub=null; C.item=null; C.help=false; say(it.label+'.'); cyDraw(); waitAlone(); return; }   /* 부르는 말: 앞에 붙고, 그 사람에게 할 말이 크게 열림 */
   if(it.hub){ if(it.hub==='도와주세요') C.help=true; else if(C.hub!=='도와주세요') C.help=false;
-    C.hub=it.hub; C.item=null; if(!CYH[it.hub].silent){ log({w:it.hub}); say(it.hub+'.'); } cyDraw(); return; }
+    C.hub=it.hub; C.item=null; if(!CYH[it.hub].silent){ log({w:it.hub}); say(it.hub+'.'); waitAlone(); } cyDraw(); return; }
   /* 가운데 말(다음 카드가 열리는 말)은 누른 낱말만 소리 — 엄마·먹어요·물에서 '엄마'가 거듭 나오지 않게(2026-12-04 선생님). 끝나는 말에서 문장 전체(엄마. 물 마셔요.) */
   if(it.label==='집에 가요'&&set.reg.addr) showAddr();
   C.item=it; cySay(); window.Usage&&Usage.done(); cyBar();
@@ -1660,8 +1665,8 @@ function cyPress(it,cell){ touchLast(); clearTimeout(C.hold); IDLE.sig='';   /* 
   holdAfterSay(()=>{ if(!$('big').classList.contains('hide')) return; cyReset(); });   /* 그 곳 첫 화면으로(2026-12-05 선생님: 한 곳에 오래 머무름) */
 }
 const speakingNow=()=>(audio&&!audio.paused&&!audio.ended)||('speechSynthesis' in window&&(speechSynthesis.speaking||speechSynthesis.pending));
-function holdAfterSay(fn,quiet=2000){ let q=0, all=0; IDLE.busy=Date.now()+quiet+400;
-  const tick=()=>{ all+=200; q=speakingNow()&&all<15000?0:q+200; IDLE.busy=Date.now()+quiet-q+400; if(q>=quiet) return fn(); C.hold=setTimeout(tick,200); };
+function holdAfterSay(fn,quiet=2000,busy=true){ let q=0, all=0; if(busy) IDLE.busy=Date.now()+quiet+400;
+  const tick=()=>{ all+=200; q=speakingNow()&&all<15000?0:q+200; if(busy) IDLE.busy=Date.now()+quiet-q+400; if(q>=quiet) return fn(); C.hold=setTimeout(tick,200); };
   C.hold=setTimeout(tick,200); }
 function showAddr(){ const B=$('big'); B.innerHTML=`<div class="addr"><small>우리 집 주소</small><b>${esc(set.reg.addr)}</b><span>눌러서 닫기</span></div>`;
   B.classList.remove('hide'); B.onpointerdown=()=>{ B.classList.add('hide'); B.onpointerdown=null; cyReset(); }; }
