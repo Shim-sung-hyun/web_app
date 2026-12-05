@@ -2,7 +2,7 @@
 """ElevenLabs로 받은 목소리(한 장에 여러 줄)를 줄마다 잘라 media/voice/elevenlabs-roger/에 넣기 (2026-12-03, 007에서 씀)
 
   python3 tools/el-cut.py 받은.zip [더.zip …] --list media/prompts/VOICE-007-elevenlabs.txt --app 007
-      [--plan media/voice/elevenlabs-roger/007-plan.json] [--pack elevenlabs-roger] [--only 03,07] [--dry] [--review 폴더]
+      [--plan media/voice/elevenlabs-roger/007-plan.json] [--pack elevenlabs-roger] [--only 03,07] [--dry] [--review 폴더] [--no-hear]
 
  받는 쪽(선생님): 복사 화면의 장(■ 07장 …)을 붙여 만들고, mp3를 장 번호 폴더(07/ 또는 07장/)에 넣어 zip으로.
    한 장을 두 번 만들어 넣어도 됨(둘 중 줄마다 더 잘 들리는 쪽을 고름). 폴더 이름이 숫자가 아니면 ■ 이름에 그 글이 든 장(예: 잠자리).
@@ -15,9 +15,10 @@
       다른 앱이 먼저 넣은 같은 이름 파일은 덮어쓰지 않고 used_by에 앱만 더함
    5. --plan의 map: 요청 글 → keys(같은 소리로 저장할 앱 말들). splice가 있으면(먹이 주기) "○○가 ○○을"을 잘라 끝말 덩어리(007-feed-ends.mp3)를 이어 만듦
    6. --review 폴더에 귀로 확인할 것: 의심되는 줄 모음 · 한 글자를 낱말 속에서(낱말 → 글자 차례로) mp3
- 주의(2026-12-05 014 '아파요'→'파요'): 음성 인식 없이 조각 수만 맞출 때 짧은 조각(0.25초 아래)을 '잡음'으로 버리지 말 것 —
-   '아빠·아파요'의 '아'처럼 첫 글자가 쉼으로 떨어져 나온 것일 수 있음. 버릴 땐 바로 뒤 조각에 붙이고, 넣은 뒤 녹음 전체에서 어느 줄에도
-   들지 않은 소리가 없는지 확인(같은 날 014에서 한 방법: 녹음 크기 -40dB 넘는 곳이 모두 어떤 줄 안에 드는지).
+ --no-hear: 음성 인식 없이(faster-whisper를 못 깔 때, 2026-12-05 014) 조각 수가 줄 수와 맞으면 순서대로. 조각이 많으면 0.25초보다
+   짧은 조각을 버리지 않고 바로 뒤 조각에 붙임('아빠·아파요'의 '아'처럼 첫 글자가 쉼으로 떨어져 나온 것일 수 있음 — 014 '아파요'→'파요').
+   맞지 않는 장은 넣지 않고 알림. 한 장을 두 번 받았으면 첫 녹음을 씀.
+ 빠진 소리 점검(늘, 2026-12-05): 쓴 녹음마다 크기 -40dB 넘는 말소리가 어느 줄에도 들지 않으면 '살펴볼 줄'에 '빠진 소리 ○초'로 알림.
  다 넣은 뒤 python3 tools/media-index.py. 자세한 사정은 007 README '목소리를 ElevenLabs Roger로'.
 """
 import argparse, difflib, hashlib, json, os, re, subprocess, sys, tempfile, unicodedata, wave, zipfile
@@ -60,6 +61,25 @@ def segments(a, N):
         if len(segs) == N: return segs
         if best is None or abs(len(segs) - N) < abs(len(best) - N): best = segs
     return best
+
+def merge_short(segs, N, short=.25):
+    """조각이 줄보다 많으면 가장 짧은 조각(0.25초 아래)을 바로 뒤 조각에 붙임 — 버리지 않음(첫 글자가 떨어져 나온 것일 수 있음)"""
+    segs = list(segs)
+    while len(segs) > N:
+        i = min(range(len(segs)), key=lambda k: segs[k][1] - segs[k][0])
+        if (segs[i][1] - segs[i][0]) / SR >= short: break
+        j = i + 1 if i + 1 < len(segs) else i - 1; a, b = sorted((i, j))
+        segs[a:b + 1] = [(segs[a][0], segs[b][1])]
+    return segs
+
+def uncovered(a, use, db_min=-40, pre=.08, post=.15):
+    """고른 줄(앞 0.08초·뒤 0.15초 여유 포함) 밖에 남은 말소리 덩어리 [(시작초, 끝초)] — 처음 고른 줄과 마지막 줄 사이만 봄"""
+    if not use: return []
+    fr = SR // 100; e = env(a)[::fr]; db = 20 * np.log10(e / e.max() + 1e-12); cov = np.zeros(len(db), bool)
+    for s, t in use: cov[max(0, (s - int(pre * SR)) // fr):(t + int(post * SR)) // fr + 1] = True
+    lo, hi = use[0][0] // fr, use[-1][1] // fr; v = np.flatnonzero((db > db_min) & ~cov); v = v[(v > lo) & (v < hi)]
+    if not len(v): return []
+    return [(r[0] / 100, (r[-1] + 1) / 100) for r in np.split(v, np.flatnonzero(np.diff(v) > 3) + 1) if len(r) >= 3]
 
 def align(rows, lines):
     """글로 맞춤(DP): 조각=줄 / 조각 버림 / 조각=두 줄. 돌려줌 {줄 번호: (how, 조각 번호)}, 비용"""
@@ -105,6 +125,7 @@ def main():
     ap = argparse.ArgumentParser(description='ElevenLabs 목소리 장을 줄마다 잘라 넣기')
     ap.add_argument('zips', nargs='+'); ap.add_argument('--list', required=True); ap.add_argument('--app', required=True)
     ap.add_argument('--plan'); ap.add_argument('--only'); ap.add_argument('--dry', action='store_true'); ap.add_argument('--review')
+    ap.add_argument('--no-hear', action='store_true', help='음성 인식 없이 순서대로(짧은 조각은 뒤 조각에 붙임)')
     ap.add_argument('--pack', default='elevenlabs-roger', help='넣을 묶음 폴더(media/voice/아래). 014 학생 목소리는 elevenlabs-014-f / elevenlabs-014-m')
     o = ap.parse_args()
     global OUT; OUT = os.path.join(ROOT, 'media/voice', o.pack); os.makedirs(OUT, exist_ok=True)
@@ -136,11 +157,13 @@ def main():
                 takes.setdefault(key, []).append(os.path.join(r, f))
     if o.only: takes = {k: v for k, v in takes.items() if k in o.only.split(',')}
     print('장', len(takes), ':', ' '.join(sorted(takes)))
-    try:
+    if o.no_hear: model = None
+    else:
+      try:
         from faster_whisper import WhisperModel
-    except ImportError:
-        sys.exit('faster-whisper가 없습니다: pip install faster-whisper')
-    model = WhisperModel('small', device='cpu', compute_type='int8')
+      except ImportError:
+        sys.exit('faster-whisper가 없습니다: pip install faster-whisper (못 깔면 --no-hear)')
+      model = WhisperModel('small', device='cpu', compute_type='int8')
     def hear(x):
         to16 = subprocess.run(['ffmpeg', '-v', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-ar', '16000', '-f', 'f32le', '-'], input=x.tobytes(), capture_output=True).stdout
         y = np.concatenate([np.zeros(4000, np.float32), np.frombuffer(to16, np.float32), np.zeros(4000, np.float32)])
@@ -150,6 +173,11 @@ def main():
         lines = cards[card]; char = all(len(norm(q)) == 1 for q in lines); cand = {j: [] for j in range(len(lines))}
         for ti, path in enumerate(takes[card]):
             a = to_f32(path); audio[(card, ti)] = a; segs = segments(a, len(lines))
+            if o.no_hear:
+                segs = merge_short(segs, len(lines))
+                if len(segs) != len(lines): print(f'  {card} 녹음{ti + 1}: 조각 {len(segs)}/{len(lines)} — 맞지 않아 안 씀', flush=True); continue
+                for j, (s0, e0) in enumerate(segs): cand[j].append((1.0, ti, s0, e0, 'one', ''))
+                print(f'  {card} 녹음{ti + 1}: 조각 {len(segs)}/{len(lines)} (순서대로)', flush=True); continue
             rows = [{'s': s, 'e': e, 'heard': hear(a[s:e])} for s, e in segs]
             pos_cost = sum(1 - sim(r['heard'], q) for r, q in zip(rows, lines)) if len(rows) == len(lines) else 1e9
             al, cost = align(rows, lines)
@@ -166,6 +194,9 @@ def main():
             if not c: doubt.append((card, q, '못 찾음')); continue
             best = c[0]; picked[q] = (card,) + best[1:4]
             if best[4] != 'one' or (best[0] < .75 and not char): doubt.append((card, q, f'{best[4]} · 들림 "{best[5]}" ({best[0]:.2f})'))
+    for (card, ti), a in audio.items():   # 빠진 소리 점검: 이 녹음에서 고른 줄들 사이에 어느 줄에도 들지 않은 말소리
+        use = sorted((s, e) for q, (c, t, s, e) in picked.items() if c == card and t == ti)
+        for t0, t1 in uncovered(a, use): doubt.append((card, f'녹음{ti + 1} {t0:.2f}~{t1:.2f}초', '빠진 소리(어느 줄에도 안 듦) — 앞뒤 줄 첫소리·끝소리인지 들어 볼 것'))
     ix = json.load(open(os.path.join(OUT, 'index.json'), encoding='utf-8')); files = set(ix['files']); ub = ix.setdefault('used_by', {})
     wrote, shared = [], []
     def put(x, key):
