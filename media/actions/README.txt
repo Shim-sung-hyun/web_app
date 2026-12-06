@@ -15,5 +15,6 @@ hwanada 화나다 · museopda 무섭다 · chagapda 차갑다 (2026-12-03 다시
 yeolda·datda(+1~3) 문 3장(닫힘→반→활짝), 닫다 = 거꾸로. 정지: 열다 3번·닫다 1번. ireoseoda·anda(+1~3) 의자 3장(앉음→반→섬), 앉다 = 거꾸로. 정지: 일어서다 2번·앉다 1번. 문틀·의자 기준으로 맞춤(2026-12-03 빙). 옛 yeolda·anda는 보관함. 하다는 그림 없이 글자.
 <이름>-c.webp 판 칸에 쓰는 그림(2026-12-03 선생님 "행동이 안 보임" → 014/tools/mkcell.py). 윗몸 낱말은 얼굴·손·물건만 남겨 키우고 옷은 옅은 회색, 온몸 낱말(가다·타다·내리다·앉다·문 등)은 빈 곳만 잘라냄. 움직이는 장면·원본은 그대로.
 <이름>-k.webp(·<이름>-1-k…) 윗몸 낱말의 같은 자리 원래 색 판 512(2026-12-05 선생님: 회색 옷은 네모 묶음에만) — 앱은 네모 묶음에서만 -c, 다른 칸은 -k. mkcell·mkscene이 함께 만듦.
+<이름>-g.webp(·-1-g…) 온몸 그림인데 네모 묶음에 들어가는 것(지금 dowajuda)의 회색 옷 판 — -c에 mkcell의 pop()을 씌움(-3은 작은 조각까지 pop(c,40)), 2026-12-05.
 2026-12-04 빙(PROMPTS-014-body-rest-bing.txt B까지): chupda 춥다 · deopda 덥다 · pigonhada 피곤하다 · sikkeureopda 시끄럽다 · mateopda 맛없다 · geumanmeokda 그만 먹다(12-04 배부른 그림으로 바꿈, 손사래 더한 판을 받는 중) · dowajuda 도와주다(선생님 "애매함" → 다시 받을 후보). 온도계는 media/words/ondo.
 몸 지도 mom-face·mom-teeth·mom-front·mom-back(옷 입은 채) → 014/tools/mkbody.py가 빨간 표시를 그려 mom-<부위>-c.webp 15장(머리·눈·귀·코·입·이·목·배·팔·손·다리·발·성기·등·엉덩이). 성기·엉덩이는 옷 위 자리만 표시.
