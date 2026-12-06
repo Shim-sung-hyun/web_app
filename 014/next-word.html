@@ -254,6 +254,39 @@ body.compact #places:not(.cy) #placeSide{grid-template-columns:1fr 1fr;grid-temp
 #placeBtn{flex:0 0 auto;width:calc(var(--rowH,96px) * .8);border:2px solid var(--line);border-radius:12px;background:#fff center/80% no-repeat;cursor:pointer;padding:0}
 #done{position:fixed;inset:0;background:var(--desk);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;z-index:25}
 #done h2{font-family:var(--f-display);font-weight:400;font-size:46px;margin:0;color:var(--blue-d)}
+#doneRes{position:absolute;right:16px;bottom:14px;font-size:13px;color:#8A939B;background:transparent;border-color:#DCD9D2}
+/* 관문 판정(2026-12-06) */
+#gbar{position:absolute;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:9px 16px;font-size:15px;color:#6B747C;z-index:6;background:#ECEAE4;border-top:1px solid #DDDAD3}
+#gbar b{color:var(--ink)}
+#gbar button{border:1px solid #C9CED4;background:#fff;border-radius:9px;padding:7px 14px;font-size:15px;cursor:pointer}
+#gbar button.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+body.gating .photos{padding-bottom:84px}
+#gpanel{position:fixed;inset:0;z-index:30;background:rgba(36,41,46,.45);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 16px}
+#gpanel .box{background:#fff;border-radius:16px;padding:22px 24px;width:min(660px,100%)}
+#gpanel h3{margin:0 0 4px;font-size:21px}
+#gpanel h4{margin:18px 0 6px;font-size:16px}
+#gpanel ul{margin:4px 0;padding-left:20px;line-height:1.65;font-size:15.5px}
+.gsteps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:6px 0}
+.gsteps div{border:1px solid #E6E3DC;border-radius:12px;padding:8px 10px 10px;font-size:14px;line-height:1.5;background:#FBFAF7}
+.gsteps svg{display:block;width:100%;height:70px;margin-bottom:4px}
+.gsteps b{display:block;font-size:14.5px}
+.gchk label{display:flex;gap:10px;align-items:flex-start;padding:9px 11px;border:1px solid var(--line);border-radius:10px;margin:6px 0;cursor:pointer;font-size:15.5px;line-height:1.45}
+.gchk label.on{border-color:var(--blue);background:#F3F7FC}
+.gchk input{width:20px;height:20px;margin:1px 0 0;flex:none}
+.gbig{font-size:19px;margin:10px 0 4px;line-height:1.5}
+.gbig.ok{color:#22744A}
+table.gt{border-collapse:collapse;width:100%;font-size:14px;margin:6px 0}
+.gt td,.gt th{border-bottom:1px solid #EEF0F2;padding:5px 6px;text-align:left;font-weight:400}
+.gt th{color:var(--ink-2);font-size:13px}
+.gline{padding:10px 0;border-top:1px solid #EEF0F2}
+.gline:first-child{border-top:0;padding-top:0}
+.gline>b{font-size:16px}
+.gline .gs{display:block;color:var(--ink-2);font-size:14px;margin:2px 0 8px}
+.gres{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:4px 11px;font-size:14px;background:#FAFAF8}
+.gres.ok{border-color:#9CCBB0;background:#EFF8F2;color:#22744A}
+.gres small,.gline small{color:var(--ink-2)}
+.glock{font-size:14px;color:#8A6A1F}
+@media (max-width:560px){.gsteps{grid-template-columns:1fr}.gsteps svg{height:56px}}
 
 /* 관리 메뉴 */
 #admin{position:fixed;inset:0;z-index:40;background:rgba(36,41,46,.45);display:flex;align-items:center;justify-content:center}
@@ -332,6 +365,12 @@ body:not(.admin) #admin{display:none}
     <div class="note hide" id="demoNote">예시 사진은 화면을 살펴보는 데만 쓰세요. 교실에 같은 실물이 없으면 관문 1이 되지 않아요.</div>
   </section>
 
+  <section class="card hide" id="cG">
+    <h2><span class="no">4</span><span id="cGt">처음 준비 — 관문</span></h2>
+    <p class="hint" id="cGnote"></p>
+    <div id="gateLines"></div>
+  </section>
+
   <div id="startBar"><button id="startBtn" type="button">시작</button><div id="startWhy"></div></div>
 </div></div>
 
@@ -341,6 +380,7 @@ body:not(.admin) #admin{display:none}
   <div id="cue" class="hide"></div>
   <div id="modelTag" class="hide">시범</div>
   <div id="photoArea" class="photos hide"></div>
+  <div id="gbar" class="hide"></div>
   <div id="boardB" class="hide">
     <div id="sent"><button type="button" id="placeBtn" aria-label="장소 바꾸기"></button><div class="slot" id="s1"></div><div class="slot" id="s2"></div><div class="txt" id="sTxt"></div>
       <div class="act"><button id="sSay" type="button">다시<br>말하기</button><button id="sClr" type="button">지우기</button></div></div>
@@ -351,7 +391,8 @@ body:not(.admin) #admin{display:none}
 </div>
 <div id="places" class="hide"><button type="button" id="plBack" class="hide" aria-label="있던 곳으로"></button><div class="plMain"><h2>지금 어디예요?</h2><div id="placeGrid"></div></div><div id="placeSide"></div></div>
 <div id="big" class="hide"></div>
-<div id="done" class="hide"><h2>오늘은 여기까지</h2></div>
+<div id="done" class="hide"><h2>오늘은 여기까지</h2><button class="mini hide" id="doneRes" type="button">선생님: 결과 보기</button></div>
+<div id="gpanel" class="hide"><div class="box" id="gbox"></div></div>
 <div id="rotate"><div class="ph"></div><p>기기를 가로로 돌려 주세요</p></div>
 
 <!-- ───────── 관리 메뉴 ───────── -->
@@ -359,7 +400,7 @@ body:not(.admin) #admin{display:none}
   <h3 id="admTitle">선생님 메뉴</h3>
   <p id="admWho"></p>
   <div class="row"><button class="opt" id="aModel" type="button">시범 보이기<small>누른 것을 기록하지 않아요</small></button>
-    <button class="opt" id="aSkip" type="button">이번 차례 넘기기</button></div>
+    <button class="opt" id="aSkip" type="button">관문 그만두기<small>판정하지 않고 끝내요(기록에는 남아요)</small></button></div>
   <div class="row"><button class="opt" id="aSetup" type="button">처음 화면으로</button>
     <button class="opt" id="aCsv" type="button">기록 내려받기(CSV)</button></div>
   <hr>
@@ -1068,8 +1109,8 @@ const CY={
 const DEMO=[['tissue','휴지'],['toothbrushes','칫솔'],['towel','수건'],['wall-clock','시계'],['milk-basket','우유'],['tangerine','귤'],
   ['ukulele','우쿨렐레'],['glasses','안경'],['washbasin','세면대'],['bottles','병'],['laptop','노트북'],['toilet','변기']];
 const STEPS=[
-  {id:'door1',name:'관문 1 알아보기',sub:'실물 ↔ 그 사진'},
-  {id:'door2',name:'관문 2 대신하기',sub:'사진으로 달라고 하기'},
+  {id:'door1',name:'관문 1 알아보기',sub:'실물 ↔ 그 사진 · 판정'},
+  {id:'door2',name:'관문 2 대신하기',sub:'사진으로 달라고 하기 · 판정'},
   {id:'boardA',name:'판 A',sub:'사진만 있는 판'},
   {id:'boardB',name:'판 B',sub:'그림 + 이어질 말'}
 ];
@@ -1083,7 +1124,13 @@ function shown(w,side){
   if(side) return SIDE_LV[L-1].includes(w);
   const lv=SIT[set.sit].lv; return lv[0].includes(w)||(L>=2&&lv[1].includes(w));
 }
-const TURNS=6;
+/* ══════════ 관문 1·2 판정(2026-12-06 선생님과 정함) ══════════
+   앱이 판정하고 선생님은 본 행동만 누른다. 물건·자리는 앱이 무작위로 정하고, 처음 누른 것만 센다. 맞다·틀렸다 소리·표시 없음.
+   관문 1(알아보기): 사진 3장, 8번 중 7번 맞으면 넘음 — 우연히(3장 중 찍기) 7번 넘게 맞을 확률은 0.3%쯤.
+   관문 2(대신하기): 사진 3장, 6번 중 5번 '누르고 + 건넨 물건을 받음'이면 넘음.
+   10초 안에 안 누르면 '반응 없음'. 못 넘으면 그 관문은 7일 뒤에 다시. 기준은 앱에 박혀 있어 시작한 뒤 바꿀 수 없음.
+   내 말판은 관문 1·2를 넘어야 판이 열림 — 선생님 판단으로 열 수 있지만 그 사실은 지워지지 않게 남음. 관문 3·4는 아직 없음. */
+const GATE={door1:{n:3,trials:8,pass:7,name:'관문 1 알아보기'},door2:{n:3,trials:6,pass:5,name:'관문 2 대신하기'},wait:10000,lockDays:7};
 
 /* ══════════ 두 앱(2026-12-03 선생님: 학습과 사용을 겉으로 완전히 나눔, 자원·판은 함께) ══════════
    이 파일(next-word.html)이 원본 = 학습용 '다음 말 그림판'. python3 014/tools/split.py 를 돌리면 사용용 '내 말판'(my-board.html)이 만들어짐 — my-board.html은 손으로 고치지 않음. */
@@ -1107,9 +1154,17 @@ if(set.anim==null) set.anim=true; if(set.focus==null) set.focus=true; if(set.col
 let LOG=RecordKit.json(KEY+'log',[]);
 LOG=Roster.purge(LOG,r=>r.s); RecordKit.save(KEY+'log',LOG);
 let COUNT=RecordKit.json(KEY+'count',{});
-const log=row=>{ if(S.model) return;
-  if(set.use==='aac'&&/board/.test(set.step)){ if(!row.w) return; const c=COUNT[set.who]=COUNT[set.who]||{}; c[row.w]=(c[row.w]||0)+1; RecordKit.save(KEY+'count',COUNT); return; }
-  row.s=set.who; row.t=Date.now(); row.m=set.step; LOG.push(row); RecordKit.save(KEY+'log',LOG); };
+set.gr=set.gr||{}; set.gopen=set.gopen||{};   /* 관문 결과(학생마다 [{d,t,ok,n,pass,passed,adult,rows}]) · 판 연 까닭 */
+const GR=w=>set.gr[w]||[];
+const gPassed=(w,d)=>GR(w).some(r=>r.d===d&&r.passed);
+const gLock=(w,d)=>{ if(gPassed(w,d)) return 0; const f=GR(w).filter(r=>r.d===d&&!r.stop).pop(); if(!f) return 0; const u=f.t+GATE.lockDays*864e5; return Date.now()<u?u:0; };
+const boardOpen=w=>!!set.gopen[w]||(gPassed(w,'door1')&&gPassed(w,'door2'));
+const md=t=>{ const d=new Date(t); return (d.getMonth()+1)+'월 '+d.getDate()+'일'; };
+/* 관문을 만들기 전부터 내 말판을 쓰던 학생은 막지 않음(그 까닭을 남김) */
+if(APP==='use'){ let ch=0; Object.keys(Object.assign({},COUNT,set.last||{})).forEach(w=>{ if(!set.gopen[w]&&!GR(w).length){ set.gopen[w]={t:Date.now(),why:'old'}; ch=1; } }); if(ch) save(); }
+const log=row=>{ if(S.model) return; const m=S.door||set.step;
+  if(set.use==='aac'&&/board/.test(m)){ if(!row.w) return; const c=COUNT[set.who]=COUNT[set.who]||{}; c[row.w]=(c[row.w]||0)+1; RecordKit.save(KEY+'count',COUNT); return; }
+  row.s=set.who; row.t=Date.now(); row.m=m; LOG.push(row); RecordKit.save(KEY+'log',LOG); };
 
 /* 사진: IndexedDB(학생마다), 긴 변 900px로 줄여 저장 */
 const DB=(()=>{ let dbp=null;
@@ -1282,7 +1337,8 @@ function drawSetup(){
   opts($('ynOpt'),[{id:'1',name:'작게 보이기'},{id:'0',name:'숨기기'}],set.yn?'1':'0',v=>{ set.yn=v==='1'; save(); drawSetup(); });
   opts($('animOpt'),[{id:'1',name:'처음 한 번씩',sub:'열고 1초쯤 뒤 차례로'},{id:'0',name:'멈춘 그림만'}],set.anim?'1':'0',v=>{ set.anim=v==='1'; save(); drawSetup(); });
   opts($('labelOpt'),[{id:'1',name:'보이기'},{id:'0',name:'감추기'}],set.label?'1':'0',v=>{ set.label=v==='1'; save(); drawSetup(); });
-  $('subChoice').classList.toggle('hide',!/door/.test(set.step));
+  $('subChoice').classList.add('hide');   /* 관문은 사진 3장으로 박힘(2026-12-06) */
+  drawGate();
   $('subSit').classList.toggle('hide',set.step!=='boardB');
   const words=[...new Set(Object.values(SIT).flatMap(s=>s.cells))].filter(w=>kindOf(w)==='n');
   $('hideList').innerHTML=words.map(w=>`<label class="${set.hide[w]?'off':''}"><input type="checkbox" data-w="${esc(w)}" ${set.hide[w]?'checked':''}>${esc(w)}</label>`).join('');
@@ -1313,14 +1369,15 @@ function usablePhotos(){ return PH.filter(p=>p.name); }
 function canStart(){
   let why='';
   if(!set.who) why=set.use==='aac'?'1에서 이 기기의 주인(학생 이름)을 넣어 주세요.':'누구와 할지 골라 주세요.';
-  else if(set.step!=='boardB'){ const n=usablePhotos().length, need=set.step==='door1'?Math.max(2,set.n):set.step==='door2'?Math.max(1,set.n):2;
-    if(n<need) why=`낱말을 적은 사진이 ${need}장 넘게 있어야 해요(지금 ${n}장).`; }
+  else if(set.use==='aac'){ if(!boardOpen(set.who)) why='말판은 아래 4 관문 1·2를 넘거나, 선생님 판단으로 열면 시작할 수 있어요.'; }
+  else if(/door/.test(set.step)) why=gWhy(set.step);
+  else if(set.step!=='boardB'){ const n=usablePhotos().length; if(n<2) why=`낱말을 적은 사진이 2장 넘게 있어야 해요(지금 ${n}장).`; }
   $('startBtn').disabled=!!why; $('startWhy').textContent=why;
 }
 Roster.mount($('rosterBox'),{btn:'mini',on:'pri',input:'field',onChange:async()=>{ drawWho(); await loadPhotos(); }});
 
 /* ══════════ 학생 화면 ══════════ */
-const S={model:false,turn:0,target:null,busy:false};
+const S={model:false,turn:0,target:null,busy:false,door:null,g:null};
 const pressed=(el,fn)=>{ /* 전자칠판: 누르는 순간 반응(지침 3절) */
   el.addEventListener('pointerdown',e=>{ if(document.body.classList.contains('admin')) return; const c=e.target.closest('[data-k]'); if(!c) return; e.preventDefault(); fn(c); });
 };
@@ -1339,9 +1396,10 @@ async function start(){
   stopSay(); document.body.classList.remove('setup'); document.body.classList.toggle('mine',set.use==='aac'); goFull();
   document.body.classList.toggle('nocolor',!set.color);
   $('done').classList.add('hide'); $('big').classList.add('hide');
-  ['photoArea','boardB','cue','prog'].forEach(id=>$(id).classList.add('hide'));
+  ['photoArea','boardB','cue','prog','gbar','doneRes'].forEach(id=>$(id).classList.add('hide'));
   await checkPack();
   S.turn=0; S.seen=[];
+  if(S.door) return startGate();
   if(set.step==='boardB'){
     /* 내 말판(2026-12-03 선생님과 정함, 베타 때 다시 물어보기로): 방금 쓰던 중이면 그 판으로 바로, 오랜만이면 "지금 어디예요?" */
     if(set.use==='aac'){ const L=(set.last||{})[set.who]; if(L&&PLACES()[L.sit]&&Date.now()-L.t<dwellMs(L.sit)&&!lunchDue(L.sit)){ set.sit=L.sit; startB(); } else { if(L&&PLACES()[L.sit]){ set.sit=L.sit; B.done=!lunchDue(L.sit); } showPlaces(); } }
@@ -1350,29 +1408,14 @@ async function start(){
 }
 /* 관문 1·관문 2·판 A — 사진 칸 */
 function photoGrid(list){
-  const A=$('photoArea'); A.classList.remove('hide'); A.classList.toggle('nolabel',!set.label);
+  const A=$('photoArea'); A.classList.remove('hide'); A.classList.toggle('nolabel',!set.label||!!S.g);   /* 관문 판정 중에는 글자를 숨김 — 글자로 맞히지 않고 사진을 알아보는지 보려고 */
   const n=list.length, cols=n<=2?n:n<=4?n===3?3:2:n<=6?3:4, rows=Math.ceil(n/cols);
   const vw=innerWidth-64, vh=innerHeight-88, size=Math.min((vw-(cols-1)*22)/cols,(vh-(rows-1)*22)/rows-50,420);
   A.style.gridTemplateColumns=`repeat(${cols},${Math.max(120,size)}px)`;
   A.innerHTML=list.map(p=>`<div class="pc" data-k="${p.id}"><img src="${esc(phUrl(p))}" alt=""><span>${esc(p.name)}</span></div>`).join('');
 }
 function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.random()*(i+1)|0; [a[i],a[j]]=[a[j],a[i]]; } return a; }
-function startPhotos(){
-  const L=usablePhotos();
-  if(set.step==='door1'){ $('prog').classList.remove('hide'); nextTurn(); }
-  else if(set.step==='door2') photoGrid(shuffle(L).slice(0,set.n));
-  else photoGrid(L.slice(0,12));
-}
-function nextTurn(){
-  const L=usablePhotos();
-  if(S.turn>=TURNS) return finish();
-  ProgBar.draw($('prog'),TURNS,S.turn);
-  let pool=L.filter(p=>!S.seen.includes(p.id)); if(!pool.length){ S.seen=[]; pool=L; }
-  S.target=pool[Math.random()*pool.length|0]; S.seen.push(S.target.id); S.first=true;
-  const others=shuffle(L.filter(p=>p.id!==S.target.id)).slice(0,set.n-1);
-  photoGrid(shuffle([S.target,...others]));
-  $('cue').textContent='선생님이 보여 줄 실물: '+S.target.name; $('cue').classList.remove('hide');
-}
+function startPhotos(){ photoGrid(usablePhotos().slice(0,12)); }   /* 판 A */
 function bigShow(p,ms){
   return new Promise(ok=>{ const B=$('big'); B.innerHTML=`<div class="pc"><img src="${esc(phUrl(p))}" alt=""><span>${set.label?esc(p.name):''}</span></div>`;
     B.classList.remove('hide'); let t=0; const close=()=>{ clearTimeout(t); B.classList.add('hide'); B.onpointerdown=null; ok(); };
@@ -1380,18 +1423,140 @@ function bigShow(p,ms){
 }
 pressed($('photoArea'),async el=>{
   if(S.busy) return; const p=PH.find(x=>x.id===el.dataset.k); if(!p) return;
-  if(set.step==='door1'){
-    if(p.id!==S.target.id){ if(S.first){ log({w:S.target.name,pick:p.name,ok:0}); S.first=false; }
-      el.classList.add('dim'); setTimeout(()=>el.classList.remove('dim'),900); return; }   /* 틀림 소리·표시 없음, 잠깐 흐려질 뿐 */
-    S.busy=true; if(S.first) log({w:p.name,pick:p.name,ok:1});
-    say(p.name+'.'); await bigShow(p,2600); S.busy=false; S.turn++; nextTurn(); return;
-  }
-  /* 관문 2·판 A: 누른 사진을 학생 목소리로 */
+  if(S.g){ gPress(p,el); return; }
+  /* 판 A: 누른 사진을 학생 목소리로 */
   S.busy=true; log({w:p.name}); say(p.name+'.');
-  if(set.step==='door2'){ await bigShow(p,6000); S.busy=false; window.Usage&&Usage.done(); photoGrid(shuffle(usablePhotos()).slice(0,set.n)); }
-  else { el.classList.add('lit'); setTimeout(()=>{ el.classList.remove('lit'); },1200); S.busy=false; }
+  { el.classList.add('lit'); setTimeout(()=>{ el.classList.remove('lit'); },1200); S.busy=false; }
 });
-function finish(){ ProgBar.draw($('prog'),TURNS,TURNS); $('cue').classList.add('hide'); $('done').classList.remove('hide'); window.Usage&&Usage.done(); }
+
+/* ══════════ 관문 판정 흐름 ══════════ */
+const eul=w=>{ const c=w.charCodeAt(w.length-1)-0xAC00; return w+(c<0||c>11171?'을(를)':c%28?'을':'를'); };
+function gWhy(d){
+  const w=set.who, n=usablePhotos().length, lk=gLock(w,d);
+  if(lk) return `${GATE[d].name}는 ${md(lk)}부터 다시 할 수 있어요(못 넘은 날부터 일주일).`;
+  if(d==='door2'&&!gPassed(w,'door1')&&!set.gopen[w]) return '관문 2는 관문 1을 넘은 뒤에 해요.';
+  if(n<3) return `관문은 사진 3장으로 해요 — 낱말을 적은 사진이 3장 넘게 있어야 해요(지금 ${n}장).`;
+  return '';
+}
+const PREP={
+  door1:{q:'실물을 보고 같은 사진을 고르나요?',
+    need:['학생이 날마다 쓰는 물건 4~5가지(적어도 3가지) — 컵·칫솔·숟가락처럼 손에 드는 것','그 물건을 직접 찍은 사진 — 설정 3 "이 학생의 사진"에 넣고 이름을 적기','조용한 자리와 10~15분, 함께할 어른 한 사람'],
+    say:'같은 거 찾아 볼까?',
+    how:[['물건 보여 주기','아래 줄에 나온 물건을 학생 눈앞에 들고 "보여 줬어요"를 눌러요.'],['기다리기','사진 3장이 나와요. "같은 거 찾아 볼까?" 한마디만 하고 10초 기다려요.'],['저절로 다음','학생이 누르면 다음 차례로 가요. 8번 하면 끝나요.']],
+    chk:['보여 줄 물건이 손 닿는 곳에 있고, 사진과 같은 물건이에요.','말은 "같은 거 찾아 볼까?"만 해요 — 손가락·눈짓으로 알려 주지 않아요.','학생이 다른 것을 골라도 고쳐 주지 않고 그대로 다음으로 가요.']},
+  door2:{q:'사진을 눌러 물건을 달라고 하나요?',
+    need:['학생이 좋아하는 물건 3가지 넘게 — 과자·장난감처럼 갖고 싶어 하는 것','그 물건 사진 — 설정 3에 넣고 이름을 적기','물건을 학생 눈에 안 보이게 둘 곳(상자·가방), 10~15분'],
+    say:'뭐 줄까?',
+    how:[['숨겨 두기','물건은 학생에게 보이지 않게 두고 "이번 차례 시작"을 눌러요.'],['누르기 기다리기','사진 3장이 나와요. "뭐 줄까?" 한마디만 하고 10초 기다려요.'],['그대로 건네기','학생이 누른 사진의 물건을 그대로 건네고, 받았는지 본 대로 눌러요.']],
+    chk:['물건이 학생 눈에 보이지 않아요.','학생이 누른 것을 그대로 줘요 — 원할 것 같은 것으로 바꾸지 않아요.','받았는지·밀어냈는지 본 대로만 눌러요.']}
+};
+/* 하는 법 그림 3장(선 그림) */
+const GSVG=(()=>{ const st='fill="none" stroke="#6B747C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
+  const tab=(x,on)=>`<rect x="${x}" y="14" width="74" height="46" rx="6" ${st}/>`+[0,1,2].map(k=>`<rect x="${x+7+k*22}" y="26" width="16" height="20" rx="3" ${k===on?'fill="#CFE0F3" stroke="#3D6FB6"':'fill="#F1EFEA" stroke="#B9BEC4"'} stroke-width="1.5"/>`).join('');
+  const cup=x=>`<path d="M${x} 24 h18 l-2 24 h-14 z" ${st}/><path d="M${x+18} 29 q7 2 0 10" ${st}/>`;
+  const fing=(x,y)=>`<path d="M${x} ${y} v-14 a3 3 0 0 1 6 0 v10 l7 2 a4 4 0 0 1 3 4 v6 h-16 z" fill="#fff" ${st}/>`;
+  const box=x=>`<rect x="${x}" y="30" width="34" height="26" rx="3" ${st}/><path d="M${x-3} 30 h40 l-4 -8 h-32 z" ${st}/>`;
+  const hand=(x,f)=>`<path d="M${x} 44 h${f*22} q${f*6} 0 ${f*6} 5 q0 5 -${f*6} 5 h-${f*22}" ${st}/>`;
+  const v=b=>`<svg viewBox="0 0 160 70" aria-hidden="true">${b}</svg>`;
+  return {door1:[v(cup(30)+fing(36,62).replace(/v-14/,'v-14')+tab(76,-1)),v(cup(14)+tab(56,-1)),v(tab(50,1)+fing(80,70))],
+          door2:[v(box(26)+tab(76,-1)),v(tab(43,-1)+fing(73,70)),v(hand(28,1)+`<circle cx="70" cy="49" r="7" fill="#CFE0F3" stroke="#3D6FB6" stroke-width="2"/>`+hand(132,-1))]};
+})();
+function gPanel(html){ $('gbox').innerHTML=html; $('gpanel').classList.remove('hide'); $('gpanel').scrollTop=0; }
+$('gpanel').addEventListener('click',e=>{ if(e.target.id==='gpanel'||e.target.dataset.gclose!=null) $('gpanel').classList.add('hide'); });
+function gatePrep(d){
+  const why=gWhy(d); if(why) return alert(why);
+  const P=PREP[d], G=GATE[d];
+  gPanel(`<h3>${G.name} — 준비</h3><div class="hint" style="margin:0">${P.q} 학생: <b>${esc(Roster.nameOf(set.who)||'')}</b> · 사진 ${usablePhotos().length}장 중 3장씩 · ${G.trials}번 가운데 ${G.pass}번이면 넘어요</div>
+    <h4>준비할 것</h4><ul>${P.need.map(x=>`<li>${x}</li>`).join('')}</ul>
+    <h4>하는 법</h4><div class="gsteps">${P.how.map((h,i)=>`<div>${GSVG[d][i]}<b>${i+1}. ${h[0]}</b>${h[1]}</div>`).join('')}</div>
+    <div class="hint" style="margin:4px 0 0">학생 화면에는 맞다·틀렸다가 나오지 않아요. 결과는 끝난 뒤 선생님 화면에서만 봐요. 10초 안에 누르지 않으면 '반응 없음'으로 넘어가요. <a href="next-word_guide.html#gate" target="_blank">관문 하는 법 자세히</a></div>
+    <h4>시작 전 확인(셋 다 눌러야 시작돼요)</h4><div class="gchk">${P.chk.map(x=>`<label><input type="checkbox">${x}</label>`).join('')}</div>
+    <h4>함께하는 어른</h4><input class="field" id="gAdult" maxlength="16" placeholder="이름이나 역할(담임·실무사·보호자)" value="${esc(set.adult||'')}" style="width:100%">
+    <div class="row" style="margin-top:16px;justify-content:flex-end"><button class="opt" type="button" data-gclose>돌아가기</button><button class="opt on" type="button" id="gGo" disabled>판정 시작</button></div>`);
+  const ok=()=>{ const all=[...$('gbox').querySelectorAll('.gchk input')]; all.forEach(c=>c.parentNode.classList.toggle('on',c.checked)); $('gGo').disabled=!(all.every(c=>c.checked)&&$('gAdult').value.trim()); };
+  $('gbox').querySelector('.gchk').onchange=ok; $('gAdult').oninput=ok; ok();
+  $('gGo').onclick=()=>{ set.adult=$('gAdult').value.trim(); save(); $('gpanel').classList.add('hide'); S.door=d; S.adult=set.adult; start(); };
+}
+function gBar(html){ const b=$('gbar'); b.innerHTML=html; b.classList.remove('hide'); }
+function startGate(){
+  S.model=false; $('modelTag').classList.add('hide'); document.body.classList.add('gating');
+  S.g={d:S.door,i:0,rows:[],adult:S.adult||'',bag:[]}; S.busy=true; $('prog').classList.remove('hide'); gTrial();
+}
+function gTrial(){
+  const g=S.g, G=GATE[g.d]; clearTimeout(g.timer);
+  if(g.i>=G.trials) return gFinish();
+  ProgBar.draw($('prog'),G.trials,g.i);
+  const L=usablePhotos();
+  if(!g.bag.length) g.bag=shuffle(L.map(p=>p.id));   /* 물건이 고르게 돌아가도록 주머니에서 하나씩 */
+  const tgt=L.find(p=>p.id===g.bag.pop())||L[0], others=shuffle(L.filter(p=>p.id!==tgt.id)).slice(0,G.n-1);
+  g.cur={tgt,list:shuffle([tgt,...others]),press:null,start:0};
+  $('photoArea').classList.add('hide'); S.busy=true;
+  gBar(g.d==='door1'?`${g.i+1}번째 · 이번에 보여 줄 물건: <b>${esc(tgt.name)}</b><button class="pri" type="button" id="gShow">보여 줬어요</button>`
+    :`${g.i+1}번째 · 물건은 학생에게 보이지 않게 두세요<button class="pri" type="button" id="gShow">이번 차례 시작</button>`);
+  $('gShow').onclick=()=>{ photoGrid(g.cur.list); g.cur.start=Date.now(); S.busy=false;
+    gBar(g.d==='door1'?`${g.i+1}번째 · <b>${esc(tgt.name)}</b> 보여 주는 중 — "같은 거 찾아 볼까?" 하고 기다려 주세요`:`${g.i+1}번째 · "뭐 줄까?" 하고 기다려 주세요`);
+    g.timer=setTimeout(()=>gPress(null,null),GATE.wait); };
+}
+function gPress(p,el){
+  const g=S.g, c=g&&g.cur; if(!c||!c.start||c.press!==null) return;   /* 처음 누른 것만 */
+  clearTimeout(g.timer); c.press=p||false; S.busy=true;
+  const sec=p?Math.round((Date.now()-c.start)/100)/10:'';
+  if(p){ say(p.name+'.'); el&&el.classList.add('lit'); }   /* 맞든 다르든 똑같이: 누른 사진을 말하고 테두리만 */
+  if(g.d==='door1'){ const r={i:g.i+1,w:c.tgt.name,pick:p?p.name:'',ok:p&&p.id===c.tgt.id?1:0,sec,none:p?0:1};
+    g.rows.push(r); log({...r,adult:g.adult}); return setTimeout(gNext,p?1300:200); }
+  if(!p){ const r={i:g.i+1,w:'',pick:'',ok:0,sec:'',acc:'누르지 않음',none:1}; g.rows.push(r); log({...r,adult:g.adult}); return setTimeout(gNext,200); }
+  gBar(`<b>${esc(eul(p.name))}</b> 그대로 건네 주세요. 학생이 —<button type="button" data-acc="받음">받음</button><button type="button" data-acc="밀어냄">밀어냄</button><button type="button" data-acc="반응 없음">반응 없음</button>`);
+  $('gbar').querySelectorAll('[data-acc]').forEach(b=>b.onclick=()=>{ const acc=b.dataset.acc, r={i:g.i+1,w:p.name,pick:p.name,ok:acc==='받음'?1:0,sec,acc};
+    g.rows.push(r); log({...r,adult:g.adult}); gNext(); });
+}
+function gNext(){ if(!S.g) return; S.g.i++; gTrial(); }
+function gEnd(){ const g=S.g; if(g) clearTimeout(g.timer); S.g=null; S.door=null; document.body.classList.remove('gating'); $('gbar').classList.add('hide'); $('photoArea').classList.add('hide'); return g; }
+function gFinish(){
+  const g=gEnd(), G=GATE[g.d], ok=g.rows.filter(r=>r.ok).length, passed=ok>=G.pass;
+  const res={d:g.d,t:Date.now(),ok,n:G.trials,pass:G.pass,passed,adult:g.adult,rows:g.rows};
+  (set.gr[set.who]=set.gr[set.who]||[]).push(res); save();
+  LOG.push({s:set.who,t:res.t,m:g.d,w:'결과',res:`${ok}/${G.trials} ${passed?'넘음':'아직'}`,adult:g.adult}); RecordKit.save(KEY+'log',LOG);
+  ProgBar.draw($('prog'),G.trials,G.trials); $('done').classList.remove('hide'); $('doneRes').classList.remove('hide'); S.res=res; window.Usage&&Usage.done();
+}
+function gAbort(){ const g=gEnd(); if(!g) return;
+  (set.gr[set.who]=set.gr[set.who]||[]).push({d:g.d,t:Date.now(),ok:g.rows.filter(r=>r.ok).length,n:g.rows.length,pass:GATE[g.d].pass,passed:false,stop:1,adult:g.adult,rows:g.rows}); save();
+  LOG.push({s:set.who,t:Date.now(),m:g.d,w:'중단',res:`${g.rows.length}번째에서 그만둠`,adult:g.adult}); RecordKit.save(KEY+'log',LOG); }
+const TIPS={door1:['날마다 쓰는 물건과 그 사진을 나란히 두고, 물건을 사진 위에 올려 "같은 거" 하며 함께 짝지어 보세요.','물건을 건넬 때 그 사진도 함께 보여 주세요 — 사진과 물건이 늘 같이 오게.','사진 2장에서 고르기부터, 놀이처럼 짧게 자주 해요.','원하는 것을 손가락으로 가리키면 바로 주세요 — 가리키기가 사진 누르기의 바탕이에요.'],
+  door2:['좋아하는 물건을 보이지 않는 곳에 두고, 사진을 누르면 곧바로 주세요 — 바로 줄수록 잘 배워요.','처음엔 사진 1장으로 "누르면 생긴다"를 알게 한 뒤 2장, 3장으로 늘려요.','누른 것을 주었는데 밀어내면, 아직 사진과 물건이 이어지지 않은 거예요 — 관문 1 활동을 함께 해요.']};
+function gResult(r){
+  const G=GATE[r.d], A=set.use==='aac', lk=gLock(set.who,r.d), d1=r.d==='door1';
+  const next=r.passed?(d1?'다음은 <b>관문 2 — 사진으로 달라고 하기</b>예요. 다른 날, 학생이 좋아하는 물건으로 해 보세요.':A?'관문 1·2를 모두 넘어 <b>말판이 열렸어요</b>.':'판 B로 문장 만들기를 시작해도 좋아요.')
+    :`아직은 손가락으로 가리키기를 더 키우는 때예요. 일주일 뒤(<b>${md(lk||r.t+GATE.lockDays*864e5)}</b>) 다시 해 보세요.`;
+  gPanel(`<h3>${G.name} — 결과</h3><div class="hint" style="margin:0">${esc(Roster.nameOf(set.who)||'')} · ${new Date(r.t).toLocaleString('ko-KR')}${r.adult?' · 함께한 어른 '+esc(r.adult):''}</div>
+    <p class="gbig${r.passed?' ok':''}">${r.passed?'넘었어요':'아직이에요'} — ${r.n}번 가운데 ${r.ok}번 (넘는 기준 ${r.pass}번)</p><p style="margin:4px 0 0;line-height:1.6">${next}</p>
+    ${r.passed?'<p class="hint" style="margin:8px 0 0">다른 어른(실무사·보호자)도 한 번 해 보면 더 믿을 수 있어요 — 결과가 나란히 보여요.</p>':`<h4>그동안 해 볼 것</h4><ul>${TIPS[r.d].map(x=>`<li>${x}</li>`).join('')}</ul>`}
+    <h4>차례마다</h4><table class="gt"><tr><th>차례</th>${d1?'<th>보여 준 물건</th><th>누른 사진</th>':'<th>누른 사진</th><th>건넨 뒤</th>'}<th>걸린 시간</th></tr>
+    ${r.rows.map(x=>`<tr><td>${x.i}</td>${d1?`<td>${esc(x.w)}</td><td>${x.none?'반응 없음':esc(x.pick)+(x.ok?' ✓':'')}</td>`:`<td>${x.none?'반응 없음':esc(x.pick)}</td><td>${esc(x.acc||'')}${x.ok?' ✓':''}</td>`}<td>${x.sec===''?'':x.sec+'초'}</td></tr>`).join('')}</table>
+    <div class="row" style="margin-top:14px;justify-content:flex-end"><a class="mini" href="next-word_guide.html#gate" target="_blank" style="text-decoration:none">관문 하는 법</a><button class="opt on" type="button" data-gclose>닫기</button></div>`);
+}
+function drawGate(){
+  const A=set.use==='aac', w=set.who, show=!!w&&(A||set.gates); $('cG').classList.toggle('hide',!show); if(!show) return;
+  const op=set.gopen[w];
+  $('cGt').textContent=A?'처음 준비 — 관문':'관문 판정';
+  $('cGnote').innerHTML=(A?'말판을 열기 전에, 학생이 사진을 알아보고(관문 1) 사진으로 달라고 할 수 있는지(관문 2) 선생님이 한 번씩 봐요. ':'위 2에서 관문을 고르고 시작하거나, 아래에서 바로 준비해요. ')
+    +'판정은 앱이 해요 — 선생님은 물건을 보여 주고 본 대로만 눌러요. <a href="next-word_guide.html#gate" target="_blank">관문 하는 법</a>';
+  const line=d=>{ const rs=GR(w).filter(r=>r.d===d&&!r.stop), why=gWhy(d), by={};
+    rs.forEach(r=>by[r.adult||'—']=r);   /* 어른마다 마지막 결과를 나란히 */
+    const chips=Object.entries(by).map(([a,r])=>`<span class="gres${r.passed?' ok':''}">${esc(a)} · ${r.ok}/${r.n} ${r.passed?'넘음':'아직'} <small>${md(r.t)}</small></span>`).join(' ');
+    const act=why&&!/사진 3장/.test(why)?`<span class="glock">${why}</span>`:`<button class="mini pri" type="button" data-gdo="${d}">${rs.length?'한 번 더(다른 어른도)':'준비하고 시작'}</button>`;
+    const last=rs[rs.length-1];
+    return `<div class="gline"><b>${GATE[d].name}</b>${last?` <button class="mini" type="button" data-gres="${d}" style="margin-left:6px">마지막 결과</button>`:''}<span class="gs">${PREP[d].q} 사진 3장 · ${GATE[d].trials}번 가운데 ${GATE[d].pass}번</span><div class="row">${chips}${act}</div></div>`; };
+  $('gateLines').innerHTML=line('door1')+line('door2')+(A?`<div class="gline">${op?`<b>말판 열림</b> — ${op.why==='old'?'관문을 만들기 전부터 쓰던 학생이에요':'<b>선생님 판단으로 엶</b>'} <small>(${md(op.t)}${op.adult?' · '+esc(op.adult):''})</small>`
+    :boardOpen(w)?'<b>말판 열림</b> — 관문 1·2를 넘었어요':'<b>말판은 관문 1·2를 넘으면 열려요.</b><div class="row" style="margin-top:8px"><button class="mini" type="button" id="gOpen">선생님 판단으로 지금 열기</button></div><div class="hint" style="margin:6px 0 0">연 까닭은 지워지지 않게 기록에 남아요.</div>'}</div>`:'');
+}
+$('gateLines').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return;
+  if(b.dataset.gdo) return gatePrep(b.dataset.gdo);
+  if(b.dataset.gres){ const r=GR(set.who).filter(x=>x.d===b.dataset.gres&&!x.stop).pop(); if(r) gResult(r); return; }
+  if(b.id==='gOpen'){ const who=prompt('관문을 넘기 전에 말판을 열어요. 이 사실은 기록에서 지워지지 않아요.\n여는 어른(이름이나 역할)을 적어 주세요.',set.adult||''); if(who==null||!who.trim()) return;
+    set.gopen[set.who]={t:Date.now(),why:'teacher',adult:who.trim()}; save();
+    LOG.push({s:set.who,t:Date.now(),m:'open',w:'선생님 판단으로 엶',adult:who.trim()}); RecordKit.save(KEY+'log',LOG); drawSetup(); }
+});
+$('doneRes').onclick=()=>{ const r=S.res; $('done').classList.add('hide'); $('doneRes').classList.add('hide'); stopSay(); document.body.classList.add('setup'); drawSetup(); if(r) gResult(r); };
 
 /* 판 B */
 const B={s1:null,s2:null};
@@ -1676,28 +1841,34 @@ function showAddr(){ const B=$('big'); B.innerHTML=`<div class="addr"><small>우
   B.classList.remove('hide'); B.onpointerdown=()=>{ B.classList.add('hide'); B.onpointerdown=null; cyReset(); }; }
 
 /* ══════════ 관리 메뉴 ══════════ */
+const GCSV=['때','학생','단계','차례','말(보여 준 물건)','누른 사진','맞음·결과','걸린 시간(초)','건넨 뒤','함께한 어른'];
+const gStep=id=>id==='open'?'말판 열기':(STEPS.find(s=>s.id===id)||{}).name||id;
+const gOk=r=>r.res||(r.none?'반응 없음':r.ok==null?'':r.m==='door2'?(r.ok?'누르고 받음':'아님'):r.ok?'맞음':'다른 것');
 function setAdmin(on){
   document.body.classList.toggle('admin',on); AdminButton.sync();
   if(on){ stopSay(); if(document.fullscreenElement) document.exitFullscreen().catch(()=>{});
     $('admWho').textContent=(Roster.nameOf(set.who)||'')+' · '+(STEPS.find(s=>s.id===set.step)||{}).name+(set.step==='boardB'?' · '+PLACES()[set.sit].name+' · '+levelOf()+'단계':'');
     $('admTitle').textContent=set.use==='aac'?'설정':'선생님 메뉴'; $('aModel').classList.toggle('hide',set.use==='aac');   /* 학생 개인 기기에는 선생님 기능(시범·수업 끝내기)을 두지 않음 */
-    $('aModel').classList.toggle('on',S.model); $('aSkip').classList.toggle('hide',set.step!=='door1'); }
+    $('aModel').classList.toggle('on',S.model); $('aSkip').classList.toggle('hide',!S.g); if(S.g) $('aModel').classList.add('hide'); }
 }
 $('aModel').onclick=()=>{ S.model=!S.model; $('aModel').classList.toggle('on',S.model); $('modelTag').classList.toggle('hide',!S.model); };
-$('aSkip').onclick=()=>{ setAdmin(false); goFull(); S.turn++; S.busy=false; $('big').classList.add('hide'); nextTurn(); };
+$('aSkip').onclick=()=>{ if(!confirm('판정하지 않고 끝낼까요? 그만둔 것은 기록에 남고, 잠기지는 않아요.')) return; gAbort(); $('aSetup').onclick(); };
 $('aBack').onclick=()=>{ setAdmin(false); goFull(); };
-$('aSetup').onclick=()=>{ $('places').classList.add('hide'); setAdmin(false); S.model=false; $('modelTag').classList.add('hide'); stopSay(); document.body.classList.add('setup'); drawSetup(); };
+$('aSetup').onclick=()=>{ if(S.g) gAbort(); $('done').classList.add('hide'); $('places').classList.add('hide'); setAdmin(false); S.model=false; $('modelTag').classList.add('hide'); stopSay(); document.body.classList.add('setup'); drawSetup(); };
 $('aCsv').onclick=()=>{
   if(set.use==='aac'){ const c=COUNT[set.who]||{}; const rows=Object.entries(c).sort((a,b)=>b[1]-a[1]).map(([w,n])=>[Roster.nameOf(set.who)||'',w,n]);
-    RecordKit.download('다음말그림판-쓴말-'+new Date().toISOString().slice(0,10)+'.csv',RecordKit.csv(['학생','말','횟수'],rows)); return; }
-  const name=id=>Roster.nameOf(id)||id, step=id=>(STEPS.find(s=>s.id===id)||{}).name||id;
-  const rows=LOG.map(r=>[new Date(r.t).toLocaleString('ko-KR'),name(r.s),step(r.m),r.w||'',r.pick||'',r.ok==null?'':(r.ok?'처음에 맞음':'처음에 다른 것'),r.sug==null?'':(r.sug?'이어질 말 줄':'칸')]);
-  RecordKit.download('다음말그림판-기록-'+new Date().toISOString().slice(0,10)+'.csv',RecordKit.csv(['때','학생','단계','말','누른 사진','관문 1','어디서'],rows));
+    RecordKit.download('내말판-쓴말-'+new Date().toISOString().slice(0,10)+'.csv',RecordKit.csv(['학생','말','횟수'],rows));
+    const G=LOG.filter(r=>r.s===set.who);   /* 관문 기록은 따로 한 장 */
+    if(G.length) setTimeout(()=>RecordKit.download('내말판-관문-'+new Date().toISOString().slice(0,10)+'.csv',RecordKit.csv(GCSV,G.map(r=>[new Date(r.t).toLocaleString('ko-KR'),Roster.nameOf(r.s)||r.s,gStep(r.m),r.i||'',r.w||'',r.pick||'',gOk(r),r.sec==null?'':r.sec,r.acc||'',r.adult||'']))),600);
+    return; }
+  const name=id=>Roster.nameOf(id)||id, step=gStep;
+  const rows=LOG.map(r=>[new Date(r.t).toLocaleString('ko-KR'),name(r.s),step(r.m),r.i||'',r.w||'',r.pick||'',gOk(r),r.sec==null?'':r.sec,r.acc||'',r.adult||'',r.sug==null?'':(r.sug?'이어질 말 줄':'칸')]);
+  RecordKit.download('다음말그림판-기록-'+new Date().toISOString().slice(0,10)+'.csv',RecordKit.csv(GCSV.concat('어디서'),rows));
 };
 AdminButton.hold({holding:'ab-hold',isOpen:()=>document.body.classList.contains('admin'),canOpen:()=>!document.body.classList.contains('setup'),open:()=>setAdmin(true),close:()=>{ setAdmin(false); goFull(); },bubble:true});
 if(CYON()){ const ab=$('adminBtn'), sa=$('sSay'); if(ab&&sa) sa.parentNode.insertBefore(ab,sa); }
 
-$('startBtn').onclick=start;
+$('startBtn').onclick=()=>{ if(set.use!=='aac'&&/door/.test(set.step)) return gatePrep(set.step); S.door=null; start(); };
 /* 이 기기에 열린 판이 언제 고친 것인지(2026-12-04 선생님: 휴대폰에서 옛 판이 계속 보임 — 확인용) */
 { const d=new Date(document.lastModified); if(!isNaN(d)) $('verTag').textContent='· '+(d.getMonth()+1)+'월 '+d.getDate()+'일 '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+' 판'; }
 /* ── 인터넷 없이 쓰기: 이 학생이 쓰는 그림·목소리를 캐시에 넣음(sw.js가 꺼내 줌) ── */
