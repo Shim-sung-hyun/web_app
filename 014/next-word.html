@@ -1197,10 +1197,10 @@ const CYH={
   가요:{next:['밖으로','집에','보건실','화장실'],fmt:w=>w+' 가요',silent:1},
   놀아요:{next:[['공','공놀이 해요'],['자전거','자전거 타요'],['킥보드','킥보드 타요']]},
   '밖에 나가요':{next:['공원 산책','드라이브','궁궐','#place'],fmt:w=>w+' 가요'},
-  쉬어요:{next:['피곤해요']},
+  쉬어요:{next:['피곤해요'],after:1},   /* 까닭이 먼저: 피곤해요, 쉬어요(2026-12-06) */
   맛있어요:{next:['더 먹어요','그만 먹어요']},
   맛없어요:{next:[['그만 먹어요','그만 먹어요','그만 먹어요·맛없음']]},   /* 같은 말, 다른 그림(2026-12-04 선생님): 맛있어요 뒤 = 배부른 얼굴, 맛없어요 뒤 = 짜증 난 얼굴(geumanmeokda-b, 받으면 ACT에 넣음) */
-  친구:{next:['좋아요','시끄러워요'],fmt:w=>'친구 '+w},
+  친구:{next:['좋아요','시끄러워요']},   /* "친구, 좋아요"(2026-12-06: 예전엔 '좋아요'만 말함) */
   가족:{next:['#family'],silent:1}
 };
 const CALL=new Set(['선생님']);   /* 부르는 말(가족은 등록한 이름) */
@@ -1421,7 +1421,7 @@ function drawSetup(){
     ?'<ul class="knote"><li>학생 한 명이 자기 생각을 말로 나타내는 <b>내 말판</b>이에요(1인 1기기). 그림을 누르면 <b>학생의 목소리</b>로 말해요.</li>'
       +'<li>선생님은 처음 화면의 <b>2. 관문</b> → <b>3. 판 설정</b>을 한 번 마치고 <b>4. 학생에게 건네기</b>를 눌러 학생에게 전달해요.</li>'
       +'<li>앱을 켜면 <b>"지금 어디예요?"</b>라고 사용 장소를 묻고 시작합니다. 그다음부터는 학생이 켜자마자 말판이 작동해요.</li>'
-      +'<li>이 화면으로 다시 오려면: 주소 끝에 <b>#처음</b>을 붙여 열거나(예: my-board.html#처음), 또는 말판 <b>위 줄 오른쪽 빈자리</b>(‘다시 말하기’ 바로 왼쪽)를 <b>3초</b> 누른 뒤 왼쪽 위에 3초 동안 나타나는 동그라미를 눌러요. 그 자리는 학생에게 보이지 않아요.</li>'
+      +'<li>이 화면으로 다시 오려면: 주소 끝에 <b>#01</b>을 붙여 열거나(예: my-board.html#01), 또는 말판 <b>위 줄 오른쪽 빈자리</b>(‘다시 말하기’ 바로 왼쪽)를 <b>3초</b> 누른 뒤 왼쪽 위에 3초 동안 나타나는 동그라미를 눌러요. 그 자리는 학생에게 보이지 않아요.</li>'
       +'<li>학생이 사용한 말은 이 기기에만 저장돼요. 앱을 연 횟수와 말한 횟수(어떤 말인지는 빼고)만 앱을 더 좋게 만들려고 차름으로 보내요.</li>'
       +'<li>휴대폰에서는 가로로 사용할 수 있습니다.</li>'
       +'<li>낱말 익히기·문장 만들기 같은 학습은 별도의 학습판(<a href="next-word.html" target="_blank" rel="noopener">다음 말 그림판</a>)에서 진행할 수 있습니다.</li></ul>'
@@ -2030,13 +2030,16 @@ function cyList(){   /* 지금 크게 보일 카드들 */
   if(C.who) return (CALL_NEXT[C.who]||CALL_NEXT.family).map(x=>({label:x,say:x,hub:x}));
   return CY[set.sit].cells.map(x=>Array.isArray(x)?{label:x[0],say:x[1],end:1}:CALL.has(x)?{label:x,call:1}:CYH[x]?{label:x,say:x,hub:x}:{label:x,say:x,end:1});
 }
-function cyPre(){ return [C.who?C.who+',':'',C.help&&C.hub!=='도와주세요'?'도와주세요.':''].filter(Boolean).join(' '); }
+function cyPre(){ return C.who?C.who+',':''; }
+/* 도와주세요는 끝에(2026-12-06 선생님: 도와주세요 → 배고파요 = "배고파요, 도와주세요"). 이미 부탁하는 말(…도와주세요·…주세요)이나 바람(…싶어요)이면 붙이지 않음 */
+const helpTail=()=>C.help&&C.item&&!/(주세요|싶어요)$/.test(C.item.say||'')?'도와주세요':'';
+const hubTrail=()=>C.hub&&C.item&&(CYH[C.hub]||{}).after&&!(C.item.say||'').includes(C.hub)?C.hub:'';
 /* 누른 차례대로 끝 문장에 넣기(2026-12-04 선생님): 가운데 말이 끝 말 속에 없으면 앞에 둠 — 맛없어요 → 그만 먹어요 = "맛없어요, 그만 먹어요."
    (이 → "이 아파요"처럼 이미 들어 있으면 그대로, 소리 없이 여는 말·도와주세요는 넣지 않음) */
-const hubLead=()=>C.hub&&C.item&&!(CYH[C.hub]||{}).silent&&!(CYH[C.hub]||{}).fmt&&C.hub!=='도와주세요'&&!(C.item.say||'').includes(C.hub)?C.hub:'';
+const hubLead=()=>C.hub&&C.item&&!(CYH[C.hub]||{}).silent&&!(CYH[C.hub]||{}).fmt&&!(CYH[C.hub]||{}).after&&C.hub!=='도와주세요'&&!(C.item.say||'').includes(C.hub)?C.hub:'';
 function cySentence(){
   const pre=cyPre(); let body='';
-  if(C.item) body=[hubLead(),C.item.say].filter(Boolean).join(', '); else if(C.hub&&!(CYH[C.hub]||{}).silent) body=C.hub;
+  if(C.item) body=[hubLead(),C.item.say,hubTrail(),helpTail()].filter(Boolean).join(', '); else if(C.hub&&!(CYH[C.hub]||{}).silent) body=C.hub;
   return [pre,body].filter(Boolean).join(' ').replace(/[,.]$/,'');
 }
 function cyImg(label){ const ph=PH.find(p=>p.name===label); return ph?phUrl(ph):imgOf(label); }
@@ -2087,7 +2090,8 @@ function cyBar(){
   let a=C.hub?{label:C.hub}:C.who?{label:C.who,call:1}:null, b=C.item;
   if(!a&&b){ a=b; b=null; }   /* 첫 화면에서 바로 고른 말(내려요 등)은 장소 옆 첫 칸으로 */
   const H=CYH[C.hub]||{}, itemFirst=H.fmt?H.fmt('□').startsWith('□'):((b&&b.say)||'').startsWith(b&&b.label)&&((b&&b.say)||'').indexOf(C.hub)>0;
-  if(a&&b&&C.hub&&!hubLead()&&itemFirst){ const t=a; a=b; b=t; }   /* 위 줄 그림도 어순대로(2026-12-04): 아파요 → 이 = [이][아파요] */
+  if(a&&b&&C.hub==='도와주세요'&&!helpTail()&&!(b.say||'').includes('도와주세요')){ a=b; b=null; }   /* 도와주세요 → 물 = "물 주세요": 위 줄도 [물]만 */
+  if(a&&b&&C.hub&&!hubLead()&&(itemFirst||C.hub==='도와주세요'||hubTrail())){ const t=a; a=b; b=t; }   /* 도와주세요·쉬어요는 뒤로: [배고파요][도와주세요] */   /* 위 줄 그림도 어순대로(2026-12-04): 아파요 → 이 = [이][아파요] */
   /* 두 번째 칸은 두 번째 말을 골랐을 때만(2026-12-05 선생님: 빈 점선 칸이 있으면 꼭 더 골라야 하는 것처럼 느낌 — 부르는 말·중심 말은 혼자로도 말) */
   $('s2').classList.toggle('off',!b);
   $('s1').innerHTML=a?cyCell(a,0,' f'):''; $('s1').classList.toggle('f',!!a);
@@ -2097,9 +2101,10 @@ function cyBar(){
 }
 function cyReset(){ C.who='';C.help=false;C.hub=null;C.item=null; cyDraw(); }
 function cySay(){ const t=cySentence(); if(!t) return; log({w:t});
-  const parts=[]; if(C.who) parts.push(C.who+'.'); if(C.help&&C.hub!=='도와주세요') parts.push('도와주세요.');
+  const parts=[]; if(C.who) parts.push(C.who+'.');
   if(hubLead()) parts.push(hubLead()+'.');
   const body=C.item?C.item.say:(C.hub&&!(CYH[C.hub]||{}).silent)?C.hub:''; if(body) parts.push(body+'.');
+  if(hubTrail()) parts.push(hubTrail()+'.'); if(helpTail()) parts.push('도와주세요.');
   say(t+'.',parts); }
 /* 혼자로도 말이 되는 말(부르는 말·먹어요 같은 중심 말): 말소리가 끝나고 10초 동안 다음 그림을 안 고르면 소리 없이 그 곳 첫 화면으로(2026-12-05 선생님).
    10초 = 발달장애 학생이 듣고·훑어보고·손을 뻗는 시간(AAC '기대하며 기다리기' 5~10초 넘게). 빈 곳을 눌러도 계속 셈(그림·단추를 누르면 다른 화면으로 넘어가 이 기다림은 끝남).
@@ -2183,12 +2188,16 @@ $('saveBtn').onclick=async()=>{
 };
 function saveNote(){ if(set.saved) $('saveState').textContent='마지막으로 저장한 때: '+new Date(set.saved).toLocaleString('ko-KR')+' — 낱말이나 사진을 바꾸면 다시 눌러 주세요.';  if($('k2').dataset.ok) kDraw(); }
 
+/* 선생님 화면으로 가는 주소 끝: #01 = 처음 화면, #02 = 관문(휴대폰에서 한글 #처음이 안 될 때를 위해 숫자도, 2026-12-06 선생님).
+   이미 열린 탭에 주소를 다시 넣으면 새로 읽지 않고 #만 바뀌므로 그때도 선생님 화면으로 */
+function hashView(){ let h=location.hash; try{ h=decodeURIComponent(h); }catch(e){} h=h.trim();
+  return /^#(01|1|처음|선생님|home)$/i.test(h)?'home':/^#(02|2|관문|gate)$/i.test(h)?'2':''; }
+addEventListener('hashchange',()=>{ const v=hashView(); if(!v||set.use!=='aac') return;
+  if(!document.body.classList.contains('setup')) $('aSetup').onclick(); kView(v); drawSetup(); });
 idleTick();
 (async()=>{ drawSetup(); saveNote(); await loadPhotos(); await loadPack(); voiceNote(); await vcLoad(); vrNote(); vrSync().then(vrAsk);
   /* 내 말판: 주인과 판이 정해져 있으면 설정 화면 없이 바로 판 */
-  const toGate=/^#(관문|gate)$/.test(decodeURIComponent(location.hash));
-  if(toGate&&set.use==='aac'){ kView('2'); return; }
-  if(/^#(처음|선생님|home)$/.test(decodeURIComponent(location.hash))&&set.use==='aac'){ kView('home'); return; }   /* 주소 끝 #처음 → 선생님 첫 화면 */   /* 주소 끝 #관문 → 선생님 화면 ② (2026-12-06) */
+  const hv=hashView(); if(hv&&set.use==='aac'){ kView(hv); return; }   /* 주소 끝 #01(#처음) → 선생님 첫 화면, #02(#관문) → 관문 */
   if(set.use==='aac'&&set.who&&Roster.has(set.who)&&/board/.test(set.step)&&boardOpen(set.who)) start();
 })();
 </script>
