@@ -1,4 +1,4 @@
-"""014 원본(next-word.html = 학습용 '다음 말 그림판')에서 사용용 '내 말판'(my-board.html)을 만든다. 2026-12-03
+"""014 원본(next-word.html = 학습용 '다음 말 그림판')에서 사용용 '차름 말길'(옛 이름 내 말판)(my-board.html)을 만든다. 2026-12-03
 두 앱은 겉(이름·아이콘·주소·설정 화면)만 다르고 판의 말·자리·그림·목소리는 같다. 원본을 고친 뒤 이것을 돌린다:
     python3 014/tools/split.py
 """
@@ -6,12 +6,12 @@ import pathlib, sys
 D = pathlib.Path(__file__).resolve().parent.parent
 s = (D / 'next-word.html').read_text(encoding='utf-8')
 R = [
-    ("<title>[차름 국어] 다음 말 그림판 (가칭)</title>", "<title>[차름] 내 말판</title>"),
+    ("<title>[차름 국어] 다음 말 그림판 (가칭)</title>", "<title>차름 말길 — 처음 말길을 트다</title>"),
     ('<link rel="manifest" href="next-word.webmanifest">', '<link rel="manifest" href="my-board.webmanifest">'),
     ('<meta name="theme-color" content="#3D6FB6">', '<meta name="theme-color" content="#2F8F78">'),
-    ('<meta name="apple-mobile-web-app-title" content="다음 말">', '<meta name="apple-mobile-web-app-title" content="내 말판">'),
+    ('<meta name="apple-mobile-web-app-title" content="다음 말">', '<meta name="apple-mobile-web-app-title" content="말길">'),
     ('<link rel="apple-touch-icon" href="icon-192.png">', '<link rel="apple-touch-icon" href="my-icon-192.png">'),
-    ("<h1>다음 말 그림판 <small>가칭 · 시험판</small>", "<h1>내 말판 <small>시험판</small>"),
+    ("<h1>다음 말 그림판 <small>가칭 · 시험판</small>", "<h1>차름 말길 <small>시험판</small><span class=\"ksub\">처음 말길을 트다</span>"),
     ("const APP='learn';", "const APP='use';"),
     ('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap">', '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap">\n<link rel="stylesheet" href="https://shim-sung-hyun.github.io/web_app/media/fonts/my-board.css">'),   # 내 말판 선생님 화면 글꼴 — 저장소에 둔 것(인터넷 없이도, 2026-12-06)
 ]
