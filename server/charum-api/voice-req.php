@@ -16,7 +16,7 @@ if ($origin && in_array($origin, $ALLOW_ORIGINS, true)) {
   header('Access-Control-Allow-Methods: POST, OPTIONS'); header('Access-Control-Allow-Headers: Content-Type'); header('Access-Control-Max-Age: 600');
 }
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') { http_response_code(204); exit; }
-if (isset($_GET['ping'])) out(['ok' => true, 'version' => VR_VERSION, 'writable' => is_writable(VR_DIR), 'key' => is_file(__DIR__ . '/voice-config.php')]);
+if (isset($_GET['ping'])) out(['ok' => true, 'version' => VR_VERSION, 'writable' => is_writable(VR_DIR), 'key' => vr_conf()['ok']]);
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') out(['error' => 'method']);
 if (!$origin || !in_array($origin, $ALLOW_ORIGINS, true)) out(['error' => 'origin']);
 $in = json_decode((string)file_get_contents('php://input', false, null, 0, 20000), true);

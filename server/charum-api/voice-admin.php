@@ -1,12 +1,12 @@
 <?php
 /* =====================================================================
-   차름 학생 목소리 부탁 — 관리자 화면 (voice-admin.php) — 2026-12-04 판
+   차름 학생 목소리 부탁 — 관리자 화면 (voice-admin.php) — 2026-12-06 판
    charum.org에 "관리자"로 로그인한 사람만 열린다.
    014 내 말판에서 등록한 말(좋아하는 음식·곳·가족)의 문장이 여기로 온다(학생 이름 없음).
    - 문장마다 '읽는 법'을 고칠 수 있고(예: 떡볶이 먹어요. → 떡뽀끼 먹어요.), 빼고 싶은 문장은 체크를 끈다.
-   - "만들기" → Google 음성(Chirp3-HD Kore/Orus, 0.92)으로 만들어 두면 학생 기기가 다음에 켤 때 받아 가고, 서버에서 지워진다.
+   - "만들기" → ElevenLabs(내 말판 학생 목소리 Hope·MyungIn, v3)로 만들어 두면 학생 기기가 다음에 켤 때 받아 가고, 서버에서 지워진다.
    - "거절" → 학생 기기는 기기 목소리를 계속 씀.
-   - 열쇠: voice-config.php 의 $GOOGLE_TTS_KEY (서버에만).
+   - 열쇠: voice-config.php 의 $ELEVEN_KEY·$ELEVEN_VOICE_F·$ELEVEN_VOICE_M (서버에만).
    - 주소: https://www.charum.org/charum-api/voice-admin.php
    ===================================================================== */
 require dirname(__DIR__) . '/common/autoload.php';   /* 라이믹스는 한 칸 위(서버 맨 위 폴더) */
@@ -25,20 +25,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   if ($a === 'list') {
     $L = vr_all(); usort($L, fn($x, $y) => $y['t'] <=> $x['t']);
     foreach ($L as &$r) { $r['clips'] = (array)$r['clips']; unset($r['dev']); } unset($r);
-    jout(['ok' => true, 'reqs' => $L, 'key' => is_file(__DIR__ . '/voice-config.php')]);
+    jout(['ok' => true, 'reqs' => $L, 'key' => vr_conf()['ok']]);
   }
   $id = $in['id'] ?? ''; if (!vr_id_ok($id)) jout(['error' => 'id']);
   $r = vr_read(vr_path($id), null); if (!$r) jout(['error' => 'gone']);
   if ($a === 'reject') { $r['st'] = 'no'; $r['clips'] = new stdClass(); vr_write(vr_path($id), $r); jout(['ok' => true]); }
   if ($a === 'make') {
-    $GOOGLE_TTS_KEY = ''; if (is_file(__DIR__ . '/voice-config.php')) require __DIR__ . '/voice-config.php';
-    if (!$GOOGLE_TTS_KEY) jout(['error' => 'key']);
+    $conf = vr_conf(); if (!$conf['ok']) jout(['error' => 'key']);
+    @set_time_limit(300);   /* 문장마다 ElevenLabs를 차례로 부름 */
     $read = (array)($in['read'] ?? []); $keep = (array)($in['keep'] ?? []);
     $clips = [];
     foreach ($r['lines'] as $s) {
       if (!in_array($s, $keep, true)) continue;
       $say = trim((string)($read[$s] ?? '')); if ($say === '' || mb_strlen($say) > 60) $say = $s;
-      [$b64, $why] = vr_tts($say, $r['voice'], $GOOGLE_TTS_KEY);
+      [$b64, $why] = vr_tts($say, $r['voice'], $conf);
       if (!$b64) jout(['error' => 'tts', 'why' => $why, 'line' => $s]);
       $clips[$s] = $b64;
     }
@@ -87,10 +87,10 @@ audio{height:30px;max-width:180px}
 <script>
 const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const api=async b=>{ const r=await fetch(location.pathname,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}); return r.json(); };
-const V={kore:'여학생(Kore)',orus:'남학생(Orus)'}, ST={wait:'확인 기다림',done:'만듦 — 학생 기기가 받아 가기를 기다림',no:'거절함'};
+const V={kore:'여학생 목소리(Hope)',orus:'남학생 목소리(MyungIn)'}, ST={wait:'확인 기다림',done:'만듦 — 학생 기기가 받아 가기를 기다림',no:'거절함'};
 async function load(){
   const j=await api({a:'list'}); if(j.error) return $('list').innerHTML='<div class="empty">'+(j.error==='login'?'다시 로그인해 주세요.':'불러오지 못했어요: '+esc(j.error))+'</div>';
-  $('warn').innerHTML=j.key?'':'<div class="warn">서버에 voice-config.php(Google 음성 키)가 없어요. 만들기가 되지 않아요 — voice-config.sample.php를 보고 넣어 주세요.</div>';
+  $('warn').innerHTML=j.key?'':'<div class="warn">voice-config.php에 ElevenLabs 키와 목소리 ID 두 개가 아직 다 들어 있지 않아요. 만들기가 되지 않아요 — voice-config.sample.php를 보고 넣어 주세요.</div>';
   if(!j.reqs.length) return $('list').innerHTML='<div class="empty">새 부탁이 없어요.</div>';
   $('list').innerHTML=j.reqs.map(r=>`<div class="req" data-id="${r.id}"><h2><b>${V[r.voice]||r.voice}</b> · ${new Date(r.t*1000).toLocaleString('ko-KR')} <span class="st ${r.st}">${ST[r.st]}</span></h2>
     ${r.lines.map(s=>`<div class="ln"><input type="checkbox" ${r.st==='wait'?'checked':''} data-s="${esc(s)}" ${r.st!=='wait'?'disabled':''}><span>${esc(s)}</span>
@@ -104,7 +104,7 @@ $('list').addEventListener('click',async e=>{ const b=e.target.closest('[data-a]
   box.querySelectorAll('[data-r]').forEach(x=>{ if(x.value.trim()) read[x.dataset.r]=x.value.trim(); });
   if(!keep.length) return alert('만들 문장을 하나 이상 골라 주세요.');
   b.disabled=true; b.textContent='만드는 중…'; const j=await api({a:'make',id,keep,read});
-  if(j.error) alert(j.error==='key'?'Google 음성 키(voice-config.php)가 없어요.':j.error==='tts'?'Google 음성이 만들지 못했어요: '+j.why+' ('+j.line+')':'만들지 못했어요: '+j.error);
+  if(j.error) alert(j.error==='key'?'voice-config.php에 ElevenLabs 키·목소리 ID가 없어요.':j.error==='tts'?'ElevenLabs가 만들지 못했어요: '+j.why+' ('+j.line+')':'만들지 못했어요: '+j.error);
   load(); });
 load();
 </script></body></html>
