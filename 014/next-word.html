@@ -287,6 +287,22 @@ table.gt{border-collapse:collapse;width:100%;font-size:14px;margin:6px 0}
 .gres small,.gline small{color:var(--ink-2)}
 .glock{font-size:14px;color:#8A6A1F}
 @media (max-width:560px){.gsteps{grid-template-columns:1fr}.gsteps svg{height:56px}}
+/* 내 말판 선생님 화면 4단계(2026-12-06 선생님: 알아 두기 → 관문 → 판 설정 → 학생에게 건네기) */
+#kNav{display:flex;gap:6px;margin:0 0 38px;flex-wrap:wrap}
+#kNav span{flex:1 1 0;min-width:110px;border-bottom:3px solid #D9DDE2;padding:4px 2px 7px;font-size:14.5px;color:var(--ink-2);white-space:nowrap}
+#kNav span.done{border-color:#9CCBB0;color:#22744A}
+#kNav span.now{border-color:var(--blue);color:var(--ink);font-weight:700}
+.kst>h2{cursor:pointer;user-select:none}
+.kst>h2 .ksum{margin-left:auto;font-size:14px;font-weight:400;color:var(--ink-2);text-align:right}
+.kst>h2::after{content:'';width:9px;height:9px;border-right:2px solid #9AA3AB;border-bottom:2px solid #9AA3AB;transform:rotate(45deg);margin:-4px 4px 0 2px;flex:none;transition:transform .2s}
+.kst.fold>h2::after{transform:rotate(-45deg)}
+.kst.fold>h2{margin-bottom:0}
+.kst.fold>.kb{display:none}
+.kst.later{opacity:.6}
+.kst .kin{margin-top:16px;padding-top:14px;border-top:1px solid #EEF0F2}
+.kst .kin:first-child{margin-top:0;padding-top:0;border-top:0}
+.kst .kin>h2{font-size:16px;margin:0 0 10px}
+.kst .kin>h2 .no{display:none}
 
 /* 관리 메뉴 */
 #admin{position:fixed;inset:0;z-index:40;background:rgba(36,41,46,.45);display:flex;align-items:center;justify-content:center}
@@ -306,6 +322,7 @@ body:not(.admin) #admin{display:none}
   <h1>다음 말 그림판 <small>가칭 · 시험판</small> <small id="verTag" style="font-size:13px;color:#8A949B"></small></h1>
   <p class="lead">실물 → 사진 → 그림 → 두 낱말 문장. 학생이 누르면 학생의 목소리로 말합니다. 앱이 먼저 말하거나 맞다·틀렸다 소리를 내지 않습니다.</p>
 
+  <nav id="kNav" class="hide"><span data-k="1">① 알아 두기</span><span data-k="2">② 관문</span><span data-k="3">③ 판 설정</span><span data-k="4">④ 학생에게 건네기</span></nav>
   <section class="card use" id="c0">
     <h2 id="c0h">어떻게 쓰나요?</h2>
     <div class="row" id="useOpt"></div>
@@ -313,7 +330,7 @@ body:not(.admin) #admin{display:none}
     <div id="aacSave" class="sub hide"><b>인터넷 없이 쓰기</b>
       <div class="row"><button class="mini pri" id="saveBtn" type="button">이 기기에 그림·목소리 저장</button></div>
       <div id="saveState"></div></div>
-    <div id="aacReg" class="sub hide"><b>등록(선생님·보호자만)</b><div class="hint">쉼표(,)로 나눠 적어요. 아래 '3 이 학생의 사진'에 같은 이름으로 넣은 사진이 있으면 그림 대신 그 사진이 나와요(가족은 얼굴 사진을 권해요).</div>
+    <div id="aacReg" class="sub hide"><b>등록(선생님·보호자만)</b><div class="hint">쉼표(,)로 나눠 적어요. '이 학생의 사진'(내 말판은 ② 관문 안)에 같은 이름으로 넣은 사진이 있으면 그림 대신 그 사진이 나와요(가족은 얼굴 사진을 권해요).</div>
       <div id="regBox"><label>좋아하는 음식 — '먹어요·주세요'에 나와요</label><input class="field" data-reg="food" placeholder="예: 떡볶이, 치킨">
       <label>좋아하는 곳 — 집 '밖에 나가요'에 나와요</label><input class="field" data-reg="place" placeholder="예: 한강, 도서관">
       <label>가족(부르는 말, 이름 말고, 5명까지) — 집 '가족' 칸에 나눠 나와요</label><input class="field" data-reg="family" placeholder="예: 엄마, 아빠, 형">
@@ -365,6 +382,8 @@ body:not(.admin) #admin{display:none}
     <div class="note hide" id="demoNote">예시 사진은 화면을 살펴보는 데만 쓰세요. 교실에 같은 실물이 없으면 관문 1이 되지 않아요.</div>
   </section>
 
+  <section class="card kst hide" id="k2"><h2><span class="no">2</span>관문<span class="ksum"></span></h2><div class="kb"></div></section>
+  <section class="card kst hide" id="k3"><h2><span class="no">3</span>판 설정<span class="ksum"></span></h2><div class="kb"></div></section>
   <section class="card hide" id="cG">
     <h2><span class="no">4</span><span id="cGt">처음 준비 — 관문</span></h2>
     <p class="hint" id="cGnote"></p>
@@ -1299,10 +1318,10 @@ addEventListener('appinstalled',()=>{ instEv=null; if(document.body.classList.co
 $('instBtn').addEventListener('click',async()=>{ if(!instEv) return; instEv.prompt(); try{ await instEv.userChoice; }catch(e){} instEv=null; drawSetup(); });
 function drawSetup(){
   drawWho();
-  $('useOpt').classList.add('hide'); $('c0h').textContent=set.use==='aac'?'이 기기에서 쓰기':'수업 준비';
+  $('useOpt').classList.add('hide'); if(set.use!=='aac') $('c0h').textContent='수업 준비';
   if(0) opts($('useOpt'),[{id:'class',name:'① 수업',sub:'전자칠판·컴퓨터 — 선생님과 함께 문장 만들기'},{id:'aac',name:'② 내 말판',sub:'학생의 태블릿·휴대폰 — 켜면 바로 판'}],set.use,v=>{ set.use=v; if(v==='class'&&/door/.test(set.step)&&!set.gates) set.step='boardB'; save(); drawSetup(); });
   $('useNote').innerHTML=set.use==='aac'
-    ?'이 기기는 학생 한 명이 자기 생각을 말로 나타내는 <b>내 말판</b>이에요(1인 1기기). 이 말판을 쓰기로 정한 선생님이 이 화면에서 처음 설정을 마치면, 다음부터는 켜자마자 말판이 열려요.<br>설정을 바꾸려면 말판 <b>위 줄 오른쪽 빈자리</b>(‘다시 말하기’ 바로 왼쪽, 처음 화면에서는 오른쪽 끝)를 <b>3초</b> 누른 뒤, 왼쪽 위에 3초 동안 나타나는 동그라미를 누르세요. 이 자리는 학생에게 보이지 않으니 기억해 두세요.<br>낱말 익히기·문장 만들기 같은 학습은 <a href="next-word.html" target="_blank" rel="noopener">다음 말 그림판</a>에서 해요(칸 자리는 두 앱이 같아요).<br>어떤 말을 썼는지는 이 기기에만 저장되고, 앱을 연 횟수와 말한 횟수(어떤 말인지는 빼고)만 앱을 더 좋게 만들려고 차름으로 보내요. 휴대폰은 가로로 써요.'
+    ?'학생 한 명이 자기 생각을 말로 나타내는 <b>내 말판</b>이에요(1인 1기기). 그림을 누르면 학생 목소리로 말해요.<br>선생님은 아래 <b>② 관문 → ③ 판 설정</b>을 한 번 마치고 <b>④ 학생에게 건네기</b>를 눌러요. 그다음부터는 켜자마자 말판이 열려요. <a href="next-word_guide.html#gate" target="_blank">관문 하는 법</a><br>이 화면으로 다시 오려면: 주소 끝에 <b>#관문</b>을 붙여 열거나(예: my-board.html#관문), 말판 말판 <b>위 줄 오른쪽 빈자리</b>(‘다시 말하기’ 바로 왼쪽, 처음 화면에서는 오른쪽 끝)를 <b>3초</b> 누른 뒤, 왼쪽 위에 3초 동안 나타나는 동그라미를 누르세요. 이 자리는 학생에게 보이지 않으니 기억해 두세요.<br>낱말 익히기·문장 만들기 같은 학습은 <a href="next-word.html" target="_blank" rel="noopener">다음 말 그림판</a>에서 해요(칸 자리는 두 앱이 같아요).<br>어떤 말을 썼는지는 이 기기에만 저장되고, 앱을 연 횟수와 말한 횟수(어떤 말인지는 빼고)만 앱을 더 좋게 만들려고 차름으로 보내요. 휴대폰은 가로로 써요.'
     :'선생님이 이끄는 수업이에요. 시범 보이기·기록·CSV를 써요. 관문은 \'더 정하기\'에서 켤 수 있어요. 학생 기기에서 쓰는 말판은 따로 있는 <a href="my-board.html">내 말판</a>이고, 칸 자리는 두 앱이 같아요.';
   $('aacSave').classList.toggle('hide',set.use!=='aac'); $('aacReg').classList.toggle('hide',set.use!=='aac');
   document.querySelectorAll('#regBox [data-reg]').forEach(i=>{ if(document.activeElement!==i){ const v=set.reg[i.dataset.reg]; i.value=Array.isArray(v)?v.join(', '):(v||''); } }); $('aacFull').classList.toggle('hide',set.use!=='aac');
@@ -1338,7 +1357,7 @@ function drawSetup(){
   opts($('animOpt'),[{id:'1',name:'처음 한 번씩',sub:'열고 1초쯤 뒤 차례로'},{id:'0',name:'멈춘 그림만'}],set.anim?'1':'0',v=>{ set.anim=v==='1'; save(); drawSetup(); });
   opts($('labelOpt'),[{id:'1',name:'보이기'},{id:'0',name:'감추기'}],set.label?'1':'0',v=>{ set.label=v==='1'; save(); drawSetup(); });
   $('subChoice').classList.add('hide');   /* 관문은 사진 3장으로 박힘(2026-12-06) */
-  drawGate();
+  drawGate(); kDraw();
   $('subSit').classList.toggle('hide',set.step!=='boardB');
   const words=[...new Set(Object.values(SIT).flatMap(s=>s.cells))].filter(w=>kindOf(w)==='n');
   $('hideList').innerHTML=words.map(w=>`<label class="${set.hide[w]?'off':''}"><input type="checkbox" data-w="${esc(w)}" ${set.hide[w]?'checked':''}>${esc(w)}</label>`).join('');
@@ -1369,10 +1388,10 @@ function usablePhotos(){ return PH.filter(p=>p.name); }
 function canStart(){
   let why='';
   if(!set.who) why=set.use==='aac'?'1에서 이 기기의 주인(학생 이름)을 넣어 주세요.':'누구와 할지 골라 주세요.';
-  else if(set.use==='aac'){ if(!boardOpen(set.who)) why='말판은 아래 4 관문 1·2를 넘거나, 선생님 판단으로 열면 시작할 수 있어요.'; }
+  else if(set.use==='aac'){ if(!boardOpen(set.who)) why='관문 1·2를 아직 넘지 않았어요 — 누르면 한 번 알려 드려요.'; }
   else if(/door/.test(set.step)) why=gWhy(set.step);
   else if(set.step!=='boardB'){ const n=usablePhotos().length; if(n<2) why=`낱말을 적은 사진이 2장 넘게 있어야 해요(지금 ${n}장).`; }
-  $('startBtn').disabled=!!why; $('startWhy').textContent=why;
+  $('startBtn').disabled=!!why&&!(set.use==='aac'&&set.who); $('startWhy').textContent=why;   /* 내 말판: 관문 전이라도 누를 수 있음 — 누르면 한 번 알림 */
 }
 Roster.mount($('rosterBox'),{btn:'mini',on:'pri',input:'field',onChange:async()=>{ drawWho(); await loadPhotos(); }});
 
@@ -1534,11 +1553,48 @@ function gResult(r){
     ${r.rows.map(x=>`<tr><td>${x.i}</td>${d1?`<td>${esc(x.w)}</td><td>${x.none?'반응 없음':esc(x.pick)+(x.ok?' ✓':'')}</td>`:`<td>${x.none?'반응 없음':esc(x.pick)}</td><td>${esc(x.acc||'')}${x.ok?' ✓':''}</td>`}<td>${x.sec===''?'':x.sec+'초'}</td></tr>`).join('')}</table>
     <div class="row" style="margin-top:14px;justify-content:flex-end"><a class="mini" href="next-word_guide.html#gate" target="_blank" style="text-decoration:none">관문 하는 법</a><button class="opt on" type="button" data-gclose>닫기</button></div>`);
 }
+/* 내 말판: 처음 화면을 4단계로 다시 짬 — 있던 칸을 옮겨 담기만 함(수업용 다음 말 그림판은 그대로) */
+function kBuild(){
+  if(set.use!=='aac'||$('k2').dataset.ok) return; $('k2').dataset.ok=1;
+  const into=(k,id)=>{ const e=$(id); e.classList.remove('card'); e.classList.add('kin'); $(k).querySelector('.kb').appendChild(e); };
+  ['c1','c3','cG'].forEach(id=>into('k2',id)); into('k3','c2');
+  ['aacReg','aacSave','aacFull'].forEach(id=>$('k3').querySelector('.kb').appendChild($(id)));
+  $('c0').classList.add('kst'); const h=$('c0h'); h.innerHTML='<span class="no">1</span>알아 두기<span class="ksum"></span>';
+  const kb=document.createElement('div'); kb.className='kb'; [...$('c0').children].filter(e=>e!==h).forEach(e=>kb.appendChild(e)); $('c0').appendChild(kb);
+  $('kNav').classList.remove('hide'); $('k2').classList.remove('hide'); $('k3').classList.remove('hide');
+  ['c0','k2','k3'].forEach(id=>$(id).querySelector('h2').addEventListener('click',e=>{ if(e.target.closest('a,button')) return; const c=$(id).classList; c.toggle('fold'); (set.kfold=set.kfold||{})[id]=c.contains('fold'); save(); }));
+  $('kNav').onclick=e=>{ const k=e.target.dataset.k; if(!k) return; const el=k==='4'?$('startBar'):$(['c0','k2','k3'][k-1]); el.classList.remove('fold'); el.scrollIntoView({behavior:'smooth',block:'start'}); };
+}
+function kDraw(){
+  if(set.use!=='aac') return; kBuild();
+  const w=set.who, op=w&&set.gopen[w], open=!!w&&boardOpen(w), last=t=>GR(w).filter(r=>r.d===t&&r.passed).pop();
+  const done=[!!w, open, open&&!!set.saved, false], now=done.indexOf(false);
+  $('kNav').querySelectorAll('span').forEach((e,i)=>{ e.className=done[i]?'done':i===now?'now':''; });
+  const sum2=!w?'':op?(op.why==='old'?'관문 전부터 쓰던 학생':'선생님 판단으로 엶 '+md(op.t)+(op.adult?' · '+op.adult:'')):open?'넘음 '+md(last('door2').t)+(last('door2').adult?' · '+last('door2').adult:''):gPassed(w,'door1')?'관문 1 넘음 · 관문 2 남음':'아직';
+  $('c0').querySelector('.ksum').textContent=w?'읽음':'';
+  $('k2').querySelector('.ksum').textContent=sum2;
+  $('k3').querySelector('.ksum').textContent=(set.voice==='orus'?'남학생':'여학생')+' 목소리'+(set.saved?' · 저장함 '+md(set.saved):'');
+  const F=set.kfold||{}, def={c0:done[0],k2:done[1],k3:done[2]};   /* 끝낸 단계는 접어 둠(선생님이 펼치거나 접은 것은 그대로) */
+  ['c0','k2','k3'].forEach(id=>$(id).classList.toggle('fold',F[id]==null?def[id]:F[id]));
+  $('k3').classList.toggle('later',!open);
+  $('startBtn').textContent='④ 학생에게 건네기';
+}
+function kHand(){   /* ④: 관문을 넘지 못했으면 한 번 알리고, 그래도 건네면 그 사실을 남기고 시작 */
+  const w=set.who;
+  gPanel(`<h3>아직 관문을 넘지 않았어요</h3>
+    <p style="line-height:1.65;margin:8px 0">${esc(Roster.nameOf(w)||'')} 학생은 ${gPassed(w,'door1')?'관문 1은 넘었지만 <b>관문 2</b>를':'<b>관문 1·2</b>를'} 아직 넘지 않았어요. 사진을 말 대신 쓰기가 아직 어려울 수 있어요 — 판을 눌러도 뜻을 담지 않고 누르기만 할 수 있어요.</p>
+    <p style="line-height:1.65;margin:0 0 6px">그래도 건넬까요? 건네면 <b>선생님 판단으로 엶</b>이 기록에 지워지지 않게 남고, 다음부터는 묻지 않아요.</p>
+    <h4>여는 어른</h4><input class="field" id="kAdult" maxlength="16" placeholder="이름이나 역할(담임·실무사·보호자)" value="${esc(set.adult||'')}" style="width:100%">
+    <div class="row" style="margin-top:16px;justify-content:flex-end"><button class="opt" type="button" data-gclose>돌아가기</button><button class="opt on" type="button" id="kGo">그래도 건네기</button></div>`);
+  const ok=()=>{ $('kGo').disabled=!$('kAdult').value.trim(); }; $('kAdult').oninput=ok; ok();
+  $('kGo').onclick=()=>{ const a=$('kAdult').value.trim(); set.adult=a; set.gopen[w]={t:Date.now(),why:'teacher',adult:a}; save();
+    LOG.push({s:w,t:Date.now(),m:'open',w:'선생님 판단으로 엶',adult:a}); RecordKit.save(KEY+'log',LOG); $('gpanel').classList.add('hide'); S.door=null; start(); };
+}
 function drawGate(){
   const A=set.use==='aac', w=set.who, show=!!w&&(A||set.gates); $('cG').classList.toggle('hide',!show); if(!show) return;
   const op=set.gopen[w];
-  $('cGt').textContent=A?'처음 준비 — 관문':'관문 판정';
-  $('cGnote').innerHTML=(A?'말판을 열기 전에, 학생이 사진을 알아보고(관문 1) 사진으로 달라고 할 수 있는지(관문 2) 선생님이 한 번씩 봐요. ':'위 2에서 관문을 고르고 시작하거나, 아래에서 바로 준비해요. ')
+  $('cGt').textContent=A?'관문 1·2':'관문 판정';
+  $('cGnote').innerHTML=(A?'먼저 위에서 이 기기의 주인과 학생 사진(물건 3가지 넘게)을 넣어요. 말판을 열기 전에, 학생이 사진을 알아보고(관문 1) 사진으로 달라고 할 수 있는지(관문 2) 선생님이 한 번씩 봐요. ':'위 2에서 관문을 고르고 시작하거나, 아래에서 바로 준비해요. ')
     +'판정은 앱이 해요 — 선생님은 물건을 보여 주고 본 대로만 눌러요. <a href="next-word_guide.html#gate" target="_blank">관문 하는 법</a>';
   const line=d=>{ const rs=GR(w).filter(r=>r.d===d&&!r.stop), why=gWhy(d), by={};
     rs.forEach(r=>by[r.adult||'—']=r);   /* 어른마다 마지막 결과를 나란히 */
@@ -1547,12 +1603,12 @@ function drawGate(){
     const last=rs[rs.length-1];
     return `<div class="gline"><b>${GATE[d].name}</b>${last?` <button class="mini" type="button" data-gres="${d}" style="margin-left:6px">마지막 결과</button>`:''}<span class="gs">${PREP[d].q} 사진 3장 · ${GATE[d].trials}번 가운데 ${GATE[d].pass}번</span><div class="row">${chips}${act}</div></div>`; };
   $('gateLines').innerHTML=line('door1')+line('door2')+(A?`<div class="gline">${op?`<b>말판 열림</b> — ${op.why==='old'?'관문을 만들기 전부터 쓰던 학생이에요':'<b>선생님 판단으로 엶</b>'} <small>(${md(op.t)}${op.adult?' · '+esc(op.adult):''})</small>`
-    :boardOpen(w)?'<b>말판 열림</b> — 관문 1·2를 넘었어요':'<b>말판은 관문 1·2를 넘으면 열려요.</b><div class="row" style="margin-top:8px"><button class="mini" type="button" id="gOpen">선생님 판단으로 지금 열기</button></div><div class="hint" style="margin:6px 0 0">연 까닭은 지워지지 않게 기록에 남아요.</div>'}</div>`:'');
+    :boardOpen(w)?'<b>말판 열림</b> — 관문 1·2를 넘었어요':'<b>말판은 관문 1·2를 넘으면 열려요.</b><div class="hint" style="margin:6px 0 0">넘기 전이라도 선생님이 보기에 필요하면 ④ 학생에게 건네기에서 건넬 수 있어요(그 사실이 기록에 남아요).</div>'}</div>`:'');
 }
 $('gateLines').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return;
   if(b.dataset.gdo) return gatePrep(b.dataset.gdo);
   if(b.dataset.gres){ const r=GR(set.who).filter(x=>x.d===b.dataset.gres&&!x.stop).pop(); if(r) gResult(r); return; }
-  if(b.id==='gOpen'){ const who=prompt('관문을 넘기 전에 말판을 열어요. 이 사실은 기록에서 지워지지 않아요.\n여는 어른(이름이나 역할)을 적어 주세요.',set.adult||''); if(who==null||!who.trim()) return;
+  if(0){ const who=prompt('관문을 넘기 전에 말판을 열어요. 이 사실은 기록에서 지워지지 않아요.\n여는 어른(이름이나 역할)을 적어 주세요.',set.adult||''); if(who==null||!who.trim()) return;
     set.gopen[set.who]={t:Date.now(),why:'teacher',adult:who.trim()}; save();
     LOG.push({s:set.who,t:Date.now(),m:'open',w:'선생님 판단으로 엶',adult:who.trim()}); RecordKit.save(KEY+'log',LOG); drawSetup(); }
 });
@@ -1848,13 +1904,13 @@ function setAdmin(on){
   document.body.classList.toggle('admin',on); AdminButton.sync();
   if(on){ stopSay(); if(document.fullscreenElement) document.exitFullscreen().catch(()=>{});
     $('admWho').textContent=(Roster.nameOf(set.who)||'')+' · '+(STEPS.find(s=>s.id===set.step)||{}).name+(set.step==='boardB'?' · '+PLACES()[set.sit].name+' · '+levelOf()+'단계':'');
-    $('admTitle').textContent=set.use==='aac'?'설정':'선생님 메뉴'; $('aModel').classList.toggle('hide',set.use==='aac');   /* 학생 개인 기기에는 선생님 기능(시범·수업 끝내기)을 두지 않음 */
+    $('admTitle').textContent=set.use==='aac'?'설정':'선생님 메뉴'; $('aSetup').textContent=set.use==='aac'?'선생님 화면(관문·판 설정)':'처음 화면으로'; $('aModel').classList.toggle('hide',set.use==='aac');   /* 학생 개인 기기에는 선생님 기능(시범·수업 끝내기)을 두지 않음 */
     $('aModel').classList.toggle('on',S.model); $('aSkip').classList.toggle('hide',!S.g); if(S.g) $('aModel').classList.add('hide'); }
 }
 $('aModel').onclick=()=>{ S.model=!S.model; $('aModel').classList.toggle('on',S.model); $('modelTag').classList.toggle('hide',!S.model); };
 $('aSkip').onclick=()=>{ if(!confirm('판정하지 않고 끝낼까요? 그만둔 것은 기록에 남고, 잠기지는 않아요.')) return; gAbort(); $('aSetup').onclick(); };
 $('aBack').onclick=()=>{ setAdmin(false); goFull(); };
-$('aSetup').onclick=()=>{ if(S.g) gAbort(); $('done').classList.add('hide'); $('places').classList.add('hide'); setAdmin(false); S.model=false; $('modelTag').classList.add('hide'); stopSay(); document.body.classList.add('setup'); drawSetup(); };
+$('aSetup').onclick=()=>{ set.kfold=null; if(S.g) gAbort(); $('done').classList.add('hide'); $('places').classList.add('hide'); setAdmin(false); S.model=false; $('modelTag').classList.add('hide'); stopSay(); document.body.classList.add('setup'); drawSetup(); };
 $('aCsv').onclick=()=>{
   if(set.use==='aac'){ const c=COUNT[set.who]||{}; const rows=Object.entries(c).sort((a,b)=>b[1]-a[1]).map(([w,n])=>[Roster.nameOf(set.who)||'',w,n]);
     RecordKit.download('내말판-쓴말-'+new Date().toISOString().slice(0,10)+'.csv',RecordKit.csv(['학생','말','횟수'],rows));
@@ -1868,7 +1924,7 @@ $('aCsv').onclick=()=>{
 AdminButton.hold({holding:'ab-hold',isOpen:()=>document.body.classList.contains('admin'),canOpen:()=>!document.body.classList.contains('setup'),open:()=>setAdmin(true),close:()=>{ setAdmin(false); goFull(); },bubble:true});
 if(CYON()){ const ab=$('adminBtn'), sa=$('sSay'); if(ab&&sa) sa.parentNode.insertBefore(ab,sa); }
 
-$('startBtn').onclick=()=>{ if(set.use!=='aac'&&/door/.test(set.step)) return gatePrep(set.step); S.door=null; start(); };
+$('startBtn').onclick=()=>{ if(set.use!=='aac'&&/door/.test(set.step)) return gatePrep(set.step); if(set.use==='aac'&&!boardOpen(set.who)) return kHand(); S.door=null; start(); };
 /* 이 기기에 열린 판이 언제 고친 것인지(2026-12-04 선생님: 휴대폰에서 옛 판이 계속 보임 — 확인용) */
 { const d=new Date(document.lastModified); if(!isNaN(d)) $('verTag').textContent='· '+(d.getMonth()+1)+'월 '+d.getDate()+'일 '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+' 판'; }
 /* ── 인터넷 없이 쓰기: 이 학생이 쓰는 그림·목소리를 캐시에 넣음(sw.js가 꺼내 줌) ── */
@@ -1894,12 +1950,14 @@ $('saveBtn').onclick=async()=>{
     +(packFiles?'':'아직 학생 목소리 묶음이 없어 기기 목소리로 말해요(안드로이드는 설정 → 텍스트 음성 변환에서 한국어 음성 데이터를 내려받아 두면 인터넷 없이도 말해요). ')
     +'홈 화면에 놓으면 앱처럼 열려요: 크롬은 메뉴 ⋮ → 홈 화면에 추가, 아이폰 사파리는 공유 → 홈 화면에 추가.';
 };
-function saveNote(){ if(set.saved) $('saveState').textContent='마지막으로 저장한 때: '+new Date(set.saved).toLocaleString('ko-KR')+' — 낱말이나 사진을 바꾸면 다시 눌러 주세요.'; }
+function saveNote(){ if(set.saved) $('saveState').textContent='마지막으로 저장한 때: '+new Date(set.saved).toLocaleString('ko-KR')+' — 낱말이나 사진을 바꾸면 다시 눌러 주세요.';  if($('k2').dataset.ok) kDraw(); }
 
 idleTick();
 (async()=>{ drawSetup(); saveNote(); await loadPhotos(); await loadPack(); voiceNote(); await vcLoad(); vrNote(); vrSync().then(vrAsk);
   /* 내 말판: 주인과 판이 정해져 있으면 설정 화면 없이 바로 판 */
-  if(set.use==='aac'&&set.who&&Roster.has(set.who)&&/board/.test(set.step)&&!$('startBtn').disabled) start();
+  const toGate=/^#(관문|gate)$/.test(decodeURIComponent(location.hash));
+  if(toGate&&set.use==='aac'){ $('k2').classList.remove('fold'); setTimeout(()=>$('k2').scrollIntoView({block:'start'}),50); return; }   /* 주소 끝 #관문 → 선생님 화면 ② (2026-12-06) */
+  if(set.use==='aac'&&set.who&&Roster.has(set.who)&&/board/.test(set.step)&&boardOpen(set.who)) start();
 })();
 </script>
 
