@@ -5,6 +5,7 @@
     python3 tools/clean-edges.py --from a555b70^ 그림.webp ...        # git의 그 판(정리 전 원본)에서 다시 만들어 그 자리에 씀
     python3 tools/clean-edges.py --check 그림.webp ...                # 고치지 않고 '어두운 배경에서 보이는 흰 점'·좁은 틈 점 수만
     python3 tools/clean-edges.py --specks 그림.webp ...               # 이미 정리한 그림에 마지막 단계(좁은 틈 마무리)만
+    python3 tools/clean-edges.py --cut 그림.webp ...                  # 아직 흰 바탕 그대로(불투명)인 그림: 테두리에 닿은 흰 바탕부터 지우고 정리(크기 그대로, 2026-12-06 014 고정 칸)
     python3 tools/clean-edges.py --keep-white 그림.webp ...           # 흰 몸이 많은 그림(흰 도자기 성·얼음 유리 성): 2단계(바깥과 이어진 흰 점 지우기)를 건너뜀
                                                                       #   — 윤곽선 틈으로 흰 벽까지 지워지는 것을 막음. 바깥 흰 테두리는 3단계 띠가 지움(2026-11-23 010 성)
 
@@ -195,6 +196,8 @@ if __name__ == '__main__':
     if '--check' in args: check = True; args.remove('--check')
     if '--specks' in args: only_specks = True; args.remove('--specks')
     if '--keep-white' in args: KEEP_WHITE = True; args.remove('--keep-white')
+    cut = '--cut' in args
+    if cut: args.remove('--cut')
     if '--from' in args:
         i = args.index('--from'); rev = args[i + 1]; del args[i:i + 2]
     for p in args:
@@ -211,6 +214,11 @@ if __name__ == '__main__':
             src = Image.open(io.BytesIO(data))
         else:
             src = Image.open(p)
-        out, n = specks(matte(np.array(src.convert('RGBA')), key))
+        arr = np.array(src.convert('RGBA'))
+        if cut:   # 테두리 한 줄의 흰 점을 투명으로 → matte가 거기서부터 바깥 흰 바탕을 넓혀 지움
+            c = arr[..., :3].astype(int); w = (c.min(-1) > 238) & (np.ptp(c, -1) < 14)
+            fr = np.zeros(w.shape, bool); fr[0, :] = fr[-1, :] = fr[:, 0] = fr[:, -1] = True
+            arr[fr & w, 3] = 0
+        out, n = specks(matte(arr, key))
         Image.fromarray(out, 'RGBA').save(p, 'WEBP', quality=95, alpha_quality=100, method=6)
         print(p, '정리함 · 보이는 흰 점', light_rim(out), '· 좁은 틈 고침', n)
