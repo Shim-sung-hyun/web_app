@@ -1302,7 +1302,8 @@ const DB=(()=>{ let dbp=null;
 async function shrink(blob){
   const bmp=await createImageBitmap(blob); const k=Math.min(1,900/Math.max(bmp.width,bmp.height));
   const c=document.createElement('canvas'); c.width=Math.round(bmp.width*k); c.height=Math.round(bmp.height*k);
-  c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+  const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height);   /* 투명한 그림(png)도 jpg로 바꿀 때 바탕이 까매지지 않게 */
+  g.drawImage(bmp,0,0,c.width,c.height);
   return new Promise(ok=>c.toBlob(ok,'image/jpeg',.86));
 }
 let PH=[]; const urls=new Map();
@@ -1434,7 +1435,7 @@ function drawSetup(){
       +'<li>학생이 사용한 말은 이 기기에만 저장돼요. 앱을 연 횟수와 말한 횟수(어떤 말인지는 빼고)만 앱을 더 좋게 만들려고 차름으로 보내요.</li>'
       +'<li>휴대폰에서는 가로로 사용할 수 있습니다.</li>'
       +'<li>낱말 익히기·문장 만들기 같은 학습은 별도의 학습판(<a href="next-word.html" target="_blank" rel="noopener">다음 말 그림판</a>)에서 진행할 수 있습니다.</li></ul>'
-    :'선생님과 함께하는 수업용이에요. 수업 중에는 관리 버튼으로 시범 보이기·기록 내려받기를 할 수 있어요. 관문은 \'더 정하기\'에서 켜요. 학생이 자기 기기로 쓰는 말판은 <a href="my-board.html">내 말판</a>이에요(칸 자리가 같아요).';
+    :'선생님과 함께하는 수업용이에요. 수업 중에는 관리 버튼으로 시범 보이기·기록 내려받기를 할 수 있어요. 관문은 \'더 정하기\'에서 켜요. 학생이 자기 기기로 쓰는 말판은 <a href="my-board.html">차름 말길</a>이에요(칸 자리가 같아요).';
   $('aacSave').classList.toggle('hide',set.use!=='aac'); $('aacReg').classList.toggle('hide',set.use!=='aac');
   document.querySelectorAll('#regBox [data-reg]').forEach(i=>{ if(document.activeElement!==i){ const v=set.reg[i.dataset.reg]; i.value=Array.isArray(v)?v.join(', '):(v||''); } }); $('aacFull').classList.toggle('hide',set.use!=='aac');
   famDraw();
@@ -1603,7 +1604,7 @@ function gatePrep(d){
   gPanel(`<h3>${G.name} — 준비</h3><div class="hint" style="margin:0">${P.q} 학생: <b>${esc(Roster.nameOf(set.who)||'')}</b> · 사진 ${usablePhotos().length}장 중 3장씩 · ${G.trials}번 가운데 ${G.pass}번이면 넘어요</div>
     <h4>준비할 것</h4><ul>${P.need.map(x=>`<li>${x}</li>`).join('')}</ul>
     <h4>하는 법</h4><div class="gsteps">${P.how.map((h,i)=>`<div>${GSVG[d][i]}<b>${i+1}. ${h[0]}</b>${h[1]}</div>`).join('')}</div>
-    <div class="hint" style="margin:4px 0 0">학생 화면에는 맞다·틀렸다가 나오지 않아요. 결과는 끝난 뒤 선생님 화면에서만 봐요. 10초 안에 누르지 않으면 '반응 없음'으로 넘어가요. <a href="next-word_guide.html#gate" target="_blank">관문 하는 법 자세히</a></div>
+    <div class="hint" style="margin:4px 0 0">학생 화면에는 맞다·틀렸다가 나오지 않아요. 결과는 끝난 뒤 선생님 화면에서만 봐요. 10초 안에 누르지 않으면 '반응 없음'으로 넘어가요. <a href="${GUIDE}#gate" target="_blank">관문 하는 법 자세히</a></div>
     <h4>시작 전 확인(셋 다 눌러야 시작돼요)</h4><div class="gchk">${P.chk.map(x=>`<label><input type="checkbox">${x}</label>`).join('')}</div>
     <h4>함께하는 어른</h4><input class="field" id="gAdult" maxlength="16" placeholder="이름이나 역할(담임·실무사·보호자)" value="${esc(set.adult||'')}" style="width:100%">
     <div class="row" style="margin-top:16px;justify-content:flex-end"><button class="opt" type="button" data-gclose>돌아가기</button><button class="opt on" type="button" id="gGo" disabled>판정 시작</button></div>`);
@@ -1666,7 +1667,7 @@ function gResult(r){
     ${r.passed?'<p class="hint" style="margin:8px 0 0">다른 어른(실무사·보호자)도 한 번 해 보면 더 믿을 수 있어요 — 결과가 나란히 보여요.</p>':`<h4>그동안 해 볼 것</h4><ul>${TIPS[r.d].map(x=>`<li>${x}</li>`).join('')}</ul>`}
     <h4>차례마다</h4><table class="gt"><tr><th>차례</th>${d1?'<th>보여 준 물건</th><th>누른 사진</th>':'<th>누른 사진</th><th>건넨 뒤</th>'}<th>걸린 시간</th></tr>
     ${r.rows.map(x=>`<tr><td>${x.i}</td>${d1?`<td>${esc(x.w)}</td><td>${x.none?'반응 없음':esc(x.pick)+(x.ok?' ✓':'')}</td>`:`<td>${x.none?'반응 없음':esc(x.pick)}</td><td>${esc(x.acc||'')}${x.ok?' ✓':''}</td>`}<td>${x.sec===''?'':x.sec+'초'}</td></tr>`).join('')}</table>
-    <div class="row" style="margin-top:14px;justify-content:flex-end">${A?'':'<a class="mini" href="next-word_guide.html#gate" target="_blank" style="text-decoration:none">관문 하는 법</a>'}<button class="opt on" type="button" data-gclose>닫기</button></div>`);
+    <div class="row" style="margin-top:14px;justify-content:flex-end">${A?'':'<a class="mini" href="'+GUIDE+'#gate" target="_blank" style="text-decoration:none">관문 하는 법</a>'}<button class="opt on" type="button" data-gclose>닫기</button></div>`);
 }
 /* 내 말판: 처음 화면을 4단계로 다시 짬 — 있던 칸을 옮겨 담기만 함(수업용 다음 말 그림판은 그대로) */
 function kBuild(){
@@ -1692,6 +1693,7 @@ const WZ_HTML=`<div class="kwtop"><div class="kwdots"></div><span class="kwno"><
   <div class="kwb"></div><div class="kwhold hide"></div>
   <div class="kwnav"><button class="opt kwprev" type="button">← 이전</button><span class="kwwhy"></span><button class="opt on kwnext" type="button">다음 →</button></div>`;
 let KW=null, KS=null;
+const GUIDE=APP==='use'?'my-board_guide.html':'next-word_guide.html';   /* 자세한 설명: 차름 말길은 따로 */
 const kwL=d=>GR(set.who).filter(r=>r.d===d&&!r.stop).pop();
 const KWS=[
   {t:'준비물 갖추기',use:'',body:()=>`<p class="kwp">관문은 학생이 <b>사진을 말 대신 쓸 수 있는지</b> 알아보는 짧은 판정이에요. 앱이 판정하고, 선생님은 물건을 보여 주고 본 대로만 누르면 돼요. 먼저 아래 것을 갖춰 주세요. 단계마다 무엇을 쓰는지 알려 드려요.</p>
@@ -1800,8 +1802,8 @@ function drawGate(){
   const A=set.use==='aac', w=set.who, show=!!w&&(A||set.gates); $('cG').classList.toggle('hide',!show||A); if(A) kUse(); if(!show||A) return;
   const op=set.gopen[w];
   $('cGt').textContent=A?'관문':'관문 판정'; kPrep(); kUse();
-  $('cGnote').innerHTML=A?'선생님은 <a href="next-word_guide.html#gate" target="_blank">관문</a>을 참고하셔서 학생의 사용 여부를 확인해 주셔야 합니다.'
-    :'위 2에서 관문을 고르고 시작하거나, 아래에서 바로 준비해요. 판정은 앱이 해요 — 선생님은 물건을 보여 주고 본 대로만 눌러요. <a href="next-word_guide.html#gate" target="_blank">관문 하는 법</a>';
+  $('cGnote').innerHTML=A?'선생님은 <a href="'+GUIDE+'#gate" target="_blank">관문</a>을 참고하셔서 학생의 사용 여부를 확인해 주셔야 합니다.'
+    :'위 2에서 관문을 고르고 시작하거나, 아래에서 바로 준비해요. 판정은 앱이 해요 — 선생님은 물건을 보여 주고 본 대로만 눌러요. <a href="'+GUIDE+'#gate" target="_blank">관문 하는 법</a>';
   const line=d=>{ const rs=GR(w).filter(r=>r.d===d&&!r.stop), why=gWhy(d), by={};
     rs.forEach(r=>by[r.adult||'—']=r);   /* 어른마다 마지막 결과를 나란히 */
     const chips=Object.entries(by).map(([a,r])=>`<span class="gres${r.passed?' ok':''}">${esc(a)} · ${r.ok}/${r.n} ${r.passed?'넘음':'아직'} <small>${md(r.t)}</small></span>`).join(' ');
