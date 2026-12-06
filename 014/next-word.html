@@ -1839,7 +1839,7 @@ function kUse(){ if(set.use!=='aac') return; $('kUse').classList.remove('hide');
   $('kUseBox').innerHTML=`<div class="hint" style="margin:0 0 6px">${md(t.from)}부터 센 것이에요.</div>
     <div style="margin:6px 0"><b style="font-size:15px">이번 달 많이 쓴 말</b>${top.length?top.map(([w,n])=>`<span class="gres">${esc(w)} <small>${n}번</small></span>`).join(' '):'<span class="hint">이번 달에는 아직 없어요.</span>'}</div>
     <div style="margin:10px 0 0"><b style="font-size:15px">한 번도 안 쓴 말 <small style="font-weight:400;color:var(--ink-2)">${never.length}개</small></b>${never.map(w=>`<span class="gres">${esc(w)}</span>`).join(' ')||'<span class="hint">모든 말을 한 번 넘게 썼어요.</span>'}</div>
-    <div class="hint" style="margin:10px 0 0">안 쓴 말은 학생과 함께 그 그림을 보며 말해 보면 좋아요. 등록한 음식이 많을 때는 학생이 많이 고른 음식이 칸에 나와요(칸 자리는 바뀌지 않아요).</div>`; }
+    <div class="hint" style="margin:10px 0 0">안 쓴 말은 학생과 함께 그 그림을 보며 말해 보면 좋아요.</div>`; }
 function kPrep(){ if(set.use!=='aac') return; $('kPrepBox').innerHTML=['door1','door2'].map(d=>`<ul class="kprep"><li><b>${GATE[d].name}</b></li>${PREP[d].need.map(x=>`<li>· ${x}</li>`).join('')}</ul>`).join(''); }
 function kFlash(){ const els=[$('c3'),$('cPrep')]; els.forEach(e=>{ e.classList.remove('kflash'); void e.offsetWidth; e.classList.add('kflash'); }); $('c3').scrollIntoView({behavior:'smooth',block:'start'}); }
 $('doneRes').onclick=()=>{ const r=S.res; $('done').classList.add('hide'); $('doneRes').classList.add('hide'); stopSay(); document.body.classList.add('setup'); drawSetup(); if(r){ if(set.use==='aac') kView('2'); else gResult(r); } };
@@ -2022,21 +2022,11 @@ function cyExpand(list){ const out=[];
     if(m[1]==='family'){ famList().forEach(n=>out.push({call:n})); return; }
     if(r.length) r.forEach(n=>out.push(n)); else if(m[1]==='food') out.push(['맛있는 거','맛있는 거 '+(list===CYH.주세요.next?'주세요':'먹어요')]); });
   return out; }
-/* 한 화면 칸은 6개까지(2026-12-06 선생님). 등록한 음식이 많아 넘치면: '배고파요'·'물'처럼 늘 있는 말은 두고,
-   나머지 후보 가운데 이 학생이 많이 고른 것을 칸에 넣음(같으면 등록한 말 먼저). 넣은 것은 처음 순서대로 놓아 자리가 함부로 바뀌지 않게 */
-const CY_MAX=6;
-function cyCap(list,raw){
-  if(list.length<=CY_MAX) return list;
-  const lab=x=>Array.isArray(x)?x[0]:x&&x.call?x.call:x, base=new Set(raw.filter(x=>!(typeof x==='string'&&x[0]==='#')).map(lab));
-  const fixed=x=>Array.isArray(x)||lab(x)==='배고파요', cand=list.filter(x=>!fixed(x)), slots=CY_MAX-(list.length-cand.length);
-  const pick=new Set(cand.map((x,i)=>({x,i,n:tallyAll(lab(x)),reg:base.has(lab(x))?0:1})).sort((a,b)=>b.n-a.n||b.reg-a.reg||a.i-b.i).slice(0,Math.max(0,slots)).map(o=>o.x));
-  return list.filter(x=>fixed(x)||pick.has(x));
-}
 function cyList(){   /* 지금 크게 보일 카드들 */
   if(C.pick){ const L=C.pick.last, ord=['room','home','help','meal','play','bus','road'].filter(k=>CY[k]&&k!==L), g=L?null:guessPlace();
     const it=k=>({label:CY[k].place,place:k,img:CY[k].img,guess:k===g});
     return (L?[{...it(L),big:1}]:[]).concat(ord.map(it)); }
-  if(C.hub&&CYH[C.hub]) return cyCap(cyExpand(CYH[C.hub].next),CYH[C.hub].next).map(x=>x&&x.call?{label:x.call,call:1}:cyItem(x,C.hub));
+  if(C.hub&&CYH[C.hub]) return cyExpand(CYH[C.hub].next).map(x=>x&&x.call?{label:x.call,call:1}:cyItem(x,C.hub));
   if(C.who) return (CALL_NEXT[C.who]||CALL_NEXT.family).map(x=>({label:x,say:x,hub:x}));
   return CY[set.sit].cells.map(x=>Array.isArray(x)?{label:x[0],say:x[1],end:1}:CALL.has(x)?{label:x,call:1}:CYH[x]?{label:x,say:x,hub:x}:{label:x,say:x,end:1});
 }
