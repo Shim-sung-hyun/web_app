@@ -1972,6 +1972,8 @@ async function offlineUrls(){
   Object.values(ANIM).forEach(fr=>fr.forEach(f=>{ U.add(actSrc(f)); U.add(actSrc(f,true)); }));   /* 칸에서 쓰는 장면(원래 색·회색 옷) */
   CY_FIX.forEach(w=>{ const i=imgOf(w); if(i) U.add(greyFix(i)); });
   PH.forEach(p=>{ if(p.src) U.add(p.src); });
+  if(APP==='use'){ const css=MEDIA+'fonts/my-board.css'; U.add(css);   /* 선생님 화면 글꼴도 이 기기에(2026-12-06) */
+    try{ const t=await (await fetch(css)).text(); (t.match(/url\(([^)]+)\)/g)||[]).forEach(m=>U.add(new URL(m.slice(4,-1),css).href)); }catch(e){} }
   if(packFiles){ U.add(MEDIA+'voice/'+PK()+'/index.json');
     const lines=new Set(); Object.keys(SIT).forEach(k=>{ const keep=set.sit; set.sit=k; linesFor('boardB').forEach(x=>lines.add(x)); set.sit=keep; }); PH.forEach(p=>p.name&&lines.add(p.name+'.'));
     for(const t of lines){ const n=await sha16(t); if(packFiles.has(n)) U.add(MEDIA+'voice/'+PK()+'/'+n+'.mp3'); } }
@@ -1992,7 +1994,8 @@ idleTick();
 (async()=>{ drawSetup(); saveNote(); await loadPhotos(); await loadPack(); voiceNote(); await vcLoad(); vrNote(); vrSync().then(vrAsk);
   /* 내 말판: 주인과 판이 정해져 있으면 설정 화면 없이 바로 판 */
   const toGate=/^#(관문|gate)$/.test(decodeURIComponent(location.hash));
-  if(toGate&&set.use==='aac'){ kView('2'); return; }   /* 주소 끝 #관문 → 선생님 화면 ② (2026-12-06) */
+  if(toGate&&set.use==='aac'){ kView('2'); return; }
+  if(/^#(처음|선생님|home)$/.test(decodeURIComponent(location.hash))&&set.use==='aac'){ kView('home'); return; }   /* 주소 끝 #처음 → 선생님 첫 화면 */   /* 주소 끝 #관문 → 선생님 화면 ② (2026-12-06) */
   if(set.use==='aac'&&set.who&&Roster.has(set.who)&&/board/.test(set.step)&&boardOpen(set.who)) start();
 })();
 </script>

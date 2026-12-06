@@ -13,7 +13,7 @@ R = [
     ('<link rel="apple-touch-icon" href="icon-192.png">', '<link rel="apple-touch-icon" href="my-icon-192.png">'),
     ("<h1>다음 말 그림판 <small>가칭 · 시험판</small>", "<h1>내 말판 <small>시험판</small>"),
     ("const APP='learn';", "const APP='use';"),
-    ('family=Jua&family=Gowun+Dodum&display=swap', 'family=Jua&family=Gowun+Dodum&family=Hahmlet:wght@300;500;700&family=IBM+Plex+Sans+KR:wght@400;600&display=swap'),   # 내 말판 선생님 화면 글꼴(2026-12-06)
+    ('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap">', '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap">\n<link rel="stylesheet" href="https://shim-sung-hyun.github.io/web_app/media/fonts/my-board.css">'),   # 내 말판 선생님 화면 글꼴 — 저장소에 둔 것(인터넷 없이도, 2026-12-06)
 ]
 for a, b in R:
     if s.count(a) != 1: sys.exit(f'찾지 못함(원본이 바뀜): {a}')
