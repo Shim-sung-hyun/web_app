@@ -930,14 +930,18 @@ const ACT={'그만 먹어요·맛없음':'mateopda-3',   /* 맛없어요 뒤 그
 /* 움직이는 장면(누를 때만 2번 돌고 멈춤, 칸에서는 정지 그림 -c: 얼굴·손만 남겨 키우고 옷은 옅은 회색) */
 const ANIM={masida:['masida-1','masida-2','masida-3'],tada:['tada-1','tada-2','tada-3'],naerida:['naerida-1','naerida-2','naerida-3'],sinda:['sinda-1','sinda-2','sinda-3'],beotda:['beotda-1','beotda-2','beotda-3'],yeolda:['yeolda-1','yeolda-2','yeolda-3'],datda:['datda-1','datda-2','datda-3'],ireoseoda:['ireoseoda-1','ireoseoda-2','ireoseoda-3'],anda:['anda-1','anda-2','anda-3'],
   juda:['juda-1','juda-2','juda-3'],ye:['ye-1','ye-2','ye-3'],aniyo:['aniyo-1','aniyo-2','aniyo-3'],eopseojida:['eopseojida-1','eopseojida-2','eopseojida-3'],sikkeureopda:['sikkeureopda-1','sikkeureopda-2','sikkeureopda-3'],deomeokda:['deomeokda-1','deomeokda-2','deomeokda-3'],geumanmeokda:['geumanmeokda-1','geumanmeokda-2','geumanmeokda-3'],hwajangsil:['hwajangsil-1','hwajangsil-2','hwajangsil-3'],dowajuda:['dowajuda-1','dowajuda-2','dowajuda-3'],gada:['gada-1','gada-2','gada-3'],bakk:['bakk-1','bakk-2','bakk-3'],gongnori:['gongnori-1','gongnori-2','gongnori-3'],jajeongeotada:['jajeongeotada-1','jajeongeotada-2','jajeongeotada-3'],kikbodeutada:['kikbodeutada-1','kikbodeutada-2','kikbodeutada-3'],swida:['swida-1','swida-2','swida-3'],jada:['jada-1','jada-2','jada-3'],gidarida:['gidarida-1','gidarida-2','gidarida-3'],chupda:['chupda-1','chupda-2','chupda-3'],deopda:['deopda-1','deopda-2','deopda-3'],jollida:['jollida-1','jollida-2','jollida-3'],baegopeuda:['baegopeuda-1','baegopeuda-2','baegopeuda-3'],mateopda:['mateopda-1','mateopda-2','mateopda-3'],otipgi:['otipgi-1','otipgi-2','otipgi-3']};   /* 2026-12-04 장면 묶음 */
-const imgOf=w=>ACT[w]?MEDIA+'actions/'+ACT[w]+'-c.webp':IMG[w]?MEDIA+'words/'+IMG[w]+'.webp':null;
+/* 윗몸 낱말 칸 그림: 옷을 옅은 회색으로 한 판(-c)은 네모 묶음(싫어요·아파요·화장실·도와주세요)에서만, 다른 칸은 같은 자리 원래 색 판(-k)(2026-12-05 선생님) */
+const KCOL=new Set(['apeuda','baegopeuda','boda','chagapda','dakda','deutda','geurida','gippeuda','hwanada','jollida','jota','masida','masitda','meokda','museopda','seulpeuda','silta','ssitda','tteugeopda']);
+const actSrc=(n,grey)=>MEDIA+'actions/'+n+(!grey&&KCOL.has(n.replace(/-\d$/,''))?'-k':'-c')+'.webp';
+const greyFix=h=>h.replace(/-k\.webp/g,'-c.webp');   /* 네모 묶음 html에서 원래 색 판 → 회색 옷 판 */
+const imgOf=w=>ACT[w]?actSrc(ACT[w]):IMG[w]?MEDIA+'words/'+IMG[w]+'.webp':null;
 /* 장면 넘기기(2026-12-04): 누른 그 칸에서 1→2→3(-c = 칸 그림과 같은 자리로 자름, 014/tools/mkscene.py). 수업은 두 번, 내 말판은 한 번. 끝나면 멈춘 그림 */
 function play(el,w,once){
   const fr=ANIM[ACT[w]]; const img=el&&el.querySelector('img'); if(!fr||!img||!set.anim) return 0;
   const seq=fr, ms=[800,700,1100];   /* 2026-12-04 선생님: 되풀이하면 '내리는지 뒤로 타는지' 헷갈림 → 어디서나 딱 한 번 */
   clearTimeout(img._a); let i=0;
-  const step=()=>{ if(!img.isConnected) return; if(i>=seq.length) return;   /* 마지막 장에서 멈춤(멈춘 그림으로 되돌아가면 '내려왔다 뒤로 감'처럼 보임, 2026-12-04 선생님) */ img.src=MEDIA+'actions/'+seq[i]+'-c.webp'; img._a=setTimeout(step,ms[i%3]); i++; };
-  fr.forEach(f=>{ const im=new Image(); im.src=MEDIA+'actions/'+f+'-c.webp'; });
+  const step=()=>{ if(!img.isConnected) return; if(i>=seq.length) return;   /* 마지막 장에서 멈춤(멈춘 그림으로 되돌아가면 '내려왔다 뒤로 감'처럼 보임, 2026-12-04 선생님) */ img.src=actSrc(seq[i],!!img.closest('.fixbox')); img._a=setTimeout(step,ms[i%3]); i++; };
+  fr.forEach(f=>{ const im=new Image(); im.src=actSrc(f,!!img.closest('.fixbox')); });
   step(); const t=seq.length/3*2600; IDLE.busy=Date.now()+t; return t;
 }
 /* 늘 움직이기(2026-12-04 선생님: 첫 화면부터 움직여야 처음 보고 뜻을 안다). 혼란을 줄이려고 한 번에 한 칸씩 차례로:
@@ -958,7 +962,7 @@ function idleTick(){ clearTimeout(IDLE.t);
 }
 /* 아직 안 움직인 장면 칸은 1번 장면으로 시작 → 1→2→3 앞으로만 넘어가고 3번에서 멈춤(뒤로 가 보이지 않게). 한 번 움직인 뒤·문장 줄은 멈춘 그림(-c).
    누를 때는 움직이지 않음(2026-12-04 선생님: 움직임은 뜻을 알게 하려는 것 — 알고 누른 뒤에는 필요 없음) */
-const firstImg=(w,img)=>img&&set.anim&&ANIM[ACT[w]]&&canAnim(w)?MEDIA+'actions/'+ANIM[ACT[w]][0]+'-c.webp':img;
+const firstImg=(w,img)=>img&&set.anim&&ANIM[ACT[w]]&&canAnim(w)?actSrc(ANIM[ACT[w]][0]):img;
 
 /* 서술어 꼴 → 종류 */
 const PRED_A=new Set(['좋아요','싫어요','맛있어요','배고파요','뜨거워요','차가워요','기뻐요','아파요','졸려요','목말라요','재미있어요','무서워요','없어요']);
@@ -1428,7 +1432,7 @@ function showPlaces(){
     else h=row(ord.slice(0,3))+row(ord.slice(3));
     $('placeGrid').className='cyp'; $('placeGrid').innerHTML=h;
   } else { $('placeGrid').className=''; $('placeGrid').innerHTML=Object.entries(PL).map(([k,x])=>card(k,x)).join(''); }
-  $('places').classList.toggle('cy',CYON()); $('placeSide').innerHTML=CYON()?'<div class="fixbox">'+CY_FIX.map(w=>cellHTML(w,'')).join('')+'</div>':SIDE.map(w=>cellHTML(w,'')).join('');   /* 장소를 고르기 전에도 도와주세요·예·아니요 */
+  $('places').classList.toggle('cy',CYON()); $('placeSide').innerHTML=CYON()?greyFix('<div class="fixbox">'+CY_FIX.map(w=>cellHTML(w,'')).join('')+'</div>'):SIDE.map(w=>cellHTML(w,'')).join('');   /* 장소를 고르기 전에도 도와주세요·예·아니요 */
   /* 내 말판: 왼쪽 위(판의 장소 단추와 같은 자리)에 있던 곳 — 누르면 그 곳의 첫 화면으로(2026-12-04 선생님) */
   $('plBack').classList.add('hide');   /* 있던 곳은 이제 가운데 큰 칸(2026-12-04) — 왼쪽 위 단추는 쓰지 않음 */
   B.done=false; layoutB(); $('places').classList.remove('hide'); sizePl();
@@ -1606,7 +1610,7 @@ function cyDraw(){
   CYCUR=cyList(); const sg=$('sug'), n=CYCUR.length;
   sg.innerHTML=CYCUR.map((it,i)=>cyCell(it,i,' sugc')).join('');
 
-  $('side').className='cyfix'; $('side').innerHTML='<div class="fixbox">'+CY_FIX.map((w,i)=>cyCell({label:w,say:w,hub:w},i)).join('')+'</div>'
+  $('side').className='cyfix'; $('side').innerHTML=greyFix('<div class="fixbox">'+CY_FIX.map((w,i)=>cyCell({label:w,say:w,hub:w},i)).join('')+'</div>')
     +(set.yn?'<div class="yn">'+['예','아니요'].map(w=>`<button type="button" data-yn="${w}"><img src="${MEDIA}actions/${ACT[w]}-c.webp" alt="">${w}</button>`).join('')+'</div>':'');
   cyGrid(); cyBar(); cySide();
 }
@@ -1701,6 +1705,8 @@ async function offlineUrls(){
   const U=new Set([location.href.split('?')[0],document.querySelector('link[rel=manifest]').href]);
   Object.values(SIT).forEach(st=>st.cells.concat(SIDE).forEach(w=>{ const i=imgOf(w); if(i) U.add(i); (SUG[w]||[]).forEach(x=>{ const j=imgOf(x); if(j) U.add(j); }); }));
   Object.values(ANIM).forEach(fr=>fr.forEach(f=>U.add(MEDIA+'actions/'+f+'.webp')));
+  Object.values(ANIM).forEach(fr=>fr.forEach(f=>{ U.add(actSrc(f)); U.add(actSrc(f,true)); }));   /* 칸에서 쓰는 장면(원래 색·회색 옷) */
+  CY_FIX.forEach(w=>{ const i=imgOf(w); if(i) U.add(greyFix(i)); });
   PH.forEach(p=>{ if(p.src) U.add(p.src); });
   if(packFiles){ U.add(MEDIA+'voice/'+PK()+'/index.json');
     const lines=new Set(); Object.keys(SIT).forEach(k=>{ const keep=set.sit; set.sit=k; linesFor('boardB').forEach(x=>lines.add(x)); set.sit=keep; }); PH.forEach(p=>p.name&&lines.add(p.name+'.'));

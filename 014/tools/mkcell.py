@@ -1,5 +1,6 @@
 # 014 칸 그림 만들기: media/actions/<이름>.webp → <이름>-c.webp (2026-12-03)
 # 윗몸 낱말은 얼굴·손·물건만 남겨 키우고 옷(남색 후드·회색 바지)은 옅은 회색, 온몸 낱말은 빈 곳만 잘라냄.
+# 윗몸 낱말은 <이름>-k.webp(같은 자리, 원래 색 512)도 만듦 — 앱은 네모 묶음(.fixbox)에서만 -c(회색 옷), 다른 칸은 -k.
 # 새 그림을 넣으면 UP에 (x0,y0,변)을 더하고 돌림: python3 014/tools/mkcell.py
 import numpy as np
 from PIL import Image,ImageFilter
@@ -55,7 +56,8 @@ for f in sorted(glob.glob('media/actions/*.webp')):
     if b[-2]=='-' : continue
     im=Image.open(f).convert('RGB')
     if b in UP:
-        x,y,s=UP[b]; c=pop(im.crop((x,y,x+s,y+s)),40 if b=='baegopeuda' else 300)
+        x,y,s=UP[b]; k=im.crop((x,y,x+s,y+s)); k.resize((512,512),Image.LANCZOS).save(f'media/actions/{b}-k.webp',quality=86)   # 같은 자리 원래 색(2026-12-05 선생님: 회색 옷은 네모 묶음에만, 다른 칸은 원래 색)
+        c=pop(k,40 if b=='baegopeuda' else 300)
     else:   # 온몸 낱말: 빈 곳만 잘라냄(색은 그대로)
         a=np.asarray(im).min(2)<235; ys,xs=np.where(a)
         s=min(512,max(xs.max()-xs.min(),ys.max()-ys.min())+20); cx=(xs.min()+xs.max())//2; cy=(ys.min()+ys.max())//2

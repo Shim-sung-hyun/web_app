@@ -24,7 +24,7 @@ for b in SCENES + list(UP):
     bx = box(b)
     for i in (1, 2, 3):
         c = Image.open(f'media/actions/{b}-{i}.webp').convert('RGB').crop(bx)
-        if b in UP: c = pop(c, 40 if b == 'baegopeuda' else 300)
+        if b in UP: c.resize((512, 512), Image.LANCZOS).save(f'media/actions/{b}-{i}-k.webp', quality=86); c = pop(c, 40 if b == 'baegopeuda' else 300)   # 원래 색 판(-k)도
         c.resize((384, 384), Image.LANCZOS).save(f'media/actions/{b}-{i}-c.webp', quality=82)
     if b in NEW: Image.open(f'media/actions/{b}.webp').convert('RGB').crop(bx).resize((384, 384), Image.LANCZOS).save(f'media/actions/{b}-c.webp', quality=82)
     print(b, [int(v) for v in bx], end=' | ')
