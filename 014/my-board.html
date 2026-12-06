@@ -307,7 +307,7 @@ body.kmode[data-kv="home"] #kHome{display:grid}
 body.kmode[data-kv="home"] #setup .card,body.kmode #startBar{display:none!important}
 body.kmode[data-kv="1"] #k2,body.kmode[data-kv="1"] #k3,body.kmode[data-kv="2"] #c0,body.kmode[data-kv="2"] #k3,body.kmode[data-kv="3"] #c0,body.kmode[data-kv="3"] #k2{display:none!important}
 body.kmode[data-kv="home"] #setup{padding-bottom:28px}
-body.kmode[data-kv="home"] #setup .wrap{min-height:calc(var(--vh,100vh) - 56px);display:flex;flex-direction:column;justify-content:center;max-width:760px}
+body.kmode[data-kv="home"] #setup .wrap{min-height:calc(var(--vh,100vh) - 120px);display:flex;flex-direction:column;justify-content:center;max-width:760px}
 body.kmode[data-kv="home"] #setup h1{font-size:clamp(40px,6.4vw,64px);font-weight:500;margin:0 0 26px;line-height:1.1}
 body.kmode:not([data-kv="home"]) #setup .wrap{padding-top:34px}
 #kHome{grid-template-columns:repeat(2,1fr);gap:12px;width:100%}
@@ -369,6 +369,7 @@ body.kmode:not([data-kv="home"]) #kBack{display:inline-block}
 .kwsum>div{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid #EFE8DC;font-size:15.5px}.kwsum>div:first-child{border-top:0}
 .kwsum span{width:130px;color:var(--k-sub);flex:none}.kwsum b{flex:1;font-weight:600}
 .kmore>summary{display:none}
+body.kmode #setup>#chCorner{position:static!important;margin:24px 0 0 16px;padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}
 #k3 .kwb>.sub>b:first-child,#k3 .kwb>.sub>h3.kh{display:none}
 #k3 #aacVr{margin-top:4px}
 #regBox label{display:block;margin-top:12px}
@@ -1673,7 +1674,8 @@ function kBuild(){
   $('k2').classList.remove('hide'); $('k3').classList.remove('hide');
   { const v=document.createElement('div'); v.className='kver'; v.append('시험판 '); v.appendChild($('verTag')); $('c0').appendChild(v); }
   document.body.classList.add('kmode'); kView('home');
-  const noSlot=()=>window.HomeLink&&HomeLink.setup('#kNoSlot'); noSlot(); addEventListener('load',noSlot); setTimeout(noSlot,300);   /* 로고는 늘 왼쪽 위 모서리(카드 위 자리 대신) */
+  const noSlot=()=>window.HomeLink&&HomeLink.setup('#kNoSlot'); const toFloor=()=>{ const c=$('chCorner'); if(c&&c.parentNode!==$('setup')) $('setup').appendChild(c); };   /* 오류·의견 알리기는 화면 위에 뜨지 않고 맨 아래에 붙임 */
+  noSlot(); toFloor(); addEventListener('load',()=>{ noSlot(); toFloor(); }); setTimeout(()=>{ noSlot(); toFloor(); },300); setTimeout(toFloor,1500);   /* 로고는 늘 왼쪽 위 모서리(카드 위 자리 대신) */
   $('kHome').onclick=e=>{ const t=e.target.closest('.kt'); if(!t) return; const k=t.dataset.k; if(k==='4') return $('startBtn').onclick(); kView(k); };
   $('kBack').onclick=()=>{ kView('home'); drawSetup(); };
 }
