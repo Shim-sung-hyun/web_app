@@ -1942,13 +1942,17 @@ function askOnceAgain(){ asked0=false; askOnce(); }
 function askOnce(){ if(asked0) return; asked0=true; setTimeout(()=>{ if(!C.pick) return; if(navigator.userActivation&&!navigator.userActivation.hasBeenActive) return; askSay(); },700); }
 /* 묻는 말은 학생 목소리와 다르게 안내 목소리 Roger(2026-12-04 선생님) — 파일이 없으면 기기 목소리 */
 async function askSay(){ stopSay(); try{ const a=new Audio(MEDIA+'voice/elevenlabs-roger/'+await sha16('지금 어디예요?')+'.mp3'); audio=a; await a.play(); }catch(e){ speakDev('지금 어디예요?'); } }
+/* 곳 고르기: '지금 어디예요?'를 고정 칸을 뺀 카드 묶음(#sug)의 가운데 위에(2026-12-06 선생님 — 처음엔 집 위, 돌아왔을 땐 있던 곳 위) */
+function pickCenter(){ const t=$('sTxt'); if(!t) return; t.style.paddingLeft=t.style.paddingRight=''; if(!C.pick) return;
+  requestAnimationFrame(()=>{ if(!C.pick) return; const s=$('sug').getBoundingClientRect(), r=t.getBoundingClientRect(); if(!s.width||!r.width) return;
+    const d=(s.left+s.right)/2-(r.left+r.right)/2; if(d>0) t.style.paddingLeft=(2*d)+'px'; else t.style.paddingRight=(-2*d)+'px'; }); }
 function enterPick(){ stopSay(); const last=B.done&&CY[set.sit]?set.sit:null; B.done=false; clearTimeout(C.hold);
   C.pick={last}; C.who='';C.help=false;C.hub=null;C.item=null;
   $('places').classList.add('hide'); $('boardB').classList.remove('hide'); $('boardB').classList.add('pick'); $('boardB').classList.toggle('first',!last); layoutB();
-  cyDraw();   /* 곳 칸(위 줄)은 곳 고르기에서는 숨김 — 직전 곳은 카드 자리에 크게(2026-12-04) */
+  cyDraw(); pickCenter();   /* 곳 칸(위 줄)은 곳 고르기에서는 숨김 — 직전 곳은 카드 자리에 크게(2026-12-04) */
   const big=$('sug').querySelector('.bigpl'); if(big&&set.anim) big.classList.add('glow'); if(CYON()) askOnce(); }   /* 켤 때 한 번(asked0), 오래 지나 다시 물을 때는 askOnceAgain */
 function pickPlace(k){ if(!CY[k]) return; set.sit=k; save(); touchLast(); log({w:CY[k].place}); C.pick=null; startB(); }   /* 곳 이름은 읽지 않음(2026-12-04 선생님: 보건실은 상황일 뿐, 중요한 건 그다음 말) */
-function startB(){ C.pick=null; $('boardB').classList.remove('pick','first'); $('placeBtn').classList.remove('empty','last','glow'); $('boardB').classList.remove('hide'); $('places').classList.add('hide'); layoutB(); B.s1=B.s2=null; C.who='';C.help=false;C.hub=null;C.item=null; drawBoard();
+function startB(){ C.pick=null; pickCenter(); $('boardB').classList.remove('pick','first'); $('placeBtn').classList.remove('empty','last','glow'); $('boardB').classList.remove('hide'); $('places').classList.add('hide'); layoutB(); B.s1=B.s2=null; C.who='';C.help=false;C.hub=null;C.item=null; drawBoard();
   $('placeBtn').style.backgroundImage=`url(${MEDIA}words/${PLACES()[set.sit].img}.webp)`; $('placeBtn').classList.toggle('hide',!askPlace()); }
 function drawBoard(){
   if(CYON()) return cyDraw();
@@ -2110,7 +2114,7 @@ function cySide(){ if(!CYON()||$('boardB').classList.contains('hide')) return; c
   let cw=0; for(let k=0;k<4;k++){ cyGrid(); const c=$('sug').querySelector('.cell:not(.bigpl)'); if(!c) return; cw=Math.min(cap,Math.round(c.getBoundingClientRect().width)); const cur=$('side').getBoundingClientRect().width;
     if(Math.abs(cur-cw)<6) break; R.setProperty('--side',Math.max(60,cw-padR)+'px'); }
   fitFix($('side'),cw); }
-addEventListener('resize',()=>{ cySide(); });
+addEventListener('resize',()=>{ cySide(); pickCenter(); });
 function cyBar(){
   if(C.pick){ $('sTxt').textContent='지금 어디예요?'; return; }
   let a=C.hub?{label:C.hub}:C.who?{label:C.who,call:1}:null, b=C.item;
