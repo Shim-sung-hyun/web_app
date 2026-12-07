@@ -29,8 +29,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
-      - run: pip install pillow==11.0.0
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --only-binary=:all: 'pillow>=11,<13'
       - name: draw
         env:
           CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
@@ -40,7 +43,7 @@ jobs:
           ARGS=""
           [ -n "${{ github.event.inputs.id }}" ] && ARGS="$ARGS --id ${{ github.event.inputs.id }}"
           [ "${{ github.event.inputs.redo }}" = "yes" ] && ARGS="$ARGS --redo"
-          python3 tools/photo-cartoon.py $ARGS
+          python tools/photo-cartoon.py $ARGS
       - name: save
         run: |
           git config user.name "github-actions[bot]"
