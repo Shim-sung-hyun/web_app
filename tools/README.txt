@@ -51,10 +51,13 @@
   (007/tools/split.py 는 007 편 판 만들기 — 007 README)
 
  [교과 자료 읽기 — 드라이브 PDF·한글 문서]
-  hwp-text.py      HWP 5.0(한글) 본문 글자 뽑기(2026-12-02) — 표준 파이썬만, 패키지 설치 없음. PDF는 pdftotext.
-                   쓰는 곳: 통합 1학년 지도안 278개(정리는 charum-curriculum). 방법은 그 저장소의 교육과정/통합/README.md.
+  hwp-text.py      한글 본문 글자 뽑기 — HWP 5.0(2026-12-02, 표준 파이썬만)과 옛 HWP 3.0(2026-12-07, soffice + 글상자 글은 파일을 풀어 덧붙임).
+                   확장자가 아니라 속을 보고 판단('.hwp.doc'처럼 잘못 붙은 것도) · --images 폴더(HWP 5.0 속 그림 꺼내기). PDF는 pdftotext.
+                   쓰는 곳: 통합 1학년 지도안 278개, 과학 실험들 415개(정리는 charum-curriculum). 방법은 그 저장소의 교육과정/통합/README.md.
   drive-text.py    드라이브 공유 폴더 → 글자(2026-12-07) — tree 폴더ID(하위까지 목록) · get 목록 글폴더 [--only 지도안] [--kinds hwp,pdf,pptx] [--raw: 2단 지면 pdf를 읽는 차례대로, 교육과정/수학 때]
                    hwp는 hwp-text, pdf는 pdftotext, pptx는 통째로 받지 않고 Range로 슬라이드·노트 글만(보통 1~5%). 쓰는 곳: 교육과정/국어 천재교육 정리.
+                   · doc·ppt·xls(soffice, 2026-12-07) · --ocr 스캔 pdf·jpg를 tesseract 한국어로(OMP_THREAD_LIMIT=1, 설치법은 머리글)
+                   · --keep 폴더 원본 남기기(실험 책 쪽 사진처럼 그림이 많은 것은 OCR보다 Claude가 직접 Read로 보는 편이 정확). 쓰는 곳: 과학 실험들.
  [선생님 화면 도구 — 브라우저로 여는 html(주소: https://shim-sung-hyun.github.io/web_app/ + 경로). 자리는 옮기지 않음(주소가 바뀌면 불편)]
   tools/index.html                  도구 모음 한 장(선생님이 열어 보는 곳, https://shim-sung-hyun.github.io/web_app/tools/) — 아래 화면을 새로 만들거나 바꾸면 여기도 함께 고침
   media/voice/voice-maker.html      목소리 만들기(?app=010처럼 앱 고르기) → 받은 zip은 voice-add.py · ?app=014(&pack=orus-0.92) 014 학생 목소리 · ?audition=014 목소리 후보 들어 보기(Azure·Google 여러 목소리로 같은 문장, ★ 고른 줄을 Claude에게)
