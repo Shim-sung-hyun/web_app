@@ -5,6 +5,9 @@
    예전 media/photos/share-review.html(누구나 열림)은 이 주소로 넘겨 줌.
    사진 목록·나눔 목록은 GitHub 사이트(공개 자료)에서 읽고, 고른 결과는 '승인 줄'로 복사 → Claude가 media/share.json을 고침.
    - 주소: https://www.charum.org/charum-api/share-review.php
+   - 2026-12-07: 사진 옆에 만화풍 그림을 함께 보이고 '그림 고치기' 표시. 그림이 없거나 마음에 안 들면 '그림 올리기'로
+     직접 그린 그림을 올림 → 비공개 charum-inbox의 cartoon/<사진id>.webp 에 저장 → Claude가 '정리'할 때 배경을 빼고 넣음.
+     GitHub 열쇠는 donate-config.php(기증 관리와 같은 것)에만 있다.
    ===================================================================== */
 require dirname(__DIR__) . '/common/autoload.php';   /* 라이믹스는 한 칸 위(서버 맨 위 폴더) */
 Context::init();
@@ -20,6 +23,40 @@ if (!$isAdmin) {
      . '<p style="font-size:18px;margin:0 0 16px">관리자로 로그인해야 볼 수 있어요.</p>'
      . '<a href="' . htmlspecialchars($login) . '" style="display:inline-block;padding:10px 20px;border-radius:8px;background:#34495e;color:#fff;text-decoration:none;font-weight:700">로그인</a></div></body></html>';
   exit;
+}
+/* ---- 그림 올리기: 관리자만, 같은 사이트에서 보낸 것만 ---- */
+$GITHUB_TOKEN = ''; $INBOX_REPO = 'Shim-sung-hyun/charum-inbox'; $GH_API = 'https://api.github.com';
+if (is_file(__DIR__ . '/donate-config.php')) include __DIR__ . '/donate-config.php';
+function gh($method, $path, $body = null) {
+  global $GITHUB_TOKEN, $INBOX_REPO, $GH_API;
+  $ch = curl_init($GH_API . '/repos/' . $INBOX_REPO . '/contents/' . $path);
+  curl_setopt_array($ch, [CURLOPT_CUSTOMREQUEST => $method, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 60, CURLOPT_CONNECTTIMEOUT => 10,
+    CURLOPT_HTTPHEADER => ['Authorization: Bearer ' . $GITHUB_TOKEN, 'Accept: application/vnd.github+json', 'User-Agent: charum-share', 'X-GitHub-Api-Version: 2022-11-28', 'Content-Type: application/json']]);
+  if ($body !== null) curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($body, JSON_UNESCAPED_UNICODE));
+  $r = curl_exec($ch); $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
+  return [$code, json_decode((string)$r, true)];
+}
+if (isset($_GET['art'])) {
+  header('Content-Type: application/json; charset=utf-8');
+  $out = function ($a) { echo json_encode($a, JSON_UNESCAPED_UNICODE); exit; };
+  if (strlen($GITHUB_TOKEN) < 20 || !function_exists('curl_init')) $out(['ok' => false, 'err' => 'nogh']);
+  if ($_SERVER['REQUEST_METHOD'] === 'GET') {             /* 올려 두고 아직 정리 안 한 그림 목록 */
+    [$c, $j] = gh('GET', 'cartoon');
+    $ids = [];
+    if ($c === 200 && is_array($j)) foreach ($j as $f) if (preg_match('/^([a-z0-9-]+)\.webp$/', $f['name'] ?? '', $m)) $ids[] = $m[1];
+    $out(['ok' => true, 'ids' => $ids]);
+  }
+  $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
+  if ($origin && parse_url($origin, PHP_URL_HOST) !== ($_SERVER['HTTP_HOST'] ?? '')) $out(['ok' => false, 'err' => 'origin']);
+  $in = json_decode(file_get_contents('php://input'), true) ?: [];
+  $id = (string)($in['id'] ?? ''); $data = (string)($in['data'] ?? '');
+  if (!preg_match('/^[a-z0-9-]{1,40}$/', $id)) $out(['ok' => false, 'err' => 'id']);
+  $bin = base64_decode($data, true);
+  if ($bin === false || strlen($bin) > 3000000 || substr($bin, 0, 4) !== 'RIFF' || substr($bin, 8, 4) !== 'WEBP') $out(['ok' => false, 'err' => 'file']);
+  $path = 'cartoon/' . $id . '.webp'; $body = ['message' => '그림 올리기: ' . $id, 'content' => base64_encode($bin)];
+  [$c] = gh('PUT', $path, $body);
+  if ($c === 422 || $c === 409) { [$c2, $old] = gh('GET', $path); if ($c2 === 200 && !empty($old['sha'])) { $body['sha'] = $old['sha']; [$c] = gh('PUT', $path, $body); } }
+  $out(['ok' => $c === 200 || $c === 201, 'err' => 'gh' . $c]);
 }
 ?>
 <!doctype html>
@@ -49,6 +86,9 @@ if (!$isAdmin) {
   .ph label.fix { font-weight:400; font-size:14px; color:var(--soft); margin-top:2px; }
   .ph.bad { border-color:#c0703a; }
   .ph.bad label.fix { color:#a3501f; font-weight:700; }
+  .ph .up { font:inherit; font-size:14px; background:none; border:0; padding:0; margin-top:4px; color:var(--soft); text-decoration:underline; cursor:pointer; }
+  .ph .up.need { color:#a3501f; font-weight:700; }
+  .ph .sent { font-size:13px; color:#3d6b45; margin-top:4px; }
   .ph .t { font-weight:700; margin-top:6px; }
   .ph .m { font-size:13px; color:var(--soft); }
   .ph label { display:flex; gap:8px; align-items:center; margin-top:6px; font-weight:700; cursor:pointer; }
@@ -76,6 +116,7 @@ if (!$isAdmin) {
   <button class="plain" id="none">모두 빼기</button>
   <span id="msg"></span>
 </div></div>
+<input type="file" id="file" accept="image/*" hidden>
 <dialog id="big"><img id="bigImg" alt=""></dialog>
 <script>
 (async () => {
@@ -83,7 +124,7 @@ if (!$isAdmin) {
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const KEY = 'charum.shareReview';
   const GH = 'https://shim-sung-hyun.github.io/web_app/media/';   // 공개 자료(사진·목록)는 GitHub 사이트에서
-  let photos = [], on = new Set(), fix = new Set();
+  let photos = [], on = new Set(), fix = new Set(), sent = new Set(), mine = {}, upFor = null;
   try {
     const [p, s] = await Promise.all([fetch(GH + 'photos/photos.json', {cache:'no-cache'}).then(r => r.json()), fetch(GH + 'share.json', {cache:'no-cache'}).then(r => r.json())]);
     photos = p.photos || [];
@@ -91,18 +132,22 @@ if (!$isAdmin) {
     on = new Set(saved || s.photos || []);
     try { fix = new Set(JSON.parse(localStorage.getItem(KEY + '.fix') || '[]')); } catch (e) {}
   } catch (e) { $('grid').textContent = '목록을 불러오지 못했어요: ' + e.message; return; }
+  fetch('?art=1', {cache:'no-store'}).then(r => r.json()).then(j => { if (j.ok) { j.ids.forEach(id => sent.add(id)); draw(); } }).catch(() => {});
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify([...on])); localStorage.setItem(KEY + '.fix', JSON.stringify([...fix])); } catch (e) {} };
   function draw() {
     $('grid').innerHTML = photos.map((p, n) => `
       <div class="ph${on.has(p.id) ? ' on' : ''}${fix.has(p.id) ? ' bad' : ''}" data-n="${n}">
         <div class="pair">
           <img loading="lazy" src="${esc(GH + 'photos/' + ((p.files || {}).photo || p.id + '/photo.jpg'))}" alt="${esc(p.title)} 사진">
-          ${(p.files || {}).cartoon ? `<img class="art" loading="lazy" src="${esc(GH + 'photos/' + p.files.cartoon)}" alt="${esc(p.title)} 그림">` : '<div class="none">그림은<br>그리는 중</div>'}
+          ${mine[p.id] ? `<img class="art" src="${mine[p.id]}" alt="${esc(p.title)} 올린 그림">`
+            : (p.files || {}).cartoon ? `<img class="art" loading="lazy" src="${esc(GH + 'photos/' + p.files.cartoon)}" alt="${esc(p.title)} 그림">` : '<div class="none">그림은<br>그리는 중</div>'}
         </div>
         <div class="t">${esc(p.title || p.id)}</div>
         <div class="m">${esc(p.category || '')}${p.place ? ' · ' + esc(p.place) : ''} · ${esc(p.source === 'maker' ? '제작자 사진' : '기증 사진')}</div>
         <label><input type="checkbox" data-k="on" ${on.has(p.id) ? 'checked' : ''}> 나눔</label>
-        ${(p.files || {}).cartoon ? `<label class="fix"><input type="checkbox" data-k="fix" ${fix.has(p.id) ? 'checked' : ''}> 그림 고치기</label>` : ''}
+        ${sent.has(p.id) ? '<div class="sent">✓ 그림을 올려 두었어요. Claude가 정리할 때 넣어요.</div>'
+          : `<button class="up${(p.files || {}).cartoon ? '' : ' need'}" data-up>${(p.files || {}).cartoon ? '다른 그림 올리기' : '그림 올리기'}</button>`}
+        ${(p.files || {}).cartoon && !sent.has(p.id) ? `<label class="fix"><input type="checkbox" data-k="fix" ${fix.has(p.id) ? 'checked' : ''}> 그림 고치기</label>` : ''}
       </div>`).join('');
     const nf = photos.filter(p => fix.has(p.id)).length;
     $('msg').textContent = `${on.size} / ${photos.length}장 고름` + (nf ? ` · 그림 고치기 ${nf}장` : '');
@@ -110,18 +155,36 @@ if (!$isAdmin) {
   $('grid').onclick = e => {
     const box = e.target.closest('.ph'); if (!box) return;
     const p = photos[+box.dataset.n];
+    if (e.target.dataset.up !== undefined) { upFor = p.id; $('file').value = ''; $('file').click(); return; }
     if (e.target.tagName === 'IMG') { $('bigImg').src = e.target.src; $('big').showModal(); return; }
     if (e.target.tagName !== 'INPUT') return;
     const set = e.target.dataset.k === 'fix' ? fix : on;
     e.target.checked ? set.add(p.id) : set.delete(p.id); keep(); draw();
   };
   $('big').onclick = () => $('big').close();
+  /* 그림 올리기: 긴 변 1024로 줄여 webp로 보냄(흰 배경은 Claude가 정리할 때 뺌) */
+  $('file').onchange = async () => {
+    const f = $('file').files[0], id = upFor; if (!f || !id) return;
+    $('msg').textContent = '그림을 올리는 중…';
+    try {
+      const img = await createImageBitmap(f), k = Math.min(1, 1024 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      const url = c.toDataURL('image/webp', 0.92);
+      if (!url.startsWith('data:image/webp')) throw new Error('이 브라우저는 webp로 바꾸지 못해요. 크롬에서 해 주세요.');
+      const j = await fetch('?art=1', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({id, data: url.split(',')[1]})}).then(r => r.json());
+      if (!j.ok) throw new Error(j.err === 'nogh' ? '서버에 GitHub 열쇠(donate-config.php)가 없어요.' : '보내지 못했어요(' + j.err + ').');
+      mine[id] = url; sent.add(id); fix.delete(id); keep(); draw();
+      $('msg').textContent = '그림을 올렸어요. Claude에게 "올린 그림 정리해 줘"라고 하면 넣어요.';
+    } catch (e) { $('msg').textContent = e.message; }
+  };
   $('all').onclick = () => { photos.forEach(p => on.add(p.id)); keep(); draw(); };
   $('none').onclick = () => { on.clear(); keep(); draw(); };
   $('copy').onclick = async () => {
     const ids = photos.map(p => p.id).filter(id => on.has(id));
     const bad = photos.map(p => p.id).filter(id => fix.has(id));
     const line = `사진 나눔 승인(${new Date().toISOString().slice(0,10)}): ${ids.length ? ids.join(', ') : '없음'} — media/share.json의 photos를 이것으로 바꿔 줘`
+      + (sent.size ? `\n올린 그림: ${[...sent].join(', ')} — charum-inbox의 cartoon/에서 가져와 넣어 줘` : '')
       + (bad.length ? `\n그림 고치기: ${bad.join(', ')} — 사진과 비교해 뭉개진 글자·이상한 모양을 고쳐 줘` : '');
     try { await navigator.clipboard.writeText(line); }
     catch (e) { prompt('아래 줄을 복사해 Claude 대화에 붙여 주세요', line); }
