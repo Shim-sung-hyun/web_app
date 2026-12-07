@@ -27,7 +27,9 @@ PROMPT = ("Image 1 is a real photo. Image 2 shows the drawing style to copy. "
           "a friendly simple storybook look. Keep the real shape, proportions, colors and parts of the subject from image 1 "
           "so it is easy to recognise. Show the whole subject, centered, nothing cut off. "
           "Plain pure white background, no scenery, no table, no floor, no shadow, no frame, no added text. "
-          "Do not copy the flowers, snail, log or bee from image 2 — only their drawing style.")
+          "Do not copy the flowers, snail, log or bee from image 2 — only their drawing style. "
+          "Draw nothing that is not in image 1. Do not add faces, eyes or smiles to objects. "
+          "Keep the real outline of the object: do not add holes or change its silhouette.")
 
 
 def jpg_bytes(im, side=768):
@@ -95,9 +97,10 @@ def cut_white(im, thresh=28):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--max', type=int, default=int(os.environ.get('MAX') or 8))
-    ap.add_argument('--id', action='append')
+    ap.add_argument('--id', action='append', help='이 사진만(여러 번 또는 쉼표로)')
     ap.add_argument('--redo', action='store_true', help='이미 있거나 세 번 실패한 것도 다시')
     a = ap.parse_args()
+    if a.id: a.id = [x.strip() for s in a.id for x in s.split(',') if x.strip()]
     acc, tok = os.environ.get('CF_ACCOUNT_ID', '').strip(), os.environ.get('CF_API_TOKEN', '').strip()
     if not acc or not tok:
         print('CF_ACCOUNT_ID·CF_API_TOKEN이 아직 없어요(GitHub 저장소 Settings → Secrets) — 쉬어 감'); return
