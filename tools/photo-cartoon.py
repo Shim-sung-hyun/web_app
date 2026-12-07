@@ -100,7 +100,7 @@ def main():
     a = ap.parse_args()
     acc, tok = os.environ.get('CF_ACCOUNT_ID', '').strip(), os.environ.get('CF_API_TOKEN', '').strip()
     if not acc or not tok:
-        sys.exit('CF_ACCOUNT_ID·CF_API_TOKEN이 없어요(GitHub 저장소 Settings → Secrets).')
+        print('CF_ACCOUNT_ID·CF_API_TOKEN이 아직 없어요(GitHub 저장소 Settings → Secrets) — 쉬어 감'); return
     d = json.load(open(LIST, encoding='utf-8'))
     log = json.load(open(LOG, encoding='utf-8')) if os.path.exists(LOG) else {}
     todo = []
