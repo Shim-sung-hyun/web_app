@@ -40,7 +40,7 @@ charum.org 서버에 올리는 파일의 원본입니다. GitHub Pages에서는 
 ■ charum-api/file-relay.php  파일 보내기(누구나, 2026-10-29). 기록 charum-api/file-relay-data/. 점검 ?ping → "version": "2026-10-29", 이달 사용량.
   study/file.html 불러오기(본문 relay/file.html).
 
-■ addons/charum_donate/  애드온 "차름 기증 사진 탭". 관리자로 로그인하면 회원 메뉴 끝에 "기증 사진 N" · "사진 다리"(이달 전송량이 안전판 80%를 넘으면 빨간 %).
+■ addons/charum_donate/  애드온 "차름 기증 사진 탭". 관리자로 로그인하면 회원 메뉴 끝에 "기증 사진 N" · "사진 다리"(이달 전송량이 안전판 80%를 넘으면 빨간 %) · "사진 나눔"(2026-12-07, share-review.php로 감, 지난 승인 뒤 새 사진 수).
   charum-api/donate-data/ 와 charum-api/donate-config.php 를 읽음. 관리자 > 고급 > 애드온에서 PC·모바일 사용.
 
 ■ study/doc.html  설명 페이지 불러오기(2026-10-23). 서버 study 폴더에 한 번만.
