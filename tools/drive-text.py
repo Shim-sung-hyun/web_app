@@ -1,14 +1,14 @@
-"""드라이브 공유 폴더에서 교과 자료 글자만 뽑기 (2026-12-07, 교과-국어 천재교육 정리 때 만듦).
+"""드라이브 공유 폴더에서 교과 자료 글자만 뽑기 (2026-12-07, 국어 천재교육 정리 때 만듦).
 폴더를 '링크가 있는 모든 사용자'로 잠시 공유해 두면, 로그인 없이 목록을 읽고 글자만 뽑는다.
 
 쓰는 법
   python3 tools/drive-text.py tree 폴더ID > 목록.json          # 하위 폴더까지 파일 목록(경로·id)
   python3 tools/drive-text.py get 목록.json 글폴더 [--only 지도안,핵심정리] [--kinds hwp,pdf,pptx] [--jobs 6] [--raw]
-      --raw : pdf를 -layout 없이 뽑음(2단 지면 지도서는 이쪽이 읽는 차례대로 나옴 — 교과-수학 때)
+      --raw : pdf를 -layout 없이 뽑음(2단 지면 지도서는 이쪽이 읽는 차례대로 나옴 — 수학 지도서 때)
       → 글폴더/<드라이브 경로>.txt  (이미 있는 txt는 건너뜀)
 
   hwp  : 통째로 받아 tools/hwp-text.py 로 글자 추출
-  pdf  : 통째로 받아 pdftotext (글자가 깨진 교과서 PDF는 OCR이 필요 — 교과-국어/README.md)
+  pdf  : 통째로 받아 pdftotext (글자가 깨진 교과서 PDF는 OCR이 필요 — 교육과정/국어/README.md)
   pptx : 수십 MB짜리도 통째로 받지 않음 — HTTP Range로 zip 목차와 슬라이드·노트 xml만 읽음(보통 1~3%)
   zip 등 나머지는 건너뜀.
 

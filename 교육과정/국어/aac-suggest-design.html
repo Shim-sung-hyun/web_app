@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>[차름 국어] 다음 말 그림판 · 단서 도구 — 전체 시안</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+:root{--ko:#3D6FB6;--ink:#2b2b2b;--sub:#6b6660;--paper:#f6f3ec;--line:#d9d2c4;--tile:#fffdf8;--fix:#efe9dc;--pick:#fff3c4;--teach:#eef1ee}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;line-height:1.55}
+.wrap{max-width:1000px;margin:0 auto;padding:28px 16px 60px}
+h1{font-family:Jua,sans-serif;font-weight:400;font-size:30px;margin:0 0 4px}
+h1 small{display:block;font-size:15px;color:var(--ko)}
+.lead{color:var(--sub);margin:6px 0}
+.note{border-left:4px solid #c9a227;background:#fbf6e6;padding:8px 12px;margin:14px 0 22px;font-size:14px}
+.part{font-family:Jua,sans-serif;font-weight:400;font-size:19px;color:var(--sub);border-bottom:2px solid var(--line);margin:44px 0 16px;padding-bottom:4px}
+section{margin:0 0 40px}
+h2{font-family:Jua,sans-serif;font-weight:400;font-size:22px;margin:0 0 2px}
+h2 b{color:var(--ko);font-weight:400;margin-right:6px}
+.cap{color:var(--sub);font-size:14px;margin:0 0 10px}
+.cap em{font-style:normal;color:var(--ink);background:#e9eef7;padding:0 4px;border-radius:3px}
+
+/* 흐름 */
+.map{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;font-size:13px;margin:6px 0 4px}
+.map div{background:#fff;border:1px solid var(--line);border-radius:6px;padding:7px 9px}
+.map div b{display:block;font-size:12px;color:var(--sub);font-weight:400}
+.map .door{border-style:dashed;background:#fbfaf6}
+.map .tool{background:var(--teach)}
+.legend{font-size:12.5px;color:var(--sub);margin:4px 0 0}
+
+.screen{position:relative;aspect-ratio:16/9;width:100%;background:#fbfaf6;border:1px solid var(--line);border-radius:6px;overflow:hidden;display:flex;flex-direction:column}
+.screen.t{background:#fff}
+.screen.phone{aspect-ratio:9/12;max-width:380px}
+
+.sent{display:flex;align-items:center;gap:10px;min-height:17%;padding:1.2% 2%;border-bottom:1px solid var(--line);background:#fff}
+.sent .slot{display:flex;align-items:center;gap:6px;height:100%;padding:0 10px;border:2px dashed #c8c0b0;border-radius:8px;color:#a59c8c;font-size:clamp(12px,1.8vw,20px);min-width:12%}
+.sent .slot.on{border:2px solid var(--ink);color:var(--ink);background:var(--tile)}
+.sent .slot img{height:70%;aspect-ratio:1;object-fit:contain}
+.sent .josa{color:var(--ko);font-weight:700}
+.sent .say{margin-left:auto;height:80%;aspect-ratio:1.4;border:0;border-radius:8px;background:var(--ko);color:#fff;font-size:clamp(11px,1.5vw,17px);cursor:pointer}
+.sug{display:flex;gap:1.2%;padding:1% 2%;min-height:15%;background:#f1f4fa;border-bottom:1px solid #d6deec}
+.sug .lab{align-self:center;font-size:clamp(9px,1.1vw,13px);color:#7c8aa3;width:6%}
+.sug button{flex:0 0 16%;border:1px solid #b9c6dd;background:#fff;border-radius:8px;font-size:clamp(12px,1.8vw,21px);color:var(--ink);cursor:pointer}
+.sug button.empty{border-style:dashed;background:transparent;cursor:default}
+.board{flex:1;display:grid;grid-template-columns:repeat(6,1fr);gap:1.2%;padding:1.4% 2%}
+.board.big{grid-template-columns:repeat(4,1fr)}
+.tile{display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--tile);border:1px solid var(--line);border-radius:8px;cursor:pointer;padding:3%}
+.tile img{width:72%;aspect-ratio:1;object-fit:contain}
+.tile span{font-size:clamp(11px,1.6vw,19px);margin-top:2%}
+.tile.sel{outline:3px solid var(--ink);outline-offset:-3px;background:var(--pick)}
+.tile.blank{background:transparent;border-style:dashed;cursor:default}
+.tile.word{font-size:clamp(14px,2.4vw,28px);font-family:Jua,sans-serif}
+.fixed{display:grid;grid-template-columns:repeat(4,1fr);gap:1.2%;padding:1% 2% 1.4%;background:var(--fix);border-top:1px solid var(--line);min-height:15%}
+.fixed button{border:1px solid #cfc6b5;border-radius:8px;background:#fff;font-size:clamp(12px,1.8vw,21px);color:var(--ink);cursor:pointer}
+.fixed .yes{border-left:8px solid #5b8f5b}.fixed .no{border-left:8px solid #b5544a}
+.fixed.off{display:flex;align-items:center;justify-content:center;color:#a59c8c;font-size:clamp(10px,1.3vw,14px)}
+
+/* 관문 */
+.door3{flex:1;display:flex;align-items:center;justify-content:center;gap:5%}
+.door3 .ph{width:24%;aspect-ratio:1;background:#fff;border:1px solid var(--line);border-radius:10px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.door3 .ph img{width:80%;aspect-ratio:1;object-fit:contain}
+.tstrip{display:flex;align-items:center;gap:10px;min-height:14%;padding:1% 2%;background:var(--teach);border-top:1px solid #cfd6cf;font-size:clamp(10px,1.35vw,15px)}
+.tstrip .who{color:var(--sub)}
+.tstrip button{border:1px solid #b8c2b8;background:#fff;border-radius:6px;padding:4px 10px;font-size:inherit;cursor:pointer}
+.tstrip .count{margin-left:auto;color:var(--sub)}
+.check{flex:1;display:flex;flex-direction:column;justify-content:center;gap:2.2%;padding:3% 8%;font-size:clamp(11px,1.6vw,18px)}
+.check label{display:flex;gap:10px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:8px;padding:1.6% 2%;cursor:pointer}
+.check input{width:1.2em;height:1.2em;margin-top:.2em;accent-color:var(--ko)}
+.check .go{align-self:center;border:0;border-radius:8px;padding:1.2% 6%;font-size:inherit;background:#c9c3b6;color:#fff}
+.check .go.ready{background:var(--ko);cursor:pointer}
+.check .top{display:flex;justify-content:space-between;color:var(--sub);font-size:.85em}
+
+.frames,.qw{display:flex;gap:1.2%;padding:1% 2%;min-height:15%;border-bottom:1px solid var(--line);background:#faf7ef}
+.frames button,.qw button{flex:1;border:1px solid #cfc6b5;background:#fff;border-radius:8px;font-size:clamp(12px,1.7vw,20px);cursor:pointer}
+.frames button.sel{background:var(--pick);border-color:var(--ink)}
+.qw button.later{color:#b3ab9c;border-style:dashed}
+
+.tpad{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:2.2%;padding:2.2% 3%;font-size:clamp(9.5px,1.25vw,14.5px)}
+.card{border:1px solid var(--line);border-radius:8px;padding:2% 3%;background:#fffdf8}
+.card h3{margin:0 0 5px;font-size:clamp(11px,1.4vw,16px)}
+.card h3 i{font-style:normal;display:inline-block;width:1.5em;height:1.5em;line-height:1.5em;text-align:center;border-radius:50%;background:var(--ko);color:#fff;margin-right:6px;font-size:.85em}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chips span{border:1px solid #cfc6b5;border-radius:6px;padding:1px 7px;background:#fff}
+.chips span.on{background:var(--ko);border-color:var(--ko);color:#fff}
+.chips span.mark{border-color:#b5544a;color:#b5544a}
+.rec{display:grid;grid-template-columns:auto 1fr;gap:4px 8px;align-items:center}
+.rec .bar{display:flex;gap:3px}.rec .bar span{flex:1;border:1px solid #cfc6b5;border-radius:4px;text-align:center;font-size:.85em}
+.rec .bar span.on{background:#e3ecf8;border-color:var(--ko)}
+.hint{margin:6px 0 0;padding:4px 7px;background:#f4f1ea;border-radius:5px;color:#5d574f}
+.logo{position:absolute;left:1.6%;top:1.4%;font-size:clamp(9px,1.1vw,12px);color:var(--sub)}
+
+/* 단서 도구 */
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:16px;align-items:start}
+.cue{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4%;background:#fbfaf6}
+.cue img{width:46%;aspect-ratio:1;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:12px;padding:4%}
+.cue .snd{font-size:14px;color:var(--sub)}
+.tlist{flex:1;padding:4% 5%;font-size:13.5px;display:flex;flex-direction:column;gap:8px;background:#fff}
+.tlist .row{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:7px 9px}
+.tlist .row b{font-weight:600}.tlist .row small{display:block;color:var(--sub)}
+.tlist .row button{border:0;border-radius:6px;background:var(--ko);color:#fff;padding:6px 10px;font-size:13px;cursor:pointer}
+.gap{display:flex;gap:4px;font-size:12px}.gap span{border:1px solid #cfc6b5;border-radius:4px;padding:0 6px}.gap span.on{background:#e3ecf8;border-color:var(--ko)}
+footer{color:var(--sub);font-size:13px;border-top:1px solid var(--line);padding-top:12px;margin-top:30px}
+@media (max-width:640px){.pair{grid-template-columns:1fr}h1{font-size:24px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1><small>차름 국어 · 시안 2</small>다음 말 그림판 · 단서 도구 — 전체 시안</h1>
+  <p class="lead">상징을 이해하는 학생을 위한 그림 의사소통판(다음 말 그림판)과, 그 아래 단계 학생을 위한 짝 도구(단서 도구)를 한 장에 그렸습니다. 학생 화면은 태블릿·전자칠판 가로 화면 기준입니다.</p>
+  <div class="note"><b>확정 아님</b> — 낱말(주어·서술어·목적어·조사)과 추천 목록, 문의 숫자(사진 3장·8회 중 7회·10초·일주일)는 아직 정하지 않았습니다. 명사 그림은 007 낱말 그림, 뒷말은 지도서의 운반구·의사소통판 틀에서 빌린 <b>예시</b>입니다. 눌러 볼 수 있습니다(소리는 기기 목소리). 기준: 선생님 「도상과 지표」 v2, 「기표 이전의 현상에서 언어까지」 v4.</div>
+
+  <h2 style="font-size:19px">전체 흐름</h2>
+  <div class="map">
+    <div class="tool"><b>짝 도구 · ②→③</b>단서 도구<br>단서 → 잠시 뒤 일 (전위)</div>
+    <div class="door"><b>관문 1 · 도상</b>알아보기<br>실물 ↔ 사진</div>
+    <div class="door"><b>관문 2 · 상징의 입구</b>대신하기<br>없는 것을 사진으로</div>
+    <div><b>판 A</b>사진만 있는 판</div>
+    <div class="door"><b>관문 3 · 상징</b>닮지 않은 칸<br>"더"</div>
+    <div><b>판 B</b>추천 판 + 고정 칸</div>
+    <div class="door"><b>관문 4 · 언어</b>두 칸 잇기</div>
+    <div><b>판 C</b>문장 틀 · 조사 · 묻는 말</div>
+  </div>
+  <p class="legend">점선 = 관문(앱이 판정, 선생님은 약속을 지키고 보이는 행동만 기록). 회색 = 그림판이 아닌 짝 도구. 진짜 물건이 손 닿는 곳에 있으면 어느 단계든 앱보다 손가락(가리키기)이 낫습니다.</p>
+
+  <div class="part">1부 · 앱에 들어가는 관문</div>
+
+  <section>
+    <h2><b>관문</b>시작 전 — 선생님의 세 약속</h2>
+    <p class="cap">세 줄을 하나씩 눌러 확인해야 <em>시작</em>이 켜집니다. 어떤 물건을 보여 줄지는 앱이 정합니다. 선생님 화면에 맞음/틀림 단추는 없습니다.</p>
+    <div class="screen t" id="pre">
+      <div class="check">
+        <div class="top"><span>관문 1 · 알아보기 · 학생 ㄱ</span><span>오늘 1번째 · 8회 · 기준 7회</span></div>
+        <label><input type="checkbox"> 정답 쪽을 보거나 가리키지 않습니다. 화면이 아니라 아이 얼굴을 봅니다. 물건은 화면 한가운데 위에 듭니다.</label>
+        <label><input type="checkbox"> 말·끄덕임·손 뻗기로 돕지 않습니다. 처음 한 번 "같은 거 찾아 볼까"만 말합니다.</label>
+        <label><input type="checkbox"> 이것은 시험이 아니라 맞는 도구를 고르는 확인입니다. 넘지 못해도 아이에게 아무것도 알리지 않습니다.</label>
+        <button class="go" disabled>시작</button>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2><b>관문 1</b>알아보기 (도상)</h2>
+    <p class="cap">선생님 줄에 <em>이번에 보여 줄 물건</em>만 나옵니다. 사진 3장의 자리는 회차마다 앱이 바꿉니다. 학생이 누르면 소리·표시 없이 다음 회로, 10초 안에 안 누르면 "반응 없음"으로 넘어가고 다시 하기 단추는 없습니다. 처음엔 학생 자기 물건 사진으로.</p>
+    <div class="screen" id="d1">
+      <div class="door3"></div>
+      <div class="tstrip"><span class="who">선생님:</span><span>이번에 보여 줄 물건 — <b class="obj">컵</b></span><span class="count">1 / 8회</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2><b>관문 2</b>대신하기 (상징의 입구 · 대신함의 체계)</h2>
+    <p class="cap">물건은 <em>보이지 않는 곳</em>에 치워 둡니다. 학생이 사진을 누르면 선생님은 그 물건을 <em>그대로</em> 줍니다(원했을 것 같은 다른 것으로 바꾸지 않음). 그리고 보이는 행동만 누릅니다: 받음 / 밀어냄 / 반응 없음. 고른 것과 받아들인 것이 맞아야 '대신함'. "누르면 그것이 온다"는 겪은 연합이 아니라 교환이라는 약속입니다.</p>
+    <div class="screen" id="d2">
+      <div class="door3"></div>
+      <div class="tstrip"><span class="who">선생님:</span><span class="got">학생이 고르면 그 물건을 그대로 주세요</span><span style="margin-left:auto"></span><button>받음</button><button>밀어냄</button><button>반응 없음</button></div>
+    </div>
+  </section>
+
+  <div class="part">2부 · 판 A — 사진만 있는 판 (관문 2 뒤)</div>
+  <section>
+    <h2><b>A</b>사진을 눌러 없는 것을 얻기</h2>
+    <p class="cap">학생 자기 물건·007 사진만. 누르면 "과자." 하고 낱말만 말하고, 어른이 <em>반드시 응합니다</em>. 닮지 않은 칸(예·아니요·어려워요·도와주세요, 뒷말)은 아직 없습니다 — 관문 3 뒤에 나타납니다. 그 전까지 "싫어", "그만"은 아이가 이미 쓰는 몸짓으로 받아 줍니다.</p>
+    <div class="screen" id="sA">
+      <div class="board big" data-set="snack" data-mode="one"></div>
+      <div class="fixed off">고정 칸은 관문 3을 넘으면 이 자리에 나타납니다</div>
+    </div>
+  </section>
+
+  <div class="part">3부 · 관문 3과 판 B — 닮지 않은 칸, 추천 (상징)</div>
+  <section>
+    <h2><b>관문 3</b>닮지 않은 칸 — "더"</h2>
+    <p class="cap">사진은 하나, 옆에 닮은 데가 없는 <em>"더"</em> 칸. 어른이 조금 준 뒤 기다립니다. "더"를 누르면 같은 것을 조금 더 줍니다. 앱은 "더"를 누른 때와 그 앞에 받은 것을 남기고, 선생님은 받음/밀어냄만 누릅니다. "더"가 같은 일을 일관되게 부르고 아이가 그것을 기대하는지 봅니다.</p>
+    <div class="screen" id="d3">
+      <div class="board big" style="grid-template-columns:1fr 1fr;padding:3% 22%">
+        <div class="tile" data-say="과자"><img src="../media/words/gwaja.webp" alt="과자"><span>과자</span></div>
+        <div class="tile word" data-say="더">더</div>
+      </div>
+      <div class="tstrip"><span class="who">선생님:</span><span>"더"를 누르면 같은 것을 조금 더</span><span style="margin-left:auto"></span><button>받음</button><button>밀어냄</button><span class="count">3 / 8회</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2><b>B</b>추천 판 — 명사를 고르면 뒷말 추천</h2>
+    <p class="cap">명사를 누르면 위 <em>추천 줄</em>에 2~4개. 추천 줄은 늘 같은 자리, 판의 그림 자리는 움직이지 않습니다. 고정 칸 4개가 이제 나타납니다. 추천에 없는 말도 늘 판에서 직접 고를 수 있습니다.</p>
+    <div class="screen" id="sB">
+      <div class="sent"><div class="slot">무엇</div><div class="slot">어떻게</div><button class="say">말하기</button></div>
+      <div class="sug"><span class="lab">추천</span></div>
+      <div class="board" data-set="meal" data-mode="two"></div>
+      <div class="fixed"><button class="yes">예</button><button class="no">아니요</button><button>어려워요</button><button>도와주세요</button></div>
+    </div>
+  </section>
+
+  <div class="part">4부 · 관문 4와 판 C — 언어 (결합)</div>
+  <section>
+    <h2><b>관문 4</b>두 칸 잇기</h2>
+    <p class="cap">추천 판에서 학생이 <em>스스로</em> 명사 → 뒷말 순서로 두 칸을 이어 하나의 뜻을 만드는지, 앱이 판 B의 기록에서 셉니다(따로 시험 화면 없음). 다른 어른·다른 장소에서도 이으면 판 C를 엽니다.</p>
+  </section>
+
+  <section>
+    <h2><b>C-1</b>문장 틀 — 틀을 먼저 골라도 됨</h2>
+    <p class="cap">초3~4 교과서 부록 의사소통판의 틀. 틀을 먼저 고르면 어울리는 그림만 진하게(자리는 그대로). 여기선 <em>놀이</em> 상황.</p>
+    <div class="screen" id="sC1">
+      <div class="sent"><div class="slot">무엇</div><div class="slot">틀</div><button class="say">말하기</button></div>
+      <div class="frames"><button data-f="주세요">○○ 주세요</button><button data-f="하고 싶어요">○○ 하고 싶어요</button><button data-f="가고 싶어요">○○ 가고 싶어요</button></div>
+      <div class="board" data-set="play" data-mode="frame"></div>
+      <div class="fixed"><button class="yes">예</button><button class="no">아니요</button><button>어려워요</button><button>도와주세요</button></div>
+    </div>
+  </section>
+
+  <section>
+    <h2><b>C-2</b>조사 붙이기 — 받침에 따라 저절로</h2>
+    <p class="cap">"우유<b style="color:var(--ko)">를</b> 주세요", "물<b style="color:var(--ko)">을</b> 주세요" — 조사만 파란색. 학생은 조사를 고르지 않습니다(듣고 보며 익힘).</p>
+    <div class="screen" id="sC2">
+      <div class="sent"><div class="slot">무엇</div><div class="slot">어떻게</div><button class="say">말하기</button></div>
+      <div class="sug"><span class="lab">추천</span></div>
+      <div class="board" data-set="meal" data-mode="josa"></div>
+      <div class="fixed"><button class="yes">예</button><button class="no">아니요</button><button>어려워요</button><button>도와주세요</button></div>
+    </div>
+  </section>
+
+  <section>
+    <h2><b>C-3</b>묻는 말 — 의문사로 질문 만들기</h2>
+    <p class="cap">초5~6 순서: 뭐(무엇)·누구·어디 먼저, 언제·어떻게·왜는 나중(점선). "누구 가방이에요?" — 끝을 올려 읽습니다. 여기선 <em>도움</em> 상황.</p>
+    <div class="screen" id="sC3">
+      <div class="sent"><div class="slot">물음</div><div class="slot">무엇</div><button class="say">말하기</button></div>
+      <div class="qw"><button data-q="뭐">뭐(무엇)</button><button data-q="누구">누구</button><button data-q="어디">어디</button><button class="later">언제</button><button class="later">어떻게</button><button class="later">왜</button></div>
+      <div class="board" data-set="help" data-mode="q"></div>
+      <div class="fixed"><button class="yes">예</button><button class="no">아니요</button><button>어려워요</button><button>도와주세요</button></div>
+    </div>
+  </section>
+
+  <div class="part">5부 · 선생님 화면</div>
+  <section>
+    <h2><b>·</b>설정과 기록</h2>
+    <p class="cap">차름 설정 화면 꼴(①누구와 ②무엇을 ③오늘 할 것). 기록은 맞음/틀림이 아니라 반응 수준·촉진·<em>일반화</em>. 관문을 넘지 못했는데 판을 열면 <em>"선생님 판단으로 엶"</em>이 이후 기록에 따라다닙니다(막지 않고 드러냄). 앱의 해석은 가설로만, 의도 해석 칸은 없습니다.</p>
+    <div class="screen t">
+      <div class="logo">차름 로고 → charum.org</div>
+      <div class="tpad">
+        <div class="card"><h3><i>1</i>누구와 · 어디까지</h3>
+          <div class="chips"><span class="on">학생 ㄱ</span><span>학생 ㄴ</span><span>학생 ㄷ</span><span>+ 명단</span></div>
+          <div class="chips" style="margin-top:7px"><span>단서 도구</span><span class="on">관문 1 ✓</span><span class="on">관문 2 ✓</span><span>관문 3</span><span>관문 4</span></div>
+          <div class="chips" style="margin-top:5px"><span class="mark">판 B · 선생님 판단으로 엶</span></div>
+          <p class="hint">표상: 자기 물건 사진 → 007 사진 → 그림 → 상징. 한 번에 하나만 올리고, 못 쓰면 한 단계 되돌리기를 제안합니다.</p>
+        </div>
+        <div class="card"><h3><i>2</i>무엇을</h3>
+          <div class="chips"><span class="on">급식</span><span>놀이</span><span>도움</span><span>수업</span><span>이동</span><span>+ 상황 만들기</span></div>
+          <div class="chips" style="margin-top:7px"><span class="on">물</span><span class="on">우유</span><span class="on">밥</span><span class="on">숟가락</span><span>빵</span><span>+ 007에서 고르기</span></div>
+          <p class="hint">추천: 물 → 주세요 · 더 · 마실래요 · 싫어요 <u>고치기</u> · 제안 받기(AI, 선생님이 골라야 들어감). 학생이 그 순간 실제로 원하는 말에 맞추어 고칩니다.</p>
+        </div>
+        <div class="card"><h3>관문 기록 — 지워지지 않음</h3>
+          <div class="rec">
+            <span>관문 1</span><div class="bar"><span class="on">12/1 · 7/8 · 김교사</span><span class="on">12/3 · 8/8 · 보호자</span></div>
+            <span>관문 2</span><div class="bar"><span class="on">12/8 · 고름 7 · 받음 7</span><span>—</span></div>
+            <span>관문 3</span><div class="bar"><span>12/15 · 4/8 (일주일 뒤 다시)</span><span>—</span></div>
+          </div>
+          <p class="hint">두 어른의 결과를 나란히. 한 사람 앞에서만 넘는 문은 그 사람과의 습관일 수 있습니다.</p>
+        </div>
+        <div class="card"><h3>오늘 기록 — "물 주세요"</h3>
+          <div class="rec">
+            <span>반응</span><div class="bar"><span>무반응</span><span>관심</span><span>인식</span><span>집중</span><span class="on">참여</span></div>
+            <span>촉진</span><div class="bar"><span>신체</span><span>몸짓</span><span class="on">언어</span><span>독립</span></div>
+            <span>일반화</span><div class="bar"><span class="on">이 선생님</span><span>다른 어른</span><span>다른 곳</span><span>처음 상황</span></div>
+          </div>
+          <p class="hint">반응이 없거나 같은 것만 되풀이하면: 먼저 몸 상태(피로·통증·약물·감각)와 환경을 보세요. 학생이 누르면 반드시 응해 주세요.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="part">6부 · 짝 도구 — 단서 도구 (도상 → 지표, 전위)</div>
+  <section>
+    <h2><b>·</b>다음 일 소리</h2>
+    <p class="cap">관문 아래 학생을 위한 따로 된 도구입니다. 선생님이 <em>실제 일과 바로 앞에서</em> 단서를 켭니다(늘 같은 소리 + 학생 자기 물건 사진). 단서 다음엔 반드시 그 일이 일어나고, 학생이 앞서 움직이기 시작하면 간격을 조금씩 늘립니다. 소리 하나 = 일 하나. 학생은 고르지 않습니다. 같은 사진·기록을 그림판과 나눠 써서 문으로 이어집니다.</p>
+    <div class="pair">
+      <div class="screen phone" style="aspect-ratio:4/3;max-width:none">
+        <div class="cue"><img src="../media/words/keop.webp" alt="컵"><div class="snd">♪ 띵동 (간식 소리) — 학생 쪽 화면</div></div>
+      </div>
+      <div class="screen phone" style="aspect-ratio:auto;max-width:none">
+        <div class="tlist">
+          <div style="color:var(--sub)">선생님 휴대폰 · 학생 ㄱ</div>
+          <div class="row"><div><b>간식</b><small>띵동 + 자기 컵 사진</small><div class="gap"><span>바로</span><span class="on">10초</span><span>30초</span><span>1분</span></div></div><button data-say="띵동">단서 켜기</button></div>
+          <div class="row"><div><b>화장실</b><small>물소리 + 화장실 사진</small><div class="gap"><span class="on">바로</span><span>10초</span><span>30초</span></div></div><button data-say="쪼르륵">단서 켜기</button></div>
+          <div class="row"><div><b>하교</b><small>버스 소리 + 자기 가방 사진</small><div class="gap"><span class="on">바로</span><span>10초</span></div></div><button data-say="부릉">단서 켜기</button></div>
+          <div style="border-top:1px solid var(--line);padding-top:6px">단서 뒤 기대 행동(보이는 것만): <span class="chips" style="display:inline-flex"><span class="on">있음</span><span>없음</span><span>알 수 없음</span></span></div>
+          <div>어디서·누구와: <span class="chips" style="display:inline-flex"><span class="on">교실</span><span>급식실</span><span>집</span><span class="on">김교사</span><span>다른 어른</span></span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>바탕: 교육과정/국어/아이디어-그림낱말추천.md, 아이디어-단서도구.md (2026-12-01). 그림은 차름 낱말 그림(media/words). 디자인 시안이라 실제 앱이 아닙니다.</footer>
+</div>
+
+<script>
+const IMG='../media/words/';
+const W={물:'mul',우유:'uyu',밥:'bap',숟가락:'sutgarak',컵:'keop',주스:'juseu',빵:'ppang',사과:'sagwa',과자:'gwaja',
+  공:'gong',책:'chaek',연필:'yeonpil',텔레비전:'telrebijeon',놀이터:'noliteo',운동장:'undongjang',버스:'beoseu',
+  화장실:'hwajangsil',휴지:'hyuji',물티슈:'multisyu',약:'yak',선생님:'seonsaengnim',엄마:'eomma',가방:'gabang',신발:'sinbal'};
+const SET={
+  snack:['과자','우유','사과','빵','주스','공','책',null],
+  meal:['물','우유','밥','숟가락','컵','주스','빵','사과','과자',null,null,null],
+  play:['공','책','연필','텔레비전','놀이터','운동장','버스',null,null,null,null,null],
+  help:['화장실','휴지','물티슈','약','선생님','엄마','가방','신발','컵',null,null,null]};
+const SUG={물:['주세요','더','마실래요','싫어요'],우유:['주세요','더','싫어요'],밥:['주세요','더','다 먹었어요','싫어요'],
+  숟가락:['주세요','떨어졌어요'],컵:['주세요','어디 있어요'],주스:['주세요','마실래요','싫어요'],빵:['주세요','더','싫어요'],
+  사과:['주세요','좋아요','싫어요'],과자:['주세요','더','같이 먹어요']};
+const FIT={주세요:['공','책','연필'],'하고 싶어요':['공','책','텔레비전'],'가고 싶어요':['놀이터','운동장','버스']};
+const FWORD={공:'공놀이',책:'책 읽기',텔레비전:'텔레비전 보기'};
+function say(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';u.rate=.9;speechSynthesis.speak(u);}catch(e){}}
+function batchim(w){const c=w.charCodeAt(w.length-1)-0xAC00;return c>=0&&c<11172&&c%28!==0;}
+function josa(w,a,b){return batchim(w)?a:b}
+const img=w=>`<img src="${IMG+W[w]}.webp" alt="${w}" loading="lazy">`;
+
+/* 시작 전 약속 */
+(()=>{const s=document.getElementById('pre'),go=s.querySelector('.go'),bx=[...s.querySelectorAll('input')];
+ bx.forEach(b=>b.onchange=()=>{const ok=bx.every(x=>x.checked);go.disabled=!ok;go.classList.toggle('ready',ok);});
+ go.onclick=()=>document.getElementById('d1').scrollIntoView({behavior:'smooth',block:'center'});})();
+
+/* 관문 1·2: 사진 3장, 자리는 회차마다 무작위 */
+function door(id,pool,onTap){
+  const s=document.getElementById(id),box=s.querySelector('.door3');let n=1;
+  function round(){
+    const pick=pool.slice().sort(()=>Math.random()-.5).slice(0,3);
+    box.innerHTML='';pick.forEach(w=>{const d=document.createElement('div');d.className='ph';d.innerHTML=img(w);d.onclick=()=>onTap(w,s,next);box.appendChild(d);});
+    return pick;
+  }
+  function next(){n=Math.min(n+1,8);const c=s.querySelector('.count');if(c)c.textContent=n+' / 8회';const p=round();const o=s.querySelector('.obj');if(o)o.textContent=p[Math.floor(Math.random()*3)];}
+  const p=round();const o=s.querySelector('.obj');if(o)o.textContent=p[0];
+}
+door('d1',['컵','공','신발','가방','책','숟가락'],(w,s,next)=>setTimeout(next,250));
+door('d2',['과자','우유','사과','빵','주스','공'],(w,s,next)=>{s.querySelector('.got').innerHTML=`학생이 고른 것: <b>${w}</b> — 그대로 주세요`;s.dataset.w=w;});
+document.querySelectorAll('#d2 .tstrip button').forEach(b=>b.onclick=()=>{const s=document.getElementById('d2');s.querySelector('.got').textContent='학생이 고르면 그 물건을 그대로 주세요';
+  const box=s.querySelector('.door3');const pool=['과자','우유','사과','빵','주스','공'].sort(()=>Math.random()-.5).slice(0,3);box.innerHTML='';
+  pool.forEach(w=>{const d=document.createElement('div');d.className='ph';d.innerHTML=img(w);d.onclick=()=>{s.querySelector('.got').innerHTML=`학생이 고른 것: <b>${w}</b> — 그대로 주세요`;};box.appendChild(d);});});
+document.querySelectorAll('#d3 .tile').forEach(t=>t.onclick=()=>say(t.dataset.say+(t.dataset.say==='더'?'':'.')));
+document.querySelectorAll('.tlist button').forEach(b=>b.onclick=()=>say(b.dataset.say));
+
+/* 판 */
+document.querySelectorAll('.board[data-set]').forEach(bd=>{
+  const scr=bd.closest('.screen'),mode=bd.dataset.mode,sent=scr.querySelector('.sent');
+  SET[bd.dataset.set].forEach(w=>{const t=document.createElement('div');
+    if(!w){t.className='tile blank';bd.appendChild(t);return;}
+    t.className='tile';t.dataset.w=w;t.innerHTML=img(w)+`<span>${w}</span>`;bd.appendChild(t);});
+  const slots=sent?sent.querySelectorAll('.slot'):[];let noun=null,tail=null,frame=null,q=null;
+  function setNoun(w){noun=w;bd.querySelectorAll('.tile').forEach(x=>x.classList.toggle('sel',x.dataset.w===w));
+    if(!slots.length)return;const s=slots[mode==='q'?1:0];s.classList.add('on');
+    s.innerHTML=img(w)+w+(mode==='josa'?`<span class="josa">${josa(w,'을','를')}</span>`:'');}
+  function sentence(){
+    if(mode==='q')return q&&noun?`${q==='뭐'?noun+'에 뭐 있어요':q==='누구'?'누구 '+noun+josa(noun,'이에요','예요'):noun+josa(noun,'은','는')+' 어디 있어요'}?`:'';
+    if(mode==='frame'){if(!noun||!frame)return'';return frame==='가고 싶어요'?`${noun}에 가고 싶어요.`:`${frame==='주세요'?noun:(FWORD[noun]||noun)} ${frame}.`;}
+    if(!noun||!tail)return noun?noun+'.':'';
+    if(mode==='josa'&&tail==='주세요')return `${noun}${josa(noun,'을','를')} 주세요.`;
+    return `${noun} ${tail}.`;}
+  const sg=scr.querySelector('.sug');
+  function fillSug(list){if(!sg)return;sg.querySelectorAll('button').forEach(b=>b.remove());
+    for(let i=0;i<4;i++){const b=document.createElement('button');
+      if(list[i]){b.textContent=list[i];b.onclick=()=>{tail=list[i];slots[1].classList.add('on');slots[1].textContent=list[i];say(sentence());};}else b.className='empty';
+      sg.appendChild(b);}}
+  if(mode==='two'||mode==='josa')fillSug([]);
+  bd.addEventListener('click',e=>{const t=e.target.closest('.tile');if(!t||!t.dataset.w)return;
+    if(mode==='frame'&&frame&&!FIT[frame].includes(t.dataset.w))return;
+    tail=null;setNoun(t.dataset.w);
+    if(mode==='one'){say(noun+'.');return;}
+    if(mode==='two'||mode==='josa'){fillSug((SUG[noun]||[]).slice(0,4));slots[1].classList.remove('on');slots[1].textContent='어떻게';say(noun);}
+    if((mode==='frame'&&frame)||(mode==='q'&&q))say(sentence());});
+  scr.querySelectorAll('.frames button').forEach(b=>b.onclick=()=>{frame=b.dataset.f;scr.querySelectorAll('.frames button').forEach(x=>x.classList.toggle('sel',x===b));
+    slots[1].classList.add('on');slots[1].textContent=frame;bd.querySelectorAll('.tile[data-w]').forEach(x=>x.style.opacity=FIT[frame].includes(x.dataset.w)?1:.3);
+    if(noun&&FIT[frame].includes(noun))say(sentence());});
+  scr.querySelectorAll('.qw button:not(.later)').forEach(b=>b.onclick=()=>{q=b.dataset.q;slots[0].classList.add('on');slots[0].textContent=b.textContent;if(noun)say(sentence());});
+  const sb=scr.querySelector('.say');if(sb)sb.onclick=()=>{const s=sentence();if(s)say(s);};
+});
+document.querySelectorAll('.fixed button').forEach(b=>b.onclick=()=>say(b.textContent));
+</script>
+</body>
+</html>
