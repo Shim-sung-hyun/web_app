@@ -8,6 +8,8 @@
    - 2026-12-07: 사진 옆에 만화풍 그림을 함께 보이고 '그림 고치기' 표시. 그림이 없거나 마음에 안 들면 '그림 올리기'로
      직접 그린 그림을 올림 → 비공개 charum-inbox의 cartoon/<사진id>.webp 에 저장 → Claude가 '정리'할 때 배경을 빼고 넣음.
      GitHub 열쇠는 donate-config.php(기증 관리와 같은 것)에만 있다.
+   - 2026-12-07: 승인한 사진은 접어 둠(자료실 media/library.html에서 봄). 펼치면 체크를 풀어 나눔에서 뺄 수 있음.
+     맨 위는 '새로 온 사진'(지난 승인 뒤), 그 아래 접힌 '전에 넘긴 사진'·'승인한 사진'.
    ===================================================================== */
 require dirname(__DIR__) . '/common/autoload.php';   /* 라이믹스는 한 칸 위(서버 맨 위 폴더) */
 Context::init();
@@ -77,6 +79,10 @@ if (isset($_GET['art'])) {
   .lead { color:var(--soft); font-size:15px; margin:0 0 6px; }
   .check { font-size:14px; color:var(--soft); margin:0 0 16px; }
   .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:12px; }
+  h2 { font-size:17px; margin:22px 0 8px; }
+  details > summary { font-size:17px; font-weight:700; margin:22px 0 8px; cursor:pointer; }
+  details > summary small { font-weight:400; font-size:14px; color:var(--soft); margin-left:6px; }
+  .empty { color:var(--soft); font-size:15px; margin:0 0 6px; }
   .ph { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:8px; }
   .ph.on { background:var(--ok); border-color:var(--okLine); }
   .ph .pair { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:4px; }
@@ -106,14 +112,14 @@ if (isset($_GET['art'])) {
 <body>
 <main>
 <h1>사진 나눔 승인</h1>
-<p class="lead">차름 자료실에서 다른 선생님이 받을 수 있게 할 사진을 고릅니다. 고른 뒤 아래 <b>승인 줄 복사</b>를 눌러 Claude 대화에 붙여 주세요.</p>
+<p class="lead">차름 자료실에서 다른 선생님이 받을 수 있게 할 사진을 고릅니다. 고른 뒤 아래 <b>승인 줄 복사</b>를 눌러 Claude 대화에 붙여 주세요. 이미 승인한 사진은 접혀 있고 <a href="https://shim-sung-hyun.github.io/web_app/media/library.html" target="_blank" rel="noopener">자료실</a>에서 볼 수 있어요.</p>
 <p class="check">왼쪽은 사진, 오른쪽은 그 사진을 바꾼 만화풍 그림입니다. 눌러서 크게 보며 확인: 사람 얼굴·몸, 이름표·번호, 학교 이름, 학생 작품이 보이지 않는지. 그림의 글자가 뭉개졌거나 모양이 이상하면 <b>그림 고치기</b>에 표시하세요. 승인한 사진은 사진·그림·색칠 도안이 함께 나뉘고, 조건은 CC BY-NC 4.0(출처 표시·비영리)입니다.</p>
-<div class="grid" id="grid">불러오는 중…</div>
+<div id="grid">불러오는 중…</div>
 </main>
 <div class="bar"><div>
   <button class="main" id="copy">승인 줄 복사</button>
-  <button class="plain" id="all">모두 고르기</button>
-  <button class="plain" id="none">모두 빼기</button>
+  <button class="plain" id="all">새 사진 모두 고르기</button>
+  <button class="plain" id="none">처음대로 되돌리기</button>
   <span id="msg"></span>
 </div></div>
 <input type="file" id="file" accept="image/*" hidden>
@@ -124,18 +130,18 @@ if (isset($_GET['art'])) {
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const KEY = 'charum.shareReview';
   const GH = 'https://shim-sung-hyun.github.io/web_app/media/';   // 공개 자료(사진·목록)는 GitHub 사이트에서
-  let photos = [], on = new Set(), fix = new Set(), sent = new Set(), mine = {}, upFor = null;
+  let photos = [], ok = new Set(), since = '', opened = {}, on = new Set(), fix = new Set(), sent = new Set(), mine = {}, upFor = null;
   try {
     const [p, s] = await Promise.all([fetch(GH + 'photos/photos.json', {cache:'no-cache'}).then(r => r.json()), fetch(GH + 'share.json', {cache:'no-cache'}).then(r => r.json())]);
     photos = p.photos || [];
     let saved = null; try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
-    on = new Set(saved || s.photos || []);
+    ok = new Set(s.photos || []); since = s.photosApproved || '';
+    on = new Set([...ok, ...(saved || []).filter(id => !ok.has(id))]);   /* 승인한 것 + 이 브라우저에서 새로 고른 것 */
     try { fix = new Set(JSON.parse(localStorage.getItem(KEY + '.fix') || '[]')); } catch (e) {}
   } catch (e) { $('grid').textContent = '목록을 불러오지 못했어요: ' + e.message; return; }
   fetch('?art=1', {cache:'no-store'}).then(r => r.json()).then(j => { if (j.ok) { j.ids.forEach(id => sent.add(id)); draw(); } }).catch(() => {});
-  const keep = () => { try { localStorage.setItem(KEY, JSON.stringify([...on])); localStorage.setItem(KEY + '.fix', JSON.stringify([...fix])); } catch (e) {} };
-  function draw() {
-    $('grid').innerHTML = photos.map((p, n) => `
+  const keep = () => { try { localStorage.setItem(KEY, JSON.stringify([...on].filter(id => !ok.has(id)))); localStorage.setItem(KEY + '.fix', JSON.stringify([...fix])); } catch (e) {} };
+  const card = (p, n) => `
       <div class="ph${on.has(p.id) ? ' on' : ''}${fix.has(p.id) ? ' bad' : ''}" data-n="${n}">
         <div class="pair">
           <img loading="lazy" src="${esc(GH + 'photos/' + ((p.files || {}).photo || p.id + '/photo.jpg'))}" alt="${esc(p.title)} 사진">
@@ -148,9 +154,20 @@ if (isset($_GET['art'])) {
         ${sent.has(p.id) ? '<div class="sent">✓ 그림을 올려 두었어요. Claude가 정리할 때 넣어요.</div>'
           : `<button class="up${(p.files || {}).cartoon ? '' : ' need'}" data-up>${(p.files || {}).cartoon ? '다른 그림 올리기' : '그림 올리기'}</button>`}
         ${(p.files || {}).cartoon && !sent.has(p.id) ? `<label class="fix"><input type="checkbox" data-k="fix" ${fix.has(p.id) ? 'checked' : ''}> 그림 고치기</label>` : ''}
-      </div>`).join('');
+      </div>`;
+  const isNew = p => !ok.has(p.id) && (!since || (p.added || '') >= since);
+  function draw() {
+    const grp = {nu: [], old: [], ok: []};
+    photos.forEach((p, n) => grp[ok.has(p.id) ? 'ok' : isNew(p) ? 'nu' : 'old'].push(card(p, n)));
+    const fold = (k, title, note) => grp[k].length ? `<details data-g="${k}"${opened[k] ? ' open' : ''}><summary>${title} ${grp[k].length}장<small>${note}</small></summary><div class="grid">${grp[k].join('')}</div></details>` : '';
+    $('grid').innerHTML = `<h2>새로 온 사진 ${grp.nu.length}장</h2>`
+      + (grp.nu.length ? `<div class="grid">${grp.nu.join('')}</div>` : '<p class="empty">지난 승인 뒤로 새로 온 사진이 없어요.</p>')
+      + fold('old', '전에 넘긴 사진', '나누지 않기로 한 사진. 나누려면 펼쳐서 체크')
+      + fold('ok', '승인한 사진', '자료실에서 나누는 중. 빼려면 펼쳐서 체크를 풀기');
+    $('grid').querySelectorAll('details').forEach(d => d.ontoggle = () => { opened[d.dataset.g] = d.open; });
     const nf = photos.filter(p => fix.has(p.id)).length;
-    $('msg').textContent = `${on.size} / ${photos.length}장 고름` + (nf ? ` · 그림 고치기 ${nf}장` : '');
+    const add = [...on].filter(id => !ok.has(id)).length, drop = [...ok].filter(id => !on.has(id)).length;
+    $('msg').textContent = `새로 고름 ${add}장` + (drop ? ` · 나눔에서 뺌 ${drop}장` : '') + (nf ? ` · 그림 고치기 ${nf}장` : '');
   }
   $('grid').onclick = e => {
     const box = e.target.closest('.ph'); if (!box) return;
@@ -178,8 +195,8 @@ if (isset($_GET['art'])) {
       $('msg').textContent = '그림을 올렸어요. Claude에게 "올린 그림 정리해 줘"라고 하면 넣어요.';
     } catch (e) { $('msg').textContent = e.message; }
   };
-  $('all').onclick = () => { photos.forEach(p => on.add(p.id)); keep(); draw(); };
-  $('none').onclick = () => { on.clear(); keep(); draw(); };
+  $('all').onclick = () => { photos.filter(isNew).forEach(p => on.add(p.id)); keep(); draw(); };
+  $('none').onclick = () => { on = new Set(ok); keep(); draw(); };
   $('copy').onclick = async () => {
     const ids = photos.map(p => p.id).filter(id => on.has(id));
     const bad = photos.map(p => p.id).filter(id => fix.has(id));
