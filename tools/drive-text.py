@@ -8,7 +8,7 @@
       → 글폴더/<드라이브 경로>.txt  (이미 있는 txt는 건너뜀)
 
   hwp  : 통째로 받아 tools/hwp-text.py 로 글자 추출
-  pdf  : 통째로 받아 pdftotext (글자가 깨진 교과서 PDF는 OCR이 필요 — 교육과정/국어/README.md)
+  pdf  : 통째로 받아 pdftotext (글자가 깨진 교과서 PDF는 OCR이 필요 — charum-curriculum의 교육과정/국어/README.md)
   pptx : 수십 MB짜리도 통째로 받지 않음 — HTTP Range로 zip 목차와 슬라이드·노트 xml만 읽음(보통 1~3%)
   zip 등 나머지는 건너뜀.
 

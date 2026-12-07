@@ -52,7 +52,7 @@
 
  [교과 자료 읽기 — 드라이브 PDF·한글 문서]
   hwp-text.py      HWP 5.0(한글) 본문 글자 뽑기(2026-12-02) — 표준 파이썬만, 패키지 설치 없음. PDF는 pdftotext.
-                   쓰는 곳: 교육과정/통합/ 1학년 지도안 278개. 방법은 교육과정/통합/README.md.
+                   쓰는 곳: 통합 1학년 지도안 278개(정리는 charum-curriculum). 방법은 그 저장소의 교육과정/통합/README.md.
   drive-text.py    드라이브 공유 폴더 → 글자(2026-12-07) — tree 폴더ID(하위까지 목록) · get 목록 글폴더 [--only 지도안] [--kinds hwp,pdf,pptx] [--raw: 2단 지면 pdf를 읽는 차례대로, 교육과정/수학 때]
                    hwp는 hwp-text, pdf는 pdftotext, pptx는 통째로 받지 않고 Range로 슬라이드·노트 글만(보통 1~5%). 쓰는 곳: 교육과정/국어 천재교육 정리.
  [선생님 화면 도구 — 브라우저로 여는 html(주소: https://shim-sung-hyun.github.io/web_app/ + 경로). 자리는 옮기지 않음(주소가 바뀌면 불편)]
