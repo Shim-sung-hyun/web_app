@@ -3,7 +3,8 @@
 
 쓰는 법
   python3 tools/drive-text.py tree 폴더ID > 목록.json          # 하위 폴더까지 파일 목록(경로·id)
-  python3 tools/drive-text.py get 목록.json 글폴더 [--only 지도안,핵심정리] [--kinds hwp,pdf,pptx] [--jobs 6]
+  python3 tools/drive-text.py get 목록.json 글폴더 [--only 지도안,핵심정리] [--kinds hwp,pdf,pptx] [--jobs 6] [--raw]
+      --raw : pdf를 -layout 없이 뽑음(2단 지면 지도서는 이쪽이 읽는 차례대로 나옴 — 교과-수학 때)
       → 글폴더/<드라이브 경로>.txt  (이미 있는 txt는 건너뜀)
 
   hwp  : 통째로 받아 tools/hwp-text.py 로 글자 추출
@@ -19,6 +20,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DL = 'https://drive.usercontent.google.com/download?id=%s&export=download&confirm=t'
+RAW = False
 UA = {'User-Agent': 'Mozilla/5.0'}
 
 
@@ -141,7 +143,7 @@ def one(item, outdir, hwp_text):
                 if ext == 'hwp':
                     txt = hwp_text(tmp)
                 else:
-                    txt = subprocess.run(['pdftotext', '-layout', tmp, '-'], capture_output=True, text=True).stdout
+                    txt = subprocess.run(['pdftotext'] + ([] if RAW else ['-layout']) + [tmp, '-'], capture_output=True, text=True).stdout
             finally:
                 os.unlink(tmp)
             note = '%dKB' % (size // 1024)
@@ -162,6 +164,7 @@ def main():
     g.add_argument('--only', help='파일 이름에 이 말 가운데 하나가 든 것만(쉼표로)')
     g.add_argument('--kinds', default='hwp,pdf,pptx')
     g.add_argument('--jobs', type=int, default=6)
+    g.add_argument('--raw', action='store_true', help='pdf를 -layout 없이(2단 지면)')
     a = ap.parse_args()
     if a.cmd == 'tree':
         json.dump(tree(a.folder), sys.stdout, ensure_ascii=False, indent=1)
@@ -172,6 +175,8 @@ def main():
     if a.only:
         words = a.only.split(',')
         items = [i for i in items if any(w in i['path'].rsplit('/', 1)[-1] for w in words)]
+    global RAW
+    RAW = a.raw
     hwp_text = load_hwp()
     with ThreadPoolExecutor(a.jobs) as ex:
         for st, p in ex.map(lambda i: one(i, a.outdir, hwp_text), items):
