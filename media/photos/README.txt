@@ -13,6 +13,7 @@
   media/photos/<id>/photo.jpg   사진(긴 쪽 1280, 위치 정보 지움)
   media/photos/<id>/art.jpg     끝 그림(사진을 옮긴 깔끔한 그림, 있으면)
   media/photos/<id>/line.png    색칠 도안(있으면)
+  media/photos/<id>/cartoon.webp 만화풍 그림(바탕 투명, 긴 쪽 512) — 그림 당번(tools/photo-cartoon.py, GitHub Actions)이 저절로 그림. files.cartoon
   media/photos/photos.json      목록
   media/photos/review.html      (2026-11-26부터 charum.org/charum-api/donate-admin.php로 넘겨 주기만 — 관리자 로그인) 기증 사진 확인 화면(예전 방식, 확인 글자) — 지금은 charum.org/charum-api/donate-admin.php(관리자 로그인)
   media/photos/snap.html        사진 넣기(2026-11-21, 선생님 휴대폰 전용): 찍거나 앨범에서 고르면 사진마다 이름 칸(최근 이름 단추) → 고친 뒤 "넣기" → <폴더>/<물건>/날짜.jpg.

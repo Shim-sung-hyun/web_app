@@ -79,6 +79,7 @@
 - **모으는 길**: ① 제작자: 구글 드라이브 "차름 사진함"(Claude가 보고 확인 화면 → 고른 것만, `inbox-log.json`) 또는 `collect.html`(휴대폰, Gemini 키 검사). ② 선생님 기증: 001 "내 사진 → 기증"(Gemini 키 검사 필수) / **휴대폰에서 받기** `photo-send.html`(QR로만, 한 번에 여러 장, 사진마다 사용·찍은 것·기증(선택), 기증 체크는 늘 빈 채로, 동의 문구 CC BY-NC) / 사진 다리(app 900, 문구는 같게 색은 따로 — 한쪽을 고치면 다른 쪽도 맞춤).
 - **검토**: 관리자 로그인 → 회원 메뉴 "기증 사진 N" → `donate-admin.php`에서 고른 것을 비공개 저장소 `charum-inbox`로 → Claude가 권리(초상권·개인 정보·저작권·상표) 검토 → 괜찮으면 공개 모음에, 걸리면 `flagged/`로 돌려보냄(그대로/고친 것/빼기 → `decisions/`). 공개 저장소엔 검토를 마친 사진만.
 - 제작자용 만들기 화면(001 폴더): `sample-maker`(도형 확인 → photos.json), `art-maker`(끝 그림), `line-maker`(도안). 결과를 Claude에게 주면 모음에 넣음.
+- **그림 당번**(2026-12-07 선생님): 사진 모음에 들어간 사진은 GitHub Actions가 4시간마다 Cloudflare로 만화풍 그림(`cartoon.webp`, 그림체는 서식지 소품·옛 만화풍 동물 — 본보기 `tools/photo-cartoon-style.jpg`)을 저절로 그려 넣음. 사용량이 차면 다음 차례에 이어서. `tools/photo-cartoon.py`.
 - 설명서는 기증을 권하는 말로(금지는 끝에 짧게).
 
 ## 5. 목소리·키·서버

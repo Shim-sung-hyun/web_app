@@ -22,6 +22,9 @@
                    비슷한 말·파일 이름 한글은 media/synonyms.json. 그림·소리를 넣거나 옮긴 뒤 돌림
   hooks/media-guard.py  Claude Code hook(.claude/settings.json) — 세션 시작·프롬프트 글 쓸 때 위 둘을 저절로 돌려 알려 줌(사람이 돌릴 일 없음)
  [그림 자르기 — 받은 jpg에서 투명 webp로]
+  photo-cartoon.py 그림 당번(2026-12-07): 사진 모음 → 만화풍 그림 media/photos/<id>/cartoon.webp(바탕 투명). 그림체 본보기 tools/photo-cartoon-style.jpg(데이지·달팽이·통나무·벌).
+                   GitHub Actions .github/workflows/photo-cartoon.yml이 4시간마다·photos.json이 바뀔 때 저절로(Cloudflare FLUX.2 klein, 비밀 칸 CF_ACCOUNT_ID·CF_API_TOKEN).
+                   사용량이 차면 다음 차례에 이어서, 세 번 실패하면 건너뜀(media/photos/cartoon-log.json) · 손으로: Actions → photo-cartoon → Run workflow(장 수·id·redo)
   gemini-logo.py   Gemini 그림 오른쪽 아래 흰 반짝이 로고 지우기(2026-11-22) — 덮어 그린 투명도를 거꾸로 셈해 원래 색으로(결·선이 그대로).
                    자리는 저절로 찾음(보통 오른쪽·아래 96점, 48 크기) · --inplace · --out 폴더 · --check · --force(흰 바탕이라 못 찾을 때 기본 자리). 투명도 지도 gemini-logo-alpha48.png
   bing-cut.py      빙 연필풍(흰 종이) 그림 자르기. 소품(기본, 회색 그림자 함께) · --animal 몸만 · --plant 가지 사이도 투명

@@ -1,0 +1,52 @@
+# 그림 당번 — 사진 모음(media/photos)에 만화풍 그림이 없는 사진을 Cloudflare로 그려 넣음(2026-12-07)
+# 필요한 것: 저장소 Settings → Secrets and variables → Actions 에 CF_ACCOUNT_ID, CF_API_TOKEN (Workers AI 권한)
+name: photo-cartoon
+on:
+  schedule:
+    - cron: '23 */4 * * *'      # 4시간마다(사용량이 다 차면 다음 차례에 이어서)
+  workflow_dispatch:
+    inputs:
+      max:
+        description: '이번에 그릴 장 수'
+        default: '4'
+      id:
+        description: '이 사진만(영문 id, 비우면 그림 없는 것 차례로)'
+        default: ''
+      redo:
+        description: '있는 그림도 다시(yes)'
+        default: ''
+  push:
+    branches: [main]
+    paths: ['media/photos/photos.json']
+permissions:
+  contents: write
+concurrency:
+  group: photo-cartoon
+  cancel-in-progress: false
+jobs:
+  draw:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install pillow==11.0.0
+      - name: draw
+        env:
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          MAX: ${{ github.event.inputs.max || '8' }}
+        run: |
+          ARGS=""
+          [ -n "${{ github.event.inputs.id }}" ] && ARGS="$ARGS --id ${{ github.event.inputs.id }}"
+          [ "${{ github.event.inputs.redo }}" = "yes" ] && ARGS="$ARGS --redo"
+          python3 tools/photo-cartoon.py $ARGS
+      - name: save
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add media/photos
+          git diff --cached --quiet && exit 0
+          git commit -m "그림 당번: 사진 모음 만화풍 그림(cartoon.webp)"
+          for i in 1 2 3; do git pull --rebase -q origin main && git push -q origin HEAD:main && exit 0; sleep 5; done
+          exit 1
