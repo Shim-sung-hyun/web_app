@@ -3,4 +3,4 @@
 - 공통교육과정 성취기준: [`국민공통/교육과정.md`](국민공통/교육과정.md) (원문 `국민공통/교육과정-원문.txt`)
 - 기본교육과정 성취기준: [`기본/교육과정.md`](기본/교육과정.md)
 - 앱 기획 글(선생님이 쓴 것): [`기획-다음말그림판.md`](기획-다음말그림판.md), [`아이디어-그림낱말추천.md`](아이디어-그림낱말추천.md), [`아이디어-단서도구.md`](아이디어-단서도구.md), [`비교-기본과-공통.md`](비교-기본과-공통.md), 시안 [`aac-suggest-design.html`](aac-suggest-design.html)
-- **교과서·지도서 정리**(단원·차시·놀이·지도할 때 유의할 점)는 선생님들끼리만 나누는 비공개 저장소에 있다: [charum-curriculum / 교육과정/국어](https://github.com/Shim-sung-hyun/charum-curriculum/tree/main/교육과정/국어)
+- **교과서·지도서 정리**(단원·차시·놀이·지도할 때 유의할 점)는 선생님들끼리만 나누는 비공개 저장소에 있다: [charum-curriculum / 교육과정/국어](https://github.com/charum-teachers/charum-curriculum/tree/main/교육과정/국어)

@@ -2,7 +2,7 @@
 
 **모든 교과 앱이 함께 쓰는 기준 자료.** 앱을 만들거나 설명서에 "어떤 성취기준과 이어지는지" 적을 때 여기부터 본다.
 
-교과서·지도서 정리(단원·차시·놀이)는 선생님들끼리만 나누는 비공개 저장소 [charum-curriculum](https://github.com/Shim-sung-hyun/charum-curriculum)에 같은 짜임(`교육과정/<교과>/국민공통|기본/…`)으로 있다. 아래 그림에서 *표 붙은 것이 그쪽에 있다.
+교과서·지도서 정리(단원·차시·놀이)는 선생님들끼리만 나누는 비공개 저장소 [charum-curriculum](https://github.com/charum-teachers/charum-curriculum)에 같은 짜임(`교육과정/<교과>/국민공통|기본/…`)으로 있다. 아래 그림에서 *표 붙은 것이 그쪽에 있다.
 
 ## 짜임
 
@@ -26,7 +26,7 @@
 ```
 
 - 교과: 통합(초1~2 바른 생활·슬기로운 생활·즐거운 생활) · 국어 · 수학 · 과학 · 사회 · 도덕 · 실과 · 체육 · 음악 · 미술 · 영어(기본은 생활영어) · 진로와직업 · 정보통신활용 · 보건 · 창의적체험활동 · 일상생활활동.
-- 지도서·교과서까지 정리한 교과(비공개 저장소): [국어](https://github.com/Shim-sung-hyun/charum-curriculum/blob/main/%EA%B5%90%EC%9C%A1%EA%B3%BC%EC%A0%95/%EA%B5%AD%EC%96%B4/README.md) · [수학](https://github.com/Shim-sung-hyun/charum-curriculum/blob/main/%EA%B5%90%EC%9C%A1%EA%B3%BC%EC%A0%95/%EC%88%98%ED%95%99/README.md) · [과학](https://github.com/Shim-sung-hyun/charum-curriculum/blob/main/%EA%B5%90%EC%9C%A1%EA%B3%BC%EC%A0%95/%EA%B3%BC%ED%95%99/README.md) · [통합](https://github.com/Shim-sung-hyun/charum-curriculum/blob/main/%EA%B5%90%EC%9C%A1%EA%B3%BC%EC%A0%95/%ED%86%B5%ED%95%A9/README.md). 나머지는 교육과정 파일만 있다. 학년 폴더는 자료가 생길 때 만든다.
+- 지도서·교과서까지 정리한 교과(비공개 저장소): [국어](https://github.com/charum-teachers/charum-curriculum/blob/main/%EA%B5%90%EC%9C%A1%EA%B3%BC%EC%A0%95/%EA%B5%AD%EC%96%B4/README.md) · [수학](https://github.com/charum-teachers/charum-curriculum/blob/main/%EA%B5%90%EC%9C%A1%EA%B3%BC%EC%A0%95/%EC%88%98%ED%95%99/README.md) · [과학](https://github.com/charum-teachers/charum-curriculum/blob/main/%EA%B5%90%EC%9C%A1%EA%B3%BC%EC%A0%95/%EA%B3%BC%ED%95%99/README.md) · [통합](https://github.com/charum-teachers/charum-curriculum/blob/main/%EA%B5%90%EC%9C%A1%EA%B3%BC%EC%A0%95/%ED%86%B5%ED%95%A9/README.md). 나머지는 교육과정 파일만 있다. 학년 폴더는 자료가 생길 때 만든다.
 - 통합은 기본이 세 교과로 나뉘어 `기본/교육과정-바른생활.md`처럼 이름에 교과를 붙였다.
 
 ## 기본교육과정 (특수교육)
