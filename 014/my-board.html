@@ -249,7 +249,7 @@ body.nocolor .cell{--kc:#CFD5DB}
 #rotate .ph{width:70px;height:110px;border:5px solid var(--blue);border-radius:14px;animation:turn 2.4s ease-in-out infinite}
 #rotate p{font-size:20px;margin:0}
 @keyframes turn{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
-@media (orientation:portrait) and (max-width:600px){ body:not(.setup):not(.admin) #rotate{display:flex} }
+@media (orientation:portrait) and (max-width:600px){ body:not(.setup):not(.admin):not(.gating) #rotate{display:flex} }
 #grid.two{grid-template-rows:repeat(2,minmax(0,1fr))}
 #side.one{grid-template-rows:repeat(2,minmax(0,1fr))}
 #side.two{grid-template-columns:1fr 1fr;grid-template-rows:repeat(2,minmax(0,1fr))}
@@ -1653,11 +1653,14 @@ async function start(){
 /* 관문 1·관문 2·판 A — 사진 칸 */
 function photoGrid(list){
   const A=$('photoArea'); A.classList.remove('hide'); A.classList.toggle('nolabel',!set.label||!!S.g);   /* 관문 판정 중에는 글자를 숨김 — 글자로 맞히지 않고 사진을 알아보는지 보려고 */
-  const n=list.length, cols=n<=2?n:n<=4?n===3?3:2:n<=6?3:4, rows=Math.ceil(n/cols);
-  const vw=innerWidth-64, vh=innerHeight-88, size=Math.min((vw-(cols-1)*22)/cols,(vh-(rows-1)*22)/rows-50,420);
+  const n=list.length, vw=innerWidth-64, vh=innerHeight-88, fit=c=>{ const r=Math.ceil(n/c); return Math.min((vw-(c-1)*22)/c,(vh-(r-1)*22)/r-50,420); };
+  let cols=n<=2?n:n<=4?n===3?3:2:n<=6?3:4;
+  if(S.g) for(let c=1;c<=n;c++) if(fit(c)>fit(cols)+1) cols=c;   /* 관문: 세로 화면이면 줄을 바꿔 사진을 가장 크게 */
+  const size=fit(cols);
   A.style.gridTemplateColumns=`repeat(${cols},${Math.max(120,size)}px)`;
   A.innerHTML=list.map(p=>`<div class="pc" data-k="${p.id}"><img src="${esc(phUrl(p))}" alt=""><span>${esc(p.name)}</span></div>`).join('');
 }
+addEventListener('resize',()=>{ const g=S.g; if(g&&g.ph==='wait'&&!$('photoArea').classList.contains('hide')) photoGrid(g.cur.list); });   /* 관문 중 기기를 돌리면 다시 맞춤 */
 function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.random()*(i+1)|0; [a[i],a[j]]=[a[j],a[i]]; } return a; }
 function startPhotos(){ photoGrid(usablePhotos().slice(0,12)); }   /* 판 A */
 function bigShow(p,ms){
