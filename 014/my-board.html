@@ -282,6 +282,7 @@ body.compact #places:not(.cy) #placeSide{grid-template-columns:1fr 1fr;grid-temp
 .cyp .plRow.big .pl b{font-size:clamp(22px,3vw,34px)}
 #placeBtn{flex:0 0 auto;width:calc(var(--rowH,96px) * .8);border:2px solid var(--line);border-radius:12px;background:#fff center/80% no-repeat;cursor:pointer;padding:0}
 #done{position:fixed;inset:0;background:var(--desk);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;z-index:25}
+#doneNote{position:absolute;right:16px;bottom:58px;max-width:min(440px,80vw);margin:0;font-size:14px;line-height:1.6;color:#6B716C;text-align:right;word-break:keep-all;white-space:pre-line}
 #done h2{font-family:var(--f-display);font-weight:400;font-size:46px;margin:0;color:var(--blue-d)}
 #doneRes{position:absolute;right:16px;bottom:14px;font-size:13px;color:#8A939B;background:transparent;border-color:#DCD9D2}
 /* 관문 판정(2026-12-06) */
@@ -544,7 +545,7 @@ body:not(.admin) #admin{display:none}
 </div>
 <div id="places" class="hide"><button type="button" id="plBack" class="hide" aria-label="있던 곳으로"></button><div class="plMain"><h2>지금 어디예요?</h2><div id="placeGrid"></div></div><div id="placeSide"></div></div>
 <div id="big" class="hide"></div>
-<div id="done" class="hide"><h2>오늘은 여기까지</h2><button class="mini hide" id="doneRes" type="button">선생님: 결과 보기</button></div>
+<div id="done" class="hide"><h2>오늘은 여기까지</h2><p id="doneNote" class="hide"></p><button class="mini hide" id="doneRes" type="button">선생님: 결과 보기</button></div>
 <div id="gpanel" class="hide"><div class="box" id="gbox"></div></div>
 <div id="rotate"><div class="ph"></div><p>기기를 가로로 돌려 주세요</p></div>
 
@@ -1610,7 +1611,7 @@ async function start(){
   stopSay(); document.body.classList.remove('setup'); document.body.classList.toggle('mine',set.use==='aac'); goFull();
   document.body.classList.toggle('nocolor',!set.color);
   $('done').classList.add('hide'); $('big').classList.add('hide');
-  ['photoArea','boardB','cue','prog','gbar','doneRes'].forEach(id=>$(id).classList.add('hide'));
+  ['photoArea','boardB','cue','prog','gbar','doneRes','doneNote'].forEach(id=>$(id).classList.add('hide'));
   await checkPack();
   S.turn=0; S.seen=[];
   if(S.door) return startGate();
@@ -1747,12 +1748,16 @@ function gFinish(){
   (set.gr[set.who]=set.gr[set.who]||[]).push(res); save();
   LOG.push({s:set.who,t:res.t,m:g.d,w:'결과',res:`${ok}/${G.trials} ${passed?'넘음':'아직'}`,adult:g.adult}); RecordKit.save(KEY+'log',LOG);
   ProgBar.draw($('prog'),G.trials,G.trials); $('done').classList.remove('hide'); $('doneRes').classList.remove('hide'); S.res=res; window.Usage&&Usage.done();
+  doneNote(g.d==='door1'?(passed?'관문 1이 끝났어요. 관문 2는 쉬었다가 같은 날 해도 돼요.\n아래 결과 보기에서 이어 가요.':'관문 1이 끝났어요.\n아래 결과 보기에서 결과와 해 볼 것을 확인해요.')
+    :'관문 2가 끝났어요.\n아래 결과 보기에서 확인해요.');
 }
 function gRest(){ const g=gEnd(); if(!g) return;   /* 반응 없음 3번: 오늘은 여기까지 — 판정하지 않고 잠그지 않음 */
   const res={d:g.d,t:Date.now(),ok:g.rows.filter(r=>r.ok).length,n:g.i,pass:GATE[g.d].pass,passed:false,stop:1,rest:1,adult:g.adult,rows:g.rows};
   (set.gr[set.who]=set.gr[set.who]||[]).push(res); save();
   LOG.push({s:set.who,t:res.t,m:g.d,w:'오늘은 여기까지',res:`반응 없음 ${GATE.maxNone}번 · ${g.i}번째까지`,adult:g.adult}); RecordKit.save(KEY+'log',LOG);
-  $('done').classList.remove('hide'); $('doneRes').classList.remove('hide'); S.res=res; }
+  $('done').classList.remove('hide'); $('doneRes').classList.remove('hide'); S.res=res;
+  doneNote('반응 없음이 3번이라 멈췄어요. 잠기지 않아요.\n학생 컨디션이 좋을 때 같은 날 다시 해도 돼요.'); }
+function doneNote(t){ const n=$('doneNote'); n.textContent=t; n.classList.remove('hide'); }
 const gRestNote=d=>{ const z=GR(set.who).filter(x=>x.d===d).pop(); return z&&z.rest?`<p class="kwlock">지난번(${md(z.t)})은 반응 없음이 ${GATE.maxNone}번이라 '오늘은 여기까지'로 멈췄어요. 판정하지 않았고 잠기지 않아요 — 학생 컨디션이 좋은 때 다시 해요.</p>`:''; };
 function gAbort(){ const g=gEnd(); if(!g) return;
   (set.gr[set.who]=set.gr[set.who]||[]).push({d:g.d,t:Date.now(),ok:g.rows.filter(r=>r.ok).length,n:g.rows.length,pass:GATE[g.d].pass,passed:false,stop:1,adult:g.adult,rows:g.rows}); save();
@@ -1963,7 +1968,7 @@ function kUse(){ if(set.use!=='aac') return; $('kUse').classList.remove('hide');
     <div class="hint" style="margin:10px 0 0">안 쓴 말은 학생과 함께 그 그림을 보며 말해 보면 좋아요.</div>`; }
 function kPrep(){ if(set.use!=='aac') return; $('kPrepBox').innerHTML=['door1','door2'].map(d=>`<ul class="kprep"><li><b>${GATE[d].name}</b></li>${PREP[d].need.map(x=>`<li>· ${x}</li>`).join('')}</ul>`).join(''); }
 function kFlash(){ const els=[$('c3'),$('cPrep')]; els.forEach(e=>{ e.classList.remove('kflash'); void e.offsetWidth; e.classList.add('kflash'); }); $('c3').scrollIntoView({behavior:'smooth',block:'start'}); }
-$('doneRes').onclick=()=>{ const r=S.res; $('done').classList.add('hide'); $('doneRes').classList.add('hide'); stopSay(); document.body.classList.add('setup'); drawSetup(); if(r){ if(set.use==='aac') kView('2'); else gResult(r); } };
+$('doneRes').onclick=()=>{ const r=S.res; $('done').classList.add('hide'); $('doneRes').classList.add('hide'); $('doneNote').classList.add('hide'); stopSay(); document.body.classList.add('setup'); drawSetup(); if(r){ if(set.use==='aac') kView('2'); else gResult(r); } };
 
 /* 판 B */
 const B={s1:null,s2:null};
