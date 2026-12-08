@@ -1574,7 +1574,7 @@ function voiceNote(){
 }
 async function loadPhotos(){ PH=set.who?await DB.all(set.who):[]; drawPhotos(); }
 function drawPhotos(){
-  $('photoList').innerHTML=PH.map(p=>`<div class="ph${p.src?' demo':''}" data-id="${p.id}"><div class="im"><img src="${esc(phUrl(p))}" alt="" title="눌러서 물건이 가운데 오게 맞추기">${p.blob&&!p.framed?'<span class="fit">눌러서 맞추기</span>':''}</div><input value="${esc(p.name)}" placeholder="낱말 적기" maxlength="12"><div class="phb"><button class="lk${p.like?' on':''}" type="button" title="관문 2에 쓸 사진(3장)">${p.like?'관문 2 ✓':'관문 2'}</button><button class="x" type="button">빼기</button></div></div>`).join('');
+  $('photoList').innerHTML=PH.map(p=>`<div class="ph${p.src?' demo':''}" data-id="${p.id}"><div class="im"><img src="${esc(phUrl(p))}" alt="" title="눌러서 물건이 가운데 오게 맞추기">${p.blob&&!p.framed?'<span class="fit">눌러서 맞추기</span>':''}</div><input value="${esc(p.name)}" placeholder="물건 이름 적기" maxlength="12"><div class="phb"><button class="lk${p.like?' on':''}" type="button" title="관문 2에 쓸 사진(3장)">${p.like?'관문 2 ✓':'관문 2'}</button><button class="x" type="button">빼기</button></div></div>`).join('');
   $('demoNote').classList.toggle('hide',!PH.some(p=>p.src));
   famDraw();
   canStart();
@@ -1663,6 +1663,7 @@ function gWhy(d){
   if(lk) return d==='door2'?`관문 2는 다른 날 다시 해요 — ${md(lk)}부터 할 수 있어요.`:`${GATE[d].name}는 ${md(lk)}부터 다시 할 수 있어요(못 넘은 날부터 일주일).`;
   if(d==='door2'&&!gPassed(w,'door1')&&!set.gopen[w]) return '관문 2는 관문 1을 넘은 뒤에 해요.';
   if(n<3) return `관문은 사진 3장으로 해요 — 낱말을 적은 사진이 3장 넘게 있어야 해요(지금 ${n}장).`;
+  if(d==='door2'&&PH.some(p=>p.like&&!(p.name||'').trim())) return '관문 2 사진 아래에 물건 이름을 적어 주세요.';
   if(d==='door2'&&likePhotos().length!==3) return `관문 2에 쓸 사진 3장에 '관문 2' 표시를 해 주세요(지금 ${likePhotos().length}장).`;
   return '';
 }
@@ -1826,7 +1827,9 @@ const KWS=[
   {t:'관문 1 — 실물 보고 알아보기',use:'ADE',gate:'door1'},
   {t:'관문 1 결과',use:'',res:'door1',ok:()=>gPassed(set.who,'door1')||boardOpen(set.who)?'':'관문 1을 넘으면 다음으로 가요.'},
   {t:'관문 2 물건 사진',use:'BF',body:()=>`<p class="kwp"><b>Ⓑ 물건 3가지</b>를 찍고 이름을 적은 뒤, 사진 아래 <b>관문 2</b>를 눌러 표시해요. 관문 2에서는 이 3장이 나오고, 학생이 누른 사진과 같은 물건을 집는지 봐요. 관문 2는 바로 이어 하지 말고, 쉬는 시간과 다른 활동을 사이에 둔 <b>다른 때</b>(예: 간식 전)에 해요 — 같은 날도 괜찮아요.</p><p class="kwn" id="kwLike"></p>`,hold:['c3'],
-   ok:()=>{ const n=likePhotos().length, c=$('kwLike'); if(c) c.innerHTML=`'관문 2' 표시 <b>${n}장</b>${n===3?' — 관문 2를 할 수 있어요':' — 3장에 표시해 주세요'}`; return n===3?'':`사진 3장에 '관문 2' 표시를 해 주세요(지금 ${n}장).`; },
+   ok:()=>{ const m=PH.filter(p=>p.like), nn=m.filter(p=>!(p.name||'').trim()).length, n=m.length, c=$('kwLike');
+     const msg=nn?`표시한 사진 아래에 물건 이름을 적어 주세요(${nn}장 남음).`:n!==3?`사진 3장에 '관문 2' 표시를 해 주세요(지금 ${n}장).`:'';
+     if(c) c.innerHTML=`'관문 2' 표시 <b>${n}장</b>${msg?' — '+(nn?'물건 이름을 적어 주세요':'3장에 표시해 주세요'):' — 관문 2를 할 수 있어요'}`; return msg; },
    need:()=>{ const ph=[...$('photoList').querySelectorAll('.ph')], P=id=>PH.find(p=>p.id===id)||{}; const n=likePhotos().length;
      const noName=ph.filter(e=>P(e.dataset.id).like&&!P(e.dataset.id).name).map(e=>e.querySelector('input'));
      return noName.length?noName:n>3?ph.filter(e=>P(e.dataset.id).like).map(e=>e.querySelector('.lk')):ph.length?ph.filter(e=>!P(e.dataset.id).like).map(e=>e.querySelector('.lk')):phNeed(); },leave:()=>{ set.kwB=set.who; save(); }},
