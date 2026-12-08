@@ -418,6 +418,12 @@ body.kmode #reportBtn .rbTxt{display:none}}   /* 오류·의견 알리기: 늘 �
 #k3 .kwb>.sub,#k3 .kwb>details{border-top:0;margin-top:12px;padding-top:0}
 .kwdots i{cursor:pointer}
 .kwwhy{flex:1;text-align:right;font-size:14px;color:var(--k-sub)}
+.kwnext.wait{opacity:.55}
+/* 덜 채운 칸 알리기(2026-12-08 선생님): '다음'을 누르면 채울 칸이 빨갛게 세 번 깜빡임 */
+@keyframes needBlink{0%,100%{box-shadow:0 0 0 0 rgba(200,60,50,0)}50%{box-shadow:0 0 0 3px rgba(200,60,50,.9)}}
+@keyframes needBlinkIn{0%,100%{box-shadow:inset 0 0 0 0 rgba(200,60,50,0)}50%{box-shadow:inset 0 0 0 3px rgba(200,60,50,.9)}}
+.need{animation:needBlink .7s ease-in-out 3}.ph input.need{animation-name:needBlinkIn}
+.kwwhy.need{animation:none;color:#B3392C;font-weight:600}
 #k2 .kwb .kin{margin-top:14px;padding-top:0;border-top:0}
 #k2 .kwb .kin>h2{display:none}
 #k2 .kwtop,#k3 .kwtop{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px}
@@ -1585,6 +1591,7 @@ $('phDemo').onclick=async()=>{ if(!set.who) return alert('먼저 학생을 골�
 $('phPhone').onclick=()=>{ if(!set.who) return alert('먼저 학생을 골라 주세요.');
   PhotoRelay.receive({want:[],app:'014',max:12,note:'학생이 날마다 쓰는 물건을 찍어 주세요. 학생 얼굴이 나온 사진은 보내지 마세요.',onPhoto:async blob=>{ await addPhoto(blob,''); }}); };
 function usablePhotos(){ return PH.filter(p=>p.name); }
+const phNeed=()=>{ const e=[...$('photoList').querySelectorAll('.ph input')].filter(i=>!i.value.trim()); return e.length?e:[$('phPhone'),$('phFile').parentNode]; };   /* 이름 빈 사진, 사진이 없으면 넣는 단추 */
 const likePhotos=()=>usablePhotos().filter(p=>p.like);   /* '관문 2' 표시한 사진 */
 function canStart(){ KW&&document.body.dataset.kv==='2'&&KW.sync();
   let why='';
@@ -1813,13 +1820,16 @@ const KWS=[
   {t:'준비물 갖추기',use:'',body:()=>`<p class="kwp">관문은 학생이 <b>사진을 말 대신 쓸 수 있는지</b> 알아보는 짧은 판정이에요. 앱이 판정하고, 선생님은 물건을 보여 주고 본 대로만 누르면 돼요. 먼저 아래 것을 갖춰 주세요. 단계마다 무엇을 쓰는지 알려 드려요.</p>
      <div class="gchk kwc">${KWP.map(([k,a,b])=>`<label><input type="checkbox" data-kc="p${k}"${set.kprep?' checked':''}><span><i class="kwk">${k}</i><b>${a}</b>${b?`<small>${b}</small>`:''}</span></label>`).join('')}</div>`,
    ok:()=>set.kprep||KWP.every(([k])=>KW.chk['p'+k])?'':'모두 갖추면(체크하면) 다음으로 가요.',leave:()=>{ if(!set.kprep){ set.kprep=1; save(); } }},
-  {t:'이 기기의 주인',use:'',body:()=>`<p class="kwp">이 기기를 쓸 학생을 골라요. 명단에 없으면 아래 '학생 명단 넣기'에서 넣어요.</p>`,hold:['c1'],ok:()=>set.who?'':'학생을 골라 주세요.'},
+  {t:'이 기기의 주인',use:'',body:()=>`<p class="kwp">이 기기를 쓸 학생을 골라요. 명단에 없으면 아래 '학생 명단 넣기'에서 넣어요.</p>`,hold:['c1'],ok:()=>set.who?'':'학생을 골라 주세요.',need:()=>[$('c1').querySelector('select')||$('c1')]},
   {t:'물건 사진 찍기',use:'AF',body:()=>`<p class="kwp"><b>Ⓐ 쉽게 구하는 물건</b>을 하나씩 찍고, 사진 아래에 그 물건 이름을 적어요(예: 컵). 물건이 <b>가운데 크게</b> 오게 맞춰 주세요 — 사진을 넣으면 맞추는 화면이 나오고, 나중에 사진을 눌러 다시 맞출 수 있어요. 관문 1은 이 사진으로 해요. 사진은 이 기기에만 저장돼요.</p><p class="kwn" id="kwCnt"></p>`,hold:['c3'],
-   ok:()=>usablePhotos().length>=3?'':'이름을 적은 사진이 3장 넘게 있어야 해요.'},
+   ok:()=>usablePhotos().length>=3?'':'이름을 적은 사진이 3장 넘게 있어야 해요.',need:phNeed},
   {t:'관문 1 — 실물 보고 알아보기',use:'ADE',gate:'door1'},
   {t:'관문 1 결과',use:'',res:'door1',ok:()=>gPassed(set.who,'door1')||boardOpen(set.who)?'':'관문 1을 넘으면 다음으로 가요.'},
   {t:'관문 2 물건 사진',use:'BF',body:()=>`<p class="kwp"><b>Ⓑ 물건 3가지</b>를 찍고 이름을 적은 뒤, 사진 아래 <b>관문 2</b>를 눌러 표시해요. 관문 2에서는 이 3장이 나오고, 학생이 누른 사진과 같은 물건을 집는지 봐요. 관문 2는 바로 이어 하지 말고, 쉬는 시간과 다른 활동을 사이에 둔 <b>다른 때</b>(예: 간식 전)에 해요 — 같은 날도 괜찮아요.</p><p class="kwn" id="kwLike"></p>`,hold:['c3'],
-   ok:()=>{ const n=likePhotos().length, c=$('kwLike'); if(c) c.innerHTML=`'관문 2' 표시 <b>${n}장</b>${n===3?' — 관문 2를 할 수 있어요':' — 3장에 표시해 주세요'}`; return n===3?'':`사진 3장에 '관문 2' 표시를 해 주세요(지금 ${n}장).`; },leave:()=>{ set.kwB=set.who; save(); }},
+   ok:()=>{ const n=likePhotos().length, c=$('kwLike'); if(c) c.innerHTML=`'관문 2' 표시 <b>${n}장</b>${n===3?' — 관문 2를 할 수 있어요':' — 3장에 표시해 주세요'}`; return n===3?'':`사진 3장에 '관문 2' 표시를 해 주세요(지금 ${n}장).`; },
+   need:()=>{ const ph=[...$('photoList').querySelectorAll('.ph')], P=id=>PH.find(p=>p.id===id)||{}; const n=likePhotos().length;
+     const noName=ph.filter(e=>P(e.dataset.id).like&&!P(e.dataset.id).name).map(e=>e.querySelector('input'));
+     return noName.length?noName:n>3?ph.filter(e=>P(e.dataset.id).like).map(e=>e.querySelector('.lk')):ph.length?ph.filter(e=>!P(e.dataset.id).like).map(e=>e.querySelector('.lk')):phNeed(); },leave:()=>{ set.kwB=set.who; save(); }},
   {t:'관문 2 — 사진으로 가리키기',use:'BCDE',gate:'door2'},
   {t:'관문 2 결과',use:'',res:'door2',last:1}
 ];
@@ -1863,15 +1873,20 @@ function Wiz(k,steps,opt){   /* 한 화면에 한 단계: 이전 · 다음 → �
     if(st.gate){ const g=gWhy(st.gate); why=g?g:PREP[st.gate].chk.every((_,i)=>W.chk[st.gate+i])?($('kwAdult')&&$('kwAdult').value.trim()?'':'함께하는 어른을 적어 주세요.'):'지킬 것 셋을 체크해 주세요.'; }
     else if(st.ok) why=st.ok();
     B.querySelectorAll('.kwc input').forEach(x=>x.parentNode.classList.toggle('on',x.checked));
-    q('.kwnext').disabled=!!why; q('.kwwhy').textContent=why||(st.skip?'건너뛰어도 돼요. 나중에 바꿀 수 있어요.':''); };
+    W.why=why; q('.kwnext').classList.toggle('wait',!!why); q('.kwwhy').textContent=why||(st.skip?'건너뛰어도 돼요. 나중에 바꿀 수 있어요.':''); };
   B.addEventListener('change',e=>{ const c=e.target.dataset.kc; if(c){ W.chk[c]=e.target.checked; if(c[0]==='p'&&!e.target.checked&&set.kprep){ set.kprep=0; save(); } W.sync(); } });
   B.addEventListener('input',e=>{ if(e.target.id==='kwAdult') W.sync(); });
   R.addEventListener('click',e=>{ const b=e.target.closest('[data-kgo],[data-kv3],[data-kres]'); if(!b) return;
-    if(b.dataset.kgo!=null){ const j=+b.dataset.kgo; if(b.tagName==='I'&&j>W.i&&q('.kwnext').disabled) return; return W.go(j); }
+    if(b.dataset.kgo!=null){ const j=+b.dataset.kgo; if(b.tagName==='I'&&j>W.i&&W.why){ W.flash(); return; } return W.go(j); }
     if(b.dataset.kv3!=null) return kView('3');
     if(b.dataset.kres){ const r=kwL(b.dataset.kres); if(r) gResult(r); } });
   q('.kwprev').onclick=()=>W.go(W.i-1);
-  q('.kwnext').onclick=()=>{ const st=steps[W.i];
+  W.flash=()=>{ const st=steps[W.i]; let els=(st.need&&st.need())||[];   /* 채울 곳을 찾아 깜빡임 */
+    if(!els.length){ els=[...B.querySelectorAll('.kwc label:not(.on)')]; const a=$('kwAdult'); if(a&&B.contains(a)&&!a.value.trim()) els.push(a); }
+    els=els.filter(Boolean); const w=q('.kwwhy'); [...els,w].forEach(e=>{ e.classList.remove('need'); void e.offsetWidth; e.classList.add('need'); });
+    if(els[0]) els[0].scrollIntoView({block:'center',behavior:'smooth'});
+    clearTimeout(W.ft); W.ft=setTimeout(()=>[...els,w].forEach(e=>e.classList.remove('need')),2300); };
+  q('.kwnext').onclick=()=>{ const st=steps[W.i]; if(W.why) return W.flash();
     if(st.gate){ set.adult=$('kwAdult').value.trim(); save(); S.door=st.gate; S.adult=set.adult; return start(); }
     st.leave&&st.leave(); if(st.last){ if(opt.done&&opt.done()) return; kView('home'); drawSetup(); return; } W.go(W.i+1); };
   return W;
