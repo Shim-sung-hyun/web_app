@@ -1632,6 +1632,10 @@ const FULL_OFF=true;   /* 2026-12-04 선생님: 잠시 전체화면 끔(시험�
 function goFull(){ if(FULL_OFF) return; const d=document.documentElement, rq=d.requestFullscreen||d.webkitRequestFullscreen; if(fsEl()||!rq||isApp()) return;
   try{ const p=rq.call(d,{navigationUI:'hide'}); const lock=()=>{ try{ screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{}); }catch(e){} };
     p&&p.then?p.then(lock).catch(()=>{}):lock(); }catch(e){} }
+/* 화면 방향(2026-12-08 선생님): 설치한 앱은 학생 판에서만 가로로 잠그고, 선생님 화면·관문은 세로도 됨(안드로이드에서만 잠금이 들음) */
+function orient(){ const o=screen.orientation; if(!o||!o.lock||!(isApp()||fsEl())) return; const c=document.body.classList;
+  o.lock(c.contains('setup')||c.contains('admin')||c.contains('gating')?'any':'landscape').catch(()=>{}); }
+new MutationObserver(orient).observe(document.body,{attributes:true,attributeFilter:['class']});
 const fsBack=()=>{ const c=document.body.classList; if(c.contains('setup')||c.contains('admin')) return; goFull(); };
 document.addEventListener('pointerup',fsBack,true); document.addEventListener('touchend',fsBack,true);
 async function start(){
