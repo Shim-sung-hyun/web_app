@@ -194,5 +194,5 @@ function close(){
   me.box.remove();
 }
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&active) close(); },true);
-window.PhotoRelay={receive,close};
+window.PhotoRelay={receive,close,qr:QR};   /* qr: 다른 화면에서도 QR을 그릴 수 있게(014 관문 두 대 잇기) */
 })();

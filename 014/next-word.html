@@ -286,6 +286,14 @@ body.compact #places:not(.cy) #placeSide{grid-template-columns:1fr 1fr;grid-temp
 /* 관문 판정(2026-12-06) */
 #gbar{position:absolute;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:9px 16px;font-size:15px;color:#6B747C;z-index:6;background:#ECEAE4;border-top:1px solid #DDDAD3}
 #gbar b{color:var(--ink)}
+#pairBox{position:fixed;inset:0;z-index:60;background:#F7F6F2;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}
+#pairBox .pbin{max-width:560px;width:100%;background:#fff;border:1px solid #E3E0D8;border-radius:16px;padding:26px 28px;text-align:center;color:#2b2f33}
+#pairBox h3{margin:0 0 6px;font-size:22px}#pairBox p{margin:6px 0;line-height:1.6;color:#555b60;font-size:15.5px}
+#pairBox .pqr{display:inline-block;margin:14px 0 6px;padding:8px;border:1px solid #E3E0D8;border-radius:10px;background:#fff}
+#pairBox .pcode{font-size:30px;letter-spacing:6px;font-weight:700;color:#1F5C4E;margin:2px 0 4px}
+#pairBox .pok{color:#1F5C4E;font-weight:600}#pairBox .perr{color:#B3392C}
+#pairBox button{margin:14px 6px 0;border:1px solid #C9CED4;background:#fff;border-radius:10px;padding:9px 18px;font-size:15px;cursor:pointer}
+#pairLost{position:fixed;top:8px;right:10px;z-index:59;background:#FBEFD2;border:1px solid #E5BE6A;color:#6b4e12;border-radius:10px;padding:6px 12px;font-size:13.5px}
 #gbar button{border:1px solid #C9CED4;background:#fff;border-radius:9px;padding:7px 14px;font-size:15px;cursor:pointer}
 #gbar.due{background:#FBEFD2;border-top-color:#E5BE6A}#gbar.due #gNone{border-color:#B9862A;font-weight:600}
 #gbar button.pri{background:var(--blue);border-color:var(--blue);color:#fff}
@@ -542,6 +550,8 @@ body:not(.admin) #admin{display:none}
   <div id="modelTag" class="hide">시범</div>
   <div id="photoArea" class="photos hide"></div>
   <div id="gbar" class="hide"></div>
+  <div id="pairBox" class="hide"><div class="pbin"></div></div>
+  <div id="pairLost" class="hide"></div>
   <div id="boardB" class="hide">
     <div id="sent"><button type="button" id="placeBtn" aria-label="장소 바꾸기"></button><div class="slot" id="s1"></div><div class="slot" id="s2"></div><div class="txt" id="sTxt"></div>
       <div class="act"><button id="sSay" type="button">다시<br>말하기</button><button id="sClr" type="button">지우기</button></div></div>
@@ -841,7 +851,7 @@ function close(){
   me.box.remove();
 }
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&active) close(); },true);
-window.PhotoRelay={receive,close};
+window.PhotoRelay={receive,close,qr:QR};   /* qr: 다른 화면에서도 QR을 그릴 수 있게(014 관문 두 대 잇기) */
 })();
 </script>
 <script id="progBar">
@@ -1289,7 +1299,7 @@ function shown(w,side){
    앱이 판정하고 선생님은 본 행동만 누른다. 물건·자리는 앱이 무작위로 정하고, 처음 누른 것만 센다. 맞다·틀렸다 소리·표시 없음.
    관문 1(알아보기): 사진 3장, 8번 중 7번 맞으면 넘음 — 우연히(3장 중 찍기) 7번 넘게 맞을 확률은 0.3%쯤.
    관문 2(대신하기): 사진 3장, 6번 중 5번 '누르고 + 건넨 물건을 받음'이면 넘음.
-   반응 없음(2026-12-07 선생님): 저절로 넘어가지 않고 선생님이 아래 줄 '반응 없음'을 누름 — 20초가 지나면 아래 줄 색이 바뀌어 알림.
+   반응 없음(2026-12-07 선생님): 저절로 넘어가지 않고 선생님이 휴대폰의 '반응 없음'을 누름 — 20초가 지나면 휴대폰이 떨리고 색이 바뀌어 알림(2026-12-08부터 두 대로).
    반응 없음은 판정에 넣지 않고 그 물건을 나중에 다시 보여 줌(못 알아봄이 아니라 그 차례에 참여 못 함 — 시각 지연·처리 속도·운동 계획).
    한 번에 반응 없음이 3번이면 '오늘은 여기까지'로 끝냄(stop+rest, 못 넘음으로 치지 않아 잠기지 않음).
    관문 2(2026-12-08 선생님과 다시 정함 — 선호가 아니라 '사진 하나가 안 보이는 물건 하나를 가리키나'를 봄): 관문 2 사진 단계에서 넣은 '평소 좋아하는 먹거리 3가지 또는 물건 3가지'(섞지 않음) 사진 3장(p.like 칸, 관문 1 사진과 따로 보임).
@@ -1677,12 +1687,12 @@ const PREP={
   door1:{q:'실물을 보고 같은 사진을 고르나요?',
     need:['쉽게 구하는 물건 3가지 이상(학생이 쓰는 것이면 더 좋음) — 예) 컵·숟가락·색연필·책·칫솔','그 물건을 직접 찍은 사진 — "이 학생의 사진"에 넣고 이름을 적기','조용한 자리와 10~15분, 함께할 어른 한 사람'],
     say:'같은 사진을 찾아 눌러요',
-    how:[['물건 보여 주기','아래 줄에 나온 물건을 학생 눈앞에 들고 "보여 줬어요"를 눌러요.'],['기다리기','사진 3장이 나와요. "같은 사진을 찾아 눌러요" 한마디만 하고 넉넉히 기다려요. 20초가 지나면 아래 줄 색이 바뀌어 알려 줘요.'],['다음으로','학생이 누르면 다음 차례로 가요. 끝내 누르지 않으면 아래 줄 "반응 없음"을 눌러요 — 그 물건은 나중에 다시 나와요.']],
+    how:[['물건 보여 주기','휴대폰에 나온 물건을 학생 눈앞에 들고 휴대폰의 "보여 줬어요"를 눌러요.'],['기다리기','사진 3장이 나와요. "같은 사진을 찾아 눌러요" 한마디만 하고 넉넉히 기다려요. 20초가 지나면 휴대폰이 떨려 알려 줘요.'],['다음으로','학생이 누르면 다음 차례로 가요. 끝내 누르지 않으면 휴대폰의 "반응 없음"을 눌러요 — 그 물건은 나중에 다시 나와요.']],
     chk:['보여 줄 물건이 손 닿는 곳에 있고, 사진과 같은 물건이에요.','말은 "같은 사진을 찾아 눌러요"만 해요 — 손가락·눈짓으로 알려 주지 않아요.','학생이 다른 것을 골라도 고쳐 주지 않고 그대로 다음으로 가요.']},
   door2:{q:'물건이 안 보일 때, 사진을 눌러 그 물건을 가리키나요?',
     need:['학생이 평소 좋아하는 먹거리 3가지 또는 물건 3가지 — 먹거리와 물건을 섞지 마세요. 먹거리 3가지든 물건 3가지든, 학생이 좋아하는 것으로 골라 주세요. 셋을 비슷하게 좋아하는 것으로요','그 사진 3장 — \'관문 2 물건 사진\' 단계에서 찍고 이름을 적어요','물건을 학생 눈에 안 보이게 둘 상자나 가방, 꺼내서 나란히 놓을 쟁반이나 책상','먹을 것이면 알레르기와 학교 간식 규칙을 먼저 확인','조용한 자리와 10~15분, 함께할 어른 한 사람'],
     say:'뭐 줄까?',
-    how:[['숨겨 두기','물건 3가지를 학생 눈에 안 보이게 두고 "이번 차례 시작"을 눌러요.'],['누르기 기다리기','사진 3장이 나와요. "뭐 줄까?" 한마디만 하고 넉넉히 기다려요. 끝내 누르지 않으면 아래 줄 "반응 없음"을 눌러요.'],['함께 내놓기','학생이 누르면 물건 3가지를 자리를 섞어 나란히 놓고 "가져가" 해요. 무엇을 집었는지 본 대로 눌러요.']],
+    how:[['숨겨 두기','물건 3가지를 학생 눈에 안 보이게 두고 휴대폰의 "이번 차례 시작"을 눌러요.'],['누르기 기다리기','사진 3장이 나와요. "뭐 줄까?" 한마디만 하고 넉넉히 기다려요. 끝내 누르지 않으면 휴대폰의 "반응 없음"을 눌러요.'],['함께 내놓기','학생이 누르면 물건 3가지를 자리를 섞어 나란히 놓고 "가져가" 해요. 무엇을 집었는지 휴대폰에서 본 대로 눌러요.']],
     chk:['물건 3가지가 학생 눈에 보이지 않아요.','물건을 내놓을 때마다 자리를 섞어요 — 늘 같은 자리면 자리만 보고 집을 수 있어요.','학생이 다른 것을 집어도 고쳐 주지 않고 그대로 줘요.']}
 };
 /* 하는 법 그림 3장(선 그림) */
@@ -1698,7 +1708,7 @@ const GSVG=(()=>{ const st='fill="none" stroke="#6B747C" stroke-width="2" stroke
 })();
 function gPanel(html){ $('gbox').innerHTML=html; $('gpanel').classList.remove('hide'); $('gpanel').scrollTop=0; }
 $('gpanel').addEventListener('click',e=>{ if(e.target.id==='gpanel'||e.target.dataset.gclose!=null) $('gpanel').classList.add('hide'); });
-const ACC_HELP='<ul class="kwul"><li><b>○○ 집음</b> — 누른 사진과 같은 물건을 집었어요.</li><li><b>다른 것 집음</b> — 다른 물건을 집었어요. 그대로 주고 다음으로 가요.</li><li><b>반응 없음</b> — 아무것도 집지 않았어요. 판정에 넣지 않고 다시 해요.</li></ul>';
+const ACC_HELP='<ul class="kwul"><li><b>○○ 집음</b> — 누른 사진과 같은 물건을 집었어요.</li><li><b>다른 것 집음</b> — 다른 물건을 집었어요. 그대로 주고 다음으로 가요.</li><li><b>아무것도 안 집음</b> — 판정에 넣지 않고 다시 해요.</li></ul>';
 const gTestBar=()=>GATE_TEST&&set.who?'<div class="gtest">시험 중 — 지금 관문을 못 넘어도 일주일 기다리지 않고 바로 다시 할 수 있어요.<button class="mini" type="button" data-kgo="3">관문 1부터 다시</button><button class="mini" type="button" data-greset>이 학생 관문 기록 지우기</button></div>':'';
 function gatePrep(d){
   const why=gWhy(d); if(why) return alert(why);
@@ -1706,7 +1716,7 @@ function gatePrep(d){
   gPanel(`<h3>${G.name} — 준비</h3><div class="hint" style="margin:0">${P.q} 학생: <b>${esc(Roster.nameOf(set.who)||'')}</b> · 사진 ${(d==='door2'?likePhotos():g1Photos()).length}장 중 3장씩 · ${G.trials}번 가운데 ${G.pass}번이면 넘어요</div>
     <h4>준비할 것</h4><ul>${P.need.map(x=>`<li>${x}</li>`).join('')}</ul>
     <h4>하는 법</h4><div class="gsteps">${P.how.map((h,i)=>`<div>${GSVG[d][i]}<b>${i+1}. ${h[0]}</b>${h[1]}</div>`).join('')}</div>${d==='door2'?ACC_HELP:''}
-    <div class="hint" style="margin:4px 0 0">학생 화면에는 맞다·틀렸다가 나오지 않아요. 결과는 끝난 뒤 선생님 화면에서만 봐요. 누르지 않으면 선생님이 아래 줄 '반응 없음'을 눌러요 — 판정에 넣지 않고 나중에 다시 보여 줘요. 반응 없음이 3번이면 '오늘은 여기까지'로 끝나요 — 아직 관문을 통과하지 않았습니다. 컨디션이 좋을 때 바로 다시 시도해도 됩니다. <a href="${GUIDE}#gate" target="_blank">관문 하는 법 자세히</a></div>
+    <div class="hint" style="margin:4px 0 0">학생 화면에는 맞다·틀렸다가 나오지 않아요. 결과는 끝난 뒤 선생님 화면에서만 봐요. 판정 단추는 선생님 휴대폰에 나와요 — 판정 시작을 누르면 QR이 나와요. 누르지 않으면 선생님이 휴대폰의 '반응 없음'을 눌러요 — 판정에 넣지 않고 나중에 다시 보여 줘요. 반응 없음이 3번이면 '오늘은 여기까지'로 끝나요 — 아직 관문을 통과하지 않았습니다. 컨디션이 좋을 때 바로 다시 시도해도 됩니다. <a href="${GUIDE}#gate" target="_blank">관문 하는 법 자세히</a></div>
     <h4>시작 전 확인(셋 다 눌러야 시작돼요)</h4><div class="gchk">${P.chk.map(x=>`<label><input type="checkbox">${x}</label>`).join('')}</div>
     <h4>함께하는 어른</h4><input class="field" id="gAdult" maxlength="16" placeholder="이름이나 역할(담임·실무사·보호자)" value="${esc(set.adult||'')}" style="width:100%">
     <div class="row" style="margin-top:16px;justify-content:flex-end"><button class="opt" type="button" data-gclose>돌아가기</button><button class="opt on" type="button" id="gGo" disabled>판정 시작</button></div>`);
@@ -1715,10 +1725,60 @@ function gatePrep(d){
   $('gGo').onclick=()=>{ set.adult=$('gAdult').value.trim(); save(); $('gpanel').classList.add('hide'); S.door=d; S.adult=set.adult; start(); };
 }
 function gBar(html){ const b=$('gbar'); b.innerHTML=html; b.classList.remove('hide'); }
-function startGate(){
-  S.model=false; $('modelTag').classList.add('hide'); document.body.classList.add('gating');
-  S.g={d:S.door,i:0,rows:[],adult:S.adult||'',bag:[],redo:[],none:0,skip:0}; S.busy=true; $('prog').classList.remove('hide'); gTrial();
+/* 관문은 두 대로(2026-12-08 선생님): 학생 태블릿에는 사진만, 선생님 휴대폰(014/gate-remote.html)에 단추.
+   태블릿이 번호를 만들고(QR), 판정 상태를 올리면 휴대폰이 보여 주고, 휴대폰 단추를 태블릿이 가져옴. 오가는 것은 물건 이름·차례뿐. */
+const Pair=(()=>{ const P={url:'https://charum.org/charum-api/pair-relay.php',remote:'https://shim-sung-hyun.github.io/web_app/014/gate-remote.html',code:null,sid:null,peer:false,st:null,on:null,timer:0,fail:0,busy:false,again:false};
+  const call=o=>fetch(P.url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)}).then(r=>r.json());
+  async function loop(){ clearTimeout(P.timer); if(!P.code) return; if(P.busy){ P.again=true; return; } P.busy=true;
+    const st=P.st; P.st=null;
+    try{ const r=await call(st?{a:'poll',code:P.code,sid:P.sid,st}:{a:'poll',code:P.code,sid:P.sid}); P.fail=0;
+      if(r.status==='gone'){ P.code=null; P.on&&P.on.peer(false,'gone'); return; }
+      if(!!r.peer!==P.peer){ P.peer=!!r.peer; P.on&&P.on.peer(P.peer); }
+      (r.m||[]).forEach(m=>P.on&&P.on.msg(m)); }
+    catch(e){ if(st&&!P.st) P.st=st; if(++P.fail===4&&P.on){ P.peer=false; P.on.peer(false,'net'); } }
+    finally{ P.busy=false; }
+    if(P.code) P.timer=setTimeout(loop,P.again?0:(P.st?0:700)); P.again=false; }
+  P.open=async on=>{ P.on=on; P.peer=false; P.fail=0; const r=await call({a:'open'}); if(!r.code) throw new Error(r.error||'open'); P.code=r.code; P.sid=r.sid; loop(); return P.code; };
+  P.push=st=>{ P.st=st; if(P.code) loop(); };
+  P.close=(later)=>{ const c=P.code, sd=P.sid; if(!c) return; const go=()=>{ if(P.code===c){ P.code=null; clearTimeout(P.timer); } call({a:'close',code:c,sid:sd}).catch(()=>{}); }; later?setTimeout(go,later):go(); };
+  P.link=()=>P.remote+'#c='+P.code;
+  return P; })();
+function pairShow(html){ const b=$('pairBox'); b.querySelector('.pbin').innerHTML=html; b.classList.remove('hide'); }
+function pairHide(){ $('pairBox').classList.add('hide'); }
+async function startGate(){
+  S.model=false; $('modelTag').classList.add('hide'); document.body.classList.add('gating'); $('gbar').classList.add('hide');
+  S.g={d:S.door,i:0,rows:[],adult:S.adult||'',bag:[],redo:[],none:0,skip:0,ph:'pair',seq:0}; S.busy=true;
+  const g=S.g, back='<button type="button" data-pairback>돌아가기</button>';
+  pairShow(`<h3>선생님 휴대폰으로 진행해요</h3><p>연결하는 중…</p>${back}`);
+  let code; try{ code=await Pair.open({msg:gAct,peer:gPeer}); }
+  catch(e){ return S.g===g&&pairShow(`<h3>선생님 휴대폰과 잇지 못했어요</h3><p class="perr">인터넷 연결을 확인하고 다시 해 주세요.</p><button type="button" data-pairretry>다시 하기</button>${back}`); }
+  if(S.g!==g) return Pair.close();
+  pairShow(`<h3>선생님 휴대폰으로 진행해요</h3><p>판정 단추는 선생님 휴대폰에 나오고, 이 태블릿에는 학생이 고를 사진만 나와요.</p>
+    <div class="pqr">${PhotoRelay.qr?PhotoRelay.qr.svg(Pair.link(),200):''}</div><div class="pcode">${code}</div>
+    <p>1. 선생님 휴대폰 카메라로 QR을 찍어요.<br>2. 휴대폰에 '연결됐어요'가 나오면 이 태블릿을 학생 앞에 두세요.</p>
+    <p style="font-size:13.5px;margin-top:10px">QR이 안 되면 휴대폰에서 이 주소를 열고 번호를 넣어요<br><b style="word-break:break-all">${Pair.remote.replace(/^https:\/\//,'')}</b></p>${back}`);
+  gSync();
 }
+function gPeer(on,why){ const g=S.g;
+  if(on){ $('pairLost').classList.add('hide'); if(g&&g.ph==='pair'){ pairHide(); $('prog').classList.remove('hide'); gTrial(); } else gSync(); return; }
+  if(!g) return;
+  if(g.ph==='pair'){ if(why==='gone') pairShow('<h3>번호가 끝났어요</h3><p>다시 시작해 주세요.</p><button type="button" data-pairback>돌아가기</button>'); return; }
+  const L=$('pairLost'); L.textContent=why==='gone'?'선생님 휴대폰 연결이 끝났어요 — 관리 단추로 그만두고 다시 시작해 주세요.':`선생님 휴대폰 연결이 끊겼어요 — 휴대폰에서 다시 열어 주세요(번호 ${Pair.code||''}).`; L.classList.remove('hide'); }
+$('pairBox').addEventListener('click',e=>{
+  if(e.target.closest('[data-pairback]')){ Pair.close(); pairHide(); gEnd(); $('aSetup').onclick(); }
+  if(e.target.closest('[data-pairretry]')){ pairHide(); S.door=S.g?S.g.d:S.door; startGate(); } });
+/* 휴대폰에 보일 상태 — 학생 이름은 보내지 않음 */
+function gSync(extra){ const g=S.g; if(!g) return; const G=GATE[g.d], c=g.cur||{}; if(g.ph!==g.lp){ g.pid=(g.pid||0)+1; g.lp=g.ph; }   /* pid: 단계가 바뀔 때마다 — 늦게 온 단추가 다음 단계에 먹히지 않게 */
+  Pair.push({seq:++g.seq,pid:g.pid,d:g.d,name:G.name,n:G.trials,i:g.i,ph:g.ph,say:PREP[g.d].say,due:!!g.due,msg:g.msg||'',
+    tgt:c.tgt&&g.d==='door1'?c.tgt.name:'',list:c.list&&g.d==='door2'?c.list.map(p=>p.name):[],pick:g.pick||'',res:g.res||null,...(extra||{})}); }
+/* 휴대폰 단추 — 지금 차례·단계와 맞을 때만 */
+function gAct(m){ const g=S.g; if(!g||!m) return;
+  if(m.k==='hi') return gSync();
+  if(m.k==='abort'){ gAbort(); return $('aSetup').onclick(); }
+  if(m.i!==g.i||m.p!==g.pid) return;
+  if(m.k==='show'&&g.ph==='ready') return gShowNow();
+  if(m.k==='none'&&g.ph==='wait') return gPress(null,null);
+  if(m.k==='acc'&&g.ph==='pick') return gAcc(m.a); }
 function gTrial(){
   const g=S.g, G=GATE[g.d]; clearTimeout(g.timer);
   if(g.i>=G.trials) return gFinish();
@@ -1728,39 +1788,36 @@ function gTrial(){
   else { if(!g.bag.length) g.bag=shuffle(L.map(p=>p.id));   /* 물건이 고르게 돌아가도록 주머니에서 하나씩 */
     const rid=!g.skip&&g.redo.length?g.redo.shift():g.bag.pop(); g.skip=0;   /* 반응 없던 물건은 한 차례 뒤에 다시 */
     const t0=L.find(p=>p.id===rid)||L[0]; g.cur={tgt:t0,list:shuffle([t0,...shuffle(L.filter(p=>p.id!==t0.id)).slice(0,G.n-1)]),press:null,start:0}; }
-  const tgt=g.cur.tgt;
   $('photoArea').classList.add('hide'); S.busy=true;
-  gBar(g.d==='door1'?`${g.i+1}번째 · 이번에 보여 줄 물건: <b>${esc(tgt.name)}</b><button class="pri" type="button" id="gShow">보여 줬어요</button>`
-    :`${g.i+1}번째 · 물건 3가지(${g.cur.list.map(p=>esc(p.name)).join('·')})는 학생 눈에 안 보이게 두세요<button class="pri" type="button" id="gShow">이번 차례 시작</button>`);
-  $('gShow').onclick=()=>{ photoGrid(g.cur.list); g.cur.start=Date.now(); S.busy=false;
-    gBar(g.d==='door1'?`${g.i+1}번째 · <b>${esc(tgt.name)}</b> 보여 주는 중 — "같은 사진을 찾아 눌러요" 하고 기다려 주세요`:`${g.i+1}번째 · "뭐 줄까?" 하고 기다려 주세요`);
-    $('gbar').insertAdjacentHTML('beforeend','<button type="button" id="gNone">반응 없음</button>'); $('gNone').onclick=()=>gPress(null,null);
-    g.timer=setTimeout(()=>{ if(S.g!==g||g.cur.press!==null) return;   /* 20초: 선생님 줄에만 알림(학생 화면은 그대로) */
-      gBar(`${g.i+1}번째 · ${g.d==='door1'?`<b>${esc(tgt.name)}</b> · `:''}<b>20초가 지났어요</b> — 더 기다려도 돼요. 끝내 누르지 않으면<button type="button" id="gNone">반응 없음</button>`);
-      $('gbar').classList.add('due'); $('gNone').onclick=()=>gPress(null,null); },GATE.nudge); };
+  g.ph='ready'; g.due=false; g.pick=''; gSync(); g.msg='';
 }
+function gShowNow(){ const g=S.g; if(!g||g.ph!=='ready') return;
+  photoGrid(g.cur.list); g.cur.start=Date.now(); S.busy=false; g.ph='wait'; gSync();
+  g.timer=setTimeout(()=>{ if(S.g!==g||g.cur.press!==null) return; g.due=true; gSync(); },GATE.nudge); }   /* 20초: 선생님 휴대폰에만 알림(학생 화면은 그대로) */
 function gPress(p,el){
   const g=S.g, c=g&&g.cur; if(!c||!c.start||c.press!==null) return;   /* 처음 누른 것만 */
   clearTimeout(g.timer); c.press=p||false; S.busy=true;
-  const sec=p?Math.round((Date.now()-c.start)/100)/10:'';
-  $('gbar').classList.remove('due');
+  const sec=p?Math.round((Date.now()-c.start)/100)/10:''; c.sec=sec;
+  g.due=false;
   if(p){ if(g.d!=='door1') say(p.name+'.'); el&&el.classList.add('lit'); }   /* 맞든 다르든 똑같이 테두리만. 관문 1은 말하지 않음(맞다·틀렸다가 드러나지 않게), 관문 2는 부탁이니 말함 */
   if(!p){ const r={i:'',w:g.d==='door1'?c.tgt.name:'',pick:'',ok:0,sec:'',none:1};   /* 반응 없음: 판정에 넣지 않고 그 물건을 나중에 다시 */
-    g.rows.push(r); log({...r,adult:g.adult}); g.redo.push(c.tgt.id); g.skip=1; g.none++;
+    g.rows.push(r); log({...r,adult:g.adult}); g.redo.push(c.tgt.id); g.skip=1; g.none++; g.msg='반응 없음 — 나중에 다시 보여 줘요.';
     return setTimeout(g.none>=GATE.maxNone?gRest:gTrial,200); }
   if(g.d==='door1'){ const r={i:g.i+1,w:c.tgt.name,pick:p.name,ok:p.id===c.tgt.id?1:0,sec};
-    g.rows.push(r); log({...r,adult:g.adult}); return setTimeout(gNext,1300); }
-  gBar(`학생이 <b>${esc(p.name)}</b> 사진을 눌렀어요. 물건 3가지를 자리를 섞어 나란히 놓고 "가져가" 하세요. 학생이 —<button type="button" data-acc="same">${esc(p.name)} 집음</button><button type="button" data-acc="other">다른 것 집음</button><button type="button" data-acc="none">반응 없음</button>`);
-  $('gbar').querySelectorAll('[data-acc]').forEach(b=>b.onclick=()=>{ const a=b.dataset.acc;
-    if(a==='none'){ const r={i:'',w:p.name,pick:p.name,ok:0,sec,acc:'반응 없음',none:1};   /* 아무것도 안 집음: 판정에 넣지 않고 다시 */
-      g.rows.push(r); log({...r,adult:g.adult}); g.none++; return g.none>=GATE.maxNone?gRest():gTrial(); }
-    const r={i:g.i+1,w:p.name,pick:p.name,ok:a==='same'?1:0,sec,acc:a==='same'?'같은 것':'다른 것'};   /* 누른 사진과 같은 물건을 집으면 맞음 */
-    g.rows.push(r); log({...r,adult:g.adult}); gNext(); });
+    g.rows.push(r); log({...r,adult:g.adult}); g.msg='학생이 사진을 눌렀어요.'; g.ph='next'; gSync(); return setTimeout(gNext,1300); }
+  g.ph='pick'; g.pick=p.name; gSync();
+}
+function gAcc(a){ const g=S.g, c=g&&g.cur, p=c&&c.press; if(!p||g.ph!=='pick') return; const sec=c.sec;
+  if(a==='none'){ const r={i:'',w:p.name,pick:p.name,ok:0,sec,acc:'반응 없음',none:1};   /* 아무것도 안 집음: 판정에 넣지 않고 다시 */
+    g.rows.push(r); log({...r,adult:g.adult}); g.none++; g.msg='반응 없음 — 나중에 다시 해요.'; return g.none>=GATE.maxNone?gRest():gTrial(); }
+  const r={i:g.i+1,w:p.name,pick:p.name,ok:a==='same'?1:0,sec,acc:a==='same'?'같은 것':'다른 것'};   /* 누른 사진과 같은 물건을 집으면 맞음 */
+  g.rows.push(r); log({...r,adult:g.adult}); gNext();
 }
 function gNext(){ if(!S.g) return; S.g.i++; gTrial(); }
-function gEnd(){ const g=S.g; if(g) clearTimeout(g.timer); S.g=null; S.door=null; document.body.classList.remove('gating'); $('gbar').classList.add('hide'); $('gbar').classList.remove('due'); $('photoArea').classList.add('hide'); return g; }
+function gEnd(fin){ const g=S.g; if(g){ clearTimeout(g.timer); if(Pair.code){ g.ph=fin||'abort'; gSync(); Pair.close(6000); } } $('pairLost').classList.add('hide'); pairHide(); S.g=null; S.door=null; document.body.classList.remove('gating'); $('gbar').classList.add('hide'); $('gbar').classList.remove('due'); $('photoArea').classList.add('hide'); return g; }
 function gFinish(){
-  const g=gEnd(), G=GATE[g.d], ok=g.rows.filter(r=>r.ok).length, passed=ok>=G.pass;
+  const g0=S.g, G=GATE[g0.d], ok=g0.rows.filter(r=>r.ok).length, passed=ok>=G.pass;
+  g0.res={ok,n:G.trials,pass:G.pass,passed}; const g=gEnd('done');
   const res={d:g.d,t:Date.now(),ok,n:G.trials,pass:G.pass,passed,adult:g.adult,rows:g.rows};
   if(g.d==='door2'&&!passed&&GR(set.who).some(r=>r.d==='door1'&&r.passed&&sameDay(r.t,res.t))) res.retry=1;   /* 관문 1과 같은 날 못 넘음: 잠그지 않고 다른 날 한 번 더 */
   (set.gr[set.who]=set.gr[set.who]||[]).push(res); save();
@@ -1770,7 +1827,7 @@ function gFinish(){
   doneNote(g.d==='door1'?(passed?'관문 1이 끝났어요. 관문 2는 쉬었다가 같은 날 해도 돼요.\n아래 결과 보기에서 이어 가요.':'관문 1이 끝났어요.\n아래 결과 보기에서 결과와 해 볼 것을 확인해요.')
     :'');
 }
-function gRest(){ const g=gEnd(); if(!g) return;   /* 반응 없음 3번: 오늘은 여기까지 — 판정하지 않고 잠그지 않음 */
+function gRest(){ const g=gEnd('rest'); if(!g) return;   /* 반응 없음 3번: 오늘은 여기까지 — 판정하지 않고 잠그지 않음 */
   const res={d:g.d,t:Date.now(),ok:g.rows.filter(r=>r.ok).length,n:g.i,pass:GATE[g.d].pass,passed:false,stop:1,rest:1,adult:g.adult,rows:g.rows};
   (set.gr[set.who]=set.gr[set.who]||[]).push(res); save();
   LOG.push({s:set.who,t:res.t,m:g.d,w:'오늘은 여기까지',res:`반응 없음 ${GATE.maxNone}번 · ${g.i}번째까지`,adult:g.adult}); RecordKit.save(KEY+'log',LOG);
@@ -1815,9 +1872,9 @@ function kBuild(){
   $('kBack').onclick=()=>{ kView('home'); drawSetup(); };
 }
 /* 내 말판 2. 관문 — 설치 프로그램처럼 한 화면에 한 단계(2026-12-06 선생님). 준비물은 처음에 다 갖추고, 단계마다 쓰는 준비물을 알려 줌 */
-const KWS_SHORT={A:'쉽게 구하는 물건 3가지 이상',B:'평소 좋아하는 먹거리 3가지 또는 물건 3가지',C:'숨길 상자·가방',D:'함께할 어른',E:'조용한 자리',F:'사진 찍을 도구'};
+const KWS_SHORT={A:'쉽게 구하는 물건 3가지 이상',B:'평소 좋아하는 먹거리 3가지 또는 물건 3가지',C:'숨길 상자·가방',D:'함께할 어른',E:'조용한 자리',F:'사진 찍을 도구',G:'선생님 휴대폰'};
 const KWP=[['A','쉽게 구하는 물건 3가지 이상','학생이 쓰는 것이면 더 좋아요. 예) 컵·숟가락·색연필·책·칫솔'],['B','학생이 평소 좋아하는 먹거리 3가지 또는 물건 3가지','먹거리와 물건을 섞지 마세요. 먹거리 3가지든 물건 3가지든, 학생이 좋아하는 것으로 골라 주세요. 셋을 비슷하게 좋아하는 것으로요. 예) 과자·젤리·사탕 / 작은 장난감·스티커·공. 먹을 것이면 알레르기와 학교 간식 규칙을 먼저 확인해요'],
-  ['C','물건을 숨길 상자나 가방','관문 2 하는 날까지'],['D','함께할 어른 한 사람','물건을 보여 주고 건네는 사람'],['E','조용한 자리, 10~15분','관문 하나에 10~15분'],['F','사진 찍을 휴대폰이나 이 기기','']];
+  ['C','물건을 숨길 상자나 가방','관문 2 하는 날까지'],['D','함께할 어른 한 사람','물건을 보여 주고 건네는 사람'],['E','조용한 자리, 10~15분','관문 하나에 10~15분'],['F','사진 찍을 휴대폰이나 이 기기',''],['G','선생님 휴대폰','판정할 때 선생님은 휴대폰으로 단추를 누르고, 학생 태블릿에는 사진만 나와요. 판정 시작을 누르면 나오는 QR을 휴대폰으로 찍어요']];
 const WZ_HTML=`<div class="kwtop"><div class="kwdots"></div><span class="kwno"></span></div><h3 class="kwt"></h3><div class="kwuse"></div>
   <div class="kwb"></div><div class="kwhold hide"></div>
   <div class="kwnav"><button class="opt kwprev" type="button">← 이전</button><span class="kwwhy"></span><button class="opt on kwnext" type="button">다음 →</button></div>`;
@@ -1831,14 +1888,14 @@ const KWS=[
   {t:'이 기기의 주인',use:'',body:()=>`<p class="kwp">이 기기를 쓸 학생을 골라요. 명단에 없으면 아래 '학생 명단 넣기'에서 넣어요.</p>`,hold:['c1'],ok:()=>set.who?'':'학생을 골라 주세요.',need:()=>[$('c1').querySelector('select')||$('c1')]},
   {t:'물건 사진 찍기',use:'AF',body:()=>`<p class="kwp"><b>Ⓐ 쉽게 구하는 물건</b>을 하나씩 찍고, 사진 아래에 그 물건 이름을 적어요(예: 컵). 물건이 <b>가운데 크게</b> 오게 맞춰 주세요 — 사진을 넣으면 맞추는 화면이 나오고, 나중에 사진을 눌러 다시 맞출 수 있어요. 관문 1은 이 사진으로 해요. 사진은 이 기기에만 저장돼요.</p><p class="kwn" id="kwCnt"></p>`,hold:['c3'],phv:'g1',
    ok:()=>g1Photos().length>=3?'':'이름을 적은 사진이 3장 넘게 있어야 해요.',need:phNeed},
-  {t:'관문 1 — 실물 보고 알아보기',use:'ADE',gate:'door1'},
+  {t:'관문 1 — 실물 보고 알아보기',use:'ADEG',gate:'door1'},
   {t:'관문 1 결과',use:'',res:'door1',ok:()=>gPassed(set.who,'door1')||boardOpen(set.who)?'':'관문 1을 넘으면 다음으로 가요.'},
   {t:'관문 2 물건 사진',use:'BF',body:()=>`<p class="kwp"><b>Ⓑ 학생이 평소 좋아하는 먹거리 3가지 또는 물건 3가지</b>를 찍고, 사진 아래에 이름을 적어요. 먹거리와 물건을 섞지 마세요. 먹거리 3가지든 물건 3가지든, 학생이 좋아하는 것으로 골라 주세요. 셋을 <b>비슷하게 좋아하는 것</b>으로요.</p><p class="kwp">관문 2는 관문 1에 바로 이어 하지 말고, 쉬었다가 <b>다른 때</b>(예: 간식 전)에 해요. 같은 날도 괜찮아요.</p><p class="kwn" id="kwLike"></p>`,hold:['c3'],phv:'g2',
    ok:()=>{ const m=PH.filter(p=>p.like), nn=m.filter(p=>!(p.name||'').trim()).length, n=m.length, c=$('kwLike');
      const msg=nn?`사진 아래에 물건 이름을 적어 주세요(${nn}장 남음).`:n<3?`사진이 3장 있어야 해요(지금 ${n}장).`:n>3?`사진은 3장만 둬요 — ${n-3}장을 빼 주세요.`:'';
      if(c) c.innerHTML=`관문 2 사진 <b>${n}장</b>${msg?'':' — 관문 2를 할 수 있어요'}`; return msg; },
    need:()=>{ const n=PH.filter(p=>p.like).length; return n>3?[...$('photoList').querySelectorAll('.ph .x')]:phNeed(); },leave:()=>{ set.kwB=set.who; save(); }},
-  {t:'관문 2 — 사진으로 가리키기',use:'BCDE',gate:'door2'},
+  {t:'관문 2 — 사진으로 가리키기',use:'BCDEG',gate:'door2'},
   {t:'관문 2 결과',use:'',res:'door2',last:1}
 ];
 function kwAuto(){ const w=set.who; if(!set.kprep) return 0; if(!w) return 1;
@@ -1846,9 +1903,9 @@ function kwAuto(){ const w=set.who; if(!set.kprep) return 0; if(!w) return 1;
   if(!gPassed(w,'door1')) return g1Photos().length<3?2:kwL('door1')?4:3;
   return kwL('door2')?7:set.kwB===w?6:4; }
 function kwGateBody(d){ const P=PREP[d], G=GATE[d], why=gWhy(d);
-  return `${gRestNote(d)}<p class="kwp">${P.q} 사진이 3장씩 나오고, ${G.trials}번 가운데 ${G.pass}번이면 넘어요. 학생 화면에는 맞다·틀렸다가 나오지 않아요. 누르지 않으면 선생님이 아래 줄 '반응 없음'을 눌러요 — 판정에 넣지 않고 나중에 다시 보여 줘요. 반응 없음이 3번이면 '오늘은 여기까지'로 끝나요 — 아직 관문을 통과하지 않았습니다. 컨디션이 좋을 때 바로 다시 시도해도 됩니다.</p>
+  return `${gRestNote(d)}<p class="kwp">${P.q} 사진이 3장씩 나오고, ${G.trials}번 가운데 ${G.pass}번이면 넘어요. 학생 화면에는 사진만 나오고, 판정 단추는 <b>선생님 휴대폰</b>에 나와요(판정 시작을 누르면 QR이 나와요). 누르지 않으면 선생님이 휴대폰의 '반응 없음'을 눌러요 — 판정에 넣지 않고 나중에 다시 보여 줘요. 반응 없음이 3번이면 '오늘은 여기까지'로 끝나요 — 아직 관문을 통과하지 않았습니다. 컨디션이 좋을 때 바로 다시 시도해도 됩니다.</p>
     <h4 class="kwh">이렇게 해요</h4><div class="gsteps">${P.how.map((h,i)=>`<div>${GSVG[d][i]}<b>${i+1}. ${h[0]}</b>${h[1]}</div>`).join('')}</div>
-    ${d==='door2'?'<p class="kwp" style="margin-top:8px">아래 줄 단추는 이렇게 눌러요.</p>'+ACC_HELP:''}
+    ${d==='door2'?'<p class="kwp" style="margin-top:8px">휴대폰 단추는 이렇게 눌러요.</p>'+ACC_HELP:''}
     <h4 class="kwh">지킬 것 — 셋 다 체크해요</h4><div class="gchk kwc">${P.chk.map((x,i)=>`<label><input type="checkbox" data-kc="${d}${i}"><span>${x}</span></label>`).join('')}</div>
     <h4 class="kwh">함께하는 어른 <small>Ⓓ</small></h4><input class="field" id="kwAdult" maxlength="16" placeholder="이름이나 역할(담임·실무사·보호자)" value="${esc(set.adult||'')}">
     ${why&&!/사진 3장/.test(why)?`<p class="kwlock">${why}</p>`:''}${gTestBar()}`; }

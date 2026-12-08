@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>관문 — 선생님 휴대폰</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--ink:#24292d;--ink-2:#6a7176;--line:#E3E0D8;--bg:#F7F6F2;--green:#1F5C4E;--green-2:#E6EFEA;--warm:#FBEFD2;--warm-line:#E5BE6A;--red:#B3392C}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;-webkit-text-size-adjust:100%}
+body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header{display:flex;align-items:center;justify-content:space-between;padding:10px 16px 0;min-height:44px}
+#conn{font-size:13px;color:var(--ink-2);display:flex;align-items:center;gap:6px}
+#conn i{width:8px;height:8px;border-radius:50%;background:#C9CED4;display:inline-block}
+#conn.on i{background:#3E9B78}#conn.off{color:var(--red)}#conn.off i{background:var(--red)}
+main{flex:1;display:flex;flex-direction:column;padding:8px 16px 18px;max-width:520px;width:100%;margin:0 auto}
+#card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px 18px 20px;flex:1;display:flex;flex-direction:column}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;color:var(--ink-2);font-size:14px}
+.top b{color:var(--ink);font-weight:600}
+.dots{display:flex;gap:5px;margin:10px 0 4px}.dots i{flex:1;height:6px;border-radius:3px;background:#E8E4DA}.dots i.d{background:#9FBFAE}.dots i.n{background:var(--green)}
+.msg{min-height:22px;font-size:14px;color:var(--ink-2);margin:6px 0 0}
+.big{font-size:15px;color:var(--ink-2);margin:18px 0 4px}
+.obj{font-size:40px;font-weight:700;letter-spacing:.02em;margin:0 0 6px;color:var(--ink);word-break:keep-all}
+.obj.sm{font-size:24px;line-height:1.4}
+.say{font-size:16px;line-height:1.6;margin:8px 0 0;color:var(--ink)}
+.say q{font-weight:600;quotes:"“" "”"}
+.due{background:var(--warm);border:1px solid var(--warm-line);border-radius:10px;padding:8px 12px;margin:12px 0 0;font-size:14.5px;line-height:1.5;color:#6b4e12}
+.btns{margin-top:auto;padding-top:18px;display:flex;flex-direction:column;gap:10px}
+button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.b{border:1px solid #C9CED4;background:#fff;border-radius:12px;padding:16px 14px;font-size:18px;color:var(--ink);width:100%}
+.b.pri{background:var(--green);border-color:var(--green);color:#fff;font-weight:600;padding:20px 14px;font-size:20px}
+.b.hot{border-color:#B9862A;font-weight:600}
+.b:active{transform:translateY(1px)}
+.b[disabled]{opacity:.5}
+.quit{align-self:center;margin-top:14px;border:0;background:none;color:var(--ink-2);font-size:14px;text-decoration:underline;text-underline-offset:3px;padding:8px}
+.res{font-size:28px;font-weight:700;margin:22px 0 6px}.res.ok{color:var(--green)}.res.not{color:#8A5A1E}
+.note{font-size:15px;line-height:1.6;color:var(--ink-2);margin:6px 0}
+#join label{display:block;font-size:15px;color:var(--ink-2);margin:20px 0 8px}
+#join input{width:100%;font:inherit;font-size:32px;letter-spacing:10px;text-align:center;padding:12px;border:1px solid #C9CED4;border-radius:12px;background:#fff}
+#join .err{color:var(--red);font-size:14px;min-height:20px;margin:8px 0 0}
+#play,#join{flex:1;display:flex;flex-direction:column}
+.hide{display:none!important}
+</style>
+</head>
+<body class="setup">
+<header><span id="logoSlot"></span><span id="conn"><i></i><span id="connT">연결 전</span></span></header>
+<main>
+  <section id="card">
+    <div id="join">
+      <div class="top"><b>관문 — 선생님 휴대폰</b></div>
+      <p class="note" style="margin-top:12px">학생 태블릿에서 <b>판정 시작</b>을 누르면 번호 네 자리와 QR이 나와요. QR을 찍었다면 저절로 이어져요.</p>
+      <label for="code">태블릿에 나온 번호</label>
+      <input id="code" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="0000">
+      <p class="err" id="joinErr"></p>
+      <div class="btns"><button class="b pri" type="button" id="joinGo">잇기</button></div>
+    </div>
+    <div id="play" class="hide"></div>
+  </section>
+</main>
+<script>
+/* 014 관문 — 선생님 휴대폰(2026-12-08). 학생 태블릿이 올린 판정 상태를 보여 주고, 단추를 태블릿으로 보낸다.
+   중계: charum.org/charum-api/pair-relay.php(server/charum-api/pair-relay.php). 오가는 것은 물건 이름·차례뿐. */
+const URL_RELAY='https://charum.org/charum-api/pair-relay.php';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const call=o=>fetch(URL_RELAY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)}).then(r=>r.json());
+const R={code:null,sid:null,st:null,seq:-1,peer:false,timer:0,fail:0,sent:{},wake:null};
+
+function conn(state,t){ const c=$('conn'); c.className=state; $('connT').textContent=t; }
+
+async function join(code){
+  $('joinErr').textContent=''; $('joinGo').disabled=true;
+  try{ const r=await call({a:'join',code});
+    if(!r.sid){ $('joinErr').textContent=r.status==='gone'?'번호가 맞지 않거나 끝났어요. 태블릿의 번호를 다시 확인해 주세요.':'잇지 못했어요. 잠시 뒤 다시 해 주세요.'; return; }
+    R.code=code; R.sid=r.sid; R.seq=-1; try{ sessionStorage.setItem('gateRemote',JSON.stringify({code,sid:r.sid})); }catch(e){}
+    $('join').classList.add('hide'); $('play').classList.remove('hide'); conn('on','연결됐어요');
+    if(r.st) show(r.st); else wait('연결됐어요','태블릿을 학생 앞에 두세요. 곧 첫 차례가 나와요.');
+    keepAwake(); loop();
+  }catch(e){ $('joinErr').textContent='인터넷 연결을 확인해 주세요.'; }
+  finally{ $('joinGo').disabled=false; }
+}
+async function loop(){
+  clearTimeout(R.timer); if(!R.code) return;
+  try{ const r=await call({a:'poll',code:R.code,sid:R.sid}); R.fail=0;
+    if(r.status==='gone'){ return ended(); }
+    if(r.peer!==R.peer){ R.peer=r.peer; conn(r.peer?'on':'off',r.peer?'연결됐어요':'태블릿 연결을 기다려요'); }
+    if(r.st&&r.st.seq!==R.seq) show(r.st);
+  }catch(e){ if(++R.fail>=3) conn('off','인터넷 연결이 끊겼어요'); }
+  R.timer=setTimeout(loop,R.st&&/^(done|rest|abort)$/.test(R.st.ph)?3000:700);
+}
+function send(m){ if(!R.code) return; const k=m.k+'|'+(R.st&&R.st.seq); if(R.sent[k]) return; R.sent[k]=1;
+  document.querySelectorAll('#play .b').forEach(b=>b.disabled=true);
+  call({a:'send',code:R.code,sid:R.sid,m}).catch(()=>{ R.sent[k]=0; document.querySelectorAll('#play .b').forEach(b=>b.disabled=false); conn('off','보내지 못했어요 — 다시 눌러 주세요'); });
+  try{ navigator.vibrate&&navigator.vibrate(15); }catch(e){} }
+
+function dots(st){ let h=''; for(let k=0;k<st.n;k++) h+=`<i class="${k<st.i?'d':k===st.i?'n':''}"></i>`; return `<div class="dots">${h}</div>`; }
+function head(st){ const step=Math.min(st.i+1,st.n); return `<div class="top"><b>${esc(st.name)}</b><span>${step} / ${st.n}번째</span></div>${dots(st)}<p class="msg">${esc(st.msg||'')}</p>`; }
+function wait(t,sub){ $('play').innerHTML=`<p class="res" style="font-size:22px">${esc(t)}</p><p class="note">${esc(sub||'')}</p>`; }
+
+function show(st){
+  const prevDue=R.st&&R.st.due, prevPh=R.st&&R.st.ph; R.st=st; R.seq=st.seq; const P=$('play'); const d1=st.d==='door1';
+  if(st.ph==='pair'){ return wait('연결됐어요','태블릿을 학생 앞에 두세요. 곧 첫 차례가 나와요.'); }
+  if(st.ph==='done'){ const r=st.res||{}; P.innerHTML=`<div class="top"><b>${esc(st.name)}</b></div><p class="res ${r.passed?'ok':'not'}">${r.passed?'넘었어요':'아직이에요'}</p><p class="note">${r.n}번 가운데 ${r.ok}번 · 넘는 기준 ${r.pass}번</p><p class="note">자세한 결과와 다음 할 일은 <b>태블릿</b>에서 봐요. 이 화면은 닫아도 돼요.</p>`; return stopAll(); }
+  if(st.ph==='rest'){ P.innerHTML=`<div class="top"><b>${esc(st.name)}</b></div><p class="res not">오늘은 여기까지</p><p class="note">반응 없음이 3번이라 멈췄어요. 아직 관문을 통과 중입니다. 학생 컨디션이 좋을 때 다시 시도해도 됩니다.</p><p class="note">이 화면은 닫아도 돼요.</p>`; return stopAll(); }
+  if(st.ph==='abort'){ P.innerHTML=`<div class="top"><b>${esc(st.name)}</b></div><p class="res not">그만뒀어요</p><p class="note">판정하지 않고 끝냈어요. 다시 하려면 태블릿에서 판정 시작을 눌러요.</p>`; return stopAll(); }
+  let body='', btns='';
+  if(st.ph==='ready'){
+    if(d1){ body=`<p class="big">이번에 보여 줄 물건</p><p class="obj">${esc(st.tgt)}</p><p class="say">물건을 학생 눈앞에 들고 누르세요.</p>`;
+      btns=`<button class="b pri" data-k="show">보여 줬어요</button>`; }
+    else { body=`<p class="big">물건 3가지</p><p class="obj sm">${st.list.map(esc).join(' · ')}</p><p class="say">학생 눈에 안 보이게 두고 누르세요.</p>`;
+      btns=`<button class="b pri" data-k="show">이번 차례 시작</button>`; }
+  } else if(st.ph==='wait'){
+    body=d1?`<p class="big">보여 주는 중</p><p class="obj">${esc(st.tgt)}</p><p class="say"><q>${esc(st.say)}</q> 한마디만 하고 기다려요.</p>`
+      :`<p class="big">사진 3장이 나왔어요</p><p class="say"><q>${esc(st.say)}</q> 한마디만 하고 기다려요.</p>`;
+    if(st.due) body+=`<p class="due"><b>20초가 지났어요.</b> 더 기다려도 돼요. 끝내 누르지 않으면 반응 없음을 눌러요.</p>`;
+    btns=`<button class="b${st.due?' hot':''}" data-k="none">반응 없음</button>`;
+  } else if(st.ph==='pick'){
+    body=`<p class="big">학생이 누른 사진</p><p class="obj">${esc(st.pick)}</p><p class="say">물건 3가지를 자리를 섞어 나란히 놓고 <q>가져가</q> 하세요. 학생이 무엇을 집었나요?</p>`;
+    btns=`<button class="b pri" data-k="acc" data-a="same">${esc(st.pick)} 집음</button><button class="b" data-k="acc" data-a="other">다른 것 집음</button><button class="b" data-k="acc" data-a="none">아무것도 안 집음</button>`;
+  } else if(st.ph==='next'){
+    body=`<p class="big">다음 차례를 준비하는 중</p>`;
+  }
+  P.innerHTML=head(st)+body+`<div class="btns">${btns}</div><button class="quit" type="button" data-quit>판정 그만두기</button>`;
+  if((st.due&&!prevDue)||(st.ph==='pick'&&prevPh!=='pick')){ try{ navigator.vibrate&&navigator.vibrate(st.due?[120,80,120]:60); }catch(e){} }
+}
+$('play').addEventListener('click',e=>{
+  const b=e.target.closest('[data-k]'); if(b&&R.st){ send({k:b.dataset.k,a:b.dataset.a,i:R.st.i,p:R.st.pid}); return; }
+  if(e.target.closest('[data-quit]')&&confirm('판정하지 않고 끝낼까요? 그만둔 것은 기록에 남고, 아직 관문을 통과 중입니다.')) send({k:'abort',i:R.st?R.st.i:0});
+});
+function stopAll(){ R.code=null; clearTimeout(R.timer); conn('','끝났어요'); try{ sessionStorage.removeItem('gateRemote'); }catch(e){} if(R.wake){ try{ R.wake.release(); }catch(e){} R.wake=null; } }
+function ended(){ if(R.st&&/^(done|rest|abort)$/.test(R.st.ph)) return stopAll(); stopAll(); conn('off','연결이 끝났어요');
+  $('play').classList.add('hide'); $('join').classList.remove('hide'); $('joinErr').textContent='태블릿과의 연결이 끝났어요. 태블릿에서 다시 판정 시작을 누르고 새 번호를 넣어 주세요.'; $('code').value=''; }
+async function keepAwake(){ try{ if('wakeLock' in navigator) R.wake=await navigator.wakeLock.request('screen'); }catch(e){} }
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&R.code){ keepAwake(); loop(); } });
+
+$('joinGo').onclick=()=>{ const c=$('code').value.replace(/\D/g,''); if(c.length!==4){ $('joinErr').textContent='번호 네 자리를 넣어 주세요.'; return; } join(c); };
+$('code').addEventListener('input',e=>{ e.target.value=e.target.value.replace(/\D/g,'').slice(0,4); if(e.target.value.length===4) $('joinGo').click(); });
+/* QR로 열면(#c=1234) 저절로 잇기, 새로 고침이면 이어 가기 */
+(function(){ const m=location.hash.match(/c=(\d{4})/);
+  let saved=null; try{ saved=JSON.parse(sessionStorage.getItem('gateRemote')||'null'); }catch(e){}
+  if(m&&saved&&saved.code===m[1]){ R.code=saved.code; R.sid=saved.sid; $('join').classList.add('hide'); $('play').classList.remove('hide'); conn('on','다시 잇는 중'); wait('다시 잇는 중','잠시만요.'); keepAwake(); loop(); return; }
+  if(m){ $('code').value=m[1]; join(m[1]); }
+})();
+</script>
+<script id="homeLink">
+/* 차름 공통 모듈: 차름 홈페이지 링크(homeLink) — 원본은 common/homeLink.js. 앱 안의 <script id="homeLink">는 tools/sync-modules.py가 복사해 넣은 것이라 손으로 고치지 않는다.
+   선생님 화면(처음 설정 화면·학습 중 관리 메뉴)에서만 차름 로고를 두고, 누르면 charum.org가 새 탭으로 열림(수업 화면은 그대로).
+   - 처음 설정 화면: HomeLink.setup('첫 카드 선택자') — 첫 카드(①)의 왼쪽 위 모서리 바로 위에 붙음(제목 아래 줄과 같은 높이).
+     그 자리에 글자(설명 줄)가 겹치면(휴대폰처럼 좁을 때) 로고가 한 줄을 차지하고 카드가 그만큼 내려감.
+   - 학습 중 관리 메뉴: 화면 왼쪽 위에 고정. HomeLink.bar('위 메뉴 줄 선택자', …) — 그 줄이 로고와 겹치면(좁은 화면) 로고가 맨 위,
+     메뉴 줄은 로고 아래로 내려감(아래쪽에서 수업 끝내기·오류 알리기가 맨 아래, 메뉴가 그 위로 올라가는 것과 같은 짜임).
+   - 언제 보일지는 앱이 정함: HomeLink.when(() => 참/거짓). 정하지 않으면 body에 setup 또는 admin이 붙었을 때.
+     setup() 카드가 보이는 동안에는 고정 로고 대신 카드 위 로고가 나옴.
+   - 고정 로고 자리를 옮길 앱만 HomeLink.at(왼쪽px, 위px)(004·006: 왼쪽 끝까지 닿는 위 메뉴 줄 아래). 2026-11-21 */
+window.HomeLink = (function () {
+  var URL = 'https://www.charum.org/';
+  /* 로고(2026-11-22): 저장소 사본(media/brand/charum-logo.png)을 먼저, 없으면 charum.org 원본 — 서버 주소가 바뀌어도 깨지지 않게 */
+  var LOGO = 'https://shim-sung-hyun.github.io/web_app/media/brand/charum-logo.png';
+  var LOGO2 = 'https://www.charum.org/files/attach/images/59600/cdff757386e72b62ba5fb17ea83df99e.png';
+  var st = document.createElement('style');
+  st.textContent = '.chHomeA{display:inline-flex;align-items:center;line-height:0;padding:4px;border-radius:8px;text-decoration:none;opacity:.9;transition:opacity .15s}'
+    + '.chHomeA:hover,.chHomeA:focus-visible{opacity:1}.chHomeA:focus-visible{outline:2px solid currentColor;outline-offset:2px}'
+    + '.chHomeA img{height:30px;width:auto;display:block}'
+    + '.chHomeA .hlTxt{display:none;font:700 14px/1 "Noto Sans KR","Apple SD Gothic Neo",sans-serif;color:#555;letter-spacing:.02em}'
+    + '.chHomeA.noimg img{display:none}.chHomeA.noimg .hlTxt{display:inline;line-height:22px}'
+    + '#chHome{position:fixed;left:var(--hl-left,14px);top:var(--hl-top,12px);z-index:2147480000;display:none}#chHome.on{display:inline-flex}'
+    + '.chHomeSlot{position:relative;height:0;margin:0}.chHomeSlot .chHomeA{position:absolute;left:-4px;bottom:6px}'
+    + '.chHomeSlot.flow{height:auto;margin:0 0 6px}.chHomeSlot.flow .chHomeA{position:static;margin-left:-4px}'
+    + '@media (max-width:600px){.chHomeA img{height:24px}}@media print{#chHome,.chHomeSlot{display:none!important}}';
+  document.head.appendChild(st);
+  var show = function () { var c = document.body.classList; return c.contains('setup') || c.contains('admin'); };
+  var setupSel = null, bars = [];
+  function link(id) {
+    var a = document.createElement('a'); if (id) a.id = id; a.className = 'chHomeA'; a.href = URL; a.target = '_blank'; a.rel = 'noopener';
+    a.title = '차름 홈페이지(charum.org) — 새 탭으로 열려요'; a.setAttribute('aria-label', '차름 홈페이지 charum.org');
+    var img = new Image(); img.alt = ''; img.src = LOGO; img.onerror = function () { if (img.src !== LOGO2) { img.src = LOGO2; return; } a.classList.add('noimg'); };
+    img.onload = function () { tick(); };
+    var t = document.createElement('span'); t.className = 'hlTxt'; t.textContent = 'charum.org';
+    a.appendChild(img); a.appendChild(t); return a;
+  }
+  function make() { if (!document.getElementById('chHome')) document.body.appendChild(link('chHome')); }
+  function visible(el) { if (!el || !el.isConnected) return false; var r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden'; }
+  function hit(a, b) { return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; }
+  /* 처음 설정 화면: 첫 카드 바로 위에 로고 자리(높이 0)를 두고, 글자와 겹치면 한 줄을 차지하게 */
+  function placeSetup() {
+    var card = setupSel && document.querySelector(setupSel);
+    var on = false; try { on = !!show(); } catch (e) {}
+    var slot = document.querySelector('.chHomeSlot');
+    if (!card || !visible(card) || !on) { if (slot) slot.style.display = 'none'; return false; }
+    if (!slot || slot.nextElementSibling !== card) {
+      if (slot) slot.remove();
+      slot = document.createElement('div'); slot.className = 'chHomeSlot'; slot.appendChild(link());
+      card.parentNode.insertBefore(slot, card);
+    }
+    slot.style.display = '';
+    slot.classList.remove('flow');
+    var a = slot.firstChild, ar = a.getBoundingClientRect(), pad = { left: ar.left - 2, right: ar.right + 2, top: ar.top - 2, bottom: ar.bottom + 2 };
+    /* 카드 앞에 있는 글자·그림만 봄(글 상자 전체가 아니라 실제 글줄) */
+    var box = card.parentNode, over = false, rg = document.createRange(), n;
+    var before = function (x) { return !!(x.compareDocumentPosition(slot) & 4); };
+    var tw = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+    while (!over && (n = tw.nextNode())) {
+      if (!before(n)) break;
+      if (!n.nodeValue.trim()) continue;
+      rg.selectNodeContents(n); var rs = rg.getClientRects();
+      for (var i = 0; i < rs.length && !over; i++) if (rs[i].width > 1 && hit(pad, rs[i])) over = true;
+    }
+    if (!over) box.querySelectorAll('img,svg,canvas,button,input,select').forEach(function (x) { if (!over && before(x) && !x.closest('.chHomeSlot') && hit(pad, x.getBoundingClientRect())) over = true; });
+    if (!over && ar.top < 0) over = true;
+    slot.classList.toggle('flow', over);
+    return true;
+  }
+  /* 관리 메뉴: 위 메뉴 줄이 고정 로고와 겹치면 로고 아래로 내림 */
+  function pushBars(a, on) {
+    var lr = on ? a.getBoundingClientRect() : null;
+    bars.forEach(function (sel) {
+      document.querySelectorAll(sel).forEach(function (el) {
+        var fixed = /fixed|absolute|sticky/.test(getComputedStyle(el).position), was = +(el.dataset.hlPush || 0), need = 0;
+        if (lr && visible(el)) {
+          var r = el.getBoundingClientRect(), top = r.top - (fixed ? was : 0), bot = r.bottom - (fixed ? was : 0);
+          if (r.left < lr.right + 6 && r.right > lr.left && top < lr.bottom + 4 && bot > lr.top) need = Math.ceil(lr.bottom + 6 - top);
+        }
+        if (need === was) return;
+        if (fixed) el.style.translate = need ? '0 ' + need + 'px' : '';
+        else el.style.marginTop = need ? need + 'px' : '';
+        if (need) el.dataset.hlPush = need; else delete el.dataset.hlPush;
+      });
+    });
+  }
+  function tick() {
+    make(); var a = document.getElementById('chHome'); if (!a) return;
+    var on = false; try { on = !!show(); } catch (e) {}
+    var inSetup = placeSetup();
+    on = on && !inSetup;
+    a.classList.toggle('on', on);
+    pushBars(a, on);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tick); else tick();
+  setInterval(tick, 400);
+  addEventListener('resize', tick);
+  return {
+    when: function (fn) { show = fn; tick(); },
+    setup: function (sel) { setupSel = sel; tick(); },
+    bar: function () { bars = bars.concat([].slice.call(arguments)); tick(); },
+    keepTop: function () {},
+    at: function (left, top) { var r = document.documentElement.style; if (left != null) r.setProperty('--hl-left', left + 'px'); if (top != null) r.setProperty('--hl-top', top + 'px'); }
+  };
+})();
+</script>
+<script>window.HomeLink&&HomeLink.setup('#card');</script>
+</body>
+</html>
