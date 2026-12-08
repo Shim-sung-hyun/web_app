@@ -385,6 +385,8 @@ body.kmode[data-kv="home"] #setup h1 .ksub{display:block;font-family:'Malgil Sub
 .kwdots i{height:4px;flex:1;max-width:46px;border-radius:2px;background:#E8E0D2}
 .kwdots i.past{background:#A9C2B8}.kwdots i.on{background:var(--k-green)}
 .kwt{font-family:var(--k-sans);font-weight:700;font-size:26px;letter-spacing:-.02em;color:var(--k-ink);margin:0 0 6px;line-height:1.3}
+.kwp a{color:var(--k-green);font-weight:600}
+.kwb>.kwlock:first-child{margin:0 0 12px}
 .kwuse{font-size:14px;color:var(--k-sub);min-height:4px;margin:0 0 12px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
 .kwu{display:inline-flex;align-items:center;gap:3px;color:var(--k-ink,#2b2b2b)}
 .kwk{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border:1px solid var(--k-green);color:var(--k-green);border-radius:50%;font-style:normal;font-family:var(--k-serif);font-weight:700;font-size:12.5px;margin:0 2px;flex:none}
@@ -1784,13 +1786,13 @@ const TIPS={door1:['날마다 쓰는 물건과 그 사진을 나란히 두고, �
 function gResult(r){
   const G=GATE[r.d], A=set.use==='aac', lk=gLock(set.who,r.d), d1=r.d==='door1';
   const next=r.passed?(d1?'다음은 <b>관문 2 — 사진으로 가리키기</b>예요. 학생이 평소 좋아하는 먹거리 3가지 또는 물건 3가지로 해요. 관문 2는 바로 이어 하지 말고, 쉬는 시간과 다른 활동을 사이에 둔 <b>다른 때</b>(예: 간식 전)에 해요 — 같은 날도 괜찮아요.':A?'관문 1·2를 모두 넘어 <b>말판이 열렸어요</b>. 관문은 물건으로만 확인했어요. 판을 쓰면서 아파요·화장실 같은 칸을 알맞게 누르는지 지켜봐 주세요.':'판 B로 문장 만들기를 시작해도 좋아요.')
-    :r.retry?'관문 1과 같은 날이라 지쳤거나, 하는 법이 바뀌어(눈앞의 물건과 같은 사진 고르기 → 안 보이는 물건을 사진으로 가리키기) 헷갈렸을 수 있어요. 아직 관문을 통과 중입니다. — <b>다른 날 한 번 더</b> 해 보고 판단해요.'
+    :r.retry?'<b>다른 날 한 번 더</b> 해 보고 판단해요.'
     :d1?`아직은 손가락으로 가리키기를 더 키우는 때예요. 일주일 뒤(<b>${md(lk||r.t+GATE.lockDays*864e5)}</b>) 다시 해 보세요.`
-    :'안 보이는 물건을 사진으로 가리키는 힘이 아직 자라는 중이에요. 다른 날 다시 해 볼 수 있어요.'+(A?' 판을 쓰면서 키울 수도 있어요.':'');
+    :'다음 기회에 한 번 더 해 봐요.';
   gPanel(`<h3>${G.name} — 결과</h3><div class="hint" style="margin:0">${esc(Roster.nameOf(set.who)||'')} · ${new Date(r.t).toLocaleString('ko-KR')}${r.adult?' · 함께한 어른 '+esc(r.adult):''}</div>
     ${r.rest?`<p class="gbig">오늘은 여기까지</p><p style="margin:4px 0 0;line-height:1.6">반응 없음이 ${GATE.maxNone}번이라 멈췄어요. 아직 관문을 통과 중입니다. 학생 컨디션이 좋을 때 다시 시도해도 됩니다.</p>`
     :`<p class="gbig${r.passed?' ok':''}">${r.passed?(r.d==='door1'?'관문 1을':'관문 2를')+' 넘었어요':'아직이에요'} — ${r.n}번 가운데 ${r.ok}번 (넘는 기준 ${r.pass}번)</p><p style="margin:4px 0 0;line-height:1.6">${next}</p>`}
-    ${r.rest?'':r.passed?'<p class="hint" style="margin:8px 0 0">다른 어른(실무사·보호자)도 한 번 해 보면 더 믿을 수 있어요 — 결과가 나란히 보여요.</p>':`<h4>그동안 해 볼 것</h4><ul>${TIPS[r.d].map(x=>`<li>${x}</li>`).join('')}</ul>`}
+    ${r.rest?'':r.passed?'<p class="hint" style="margin:8px 0 0">다른 어른(실무사·보호자)도 한 번 해 보면 더 믿을 수 있어요 — 결과가 나란히 보여요.</p>':!d1?'':`<h4>그동안 해 볼 것</h4><ul>${TIPS[r.d].map(x=>`<li>${x}</li>`).join('')}</ul>`}
     <h4>차례마다</h4><table class="gt"><tr><th>차례</th>${d1?'<th>보여 준 물건</th><th>누른 사진</th>':'<th>누른 사진</th><th>집은 것</th>'}<th>걸린 시간</th></tr>
     ${r.rows.map(x=>`<tr><td>${x.none?'다시':x.i}</td>${d1?`<td>${esc(x.w)}</td><td>${x.none?'반응 없음 — 나중에 다시':esc(x.pick)+(x.ok?' ✓':'')}</td>`:`<td>${x.pick?esc(x.pick):'반응 없음 — 다시'}</td><td>${x.none&&x.pick?'반응 없음 — 다시':esc(x.acc||'')}${x.ok?' ✓':''}</td>`}<td>${x.sec===''?'':x.sec+'초'}</td></tr>`).join('')}</table>
     <div class="row" style="margin-top:14px;justify-content:flex-end">${A?'':'<a class="mini" href="'+GUIDE+'#gate" target="_blank" style="text-decoration:none">관문 하는 법</a>'}<button class="opt on" type="button" data-gclose>닫기</button></div>`);
@@ -1844,20 +1846,21 @@ function kwAuto(){ const w=set.who; if(!set.kprep) return 0; if(!w) return 1;
   if(!gPassed(w,'door1')) return g1Photos().length<3?2:kwL('door1')?4:3;
   return kwL('door2')?7:set.kwB===w?6:4; }
 function kwGateBody(d){ const P=PREP[d], G=GATE[d], why=gWhy(d);
-  return `<p class="kwp">${P.q} 사진이 3장씩 나오고, ${G.trials}번 가운데 ${G.pass}번이면 넘어요. 학생 화면에는 맞다·틀렸다가 나오지 않아요. 누르지 않으면 선생님이 아래 줄 '반응 없음'을 눌러요 — 판정에 넣지 않고 나중에 다시 보여 줘요. 반응 없음이 3번이면 '오늘은 여기까지'로 끝나요 — 아직 관문을 통과하지 않았습니다. 컨디션이 좋을 때 바로 다시 시도해도 됩니다.</p>
+  return `${gRestNote(d)}<p class="kwp">${P.q} 사진이 3장씩 나오고, ${G.trials}번 가운데 ${G.pass}번이면 넘어요. 학생 화면에는 맞다·틀렸다가 나오지 않아요. 누르지 않으면 선생님이 아래 줄 '반응 없음'을 눌러요 — 판정에 넣지 않고 나중에 다시 보여 줘요. 반응 없음이 3번이면 '오늘은 여기까지'로 끝나요 — 아직 관문을 통과하지 않았습니다. 컨디션이 좋을 때 바로 다시 시도해도 됩니다.</p>
     <h4 class="kwh">이렇게 해요</h4><div class="gsteps">${P.how.map((h,i)=>`<div>${GSVG[d][i]}<b>${i+1}. ${h[0]}</b>${h[1]}</div>`).join('')}</div>
     ${d==='door2'?'<p class="kwp" style="margin-top:8px">아래 줄 단추는 이렇게 눌러요.</p>'+ACC_HELP:''}
     <h4 class="kwh">지킬 것 — 셋 다 체크해요</h4><div class="gchk kwc">${P.chk.map((x,i)=>`<label><input type="checkbox" data-kc="${d}${i}"><span>${x}</span></label>`).join('')}</div>
     <h4 class="kwh">함께하는 어른 <small>Ⓓ</small></h4><input class="field" id="kwAdult" maxlength="16" placeholder="이름이나 역할(담임·실무사·보호자)" value="${esc(set.adult||'')}">
-    ${why&&!/사진 3장/.test(why)?`<p class="kwlock">${why}</p>`:''}${gRestNote(d)}${gTestBar()}`; }
+    ${why&&!/사진 3장/.test(why)?`<p class="kwlock">${why}</p>`:''}${gTestBar()}`; }
 function kwResBody(d){ const r=kwL(d), w=set.who, op=set.gopen[w];
   if(!r) return gRestNote(d)+gTestBar()+(op?`<p class="kwbig ok">말판이 열려 있어요</p><p class="kwp">${op.why==='old'?'관문을 만들기 전부터 이 판을 쓰던 학생이에요.':'선생님이 열었어요 — '+(OPENWHY[op.why]||OPENWHY.teacher)+'('+md(op.t)+(op.adult?' · '+esc(op.adult):'')+').'} 관문은 지금 해도 돼요.</p><div class="row"><button class="opt" type="button" data-kgo="${d==='door1'?3:6}">관문 하러 가기</button><button class="opt on" type="button" data-kv3>3. 판 설정으로 →</button></div>`
     :`<p class="kwp">아직 하지 않았어요.</p><button class="opt" type="button" data-kgo="${d==='door1'?3:6}">← 관문 하러 가기</button>`);
-  const lk=gLock(w,d), G=GATE[d], open=d==='door2'&&boardOpen(w);
+  const lk=gLock(w,d), G=GATE[d], open=d==='door2'&&boardOpen(w), f2=GR(w).filter(x=>x.d==='door2'&&!x.stop&&!x.passed).length;   /* 관문 2를 두 번 못 넘으면 말 공부 안내 */
   return `<p class="kwbig${r.passed?' ok':''}">${r.passed?(r.d==='door1'?'관문 1을':'관문 2를')+' 넘었어요':'아직이에요'} <span>${r.n}번 가운데 ${r.ok}번 · 넘는 기준 ${r.pass}번</span></p>
     <p class="kwp" style="color:var(--ink-2)">${new Date(r.t).toLocaleDateString('ko-KR')}${r.adult?' · 함께한 어른 '+esc(r.adult):''}</p>
     ${r.passed?(d==='door1'?'<p class="kwp">다음은 관문 2예요. 관문 2는 바로 이어 하지 말고, 쉬는 시간과 다른 활동을 사이에 둔 <b>다른 때</b>(예: 간식 전)에 해요 — 같은 날도 괜찮아요. 준비되면 <b>다음</b>을 누르세요.</p>':'<p class="kwp"><b>완료 — 관문 1·2를 모두 넘어 말판이 열렸어요.</b> <b>다음</b>을 눌러 3. 판 설정으로 가요.</p><p class="kwp" style="color:var(--ink-2)">관문은 물건으로만 확인했어요. 판을 쓰면서 아파요·화장실 같은 칸을 알맞게 누르는지 지켜봐 주세요.</p>')
-      :r.retry?'<p class="kwp">관문 1과 같은 날이라 지쳤거나, 하는 법이 바뀌어(눈앞의 물건과 같은 사진 고르기 → 안 보이는 물건을 사진으로 가리키기) 헷갈렸을 수 있어요. 아직 관문을 통과 중입니다. — <b>다른 날 한 번 더</b> 해 보고 판단해요.</p>'
+      :d==='door2'?(f2>=2?`<p class="kwp"><b>${esc(Roster.nameOf(w)||'이')} 학생에게는 아직 이 말판이 어울리지 않아요.</b> 사진과 말은 말 공부로 먼저 익혀요 — <a href="next-word.html" target="_blank" rel="noopener">다음 말 그림판</a>에서 할 수 있어요.</p>`
+        :r.retry?'<p class="kwp"><b>다른 날 한 번 더</b> 해 보고 판단해요.</p>':`<p class="kwp">다음 기회에 한 번 더 해 봐요.${lk?` <b>${md(lk)}</b>부터 할 수 있어요.`:''}</p>`)
       :`<p class="kwp">${d==='door1'?'아직은 손가락으로 가리키기를 더 키우는 때예요.':'안 보이는 물건을 사진으로 가리키는 힘이 아직 자라는 중이에요.'} 실패가 아니라 지금 키울 것을 알려 주는 결과예요.${lk?` <b>${md(lk)}</b>부터 다시 할 수 있어요.`:''}</p>${boardOpen(w)?'':'<p class="kwp">판을 쓰면서 키울 수도 있어요. <button class="mini" type="button" data-kopen>판을 열어 써 보며 키우기</button></p>'}<h4 class="kwh">그동안 해 볼 것</h4><ul class="kwul">${TIPS[d].map(x=>`<li>${x}</li>`).join('')}</ul>`}
     <div class="row" style="margin-top:12px"><button class="mini" type="button" data-kres="${d}">차례마다 자세히</button>${lk?'':`<button class="mini" type="button" data-kgo="${d==='door1'?3:6}">${r.passed?'다른 어른도 한 번 더':'다시 하기'}</button>`}</div>
     ${r.passed?'<p class="hint" style="margin:8px 0 0">다른 어른(실무사·보호자)도 한 번 해 보면 더 믿을 수 있어요 — 결과가 나란히 쌓여요.</p>':''}${gTestBar()}`; }
