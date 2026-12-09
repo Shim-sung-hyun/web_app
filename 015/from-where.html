@@ -122,7 +122,8 @@ body.admin #cover{display:block}
   <div class="card">
     <h2><i>3</i>소리</h2>
     <div class="opts" data-k="snd">
-      <button class="opt on" data-v="1">켜기</button>
+      <button class="opt on" data-v="el">미리 만든 목소리<span>어느 기기에서나 같은 목소리</span></button>
+      <button class="opt" data-v="dev">기기 목소리<span>이 기기에 들어 있는 목소리</span></button>
       <button class="opt" data-v="0">끄기</button>
     </div>
     <p id="vNote" class="vnote"></p>
@@ -456,7 +457,7 @@ const GOODS = [
 /* 수준마다 곳과 곳마다 낼 개수(한 판 8문제) */
 const LEVELS = { 1: { field: 4, sea: 4 }, 2: { field: 3, sea: 3, ranch: 2 } };
 
-const opt = { lv: '1', show: '1', snd: '1' };
+const opt = { lv: '1', show: '1', snd: 'el' };
 const S = { admin: false, run: 0, items: [], places: [], k: 0, slots: [], last: -1, timers: [], step: null };
 const $ = s => document.querySelector(s);
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -482,8 +483,12 @@ fetch(VPACK + 'index.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {
   const L = LINES(), hs = await Promise.all(L.map(t => VoiceKit.sha16(t)));
   L.forEach((t, i) => V.hash.set(t, hs[i]));
   V.files = hs.every(h => have.has(h));
-  $('#vNote').textContent = V.files ? VCREDIT : '기기 목소리로 말합니다.';
-}).catch(() => { $('#vNote').textContent = '기기 목소리로 말합니다.'; });
+  V.ready = true; vNote();
+}).catch(() => { V.ready = true; vNote(); });
+/* 설정의 소리 줄 아래 안내 */
+function vNote() {
+  $('#vNote').textContent = opt.snd !== 'el' ? '' : !V.ready ? '목소리를 불러오는 중입니다.' : V.files ? VCREDIT : '미리 만든 목소리를 불러오지 못해 기기 목소리로 말합니다.';
+}
 
 let koVoice = null;
 function pickVoice() { if (!koVoice && window.VoiceKit) koVoice = VoiceKit.pickKoVoice(); }
@@ -494,7 +499,7 @@ function say(text, done) {
   hush();   /* 새 말은 하던 말을 끊고 시작 */
   const run = S.run, gen = V.gen;
   const fin = () => { if (run === S.run && gen === V.gen && !S.admin && done) done(); };
-  if (opt.snd !== '1') { later(fin, 600 + list.join('').length * 120); return; }
+  if (opt.snd === '0') { later(fin, 600 + list.join('').length * 120); return; }
   const one = i => {
     if (run !== S.run || gen !== V.gen || S.admin) return;
     if (i >= list.length) { fin(); return; }
@@ -507,7 +512,7 @@ function sayOne(t, next) {
   let ended = false; const end = () => { if (ended || run !== S.run || gen !== V.gen) return; ended = true; next(); };
   later(end, 2500 + t.length * 300);   /* 끝 알림이 오지 않는 기기 대비 */
   const h = V.hash.get(t);
-  if (V.files && h) {
+  if (opt.snd === 'el' && V.files && h) {
     const a = new Audio(VPACK + h + '.mp3'); V.audio = a;
     a.onended = end; a.onerror = () => deviceOne(t, end);
     const pr = a.play(); if (pr && pr.catch) pr.catch(() => deviceOne(t, end));
@@ -539,6 +544,7 @@ document.querySelectorAll('.opts').forEach(g => g.addEventListener('click', e =>
   const b = e.target.closest('.opt'); if (!b) return;
   g.querySelectorAll('.opt').forEach(o => o.classList.toggle('on', o === b));
   opt[g.dataset.k] = b.dataset.v;
+  if (g.dataset.k === 'snd') vNote();
 }));
 $('#startBtn').addEventListener('click', () => {
   if (window.VoiceKit) VoiceKit.fsAsk();
