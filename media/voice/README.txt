@@ -16,6 +16,7 @@
               2026-12-04 tools/voice-even.py로 앞뒤 빈 시간·빠르기를 고르게 함(원본 media/archive/replaced/voice/, 결과 even.json, 되돌리기 --undo). 새 소리를 넣은 뒤 다시 돌림.
   elevenlabs-hope/ · elevenlabs-myungin/  ElevenLabs Hope(여)·MyungIn(남) — 014 내 말판 학생 목소리 83줄(2026-12-05, 선생님이 받음, voice-even 적용). 다음 말 그림판은 kore/orus 그대로.
   elevenlabs-roger/  ElevenLabs Roger — 008 북극 21문장부터(2026-11-11). 모든 앱을 이 목소리로 천천히 옮길 계획. 다른 묶음과 섞지 않음, 자세한 것은 그 폴더 README, 받는 법 elevenlabs_guide.html
+  elevenlabs-mina/  ElevenLabs Mina(여) — 015 어디에서 났을까 안내(2026-12-09). 다른 묶음과 섞지 않음, 그 폴더 README
   leda-0.90/  빠르기 0.90 — 007 낱말 익히기(3,339개, 2026-10-22에 007/voice/leda/에서 옮김)
               이름 = 말(낱말·문장) SHA-1 앞 16자리 .mp3, 한 글자는 "글자. ○." 속에서 만들어 마지막 마디만 씀
               "다 했어요."·"잘했어요." 등 일부는 빠르기 0.78이거나 고쳐 만든 소리 → fixes.json
