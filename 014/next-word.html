@@ -1518,7 +1518,7 @@ function vrNote(){ const el=$('vrNote'); if(!el) return; const L=regLines(), hav
 /* ══ 음식·곳 사진 다듬기(2026-12-09) ══ 좋아하는 음식·곳에 넣은 사진을 charum.org로 보냄(학생 이름 없음) → 관리자가 물건만 남기거나 네모로 잘라 보냄
    → 이 기기가 다음에 켤 때 받아 사진을 바꿈 → 서버에서 지움. 받기 전까지는 넣은 사진 그대로. 가족 사진은 보내지 않음. 서버: server/charum-api/photo-tidy.php */
 const PT_API='https://www.charum.org/charum-api/photo-tidy.php';
-const ptOn=()=>APP==='use'&&set.tidy!==false, isTidyPh=p=>p&&(p.reg==='food'||p.reg==='place');
+const ptOn=()=>APP==='use'&&set.tidy===true, isTidyPh=p=>p&&(p.reg==='food'||p.reg==='place');
 async function ptPost(b){ const r=await fetch(PT_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({dev:set.dev},b))}); return r.json(); }
 const toB64=b=>new Promise(r=>{ const f=new FileReader(); f.onload=()=>r(String(f.result).split(',')[1]); f.readAsDataURL(b); });
 const phSave=p=>{ const {_t,...q}=p; return DB.put(q); };
@@ -2144,7 +2144,7 @@ let regPick=null;
 function regPhDraw(){ if(set.use!=='aac') return;
   document.querySelectorAll('.regph').forEach(b=>{ const k=b.dataset.rk, L=set.reg[k]||[];
     b.innerHTML=L.map(n=>{ const p=PH.find(x=>x.name===n); return `<span class="rp"><span class="fp${p?' has':''}${p&&p.tidy==='wait'?' wait':''}" data-rp="${k}" data-rn="${esc(n)}" title="${p&&p.tidy==='wait'?'다듬는 중 — 다 되면 저절로 바뀌어요':'눌러서 사진 넣기'}" style="${p?`background-image:url('${esc(phUrl(p))}')`:''}">사진</span>${esc(n)}</span>`; }).join(''); });
-  const t=$('tidyOn'); if(t){ t.checked=set.tidy!==false; t.closest('label').classList.toggle('hide',!PH.some(isTidyPh)); } }
+  const t=$('tidyOn'); if(t){ t.checked=set.tidy===true; t.closest('label').classList.toggle('hide',!PH.some(isTidyPh)); } }
 $('tidyOn').addEventListener('change',e=>{ set.tidy=e.target.checked; save(); if(set.tidy) PH.filter(p=>isTidyPh(p)&&!p.tidy).forEach(ptSend); });
 $('regBox').addEventListener('click',e=>{ const f=e.target.closest('[data-rp]'); if(!f) return;
   if(!set.who) return alert('먼저 2. 관문에서 이 기기의 주인을 정해 주세요.'); regPick={k:f.dataset.rp,n:f.dataset.rn}; $('famFile').dataset.reg='1'; $('famFile').click(); });
