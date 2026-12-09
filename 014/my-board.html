@@ -1400,13 +1400,15 @@ function cropOpen(p){ CROPQ.push(p); if(CROPQ.length===1) cropShow(); }
 async function cropShow(){
   const p=CROPQ[0]; if(!p) return; const src=p.orig||p.blob, bmp=await createImageBitmap(src);
   const D=document.createElement('div'); D.id='crop';
-  D.innerHTML=`<div class="cb"><h3>물건이 가운데 크게 오게</h3><p class="hint">사진을 끌어서 옮기고, 아래 막대로 키웁니다. 학생에게는 이 네모만 보입니다.${CROPQ.length>1?` (남은 사진 ${CROPQ.length}장)`:''}</p>
-    <div class="vp"><img alt=""><i></i></div><input type="range" min="0.6" max="4" step="0.01" value="1" aria-label="크기">
+  D.innerHTML=`<div class="cb"><h3>물건 전체가 잘 보이게</h3><p class="hint">사진을 끌어서 옮기고, 아래 막대로 크기를 맞춥니다. 학생에게는 이 네모만 보입니다.${CROPQ.length>1?` (남은 사진 ${CROPQ.length}장)`:''}</p>
+    <div class="vp"><img alt=""><i></i></div><input type="range" min="0.3" max="4" step="0.01" value="1" aria-label="크기">
     <div class="row"><button class="opt" type="button" data-c="skip">그대로 두기</button><button class="opt on" type="button" data-c="ok">이대로 쓰기</button></div></div>`;
   document.body.appendChild(D);
   const vp=D.querySelector('.vp'), im=vp.querySelector('img'), rg=D.querySelector('input'), url=URL.createObjectURL(src); im.src=url;
   const W=bmp.width, H=bmp.height, base=()=>vp.clientWidth/Math.min(W,H);   /* 짧은 변이 네모를 채우는 크기 */
-  let z=1, cx=W/2, cy=H/2;   /* 네모 가운데에 오는 사진 속 점 */
+  const ZMIN=Math.min(.6,Math.min(W,H)/Math.max(W,H)*.85);   /* 가로로 긴 사진(안경 등)도 전체가 네모에 들어오게 줄일 수 있음(2026-12-09 선생님) */
+  let z=Math.min(1,Math.min(W,H)/Math.max(W,H)), cx=W/2, cy=H/2;   /* 처음엔 사진 전체가 보이게. 네모 가운데에 오는 사진 속 점 */
+  rg.min=ZMIN; rg.value=z;
   const clamp=()=>{ cx=Math.min(W,Math.max(0,cx)); cy=Math.min(H,Math.max(0,cy)); };   /* 사진 가장자리의 물건도 가운데로 끌 수 있게 — 빈 곳은 흰 바탕 */
   const draw=()=>{ clamp(); const k=base()*z, v=vp.clientWidth; im.style.width=W+'px'; im.style.transform=`translate(${v/2-cx*k}px,${v/2-cy*k}px) scale(${k})`; };
   rg.oninput=()=>{ z=+rg.value; draw(); };
@@ -1414,7 +1416,7 @@ async function cropShow(){
   vp.onpointerdown=e=>{ drag={x:e.clientX,y:e.clientY,cx,cy}; vp.setPointerCapture(e.pointerId); };
   vp.onpointermove=e=>{ if(!drag) return; const k=base()*z; cx=drag.cx-(e.clientX-drag.x)/k; cy=drag.cy-(e.clientY-drag.y)/k; draw(); };
   vp.onpointerup=vp.onpointercancel=()=>{ drag=null; };
-  vp.onwheel=e=>{ e.preventDefault(); z=Math.min(4,Math.max(.6,z*(e.deltaY<0?1.08:1/1.08))); rg.value=z; draw(); };
+  vp.onwheel=e=>{ e.preventDefault(); z=Math.min(4,Math.max(ZMIN,z*(e.deltaY<0?1.08:1/1.08))); rg.value=z; draw(); };
   requestAnimationFrame(draw);
   const done=async ok=>{
     if(ok){ const side=Math.min(W,H)/z, c=document.createElement('canvas'); c.width=c.height=720; const g=c.getContext('2d');
