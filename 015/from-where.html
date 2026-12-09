@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>[차름 사회] 어디에서 났을까</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+:root{
+  --c:#C2662D; --c-deep:#8A4219; --c-soft:#F6E6D8;
+  --paper:#F8F4ED; --ink:#3B2E25; --line:#E2D7C6;
+  --f-display:'Jua','Noto Sans KR',sans-serif; --f-body:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--paper);color:var(--ink);font-family:var(--f-body);overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+body.setup{overflow:auto}
+button{font:inherit;color:inherit}
+
+/* ── 처음 설정 ── */
+#setupView{max-width:640px;margin:0 auto;padding:40px 20px 120px}
+body:not(.setup) #setupView{display:none}
+.ttl small{display:block;font:400 18px var(--f-display);color:var(--c)}
+.ttl b{display:block;font:400 44px/1.15 var(--f-display);color:var(--c-deep);margin-top:2px}
+.lead{margin:10px 0 28px;font-size:15px;line-height:1.6;color:#6B5B4E}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:18px 18px 16px;margin-bottom:14px}
+.card h2{margin:0 0 12px;font:700 16px var(--f-body);color:var(--c-deep)}
+.card h2 i{font-style:normal;display:inline-block;width:24px;height:24px;line-height:24px;text-align:center;border-radius:50%;background:var(--c-soft);color:var(--c-deep);margin-right:6px;font-size:14px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opt{border:1px solid var(--line);background:#fff;border-radius:8px;padding:10px 14px;cursor:pointer;text-align:left;line-height:1.35}
+.opt span{display:block;font-size:13px;color:#857565}
+.opt.on{background:var(--c);border-color:var(--c);color:#fff}
+.opt.on span{color:#FBE7D7}
+.startWrap{position:sticky;bottom:0;padding:14px 0 18px;background:linear-gradient(rgba(248,244,237,0),var(--paper) 30%)}
+#startBtn{display:block;width:100%;border:0;border-radius:10px;background:var(--c);color:#fff;font:400 26px var(--f-display);padding:14px;cursor:pointer}
+
+/* ── 학생 화면 ── */
+#game{display:none;position:fixed;inset:0}
+body:not(.setup) #game{display:block}
+#prog{position:absolute;top:16px;left:50%;transform:translateX(-50%);display:flex;gap:6px}
+#prog i{display:block;width:26px;height:10px;border-radius:5px;background:#E9DFD1}
+#prog i.d{background:var(--c)}
+#prog i.n{background:#E4B08C}
+#prog.bar{width:min(320px,60vw);height:10px;border-radius:5px;background:#E9DFD1;overflow:hidden}
+#prog.bar b{display:block;height:100%;background:var(--c);transition:width .5s}
+body.calm #prog{visibility:hidden}
+
+#stage{position:absolute;inset:44px 0 0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:2vh 3vw 4vh}
+#ask{position:relative;width:min(34vh,300px);aspect-ratio:1;background:#E5F0F9;border-radius:22px;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .5s}
+#ask::after{content:'';position:absolute;left:50%;bottom:-14px;margin-left:-14px;border:14px solid transparent;border-bottom:0;border-top-color:#E5F0F9}
+#ask.show{opacity:1}
+#ask img{width:78%;height:78%;object-fit:contain}
+#places{display:flex;gap:3vw;justify-content:center;width:100%}
+.place{flex:0 1 min(30vw,46vh);background:#fff;border:2px solid var(--line);border-radius:12px;overflow:hidden;cursor:pointer;opacity:0;transition:opacity .6s,border-color .4s;touch-action:manipulation}
+.place.show{opacity:1}
+.place .pic{aspect-ratio:4/3;background-size:cover;background-position:center 60%}
+.place .nm{font:400 clamp(28px,5vh,44px)/1 var(--f-display);text-align:center;padding:14px 0 16px;color:var(--ink)}
+.place.hint{border-color:var(--c)}
+.place.got{border-color:var(--c)}
+.place.got .nm{color:var(--c-deep)}
+#fly{position:fixed;pointer-events:none;z-index:20;transition:transform .8s ease-in-out,opacity .3s .8s}
+
+/* 보기 */
+#show{position:absolute;inset:44px 0 0;display:none;align-items:center;justify-content:center}
+body.mode-show #show{display:flex}
+body.mode-show #stage{display:none}
+.showCard{width:min(78vw,110vh);background:#fff;border:2px solid var(--line);border-radius:14px;overflow:hidden;opacity:0;transition:opacity .6s}
+.showCard.show{opacity:1}
+.showCard .pic{height:44vh;background-size:cover;background-position:center 60%;position:relative}
+.showCard .nm{font:400 54px/1 var(--f-display);text-align:center;padding:18px 0 4px}
+.showCard .goods{display:flex;justify-content:center;gap:2vw;padding:10px 20px 22px;min-height:calc(15vh + 32px)}
+.good{width:15vh;height:15vh;opacity:0;transform:translateY(10px);transition:opacity .5s,transform .5s}
+.good.show{opacity:1;transform:none}
+.good img{width:100%;height:100%;object-fit:contain}
+
+/* 정리하기 */
+#sum{position:absolute;inset:44px 0 0;display:none;align-items:center;justify-content:center;gap:2.5vw;padding:3vh 3vw}
+body.mode-sum #sum{display:flex}
+body.mode-sum #stage{display:none}
+.sumCol{flex:0 1 30vw;background:#fff;border:2px solid var(--line);border-radius:12px;overflow:hidden;opacity:.35;transition:opacity .6s}
+.sumCol.show{opacity:1}
+.sumCol .pic{height:18vh;background-size:cover;background-position:center 60%}
+.sumCol .nm{font:400 40px/1 var(--f-display);text-align:center;padding:14px 0 6px}
+.sumCol .goods{display:flex;flex-wrap:wrap;justify-content:center;gap:1vw;padding:8px 12px 18px}
+.sumCol .good{width:11vh;height:11vh;opacity:1;transform:none}
+
+/* ── 관리 메뉴 ── */
+#dock{display:none;position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:80;max-width:calc(100vw - 140px);overflow-x:auto;touch-action:pan-x;white-space:nowrap;background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px}
+body.admin #dock{display:block}
+#dock button{border:0;background:none;padding:8px 14px;border-radius:7px;cursor:pointer;font-size:15px}
+#dock button.main{background:var(--c);color:#fff}
+#cover{display:none;position:fixed;inset:0;z-index:70;background:rgba(248,244,237,.55)}
+body.admin #cover{display:block}
+#help{display:none;position:fixed;top:70px;left:50%;transform:translateX(-50%);z-index:81;width:min(560px,92vw);background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px 20px;font-size:15px;line-height:1.7}
+#help.open{display:block}
+#help p{margin:0 0 8px}
+</style>
+</head>
+<body class="setup">
+
+<div id="setupView">
+  <div class="ttl"><small>차름 사회</small><b>어디에서 났을까</b></div>
+  <p class="lead">먹을거리가 어디에서 나는지 학생이 고릅니다. 논밭, 바다, 목장 그림을 보고 쌀·감자·새우·우유 같은 생산물이 난 곳을 찾습니다.</p>
+
+  <div class="card" id="c1">
+    <h2><i>1</i>무엇을</h2>
+    <div class="opts" data-k="lv">
+      <button class="opt on" data-v="1">수준 1<span>논밭 · 바다</span></button>
+      <button class="opt" data-v="2">수준 2<span>논밭 · 바다 · 목장</span></button>
+    </div>
+  </div>
+  <div class="card">
+    <h2><i>2</i>어떻게</h2>
+    <div class="opts" data-k="show">
+      <button class="opt on" data-v="1">보기부터<span>곳마다 나는 것을 먼저 보여 줍니다</span></button>
+      <button class="opt" data-v="0">바로 고르기<span>보기를 건너뜁니다</span></button>
+    </div>
+  </div>
+  <div class="card">
+    <h2><i>3</i>소리</h2>
+    <div class="opts" data-k="snd">
+      <button class="opt on" data-v="1">켜기</button>
+      <button class="opt" data-v="0">끄기</button>
+    </div>
+  </div>
+  <div class="startWrap"><button id="startBtn">시작</button></div>
+</div>
+
+<div id="game">
+  <div id="prog"></div>
+  <div id="stage">
+    <div id="ask"><img alt=""></div>
+    <div id="places"></div>
+  </div>
+  <div id="show"></div>
+  <div id="sum"></div>
+</div>
+
+<div id="cover"></div>
+<div id="dock">
+  <button class="main" data-a="resume">이어서</button>
+  <button data-a="again">처음부터 다시</button>
+  <button data-a="setup">설정 바꾸기</button>
+  <button data-a="help">도움말</button>
+</div>
+<div id="help">
+  <p><b>이어서</b> — 멈춘 곳부터 계속합니다.</p>
+  <p><b>처음부터 다시</b> — 같은 설정으로 새로 섞어 처음부터 합니다.</p>
+  <p><b>설정 바꾸기</b> — 처음 설정 화면으로 돌아갑니다.</p>
+  <p>학생이 맞는 곳을 누르면 생산물이 그곳으로 들어가고 "쌀은 논밭에서 나요."라고 말합니다. 다른 곳을 누르면 아무 일도 일어나지 않습니다. 8초 동안 고르지 않으면 이름을 다시 말하고, 16초가 지나면 맞는 곳의 테두리가 진해집니다.</p>
+  <p>관리 메뉴는 오른쪽 아래 버튼을 3초 누른 뒤 왼쪽 위에 나오는 점을 누르면 열립니다.</p>
+</div>
+
+<script id="adminButton">
+/* 차름 공통 모듈: 관리 버튼 모양(adminButton) — 원본은 common/adminButton.js. 앱 안의 <script id="adminButton">는 tools/sync-modules.py가 복사해 넣은 것이라 손으로 고치지 않는다.
+   오른쪽 아래 파란 물방울 버튼(닫혀 있으면 "charum", 관리 메뉴가 열리면 검은 바탕에 "심"), 누르는 동안 도는 고리까지 모양을 한곳에(2026-11-25 선생님 —
+   007만 옛 모양이라 글자가 넘치던 것 때문). 다른 모듈과 달리 이것은 모양까지 맡는다(모든 앱이 똑같은 버튼이어야 해서).
+   누르는 동작은 adminHold 모듈: 3초 누르기 앱은 AdminButton.hold({...}), 한 번 누르는 앱(004·005·006)은 AdminButton.tap(fn).
+
+   AdminButton.put({ z, open, hide })   — 버튼을 놓을 자리(body 안)에서 부름. 버튼(#adminBtn)을 돌려줌.
+     z     z-index(없으면 50)
+     open  관리 메뉴가 열려 있는지 () => 참/거짓 (없으면 body에 admin이 붙었을 때) — 열리면 검은 바탕·"심"
+     hide  버튼을 숨길 때 () => 참/거짓 (없으면 body에 setup이 붙었을 때 — 처음 설정 화면에는 필요 없음)
+   AdminButton.hold({isOpen, canOpen, open, close, ms, holding, bubble})  = AdminHold.bind(버튼, …)
+   AdminButton.tap(fn)   한 번 누르면 fn(e) — 눌리는 자리는 AdminHold.pad로 화면 구석까지
+   AdminButton.sync()    열림·숨김을 바로 다시 봄(앱이 메뉴를 열고 닫은 바로 뒤에 부르면 0.25초 기다리지 않음) */
+window.AdminButton = (function () {
+  'use strict';
+  var o = { z: 50, open: null, hide: null }, btn = null;
+  var CSS = '#adminBtn{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom,0px));width:43px;height:43px;border-radius:50%;'
+    + 'z-index:var(--ab-z,50);touch-action:none;--p:0;padding:0;margin:0;opacity:.4;transition:opacity .3s;cursor:pointer;display:flex;align-items:center;justify-content:center;'
+    + '-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;'
+    + 'border:1px solid rgba(14,92,170,.55);'
+    + 'background:radial-gradient(ellipse 70% 45% at 50% 88%,rgba(170,245,255,.95),rgba(170,245,255,0) 70%),radial-gradient(circle at 50% 40%,#4FC4F5 0%,#1E8BE0 55%,#0D5FB8 100%);'
+    + 'box-shadow:inset 0 -4px 10px rgba(150,240,255,.55),inset 0 3px 6px rgba(0,40,100,.45),0 4px 10px rgba(0,60,130,.35),0 1px 2px rgba(0,30,70,.4)}'
+    + '#adminBtn::before{content:"";position:absolute;left:14%;right:14%;top:5%;height:44%;border-radius:50% 50% 45% 45%/60% 60% 40% 40%;'
+    + 'background:linear-gradient(to bottom,rgba(255,255,255,.95),rgba(255,255,255,.35) 60%,rgba(255,255,255,.05));pointer-events:none}'
+    + '#adminBtn::after{content:"";position:absolute;inset:-5px;border-radius:50%;background:conic-gradient(#22AFBC calc(var(--p)*360deg),transparent 0);'
+    + '-webkit-mask:radial-gradient(circle,transparent 22px,#000 23px);mask:radial-gradient(circle,transparent 22px,#000 23px);opacity:.9;pointer-events:none}'
+    + '#adminBtn .ab-label{position:relative;display:block;text-align:center;font-family:"Noto Sans KR","Apple SD Gothic Neo",sans-serif;font-weight:700;font-size:8.5px;'
+    + 'letter-spacing:.02em;line-height:1;color:#fff;text-shadow:0 1px 1.5px rgba(0,50,110,.65);pointer-events:none;white-space:nowrap}'
+    + '#adminBtn.ab-on{opacity:.6;border-color:rgba(10,20,26,.8);'
+    + 'background:radial-gradient(ellipse 70% 45% at 50% 88%,rgba(110,230,240,.85),rgba(110,230,240,0) 70%),radial-gradient(circle at 50% 40%,#3D4F5A 0%,#17242C 60%,#05090C 100%);'
+    + 'box-shadow:inset 0 -4px 10px rgba(90,220,235,.45),inset 0 3px 6px rgba(0,0,0,.6),0 4px 10px rgba(0,0,0,.4),0 0 0 3px rgba(63,207,210,.35)}'
+    + '#adminBtn.ab-on .ab-label{font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400;font-size:17px;letter-spacing:0;color:#9FF3F5;text-shadow:0 0 6px rgba(63,207,210,.7),0 1px 1px rgba(0,0,0,.6)}'
+    + '#adminBtn.ab-hide{display:none}'
+    + '@media print{#adminBtn{display:none!important}}';
+  function isOpen() { try { return o.open ? !!o.open() : document.body.classList.contains('admin'); } catch (e) { return false; } }
+  function isHidden() { try { return o.hide ? !!o.hide() : document.body.classList.contains('setup'); } catch (e) { return false; } }
+  function sync() {
+    if (!btn) return;
+    var on = isOpen();
+    btn.classList.toggle('ab-on', on);
+    btn.classList.toggle('ab-hide', isHidden());
+    var t = on ? '심' : 'charum', l = btn.querySelector('.ab-label');
+    if (l && l.textContent !== t) l.textContent = t;
+  }
+  function put(x) {
+    for (var k in (x || {})) o[k] = x[k];
+    if (!document.getElementById('abStyle')) {
+      var st = document.createElement('style'); st.id = 'abStyle'; st.textContent = CSS; document.head.appendChild(st);
+    }
+    btn = document.getElementById('adminBtn');
+    if (!btn) {
+      btn = document.createElement('button'); btn.id = 'adminBtn'; btn.type = 'button';
+      btn.setAttribute('aria-label', '교사 모드: 3초 동안 누르기');
+      btn.innerHTML = '<span class="ab-label" id="abLabel">charum</span>';
+      var s = document.currentScript;
+      if (s && s.parentNode && s.parentNode !== document.head) s.parentNode.insertBefore(btn, s); else document.body.appendChild(btn);
+    }
+    btn.style.setProperty('--ab-z', o.z);
+    sync(); setInterval(sync, 250);
+    return btn;
+  }
+  function hold(h) {
+    var x = {}; for (var k in h) x[k] = h[k];
+    var oo = x.open, oc = x.close;
+    x.open = function () { var r = oo && oo.apply(this, arguments); sync(); return r; };
+    x.close = function () { var r = oc && oc.apply(this, arguments); sync(); return r; };
+    window.AdminHold.bind(btn, x);
+  }
+  function tap(fn) {
+    btn.setAttribute('aria-label', '관리');
+    window.AdminHold.pad(btn);
+    btn.addEventListener('click', function (e) { fn(e); sync(); });
+  }
+  return { put: put, hold: hold, tap: tap, sync: sync, el: function () { return btn; } };
+})();
+</script><script>AdminButton.put({z:85});</script>
+<script id="adminHold">
+/* 차름 공통 모듈: 관리 버튼 누르기(adminHold) — 원본은 common/adminHold.js. 앱 안의 <script id="adminHold">는 tools/sync-modules.py가 복사해 넣은 것이라 손으로 고치지 않는다.
+   버튼의 모양·색·자리는 앱마다(CSS), 누르는 동작만 여기서 한곳에.
+
+   AdminHold.pad(버튼)
+     눌리는 자리를 넓힘: 버튼에서 화면 구석까지, 안쪽으로도 조금(보이는 것은 그대로).
+     전자칠판은 화면 가장자리의 터치를 조금 어긋나게 잡아서 작은 버튼(43px)이 "눌러도 반응 없음"이 되곤 함(2026-11-11 선생님).
+   AdminHold.bind(버튼, {isOpen, canOpen, open, close, ms, unit, holding, bubble})
+     닫혀 있을 때: ms(3초) 동안 누르면 AdminGate.ask(open) — 왼쪽 위 점을 눌러야 열림.
+     열려 있을 때: 한 번 누르면 close().
+     isOpen()  관리 메뉴가 열려 있는지          canOpen()  지금 열어도 되는지(없으면 늘 됨)
+     unit      고리 진행(--p)을 적는 꼴: ''(0~1) 또는 '%'   holding  누르는 동안 버튼에 붙일 class
+     bubble    true면 이벤트를 위로 흘려보냄(앱이 화면 전체에서 듣는 것이 있을 때)
+     누르는 동안 터치가 아주 잠깐(GRACE) 끊겨도 처음으로 돌아가지 않고 이어짐(칠판이 긴 누름을 잠깐 놓칠 때). */
+window.AdminHold = (function () {
+  'use strict';
+  var GRACE = 250;
+  function pad(btn) {
+    if (!btn || btn.querySelector('.ah-pad')) return;
+    if (!document.getElementById('ahStyle')) {
+      var st = document.createElement('style'); st.id = 'ahStyle';
+      st.textContent = '.ah-pad{position:absolute;left:-16px;top:-16px;right:-60px;bottom:-60px;border-radius:0;background:transparent}';
+      document.head.appendChild(st);
+    }
+    var p = document.createElement('span'); p.className = 'ah-pad'; p.setAttribute('aria-hidden', 'true'); p.style.pointerEvents = 'auto';
+    btn.insertBefore(p, btn.firstChild);
+  }
+  function bind(btn, o) {
+    o = o || {}; pad(btn);
+    var MS = o.ms || 3000, unit = o.unit || '', raf = 0, t0 = 0, on = false, lost = 0, justOpened = false, ignoreUntil = 0;
+    function setP(p) { btn.style.setProperty('--p', unit === '%' ? (p * 100) + '%' : p); }
+    function stop() { on = false; clearTimeout(lost); lost = 0; cancelAnimationFrame(raf); setP(0); if (o.holding) btn.classList.remove(o.holding); }
+    function tick() {
+      if (!on) return;
+      var p = Math.min(1, (performance.now() - t0) / MS); setP(p);
+      if (p >= 1) { stop(); justOpened = true; window.AdminGate.ask(o.open); return; }
+      raf = requestAnimationFrame(tick);
+    }
+    btn.addEventListener('pointerdown', function (e) {
+      e.preventDefault(); if (!o.bubble) e.stopPropagation();
+      if (o.isOpen()) return;                       /* 닫기는 click에서 바로 */
+      if (o.canOpen && !o.canOpen()) return;
+      try { btn.setPointerCapture(e.pointerId); } catch (x) {}
+      if (on && lost) { clearTimeout(lost); lost = 0; return; }   /* 잠깐 끊겼다 다시 닿음 — 이어서 */
+      on = true; t0 = performance.now(); if (o.holding) btn.classList.add(o.holding);
+      cancelAnimationFrame(raf); raf = requestAnimationFrame(tick);
+    });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (ev) {
+      btn.addEventListener(ev, function () {
+        if (justOpened) { justOpened = false; ignoreUntil = performance.now() + 500; }
+        if (on && !lost) lost = setTimeout(stop, GRACE);
+      });
+    });
+    btn.addEventListener('click', function (e) {
+      if (!o.bubble) e.stopPropagation();
+      if (performance.now() < ignoreUntil) return;  /* 3초 눌러 연 직후 손을 뗄 때 생기는 click은 무시 */
+      if (o.isOpen()) o.close();
+    });
+    btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    return { cancel: stop };
+  }
+  return { pad: pad, bind: bind };
+})();
+</script>
+<script id="holdBubble">
+/* 차름 공통 모듈: 관리 버튼 — 누르는 동안 표시(holdBubble). 원본은 common/holdBubble.js. 앱 안의 <script id="holdBubble">는 tools/sync-modules.py가 복사해 넣은 것이라 손으로 고치지 않는다. */
+/* 관리 버튼을 3초 누르는 동안: (휴대폰·태블릿을 손가락으로 누를 때만) 버튼 조금 위(손가락에 가리지 않는 곳)에 투명한 아쿠아 원이 1초에 한 번씩 부드럽게 세 번 깜빡. 전자칠판·PC는 버튼 둘레 고리만. 손을 떼면 바로 사라짐 */
+(function(){
+  const btn = document.querySelector('#adminBtn, #aqua'); if (!btn) return;
+  const st = document.createElement('style');
+  st.textContent = '.hb-dot{position:fixed;width:40px;height:40px;border-radius:50%;pointer-events:none;z-index:2147483000;opacity:0;'
+    + 'background:radial-gradient(circle at 50% 40%,rgba(200,250,252,.75),rgba(120,225,232,.35) 60%,rgba(80,200,210,.2));'
+    + 'border:1.5px solid rgba(70,185,200,.55);box-shadow:0 0 10px rgba(130,230,238,.55)}';
+  document.head.appendChild(st);
+  const dot = document.createElement('div'); dot.className = 'hb-dot'; document.body.appendChild(dot);
+  let down = false, raf = 0, useDot = false;
+  const mobileOS = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const prog = () => { const v = getComputedStyle(btn).getPropertyValue('--p').trim(); const n = parseFloat(v) || 0; return /%$/.test(v) ? n / 100 : n; };
+  const hide = () => { dot.style.opacity = 0; btn.style.opacity = ''; };
+  const loop = () => {
+    const p = prog();
+    if (down && p > 0.01 && p < 1) {
+      const r = btn.getBoundingClientRect(), S = 40;
+      dot.style.left = Math.max(4, Math.min(innerWidth - S - 4, r.left + r.width / 2 - S / 2)) + 'px';
+      dot.style.top = Math.max(4, r.top - S - 34) + 'px';
+      btn.style.opacity = '.75';
+      if (!useDot) return void (raf = requestAnimationFrame(loop));
+      dot.style.opacity = (0.9 * Math.sin(Math.PI * ((p * 3) % 1))).toFixed(3);   /* 1초마다 한 번: 천천히 나타났다 사라짐 */
+    } else hide();
+    if (down) raf = requestAnimationFrame(loop); else hide();
+  };
+  btn.addEventListener('pointerdown', e => { useDot = e.pointerType !== 'mouse' && (mobileOS || Math.min(screen.width, screen.height) < 1040); down = true; cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); }, true);
+  const up = () => { down = false; cancelAnimationFrame(raf); hide(); };
+  ['pointerup', 'pointercancel', 'blur'].forEach(t => addEventListener(t, up, true));
+})();
+</script>
+<script id="adminGate">
+/* 차름 공통 모듈: 관리 버튼 — 왼쪽 위 점(adminGate). 원본은 common/adminGate.js. 앱 안의 <script id="adminGate">는 tools/sync-modules.py가 복사해 넣은 것이라 손으로 고치지 않는다. */
+/* 관리 메뉴 열기 2단계: 관리 버튼을 3초 누른 뒤, 왼쪽 위에 3초 동안 나타나는 작은 점을 눌러야 열림(학생이 보고 따라 하기 어렵게) */
+window.AdminGate = (function () {
+  const st = document.createElement('style');
+  st.textContent = '#agDot{position:fixed;left:18px;top:18px;width:62px;height:62px;border-radius:50%;z-index:2147483600;display:none;cursor:pointer;touch-action:none;'
+    + 'background:radial-gradient(circle at 50% 38%,rgba(210,252,253,.9),rgba(120,225,232,.55) 60%,rgba(70,190,205,.4));border:2px solid rgba(34,175,188,.75);box-shadow:0 0 10px rgba(120,225,232,.6)}'
+    + '#agDot svg{position:absolute;left:50%;top:50%;width:74px;height:74px;transform:translate(-50%,-50%) rotate(-90deg);pointer-events:none}'
+    + '#agDot circle{fill:none;stroke:#22AFBC;stroke-width:4;stroke-linecap:round}';
+  document.head.appendChild(st);
+  const dot = document.createElement('div'); dot.id = 'agDot'; dot.setAttribute('aria-label', '관리 열기');
+  dot.innerHTML = '<svg viewBox="0 0 74 74"><circle cx="37" cy="37" r="34"/></svg>';
+  document.body.appendChild(dot);
+  const ring = dot.querySelector('circle'), L = 2 * Math.PI * 34;
+  ring.style.strokeDasharray = L;
+  let cb = null, t0 = 0, raf = 0, WAIT = 3000;
+  const hide = () => { dot.style.display = 'none'; cancelAnimationFrame(raf); cb = null; };
+  const tick = () => { const p = (performance.now() - t0) / WAIT; if (p >= 1 || !cb) return hide(); ring.style.strokeDashoffset = L * p; raf = requestAnimationFrame(tick); };
+  let armed = false;
+  dot.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (!cb) return; armed = true; cancelAnimationFrame(raf); try { dot.setPointerCapture(e.pointerId); } catch (x) {} });
+  const done = e => { e.preventDefault(); e.stopPropagation(); if (!armed) return; armed = false; const f = cb; cb = null; setTimeout(() => { dot.style.display = 'none'; }, 60); if (f) f(); };
+  dot.addEventListener('pointerup', done); dot.addEventListener('pointercancel', done);   /* 전자칠판은 손을 뗄 때 pointercancel이 오기도 함 */
+  dot.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); });
+  return { ask(fn) { cb = fn; t0 = performance.now(); ring.style.strokeDashoffset = 0; dot.style.display = 'block'; cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); }, cancel: hide };
+})();
+</script>
+<script id="voiceKit">
+/* 차름 공통 모듈: 말하기 부품(voiceKit) — 원본은 common/voiceKit.js. 앱 안의 <script id="voiceKit">는 tools/sync-modules.py가 복사해 넣은 것이라 손으로 고치지 않는다.
+   앱마다 똑같이 복사해 쓰던 말하기의 밑바탕을 한곳에(2026-11-25). 무엇을 언제 말할지·소리 고르기·끊긴 말 다시 하기는 앱마다(말하는 차례가 앱마다 달라서).
+   VoiceKit.sha16(글)       미리 만든 목소리 파일 이름(문장 조각 SHA-1 앞 16자리 — media/voice/<묶음>/<이름>.mp3). https가 아니어도 됨(sha1Bytes로 셈)
+   VoiceKit.splitSay(글)    문장 조각으로 나눔(. ! ? , 뒤에서)
+   VoiceKit.pickKoVoice()   기기 한국어 목소리 가운데 가장 나은 것(프리미엄·향상·Google·유나 순)
+   VoiceKit.fsAsk()         전체 화면을 청할 때 부름(청하기가 실패하면 fsAsk(0)) — 말 끊김 막기(2026-10-25, 003에서 옮김): 전체 화면으로 바뀌는 동안(기기에 따라 소리가 끊기거나 잠깐 "안 보임")은
+   VoiceKit.fsBusy()        말을 시작하지 않음(청한 뒤 1.5초 안에 아직 안 바뀜, 또는 바뀐 지 0.6초 안이면 true)
+   VoiceKit.afterFull(fn)   바뀜이 끝나면(늦어도 2초) fn */
+window.VoiceKit = (function () {
+  'use strict';
+function sha1Bytes(msg){
+  const l=msg.length, w=[], H=[0x67452301,0xEFCDAB89,0x98BADCFE,0x10325476,0xC3D2E1F0];
+  const m=new Uint8Array(((l+9+63)>>6)<<6); m.set(msg); m[l]=0x80; const bl=l*8; const dv=new DataView(m.buffer); dv.setUint32(m.length-4,bl>>>0); dv.setUint32(m.length-8,Math.floor(bl/4294967296));
+  for(let i=0;i<m.length;i+=64){
+    for(let t=0;t<16;t++) w[t]=dv.getUint32(i+t*4);
+    for(let t=16;t<80;t++){ const x=w[t-3]^w[t-8]^w[t-14]^w[t-16]; w[t]=(x<<1)|(x>>>31); }
+    let [a,b,c,d,e]=H;
+    for(let t=0;t<80;t++){ const f=t<20?(b&c)|(~b&d):t<40?b^c^d:t<60?(b&c)|(b&d)|(c&d):b^c^d, k=t<20?0x5A827999:t<40?0x6ED9EBA1:t<60?0x8F1BBCDC:0xCA62C1D6;
+      const tmp=(((a<<5)|(a>>>27))+f+e+k+w[t])>>>0; e=d; d=c; c=(b<<30)|(b>>>2); b=a; a=tmp; }
+    H[0]=(H[0]+a)>>>0; H[1]=(H[1]+b)>>>0; H[2]=(H[2]+c)>>>0; H[3]=(H[3]+d)>>>0; H[4]=(H[4]+e)>>>0;
+  }
+  const out=new Uint8Array(20); const ov=new DataView(out.buffer); H.forEach((h,i)=>ov.setUint32(i*4,h)); return out;
+}
+async function sha16(t){ const u=new TextEncoder().encode(t); const d=window.crypto&&crypto.subtle?new Uint8Array(await crypto.subtle.digest('SHA-1',u)):sha1Bytes(u); return [...d].map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,16); }
+function splitSay(t){ return String(t||'').split(/(?<=[.!?,])\s+/).map(x=>x.trim()).filter(Boolean); }
+function pickKoVoice(){ const vs=('speechSynthesis' in window)?speechSynthesis.getVoices().filter(v=>v.lang&&v.lang.replace('_','-').toLowerCase().startsWith('ko')):[];
+  if(!vs.length) return null;
+  const score=v=>(/premium|프리미엄/i.test(v.name)?4:0)+(/enhanced|향상/i.test(v.name)?3:0)+(/google/i.test(v.name)?2:0)+(/yuna|유나/i.test(v.name)?1:0)+(v.localService?0.5:0);
+  return vs.sort((a,b)=>score(b)-score(a))[0]; }
+  var fsAskAt = 0, fsChangeAt = 0;
+  ['fullscreenchange', 'webkitfullscreenchange'].forEach(function (ev) { document.addEventListener(ev, function () { fsChangeAt = performance.now(); }); });
+  function fsAsk(t) { fsAskAt = t == null ? performance.now() : t; }   /* 청하기가 실패하면 fsAsk(0) */
+  function fsBusy() { var now = performance.now(); return (fsAskAt > fsChangeAt && now - fsAskAt < 1500) || (fsChangeAt > 0 && now - fsChangeAt < 600); }
+  function afterFull(fn) { var t0 = performance.now(); var chk = function () { if (performance.now() - t0 > 2000 || !fsBusy()) fn(); else setTimeout(chk, 100); }; chk(); }
+  return { sha1Bytes: sha1Bytes, sha16: sha16, splitSay: splitSay, pickKoVoice: pickKoVoice, fsAsk: fsAsk, fsBusy: fsBusy, afterFull: afterFull };
+})();
+</script>
+<script id="progBar">
+/* 차름 공통 모듈: 진행 표시(progBar) — 원본은 common/progBar.js. 앱 안의 <script id="progBar">는 tools/sync-modules.py가 복사해 넣은 것이라 손으로 고치지 않는다.
+   지침 3절: 학생 화면 맨 위 가운데, 숫자 없이 칸 막대(10칸 넘으면 이어진 막대). 칸·막대를 짜는 일만 여기서, 색·크기·자리는 앱 CSS 그대로(2026-11-25).
+   ProgBar.draw(넣을 곳, 모두, 한 것, 고를 것)
+     모두 ≤ max(10)이면 칸: <i class="d">(한 것) <i class="n">(지금) <i>(남은 것)
+     넘으면 이어진 막대: <b style="width:…%">  — 같은 막대를 다시 그리면 너비만 바꿈(부드럽게 늘어나게)
+   고를 것: tag 칸 태그('i')  done 한 칸 class('d')  now 지금 칸 class('n')  wrap 칸을 감쌀 span class('')
+            max 칸으로 그릴 최대(10, Infinity면 늘 칸)  bar 막대 틀(HTML, 안쪽 너비 줄 자리에 %W — 없으면 '<b style="width:%W%"></b>')
+            pct 막대 너비(없으면 (한 것+next)/모두)  next 지금 칸까지 채움(true/false)  min 막대 최소 너비%(0)
+            cellsClass / barClass  칸·막대일 때 넣을 곳에 붙일 class(주지 않으면 그대로) */
+window.ProgBar = (function () {
+  'use strict';
+  function draw(el, n, k, o) {
+    o = o || {};
+    if (!el) return;
+    var max = o.max == null ? 10 : o.max;
+    if (n <= max) {
+      var tag = o.tag || 'i', dn = o.done == null ? 'd' : o.done, nw = o.now == null ? 'n' : o.now, h = '';
+      for (var i = 0; i < n; i++) h += '<' + tag + (i < k ? ' class="' + dn + '"' : i === k ? ' class="' + nw + '"' : '') + '></' + tag + '>';
+      el.innerHTML = o.wrap ? '<span class="' + o.wrap + '">' + h + '</span>' : h;
+      if (o.cellsClass != null) el.className = o.cellsClass;
+      el.removeAttribute('data-pg');
+      return 'cells';
+    }
+    var p = o.pct != null ? o.pct : (k + (o.next ? 1 : 0)) / Math.max(1, n) * 100;
+    p = Math.max(o.min || 0, Math.min(100, Math.round(p)));
+    var tpl = o.bar || '<b style="width:%W%"></b>';
+    if (o.barClass != null) el.className = o.barClass;
+    if (el.getAttribute('data-pg') === tpl) {
+      var w = el.querySelector('[style*="width"]');
+      if (w) { w.style.width = p + '%'; return 'bar'; }
+    }
+    el.innerHTML = tpl.replace('%W', p);
+    el.setAttribute('data-pg', tpl);
+    return 'bar';
+  }
+  return { draw: draw };
+})();
+</script>
+
+<script>
+'use strict';
+/* 그림은 모두 자료실(media/)에서 — 장소는 무대 연필풍 배경, 생산물은 낱말 그림 */
+const M = 'https://shim-sung-hyun.github.io/web_app/media/';
+const PLACES = {
+  field: { name: '논밭', bg: M + 'stage/nature/ground/bg.jpg' },
+  sea:   { name: '바다', bg: M + 'stage/nature/sea/bg.jpg' },
+  ranch: { name: '목장', bg: M + 'stage/nature/grassland/bg.jpg' }
+};
+const GOODS = [
+  { n: '쌀',   at: 'field', img: 'play/feed/food/rice.webp' },
+  { n: '배추', at: 'field', img: 'words/baechu.webp' },
+  { n: '감자', at: 'field', img: 'words/gamja.webp' },
+  { n: '고구마', at: 'field', img: 'words/goguma.webp' },
+  { n: '딸기', at: 'field', img: 'words/ttalgi.webp' },
+  { n: '새우', at: 'sea', img: 'words/saeu.webp' },
+  { n: '조개', at: 'sea', img: 'words/jogae.webp' },
+  { n: '오징어', at: 'sea', img: 'play/feed/food/squid.webp' },
+  { n: '고등어', at: 'sea', img: 'animals/godeungeo.webp' },
+  { n: '우유', at: 'ranch', img: 'words/uyu.webp' },
+  { n: '달걀', at: 'ranch', img: 'words/dalgyal.webp' }
+];
+/* 수준마다 곳과 곳마다 낼 개수(한 판 8문제) */
+const LEVELS = { 1: { field: 4, sea: 4 }, 2: { field: 3, sea: 3, ranch: 2 } };
+
+const opt = { lv: '1', show: '1', snd: '1' };
+const S = { admin: false, run: 0, items: [], places: [], k: 0, slots: [], last: -1, timers: [], step: null };
+const $ = s => document.querySelector(s);
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const hasBatchim = w => { const c = w.charCodeAt(w.length - 1) - 0xAC00; return c >= 0 && c <= 11171 && c % 28 !== 0; };
+const eun = w => w + (hasBatchim(w) ? '은' : '는');
+
+/* ── 시간·말 ── 관리 메뉴를 열면 멈추고, 이어서 하면 그 단계를 처음부터 */
+function later(fn, ms) { const run = S.run; const t = setTimeout(() => { if (run === S.run && !S.admin) fn(); }, ms); S.timers.push(t); return t; }
+function clearTimers() { S.timers.forEach(clearTimeout); S.timers = []; }
+let koVoice = null;
+function pickVoice() { if (!koVoice && window.VoiceKit) koVoice = VoiceKit.pickKoVoice(); }
+if (window.speechSynthesis) speechSynthesis.onvoiceschanged = () => { koVoice = null; pickVoice(); };
+function say(text, done) {
+  const run = S.run;
+  const fin = () => { if (run === S.run && !S.admin && done) done(); };
+  if (opt.snd !== '1' || !window.speechSynthesis) { later(fin, 600 + text.length * 120); return; }
+  const go = () => {
+    if (run !== S.run || S.admin) return;
+    speechSynthesis.cancel();
+    pickVoice();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'ko-KR'; u.rate = 0.9; if (koVoice) u.voice = koVoice;
+    let ended = false; const end = () => { if (ended) return; ended = true; fin(); };
+    u.onend = end; u.onerror = end;
+    later(end, 1500 + text.length * 300);   /* onend가 오지 않는 기기 대비 */
+    speechSynthesis.speak(u);
+  };
+  if (window.VoiceKit && VoiceKit.fsBusy()) VoiceKit.afterFull(go); else go();
+}
+function hush() { if (window.speechSynthesis) speechSynthesis.cancel(); }
+
+/* 전자칠판: 떼거나 pointercancel이어도 60px 안이면 누름, 뒤따르는 click은 막음 */
+function onTap(el, fn) {
+  let x = 0, y = 0, on = false;
+  el.addEventListener('pointerdown', e => { on = true; x = e.clientX; y = e.clientY; });
+  const up = e => { if (!on) return; on = false; if (Math.hypot(e.clientX - x, e.clientY - y) < 60 || e.type === 'pointercancel') fn(e); };
+  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  el.addEventListener('click', e => e.preventDefault());
+}
+
+/* ── 설정 ── */
+document.querySelectorAll('.opts').forEach(g => g.addEventListener('click', e => {
+  const b = e.target.closest('.opt'); if (!b) return;
+  g.querySelectorAll('.opt').forEach(o => o.classList.toggle('on', o === b));
+  opt[g.dataset.k] = b.dataset.v;
+}));
+$('#startBtn').addEventListener('click', () => {
+  if (window.VoiceKit) VoiceKit.fsAsk();
+  const r = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
+  if (r && r.catch) r.catch(() => window.VoiceKit && VoiceKit.fsAsk(0));
+  document.body.classList.remove('setup');
+  newRound();
+});
+
+function newRound() {
+  S.run++; clearTimers(); hush();
+  const lv = LEVELS[opt.lv];
+  S.places = Object.keys(lv);
+  S.items = shuffle(S.places.flatMap(p => shuffle(GOODS.filter(g => g.at === p)).slice(0, lv[p])));
+  /* 같은 곳이 세 번 넘게 이어지지 않게 */
+  for (let i = 3; i < S.items.length; i++) {
+    if ([1, 2, 3].every(d => S.items[i - d].at === S.items[i].at)) {
+      const j = S.items.findIndex((g, q) => q > i && g.at !== S.items[i].at);
+      if (j > 0) [S.items[i], S.items[j]] = [S.items[j], S.items[i]];
+    }
+  }
+  S.k = 0; S.slots = S.places.map(() => 0); S.last = -1;
+  if (opt.show === '1') { S.step = () => showPlace(0); } else { S.step = () => ask(); }
+  S.step();
+}
+
+/* ── 보기: 곳 하나씩, 그곳에서 나는 것이 하나씩 놓임 ── */
+function showPlace(i) {
+  setMode('show'); document.body.classList.add('calm');
+  if (i >= S.places.length) { S.step = () => ask(); later(S.step, 600); return; }
+  S.step = () => showPlace(i);
+  const p = PLACES[S.places[i]];
+  const list = S.items.filter(g => g.at === S.places[i]);
+  const box = $('#show');
+  box.innerHTML = '<div class="showCard"><div class="pic" style="background-image:url(\'' + p.bg + '\')"></div><div class="nm">' + p.name + '</div><div class="goods">'
+    + list.map(g => '<div class="good"><img src="' + M + g.img + '" alt="' + g.n + '"></div>').join('') + '</div></div>';
+  const card = box.firstChild, goods = box.querySelectorAll('.good');
+  later(() => card.classList.add('show'), 50);
+  later(() => say(p.name, () => {
+    const one = j => {
+      if (j >= goods.length) { later(() => showPlace(i + 1), 1800); return; }
+      goods[j].classList.add('show');
+      later(() => say(list[j].n, () => later(() => one(j + 1), 500)), 350);
+    };
+    later(() => one(0), 600);
+  }), 700);
+}
+
+/* ── 고르기 ── 견본 먼저 → 약 1초 뒤 보기, 정답 자리는 덜 나온 곳에서 고르고 바로 앞과 같은 자리는 피함 */
+function answerSlot() {
+  const n = S.places.length;
+  let cand = [...Array(n).keys()].filter(s => s !== S.last);
+  const min = Math.min(...cand.map(s => S.slots[s]));
+  cand = cand.filter(s => S.slots[s] === min);
+  return cand[Math.floor(Math.random() * cand.length)];
+}
+function ask() {
+  if (S.k >= S.items.length) { S.step = () => summary(); summary(); return; }
+  S.step = () => ask();
+  setMode('ask'); document.body.classList.remove('calm');
+  ProgBar.draw($('#prog'), S.items.length, S.k, { cellsClass: '', barClass: 'bar' });
+  const g = S.items[S.k];
+  const slot = answerSlot(); S.slots[slot]++; S.last = slot;
+  const others = shuffle(S.places.filter(p => p !== g.at));
+  const order = []; let oi = 0;
+  for (let s = 0; s < S.places.length; s++) order.push(s === slot ? g.at : others[oi++]);
+  const askEl = $('#ask'), img = askEl.querySelector('img');
+  askEl.classList.remove('show'); img.src = M + g.img; img.alt = g.n;
+  const wrap = $('#places');
+  wrap.innerHTML = order.map(p => '<div class="place" data-p="' + p + '"><div class="pic" style="background-image:url(\'' + PLACES[p].bg + '\')"></div><div class="nm">' + PLACES[p].name + '</div></div>').join('');
+  let done = false;
+  wrap.querySelectorAll('.place').forEach(el => onTap(el, () => {
+    if (done || S.admin || !el.classList.contains('show')) return;
+    if (el.dataset.p !== g.at) return;          /* 다른 곳: 아무 반응 없음 */
+    done = true; clearTimers(); hush(); got(el, g);
+  }));
+  later(() => askEl.classList.add('show'), 80);
+  later(() => {
+    wrap.querySelectorAll('.place').forEach(el => el.classList.add('show'));
+    say(g.n);
+    later(() => say(g.n), 8000);
+    later(() => { const r = wrap.querySelector('.place[data-p="' + g.at + '"]'); if (r) r.classList.add('hint'); }, 16000);
+  }, 1000);
+}
+function got(el, g) {
+  const from = $('#ask img').getBoundingClientRect(), to = el.querySelector('.pic').getBoundingClientRect();
+  const f = document.createElement('img'); f.id = 'fly'; f.src = M + g.img;
+  Object.assign(f.style, { left: from.left + 'px', top: from.top + 'px', width: from.width + 'px', height: from.height + 'px' });
+  document.body.appendChild(f);
+  $('#ask').classList.remove('show');
+  const sc = Math.min(to.width, to.height) * 0.7 / from.width;
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    f.style.transform = 'translate(' + (to.left + to.width / 2 - from.left - from.width / 2) + 'px,' + (to.top + to.height / 2 - from.top - from.height / 2) + 'px) scale(' + sc + ')';
+  }));
+  el.classList.add('got');
+  ProgBar.draw($('#prog'), S.items.length, S.k + 1, { cellsClass: '', barClass: 'bar' });
+  say(eun(g.n) + ' ' + PLACES[g.at].name + '에서 나요.', () => later(() => { f.remove(); S.k++; ask(); }, 500));
+  later(() => f.style.opacity = '0', 2600);
+}
+
+/* ── 정리하기: 곳마다 오늘 나온 것을 모아 한 곳씩 읽음 ── */
+function summary() {
+  setMode('sum'); document.body.classList.add('calm');
+  const box = $('#sum');
+  box.innerHTML = S.places.map(p => '<div class="sumCol"><div class="pic" style="background-image:url(\'' + PLACES[p].bg + '\')"></div><div class="nm">' + PLACES[p].name + '</div><div class="goods">'
+    + S.items.filter(g => g.at === p).map(g => '<div class="good"><img src="' + M + g.img + '" alt="' + g.n + '"></div>').join('') + '</div></div>').join('');
+  const cols = box.querySelectorAll('.sumCol');
+  const one = i => {
+    if (i >= cols.length) { cols.forEach(c => c.classList.add('show')); window.Usage && Usage.done(); return; }
+    cols.forEach((c, j) => c.classList.toggle('show', j === i));
+    const p = S.places[i];
+    say(PLACES[p].name + '. ' + S.items.filter(g => g.at === p).map(g => g.n).join(', '), () => later(() => one(i + 1), 900));
+  };
+  later(() => one(0), 800);
+}
+
+function setMode(m) { document.body.classList.remove('mode-show', 'mode-sum', 'mode-ask'); document.body.classList.add('mode-' + m); }
+
+/* ── 관리 메뉴 ── */
+function setAdmin(on) {
+  S.admin = on; document.body.classList.toggle('admin', on);
+  if (on) {
+    clearTimers(); hush();
+    const fly = $('#fly'); if (fly) fly.remove();
+    if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+  } else $('#help').classList.remove('open');
+}
+function resume() {
+  setAdmin(false);
+  if (window.VoiceKit) VoiceKit.fsAsk();
+  const r = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
+  if (r && r.catch) r.catch(() => window.VoiceKit && VoiceKit.fsAsk(0));
+  S.run++;
+  if (S.step) {
+    /* 고르기 중이었다면 같은 문제를 다시: 방금 센 자리를 되돌림 */
+    if (document.body.classList.contains('mode-ask') && S.last >= 0) S.slots[S.last]--;
+    S.step();
+  }
+}
+$('#dock').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const a = b.dataset.a;
+  if (a === 'resume') resume();
+  else if (a === 'again') { S.step = null; resume(); newRound(); }
+  else if (a === 'setup') { setAdmin(false); S.run++; document.body.classList.add('setup'); window.scrollTo(0, 0); }
+  else if (a === 'help') $('#help').classList.toggle('open');
+});
+AdminButton.hold({ isOpen: () => S.admin, canOpen: () => !document.body.classList.contains('setup'), open: () => setAdmin(true), close: () => resume() });
+</script>
+
+<script id="reportLink">
+/* 차름 공통 모듈: 오류·의견 알리기(reportLink) — 원본은 common/reportLink.js. 앱 안의 <script id="reportLink">는 tools/sync-modules.py가 복사해 넣은 것이라 손으로 고치지 않는다.
+   선생님 화면(설정·관리 메뉴)에서만 왼쪽 아래에 작게 "💬 오류·의견 알리기". 누르면 차름 게시판 이 앱 글의 댓글 칸이 새 탭으로(로그인 없이 댓글 가능).
+   휴대폰처럼 좁으면 💬 동그라미만. 수업 끝내기(endLesson)와 같은 왼쪽 아래 묶음(#chCorner)에 들어가 서로 겹치지 않음(맨 아래가 이것).
+   앱이 넘겨 줌: ReportLink.set({ board: 'https://www.charum.org/webapp/59784', color: '#17766F', when: () => 참/거짓 })
+     board  이 앱 게시판 글 주소(없으면 게시판 목록)      color  앱 영역 색(글자·테두리)
+     when   언제 보일지(없으면 body에 setup 또는 admin이 붙었을 때)   2026-10-22 처음, 2026-11-25 모듈로 */
+window.ReportLink = (function () {
+  var o = { board: 'https://www.charum.org/webapp', color: '#4E6A80', when: null };
+  var css = document.createElement('style');
+  css.textContent = '#chCorner{position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:2147480001;display:flex;flex-direction:column-reverse;align-items:flex-start;gap:8px;pointer-events:none}'
+    + '#chCorner>*{pointer-events:auto}'
+    + '#reportBtn{display:none;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.92);border:1px solid var(--rb-c55);color:var(--rb-c);font:600 13px/1.2 "Noto Sans KR","Apple SD Gothic Neo",sans-serif;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.08);cursor:pointer}'
+    + '#reportBtn:hover{background:#fff;border-color:var(--rb-c)}#reportBtn.on{display:inline-flex}'
+    + '@media (max-width:600px){#reportBtn{width:40px;height:40px;padding:0;justify-content:center;font-size:18px}#reportBtn .rbTxt{display:none}}'
+    + '@media print{#chCorner{display:none!important}}';
+  document.head.appendChild(css);
+  function corner() {
+    var c = document.getElementById('chCorner');
+    if (!c) { c = document.createElement('div'); c.id = 'chCorner'; document.body.appendChild(c); }
+    return c;
+  }
+  function url() { return o.board + (/\/\d+$/.test(o.board) ? '#write' : ''); }
+  function make() {
+    var a = document.getElementById('reportBtn'); if (a) return a;
+    a = document.createElement('a'); a.id = 'reportBtn'; a.target = '_blank'; a.rel = 'noopener'; a.title = '이 앱의 오류나 의견을 게시판 댓글로 남겨요';
+    a.setAttribute('aria-label', '오류·의견 알리기'); a.innerHTML = '<span aria-hidden="true">💬</span><span class="rbTxt">오류·의견 알리기</span>';
+    var c = corner(); c.insertBefore(a, c.firstChild);   /* column-reverse: 첫 자식이 맨 아래 */
+    return a;
+  }
+  function show() {
+    try { if (o.when) return !!o.when(); var c = document.body.classList; return c.contains('setup') || c.contains('admin'); } catch (e) { return false; }
+  }
+  function tick() {
+    if (!document.body) return;
+    var a = make(); a.href = url();
+    a.style.setProperty('--rb-c', o.color); a.style.setProperty('--rb-c55', o.color + '55');
+    a.classList.toggle('on', show());
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tick); else tick();
+  setInterval(tick, 700);
+  return {
+    set: function (x) { for (var k in x) o[k] = x[k]; tick(); },
+    corner: corner
+  };
+})();
+</script>
+<script id="endLesson">
+/* 차름 공통 모듈: 수업 끝내기(endLesson) — 원본은 common/endLesson.js. 앱 안의 <script id="endLesson">는 tools/sync-modules.py가 복사해 넣은 것이라 손으로 고치지 않는다.
+   전자칠판엔 Esc가 없음 → 관리 메뉴를 열면 전체 화면에서 나오고(잠깐 나가기),
+   관리 메뉴에 있는 동안 왼쪽 아래 "⏻ 수업 끝내기"(두 번 눌러야)로 앱을 아예 끝냄: 소리 멈춤 → 저장 신호 → 전체 화면 나감 → 탭 닫기 → 안 닫히면 "수업을 마쳤어요".
+   오류·의견 알리기(reportLink)와 같은 왼쪽 아래 묶음(#chCorner)에서 그 위에 놓여 서로 겹치지 않음.
+   앱이 넘겨 줌: EndLesson.set({ board: 'https://www.charum.org/webapp/59784', when: () => 참/거짓 })
+     board  "차름 게시판으로" 주소     when  관리 메뉴가 열려 있는지(없으면 body에 admin이 붙었을 때)   2026-10-22 처음, 2026-11-25 모듈로 */
+window.EndLesson = (function () {
+  var o = { board: 'https://www.charum.org/webapp', when: null };
+  var ctxs = []; ['AudioContext', 'webkitAudioContext'].forEach(function (n) {
+    var C = window[n]; if (!C || C.__endWrap) return;
+    var W = function () { var c = new (Function.prototype.bind.apply(C, [null].concat([].slice.call(arguments))))(); ctxs.push(c); return c; };
+    W.prototype = C.prototype; W.__endWrap = true; try { window[n] = W; } catch (e) {}
+  });
+  var css = document.createElement('style');
+  css.textContent = '#endBtn{display:none;align-items:center;gap:6px;padding:7px 14px;border-radius:999px;background:#fff;border:1.5px solid #B4473B;color:#9A3328;font:700 14px/1.2 "Noto Sans KR","Apple SD Gothic Neo",sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.1);cursor:pointer;touch-action:none}#endBtn.on{display:inline-flex}#endBtn.sure{background:#B4473B;color:#fff}'
+    + '#endCover{position:fixed;inset:0;z-index:2147483600;background:#F3F1EC;display:flex;align-items:center;justify-content:center;font-family:"Noto Sans KR","Apple SD Gothic Neo",sans-serif;color:#2B3236}'
+    + '#endCover .c{text-align:center;display:flex;flex-direction:column;gap:18px;align-items:center}#endCover h1{font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400;font-size:44px;margin:0}#endCover p{margin:0;color:#5E676B;font-size:16px}'
+    + '#endCover .r{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}#endCover button,#endCover a{font:700 18px/1 "Noto Sans KR",sans-serif;padding:14px 26px;border-radius:14px;border:1.5px solid #8B979B;background:#fff;color:#2B3236;text-decoration:none;cursor:pointer}#endCover .p{background:#2B3236;color:#fff;border-color:#2B3236}@media print{#endBtn{display:none!important}}';
+  document.head.appendChild(css);
+  function admin() { try { return o.when ? !!o.when() : document.body.classList.contains('admin'); } catch (e) { return false; } }
+  function exitFull() { try { if (document.fullscreenElement) document.exitFullscreen().catch(function () {}); else if (document.webkitFullscreenElement) document.webkitExitFullscreen(); } catch (e) {} }
+  function hush() { try { speechSynthesis.cancel(); } catch (e) {} document.querySelectorAll('audio,video').forEach(function (m) { try { m.pause(); } catch (e) {} }); ctxs.forEach(function (c) { try { c.suspend(); } catch (e) {} }); }
+  function end() {
+    hush(); try { window.dispatchEvent(new Event('pagehide')); } catch (e) {} exitFull();
+    var cv = document.createElement('div'); cv.id = 'endCover';
+    cv.innerHTML = '<div class="c"><h1>수업을 마쳤어요</h1><p>이 창(탭)을 닫아도 됩니다. 하던 것은 이 기기에 저장되어 있습니다.</p><div class="r"><button type="button" class="p" id="endAgain">다시 시작</button><a href="' + o.board + '">차름 게시판으로</a></div></div>';
+    document.body.appendChild(cv);
+    cv.querySelector('#endAgain').onclick = function () { location.reload(); };
+    ['pointerdown', 'click', 'touchstart', 'keydown'].forEach(function (t) { cv.addEventListener(t, function (e) { e.stopPropagation(); });   /* 단추가 받은 뒤 막음(잡는 단계에서 막으면 "다시 시작"까지 막힘, 2026-10-26) */ });
+    setTimeout(function () { try { window.close(); } catch (e) {} }, 150);
+    setInterval(hush, 1000);   /* 늦게 시작한 소리도 멈춤 */
+  }
+  function corner() {
+    if (window.ReportLink) return window.ReportLink.corner();
+    var c = document.getElementById('chCorner');
+    if (!c) { c = document.createElement('div'); c.id = 'chCorner'; c.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:2147480001;display:flex;flex-direction:column-reverse;align-items:flex-start;gap:8px'; document.body.appendChild(c); }
+    return c;
+  }
+  var was = false, sureT = 0;
+  function tick() {
+    if (!document.body) return;
+    var b = document.getElementById('endBtn');
+    if (!b) {
+      b = document.createElement('button'); b.id = 'endBtn'; b.type = 'button'; b.title = '앱을 끝내요(전체 화면에서 나가고 탭을 닫아요)';
+      b.innerHTML = '<span aria-hidden="true">⏻</span><span class="t">수업 끝내기</span>';
+      b.addEventListener('pointerdown', function (e) {
+        e.preventDefault(); e.stopPropagation();
+        if (!b.classList.contains('sure')) {
+          b.classList.add('sure'); b.querySelector('.t').textContent = '한 번 더 누르면 끝나요'; clearTimeout(sureT);
+          sureT = setTimeout(function () { b.classList.remove('sure'); b.querySelector('.t').textContent = '수업 끝내기'; }, 3000); return;
+        }
+        end();
+      });
+      ['click', 'pointerup'].forEach(function (t) { b.addEventListener(t, function (e) { e.stopPropagation(); }); });
+      corner().appendChild(b);
+    }
+    var a = admin();
+    b.classList.toggle('on', a);
+    if (a && !was) exitFull();   /* 관리 메뉴를 열면 전체 화면에서 나옴(잠깐 나가기) */
+    was = a;
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tick); else tick();
+  setInterval(tick, 400);
+  return { set: function (x) { for (var k in x) o[k] = x[k]; tick(); } };
+})();
+</script>
+<script>ReportLink.set({board:'https://www.charum.org/webapp',color:'#C2662D'});EndLesson.set({board:'https://www.charum.org/webapp'});</script>
+<script id="usage">
+/* 차름 공통 모듈: 사용 횟수(usage) — 원본은 common/usage.js. 앱 안에서 고치지 말고 고친 뒤 python3 tools/sync-modules.py (2026-11-23)
+   앱 번호와 '열림'·'다 함' 횟수만 charum.org/charum-api/usage.php로 보냄. 학생 이름·기록·기기 정보는 보내지 않음.
+   Usage.open('005')  앱을 열 때 한 번 — 같은 기기·같은 날(한국 시간)은 한 번만 셈(새로고침해도 늘지 않음)
+   Usage.done()       한 판을 마쳤을 때(앱마다 정한 순간, 앱 README) — 모아 두었다가 1분마다·창을 닫을 때 한꺼번에 보냄
+   내 컴퓨터 파일(file:)·localhost·자동 시험 브라우저에서는 보내지 않음. 보는 곳: charum.org/charum-api/usage-admin.php(관리자) */
+(function () {
+  var ON = true;   /* 서버 usage.php ?ping ok 확인 뒤 켬(2026-11-23). 서버 파일이 없어지면 false로 — 없는 주소로 보내면 라이믹스가 DB를 열어 연결 한도를 먹음 */
+  var URL = 'https://www.charum.org/charum-api/usage.php', app = '', n = 0, timer = 0;
+  function off() {
+    var h = location.hostname;
+    return location.protocol === 'file:' || !h || h === 'localhost' || /^127\./.test(h) || navigator.webdriver;
+  }
+  function today() { return new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); }
+  function send(o) {
+    if (!ON || !app || off()) return;
+    o.app = app;
+    var body = JSON.stringify(o);
+    try { if (navigator.sendBeacon && navigator.sendBeacon(URL, new Blob([body], { type: 'text/plain' }))) return; } catch (e) {}
+    try { fetch(URL, { method: 'POST', mode: 'no-cors', keepalive: true, headers: { 'Content-Type': 'text/plain' }, body: body }); } catch (e) {}
+  }
+  function later(fn) {   /* 앱이 다 뜬 뒤(load) 3초 있다가 — 앱 불러오기와 겹치지 않게 (2026-11-23) */
+    var go = function () { setTimeout(fn, 3000); };
+    if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true });
+  }
+  function flush() { clearTimeout(timer); timer = 0; if (n > 0) { var k = n; n = 0; send({ done: k }); } }
+  window.Usage = {
+    open: function (id) {
+      app = String(id || '');
+      var key = 'charum.usage.' + app, t = today(), seen = '';
+      try { seen = localStorage.getItem(key) || ''; } catch (e) {}
+      if (seen === t) return;
+      try { localStorage.setItem(key, t); } catch (e) {}
+      later(function () { send({ open: 1 }); });
+    },
+    done: function () {
+      if (!app) return;
+      n++;
+      if (!timer) timer = setTimeout(flush, 60000);
+    }
+  };
+  addEventListener('pagehide', flush);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flush(); });
+})();
+</script>
+<script>Usage.open('015');</script>
+<script id="homeLink">
+/* 차름 공통 모듈: 차름 홈페이지 링크(homeLink) — 원본은 common/homeLink.js. 앱 안의 <script id="homeLink">는 tools/sync-modules.py가 복사해 넣은 것이라 손으로 고치지 않는다.
+   선생님 화면(처음 설정 화면·학습 중 관리 메뉴)에서만 차름 로고를 두고, 누르면 charum.org가 새 탭으로 열림(수업 화면은 그대로).
+   - 처음 설정 화면: HomeLink.setup('첫 카드 선택자') — 첫 카드(①)의 왼쪽 위 모서리 바로 위에 붙음(제목 아래 줄과 같은 높이).
+     그 자리에 글자(설명 줄)가 겹치면(휴대폰처럼 좁을 때) 로고가 한 줄을 차지하고 카드가 그만큼 내려감.
+   - 학습 중 관리 메뉴: 화면 왼쪽 위에 고정. HomeLink.bar('위 메뉴 줄 선택자', …) — 그 줄이 로고와 겹치면(좁은 화면) 로고가 맨 위,
+     메뉴 줄은 로고 아래로 내려감(아래쪽에서 수업 끝내기·오류 알리기가 맨 아래, 메뉴가 그 위로 올라가는 것과 같은 짜임).
+   - 언제 보일지는 앱이 정함: HomeLink.when(() => 참/거짓). 정하지 않으면 body에 setup 또는 admin이 붙었을 때.
+     setup() 카드가 보이는 동안에는 고정 로고 대신 카드 위 로고가 나옴.
+   - 고정 로고 자리를 옮길 앱만 HomeLink.at(왼쪽px, 위px)(004·006: 왼쪽 끝까지 닿는 위 메뉴 줄 아래). 2026-11-21 */
+window.HomeLink = (function () {
+  var URL = 'https://www.charum.org/';
+  /* 로고(2026-11-22): 저장소 사본(media/brand/charum-logo.png)을 먼저, 없으면 charum.org 원본 — 서버 주소가 바뀌어도 깨지지 않게 */
+  var LOGO = 'https://shim-sung-hyun.github.io/web_app/media/brand/charum-logo.png';
+  var LOGO2 = 'https://www.charum.org/files/attach/images/59600/cdff757386e72b62ba5fb17ea83df99e.png';
+  var st = document.createElement('style');
+  st.textContent = '.chHomeA{display:inline-flex;align-items:center;line-height:0;padding:4px;border-radius:8px;text-decoration:none;opacity:.9;transition:opacity .15s}'
+    + '.chHomeA:hover,.chHomeA:focus-visible{opacity:1}.chHomeA:focus-visible{outline:2px solid currentColor;outline-offset:2px}'
+    + '.chHomeA img{height:30px;width:auto;display:block}'
+    + '.chHomeA .hlTxt{display:none;font:700 14px/1 "Noto Sans KR","Apple SD Gothic Neo",sans-serif;color:#555;letter-spacing:.02em}'
+    + '.chHomeA.noimg img{display:none}.chHomeA.noimg .hlTxt{display:inline;line-height:22px}'
+    + '#chHome{position:fixed;left:var(--hl-left,14px);top:var(--hl-top,12px);z-index:2147480000;display:none}#chHome.on{display:inline-flex}'
+    + '.chHomeSlot{position:relative;height:0;margin:0}.chHomeSlot .chHomeA{position:absolute;left:-4px;bottom:6px}'
+    + '.chHomeSlot.flow{height:auto;margin:0 0 6px}.chHomeSlot.flow .chHomeA{position:static;margin-left:-4px}'
+    + '@media (max-width:600px){.chHomeA img{height:24px}}@media print{#chHome,.chHomeSlot{display:none!important}}';
+  document.head.appendChild(st);
+  var show = function () { var c = document.body.classList; return c.contains('setup') || c.contains('admin'); };
+  var setupSel = null, bars = [];
+  function link(id) {
+    var a = document.createElement('a'); if (id) a.id = id; a.className = 'chHomeA'; a.href = URL; a.target = '_blank'; a.rel = 'noopener';
+    a.title = '차름 홈페이지(charum.org) — 새 탭으로 열려요'; a.setAttribute('aria-label', '차름 홈페이지 charum.org');
+    var img = new Image(); img.alt = ''; img.src = LOGO; img.onerror = function () { if (img.src !== LOGO2) { img.src = LOGO2; return; } a.classList.add('noimg'); };
+    img.onload = function () { tick(); };
+    var t = document.createElement('span'); t.className = 'hlTxt'; t.textContent = 'charum.org';
+    a.appendChild(img); a.appendChild(t); return a;
+  }
+  function make() { if (!document.getElementById('chHome')) document.body.appendChild(link('chHome')); }
+  function visible(el) { if (!el || !el.isConnected) return false; var r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden'; }
+  function hit(a, b) { return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; }
+  /* 처음 설정 화면: 첫 카드 바로 위에 로고 자리(높이 0)를 두고, 글자와 겹치면 한 줄을 차지하게 */
+  function placeSetup() {
+    var card = setupSel && document.querySelector(setupSel);
+    var on = false; try { on = !!show(); } catch (e) {}
+    var slot = document.querySelector('.chHomeSlot');
+    if (!card || !visible(card) || !on) { if (slot) slot.style.display = 'none'; return false; }
+    if (!slot || slot.nextElementSibling !== card) {
+      if (slot) slot.remove();
+      slot = document.createElement('div'); slot.className = 'chHomeSlot'; slot.appendChild(link());
+      card.parentNode.insertBefore(slot, card);
+    }
+    slot.style.display = '';
+    slot.classList.remove('flow');
+    var a = slot.firstChild, ar = a.getBoundingClientRect(), pad = { left: ar.left - 2, right: ar.right + 2, top: ar.top - 2, bottom: ar.bottom + 2 };
+    /* 카드 앞에 있는 글자·그림만 봄(글 상자 전체가 아니라 실제 글줄) */
+    var box = card.parentNode, over = false, rg = document.createRange(), n;
+    var before = function (x) { return !!(x.compareDocumentPosition(slot) & 4); };
+    var tw = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+    while (!over && (n = tw.nextNode())) {
+      if (!before(n)) break;
+      if (!n.nodeValue.trim()) continue;
+      rg.selectNodeContents(n); var rs = rg.getClientRects();
+      for (var i = 0; i < rs.length && !over; i++) if (rs[i].width > 1 && hit(pad, rs[i])) over = true;
+    }
+    if (!over) box.querySelectorAll('img,svg,canvas,button,input,select').forEach(function (x) { if (!over && before(x) && !x.closest('.chHomeSlot') && hit(pad, x.getBoundingClientRect())) over = true; });
+    if (!over && ar.top < 0) over = true;
+    slot.classList.toggle('flow', over);
+    return true;
+  }
+  /* 관리 메뉴: 위 메뉴 줄이 고정 로고와 겹치면 로고 아래로 내림 */
+  function pushBars(a, on) {
+    var lr = on ? a.getBoundingClientRect() : null;
+    bars.forEach(function (sel) {
+      document.querySelectorAll(sel).forEach(function (el) {
+        var fixed = /fixed|absolute|sticky/.test(getComputedStyle(el).position), was = +(el.dataset.hlPush || 0), need = 0;
+        if (lr && visible(el)) {
+          var r = el.getBoundingClientRect(), top = r.top - (fixed ? was : 0), bot = r.bottom - (fixed ? was : 0);
+          if (r.left < lr.right + 6 && r.right > lr.left && top < lr.bottom + 4 && bot > lr.top) need = Math.ceil(lr.bottom + 6 - top);
+        }
+        if (need === was) return;
+        if (fixed) el.style.translate = need ? '0 ' + need + 'px' : '';
+        else el.style.marginTop = need ? need + 'px' : '';
+        if (need) el.dataset.hlPush = need; else delete el.dataset.hlPush;
+      });
+    });
+  }
+  function tick() {
+    make(); var a = document.getElementById('chHome'); if (!a) return;
+    var on = false; try { on = !!show(); } catch (e) {}
+    var inSetup = placeSetup();
+    on = on && !inSetup;
+    a.classList.toggle('on', on);
+    pushBars(a, on);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tick); else tick();
+  setInterval(tick, 400);
+  addEventListener('resize', tick);
+  return {
+    when: function (fn) { show = fn; tick(); },
+    setup: function (sel) { setupSel = sel; tick(); },
+    bar: function () { bars = bars.concat([].slice.call(arguments)); tick(); },
+    keepTop: function () {},
+    at: function (left, top) { var r = document.documentElement.style; if (left != null) r.setProperty('--hl-left', left + 'px'); if (top != null) r.setProperty('--hl-top', top + 'px'); }
+  };
+})();
+</script>
+<script>HomeLink.setup('#c1');HomeLink.bar('#dock');</script>
+</body>
+</html>
