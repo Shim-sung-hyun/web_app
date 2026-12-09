@@ -8,12 +8,12 @@
 수준: 1 논밭·바다(4+4) / 2 논밭·바다·목장(3+3+2). 같은 곳이 네 번 이어지지 않게, 정답 자리는 덜 나온 자리·바로 앞과 다른 자리.
 자료(모두 자료실 media/): 곳 = 무대 연필풍 배경 ground(논밭)·sea(바다)·grassland(목장). 생산물 = 낱말 그림 쌀·배추·감자·고구마·딸기·새우·조개·오징어·우유·달걀 + 연필풍 고등어.
 말(2026-12-09 지시하는 말 넣음): 보기 '어디에서 나는지 봐요.'→'논밭.'+이름들+'논밭에서 나요.' / 고르기 '쌀.'+'어디에서 났을까요?'(첫 문제만 +'눌러 봐요.'), 8초 뒤 다시 묻기, 맞히면 '쌀은 논밭에서 나요.' / 정리 '모아 봐요.'→'논밭에서 나요.'+이름들→'다 했어요.'
-목소리: ElevenLabs Mina 묶음 media/voice/elevenlabs-mina/(선생님이 Mina로 받음, Roger와 섞지 않음). 33마디가 모두 있으면 그 소리(설정에 'elevenlabs.io' 표시), 하나라도 없으면 기기 목소리. 2026-12-09 01~03장 27마디 넣음(el-cut.py --pack elevenlabs-mina --no-hear, 조각 수 모두 맞음). 남은 것 04장 6마디(딸기·조개·오징어·고등어·우유·다 했어요) = media/prompts/VOICE-015-elevenlabs.txt.
+목소리: ElevenLabs Mina 묶음 media/voice/elevenlabs-mina/(선생님이 Mina로 받음, Roger와 섞지 않음). 33마디가 모두 있으면 그 소리(설정에 'elevenlabs.io' 표시), 하나라도 없으면 기기 목소리. 2026-12-09 01~04장 33마디 모두 넣음(el-cut.py --pack elevenlabs-mina --no-hear, 조각 수 모두 맞음) → 지금 Mina 목소리로 나옴. 글 = media/prompts/VOICE-015-elevenlabs.txt. 말을 바꾸거나 더하면 그 줄만 Mina로 다시 받음.
 색: 사회 주황 #C2662D / 짙은 #8A4219.
 모듈: adminButton·adminHold·holdBubble·adminGate·voiceKit·progBar·reportLink·endLesson·usage('015')·homeLink.
 
 다음 할 일:
-- 선생님이 ElevenLabs Mina로 04장 6마디 받기 → el-cut.py --pack elevenlabs-mina --only 04로 넣기 → 그때부터 Mina 목소리로 나옴.
+- 귀로 확인(음성 인식 없이 차례대로 잘랐음 — 잘못 붙은 말이 있으면 알려 주시기).
 - 선생님 확인(전자칠판에서 터치·말 차례).
 - 그림: 목장·논 배경이 따로 없어 들판·초원 배경을 빌려 씀 — 논(벼)·목장(울타리·젖소)·과수원 배경과 김·미역·인삼 같은 지역 특산물 그림이 있으면 더 좋음(받기 전에 find-media로 다시 찾기).
 - 기록 저장(roster·recordKit)·멈춘 곳·끊긴 말 다시 하기는 샘플이라 아직 없음.
