@@ -3,7 +3,7 @@
    차름 음식·곳 사진 다듬기 — 관리자 화면 (photo-tidy-admin.php) — 2026-12-09 판
    charum.org에 "관리자"로 로그인한 사람만 열린다.
    014 차름 말길에서 좋아하는 음식·곳에 넣은 사진이 여기로 온다(학생 이름 없음).
-   - 배경 지우기는 이 화면을 연 컴퓨터의 브라우저가 한다(모델 BiRefNet_lite, MIT. 처음 한 번 약 110~220MB를 받아 브라우저에 저장).
+   - 배경 지우기는 이 화면을 연 컴퓨터의 브라우저가 한다(모델 BiRefNet lite 512, MIT. 처음 한 번 약 100~190MB를 받아 브라우저에 저장).
      서버는 사진을 맡아 두기만 한다.
    - 옆에 다른 물건이 함께 남으면 남길 것 둘레를 네모로 잡으면 그 안에서 다시 지운다.
    - "물건만 보내기"(배경 지운 png) · "네모로만 보내기"(잡은 네모 그대로 jpg) · "거절" → 학생 기기가 다음에 켤 때 받아 가고 서버에서 지워진다.
@@ -53,6 +53,7 @@ if (!$isAdmin) {
      . '<a href="' . htmlspecialchars($login) . '" style="display:inline-block;background:#2F8F78;color:#fff;text-decoration:none;padding:10px 20px;border-radius:10px">로그인</a></div>';
   exit;
 }
+header('Cross-Origin-Opener-Policy: same-origin'); header('Cross-Origin-Embedder-Policy: credentialless');   /* 배경 지우기가 CPU 여러 개를 함께 쓰게 */
 ?><!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>사진 다듬기</title>
@@ -68,8 +69,8 @@ h1{font-size:24px;margin:0 0 4px}.lead{color:var(--sub);margin:0 0 14px;font-siz
 .req h2 b{color:var(--ink);font-size:17px;margin-right:4px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .pane small{display:block;color:var(--sub);font-size:13px;margin:0 0 4px}
-.src{position:relative;touch-action:none;cursor:crosshair;user-select:none;line-height:0}
-.src img{width:100%;border-radius:8px;display:block}
+.src{position:relative;touch-action:none;cursor:crosshair;user-select:none;line-height:0;width:fit-content;max-width:100%;overflow:hidden;border-radius:8px}
+.src img{max-width:100%;max-height:420px;border-radius:8px;display:block}
 .src i{position:absolute;border:2px solid #E2A33B;box-shadow:0 0 0 9999px rgba(0,0,0,.28);border-radius:3px;pointer-events:none}
 .src i:empty{}
 .out{aspect-ratio:1;border-radius:8px;display:grid;place-items:center;color:var(--sub);font-size:14px;line-height:1.4;text-align:center;
@@ -92,7 +93,9 @@ button:disabled{opacity:.45;cursor:default}
 </div>
 <script type="module">
 let RawImage=null;   /* 배경 지우기 도구는 따로 불러옴 — 받는 동안에도 목록은 바로 나오게 */
-const MID='onnx-community/BiRefNet_lite-ONNX';
+/* BiRefNet lite(MIT). 그래픽 카드가 있으면 1024판(fp16, 약 110MB) — 가장 고름.
+   없으면 512판(fp32, 약 190MB) — 1024판은 메모리가 모자라 돌지 않음. 512판은 가끔 아무것도 못 남기는 사진이 있어 그때는 네모를 잡거나 "네모로만". */
+const MID_GPU='onnx-community/BiRefNet_lite-ONNX', MID_CPU='studioludens/birefnet-lite-512';
 const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const api=async b=>{ const r=await fetch(location.pathname,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}); return r.json(); };
 const KIND={food:'좋아하는 음식',place:'좋아하는 곳'}, ST={done:'보냄 — 학생 기기가 받아 가기를 기다림',no:'거절함'};
@@ -106,16 +109,16 @@ let M=null; const ready=(async()=>{
     $('model').innerHTML=`배경 지우기 모델 받는 중(처음 한 번만) — ${Math.round(a/1e6)} / ${Math.round(t/1e6)}MB <progress max="${t}" value="${a}"></progress>`; };
   try{
     const T=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2'), {AutoModel,AutoProcessor}=T; RawImage=T.RawImage;
-    let model; try{ model=await AutoModel.from_pretrained(MID,{device:gpu?'webgpu':'wasm',dtype:'fp16',progress_callback:prog}); }
-    catch(e){ model=await AutoModel.from_pretrained(MID,{device:'wasm',dtype:'fp32',progress_callback:prog}); }
-    M={model,proc:await AutoProcessor.from_pretrained(MID)}; $('model').textContent='배경 지우기 준비됐어요.';
+        let model=null, mid=MID_GPU; if(gpu) try{ model=await AutoModel.from_pretrained(mid,{device:'webgpu',dtype:'fp16',progress_callback:prog}); }catch(e){}
+    if(!model){ mid=MID_CPU; model=await AutoModel.from_pretrained(mid,{device:'wasm',dtype:'fp32',progress_callback:prog}); }
+    M={model,proc:await AutoProcessor.from_pretrained(mid)}; $('model').textContent='배경 지우기 준비됐어요.';
   }catch(e){ $('model').textContent='배경 지우기를 준비하지 못했어요. 새로 고침해 보세요. 그동안은 "네모로만 보내기"를 쓸 수 있어요.'; }
 })();
 
-/* 네모(없으면 사진 전체)를 잘라 캔버스로 */
-function cut(c){ const [x,y,w,h]=c.rect||[0,0,c.bmp.width,c.bmp.height], k=Math.min(1,1024/Math.max(w,h));
+/* 네모(없으면 사진 전체)를 잘라 긴 변 1024 캔버스로 — 작은 네모도 키워서 넣어야 물건을 잘 찾음 */
+function cut(c){ const [x,y,w,h]=c.rect||[0,0,c.bmp.width,c.bmp.height], k=1024/Math.max(w,h);
   const cv=document.createElement('canvas'); cv.width=Math.round(w*k); cv.height=Math.round(h*k);
-  cv.getContext('2d').drawImage(c.bmp,x,y,w,h,0,0,cv.width,cv.height); return cv; }
+  const g=cv.getContext('2d'); g.imageSmoothingQuality='high'; g.drawImage(c.bmp,x,y,w,h,0,0,cv.width,cv.height); return cv; }
 /* 배경 지우기 → 물건 둘레만 남겨 정사각 png(640) */
 async function tidy(c){
   const cv=cut(c), W=cv.width, H=cv.height, img=await RawImage.fromCanvas(cv);

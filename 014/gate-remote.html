@@ -33,6 +33,7 @@ button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .b.hot{border-color:#B9862A;font-weight:600}
 .b:active{transform:translateY(1px)}
 .b[disabled]{opacity:.5}
+.fin{display:block;width:100%;margin-top:20px}
 .quit{align-self:center;margin-top:14px;border:0;background:none;color:var(--ink-2);font-size:14px;text-decoration:underline;text-underline-offset:3px;padding:8px}
 .res{font-size:28px;font-weight:700;margin:22px 0 6px}.res.ok{color:var(--green)}.res.not{color:#8A5A1E}
 .note{font-size:15px;line-height:1.6;color:var(--ink-2);margin:6px 0}
@@ -49,8 +50,8 @@ button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
   <section id="card">
     <div id="join">
       <div class="top"><b>관문 — 선생님 휴대폰</b></div>
-      <p class="note" style="margin-top:12px">학생 태블릿에서 <b>판정 시작</b>을 누르면 번호 네 자리와 QR이 나와요. QR을 찍었다면 저절로 이어져요.</p>
-      <label for="code">태블릿에 나온 번호</label>
+      <p class="note" style="margin-top:12px">학생용 기기에서 <b>판정 시작</b>을 누르면 번호 네 자리와 QR이 나와요. QR을 찍었다면 저절로 이어져요.</p>
+      <label for="code">학생용 기기에 나온 번호</label>
       <input id="code" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="0000">
       <p class="err" id="joinErr"></p>
       <div class="btns"><button class="b pri" type="button" id="joinGo">잇기</button></div>
@@ -72,10 +73,10 @@ function conn(state,t){ const c=$('conn'); c.className=state; $('connT').textCon
 async function join(code){
   $('joinErr').textContent=''; $('joinGo').disabled=true;
   try{ const r=await call({a:'join',code});
-    if(!r.sid){ $('joinErr').textContent=r.status==='gone'?'번호가 맞지 않거나 끝났어요. 태블릿의 번호를 다시 확인해 주세요.':'잇지 못했어요. 잠시 뒤 다시 해 주세요.'; return; }
+    if(!r.sid){ $('joinErr').textContent=r.status==='gone'?'번호가 맞지 않거나 끝났어요. 학생용 기기의 번호를 다시 확인해 주세요.':'잇지 못했어요. 잠시 뒤 다시 해 주세요.'; return; }
     R.code=code; R.sid=r.sid; R.seq=-1; try{ sessionStorage.setItem('gateRemote',JSON.stringify({code,sid:r.sid})); }catch(e){}
     $('join').classList.add('hide'); $('play').classList.remove('hide'); conn('on','연결됐어요');
-    if(r.st) show(r.st); else wait('연결됐어요','태블릿을 학생 앞에 두세요. 곧 첫 차례가 나와요.');
+    if(r.st) show(r.st); else wait('연결됐어요','학생용 기기를 학생 앞에 두세요. 곧 첫 차례가 나와요.');
     keepAwake(); loop();
   }catch(e){ $('joinErr').textContent='인터넷 연결을 확인해 주세요.'; }
   finally{ $('joinGo').disabled=false; }
@@ -84,7 +85,7 @@ async function loop(){
   clearTimeout(R.timer); if(!R.code) return;
   try{ const r=await call({a:'poll',code:R.code,sid:R.sid}); R.fail=0;
     if(r.status==='gone'){ return ended(); }
-    if(r.peer!==R.peer){ R.peer=r.peer; conn(r.peer?'on':'off',r.peer?'연결됐어요':'태블릿 연결을 기다려요'); }
+    if(r.peer!==R.peer){ R.peer=r.peer; conn(r.peer?'on':'off',r.peer?'연결됐어요':'학생용 기기 연결을 기다려요'); }
     if(r.st&&r.st.seq!==R.seq) show(r.st);
   }catch(e){ if(++R.fail>=3) conn('off','인터넷 연결이 끊겼어요'); }
   R.timer=setTimeout(loop,R.st&&/^(done|rest|abort)$/.test(R.st.ph)?3000:700);
@@ -100,23 +101,23 @@ function wait(t,sub){ $('play').innerHTML=`<p class="res" style="font-size:22px"
 
 function show(st){
   const prevDue=R.st&&R.st.due, prevPh=R.st&&R.st.ph; R.st=st; R.seq=st.seq; const P=$('play'); const d1=st.d==='door1';
-  if(st.ph==='pair'){ return wait('연결됐어요','태블릿을 학생 앞에 두세요. 곧 첫 차례가 나와요.'); }
-  if(st.ph==='done'){ const r=st.res||{}; P.innerHTML=`<div class="top"><b>${esc(st.name)}</b></div><p class="res ${r.passed?'ok':'not'}">${r.passed?'넘었어요':'아직이에요'}</p><p class="note">${r.n}번 가운데 ${r.ok}번 · 넘는 기준 ${r.pass}번</p><p class="note">자세한 결과와 다음 할 일은 <b>태블릿</b>에서 봐요. 이 화면은 닫아도 돼요.</p>`; return stopAll(); }
-  if(st.ph==='rest'){ P.innerHTML=`<div class="top"><b>${esc(st.name)}</b></div><p class="res not">오늘은 여기까지</p><p class="note">반응 없음이 3번이라 멈췄어요. 아직 관문을 통과 중입니다. 학생 컨디션이 좋을 때 다시 시도해도 됩니다.</p><p class="note">이 화면은 닫아도 돼요.</p>`; return stopAll(); }
-  if(st.ph==='abort'){ P.innerHTML=`<div class="top"><b>${esc(st.name)}</b></div><p class="res not">그만뒀어요</p><p class="note">판정하지 않고 끝냈어요. 다시 하려면 태블릿에서 판정 시작을 눌러요.</p>`; return stopAll(); }
+  if(st.ph==='pair'){ return wait('연결됐어요','학생용 기기를 학생 앞에 두세요. 곧 첫 차례가 나와요.'); }
+  if(st.ph==='done'){ const r=st.res||{}; P.innerHTML=`<div class="top"><b>${esc(st.name)}</b></div><p class="res ${r.passed?'ok':'not'}">${r.passed?'넘었어요':'아직이에요'}</p><p class="note">${r.n}번 가운데 ${r.ok}번 · 넘는 기준 ${r.pass}번</p><p class="note">자세한 결과와 다음 할 일은 <b>학생용 기기</b>에서 봐요.</p><button class="b pri fin" type="button" data-fin>끝났어요</button>`; return stopAll(); }
+  if(st.ph==='rest'){ P.innerHTML=`<div class="top"><b>${esc(st.name)}</b></div><p class="res not">오늘은 여기까지</p><p class="note">반응 없음이 3번이라 멈췄어요. 아직 관문을 통과 중입니다. 학생 컨디션이 좋을 때 다시 시도해도 됩니다.</p><button class="b pri fin" type="button" data-fin>끝났어요</button>`; return stopAll(); }
+  if(st.ph==='abort'){ P.innerHTML=`<div class="top"><b>${esc(st.name)}</b></div><p class="res not">그만뒀어요</p><p class="note">판정하지 않고 끝냈어요. 다시 하려면 학생용 기기에서 판정 시작을 눌러요.</p><button class="b pri fin" type="button" data-fin>끝났어요</button>`; return stopAll(); }
   let body='', btns='';
   if(st.ph==='ready'){
-    if(d1){ body=`<p class="big">이번에 보여 줄 물건</p><p class="obj">${esc(st.tgt)}</p><p class="say">물건을 학생 눈앞에 들고 누르세요.</p>`;
+    if(d1){ body=`<p class="big">이번에 보여 줄 물건</p><p class="obj">${esc(st.tgt)}</p><p class="say">물건을 학생이 볼 수 있게 보여 준 뒤 아래 "보여 줬어요"를 누르세요.</p>`;
       btns=`<button class="b pri" data-k="show">보여 줬어요</button>`; }
-    else { body=`<p class="big">물건 3가지</p><p class="obj sm">${st.list.map(esc).join(' · ')}</p><p class="say">학생 눈에 안 보이게 두고 누르세요.</p>`;
+    else { body=`<p class="big">물건 3가지</p><p class="obj sm">${st.list.map(esc).join(' · ')}</p><p class="say">물건 3가지를 학생 눈에 안 보이게 둔 뒤 아래 "이번 차례 시작"을 누르세요.</p>`;
       btns=`<button class="b pri" data-k="show">이번 차례 시작</button>`; }
   } else if(st.ph==='wait'){
-    body=d1?`<p class="big">보여 주는 중</p><p class="obj">${esc(st.tgt)}</p><p class="say"><q>${esc(st.say)}</q> 한마디만 하고 기다려요.</p>`
-      :`<p class="big">사진 3장이 나왔어요</p><p class="say"><q>${esc(st.say)}</q> 한마디만 하고 기다려요.</p>`;
+    body=d1?`<p class="big">보여 주는 중</p><p class="obj">${esc(st.tgt)}</p><p class="say"><q>${esc(st.say)}</q> 한마디만 하고 충분히 기다려요.</p>`
+      :`<p class="big">학생용 기기에 사진 3장이 나왔어요</p><p class="say"><q>${esc(st.say)}</q> 한마디만 하고 충분히 기다려요. 끝내 누르지 않으면 아래 "반응 없음"을 눌러요.</p>`;
     if(st.due) body+=`<p class="due"><b>20초가 지났어요.</b> 더 기다려도 돼요. 끝내 누르지 않으면 반응 없음을 눌러요.</p>`;
     btns=`<button class="b${st.due?' hot':''}" data-k="none">반응 없음</button>`;
   } else if(st.ph==='pick'){
-    body=`<p class="big">학생이 누른 사진</p><p class="obj">${esc(st.pick)}</p><p class="say">물건 3가지를 자리를 섞어 나란히 놓고 <q>가져가</q> 하세요. 학생이 무엇을 집었나요?</p>`;
+    body=`<p class="big">학생이 누른 사진</p><p class="obj">${esc(st.pick)}</p><p class="say">물건 3가지를 자리를 섞어 나란히 놓고 <q>가져가세요</q>라고 말해요. 학생이 무엇을 집었는지 본 대로 누르세요.</p>`;
     btns=`<button class="b pri" data-k="acc" data-a="same">${esc(st.pick)} 집음</button><button class="b" data-k="acc" data-a="other">다른 것 집음</button><button class="b" data-k="acc" data-a="none">아무것도 안 집음</button>`;
   } else if(st.ph==='next'){
     body=`<p class="big">다음 차례를 준비하는 중</p>`;
@@ -125,12 +126,13 @@ function show(st){
   if((st.due&&!prevDue)||(st.ph==='pick'&&prevPh!=='pick')){ try{ navigator.vibrate&&navigator.vibrate(st.due?[120,80,120]:60); }catch(e){} }
 }
 $('play').addEventListener('click',e=>{
+  if(e.target.closest('[data-fin]')){ R.st=null; $('play').innerHTML='<p class="res" style="font-size:24px">끝났어요</p><p class="note">이 창을 닫아 주세요. 다음 판정 때는 학생용 기기의 새 QR을 찍어요.</p>'; try{ window.close(); }catch(x){} return; }
   const b=e.target.closest('[data-k]'); if(b&&R.st){ send({k:b.dataset.k,a:b.dataset.a,i:R.st.i,p:R.st.pid}); return; }
   if(e.target.closest('[data-quit]')&&confirm('판정하지 않고 끝낼까요? 그만둔 것은 기록에 남고, 아직 관문을 통과 중입니다.')) send({k:'abort',i:R.st?R.st.i:0});
 });
 function stopAll(){ R.code=null; clearTimeout(R.timer); conn('','끝났어요'); try{ sessionStorage.removeItem('gateRemote'); }catch(e){} if(R.wake){ try{ R.wake.release(); }catch(e){} R.wake=null; } }
 function ended(){ if(R.st&&/^(done|rest|abort)$/.test(R.st.ph)) return stopAll(); stopAll(); conn('off','연결이 끝났어요');
-  $('play').classList.add('hide'); $('join').classList.remove('hide'); $('joinErr').textContent='태블릿과의 연결이 끝났어요. 태블릿에서 다시 판정 시작을 누르고 새 번호를 넣어 주세요.'; $('code').value=''; }
+  $('play').classList.add('hide'); $('join').classList.remove('hide'); $('joinErr').textContent='학생용 기기와의 연결이 끝났어요. 학생용 기기에서 다시 판정 시작을 누르고 새 번호를 넣어 주세요.'; $('code').value=''; }
 async function keepAwake(){ try{ if('wakeLock' in navigator) R.wake=await navigator.wakeLock.request('screen'); }catch(e){} }
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&R.code){ keepAwake(); loop(); } });
 
