@@ -370,6 +370,10 @@ body.kmode:not([data-kv="home"]) #setup .wrap{padding-top:34px}
 .famr .fp{width:52px;height:52px;border:1.5px dashed #CDBFAA;border-radius:6px;background:#FBF7EF center/cover no-repeat;cursor:pointer;flex:none;display:flex;align-items:center;justify-content:center;font-size:12px;color:#9A8F7E;text-align:center;line-height:1.2}
 .famr .fp.has{border-style:solid;border-color:var(--line);color:transparent}
 .famr input.field{flex:1;max-width:220px}
+.regph{display:flex;flex-wrap:wrap;gap:8px 14px;margin:8px 0 2px}.regph:empty{display:none}
+.regph .rp{display:flex;align-items:center;gap:8px;font-size:15px}
+.regph .fp{width:46px;height:46px;border:1.5px dashed #CDBFAA;border-radius:6px;background:#FBF7EF center/cover no-repeat;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:11.5px;color:#9A8F7E}
+.regph .fp.has{border-style:solid;border-color:var(--line);color:transparent}
 .famr .x{border:0;background:none;color:#9A3328;font-size:13.5px;cursor:pointer}
 body.kmode .sub>h3.kh{font-family:var(--k-sans);font-weight:700;font-size:20px;margin:0 0 8px;color:var(--k-ink)}
 .kflash{animation:kflash .45s ease-in-out 3}
@@ -474,9 +478,9 @@ body:not(.admin) #admin{display:none}
     <div id="aacSave" class="sub hide"><b>인터넷 없이 쓰기</b><div class="hint">인터넷 없이 쓰시려면 그림과 목소리를 이 기기에 저장해야 합니다.</div>
       <div class="row"><button class="mini pri" id="saveBtn" type="button">이 기기에 그림·목소리 저장</button></div>
       <div id="saveState"></div></div>
-    <div id="aacReg" class="sub hide"><b>등록(선생님·보호자만)</b><div class="hint">쉼표(,)로 나눠 적어요. 2. 관문에서 같은 이름으로 이 학생의 사진을 등록했으면, 그림 대신 그 사진이 나와요(가족은 얼굴 사진을 권해요).</div>
-      <div id="regBox"><label>좋아하는 음식 — '먹어요·주세요'에 나와요</label><input class="field" data-reg="food" placeholder="예: 떡볶이, 치킨">
-      <label>좋아하는 곳 — 집 '밖에 나가요'에 나와요</label><input class="field" data-reg="place" placeholder="예: 한강, 도서관">
+    <div id="aacReg" class="sub hide"><b>등록(선생님·보호자만)</b><div class="hint">쉼표(,)로 나눠 적어요. 적은 말 옆 네모를 누르면 사진을 넣을 수 있어요 — 넣으면 판에 그림 대신 그 사진이 나와요(넣지 않아도 돼요).</div>
+      <div id="regBox"><label>좋아하는 음식 — '먹어요·주세요'에 나와요</label><input class="field" data-reg="food" placeholder="예: 떡볶이, 치킨"><div class="regph" data-rk="food"></div>
+      <label>좋아하는 곳 — 집 '밖에 나가요'에 나와요</label><input class="field" data-reg="place" placeholder="예: 한강, 도서관"><div class="regph" data-rk="place"></div>
       <label>가족(부르는 말, 이름 말고, 5명까지) — 집 '가족' 칸에 나눠 나와요. 네모를 눌러 얼굴 사진을 넣어요.</label><div id="famList"></div><button class="mini" type="button" id="famAdd">+ 가족 더하기</button><input type="file" accept="image/*" id="famFile" hidden>
       <div id="famMainRow" class="hide"><label>주 보호자 — 가족 칸 맨 앞(5명이면 가운데 동그라미)</label><div class="row" id="famMain"></div></div>
       <label>집 주소 — 길 '집에 가요'를 누르면 크게 보여요</label><input class="field" data-reg="addr" placeholder="예: ○○시 ○○로 12"></div>
@@ -1374,9 +1378,10 @@ async function shrink(blob){
 }
 let PH=[]; const urls=new Map();
 const phUrl=p=>{ if(p.src) return p.src; if(!urls.has(p.id)) urls.set(p.id,URL.createObjectURL(p.blob)); return urls.get(p.id); };
-async function addPhoto(blob,name,src){
+async function addPhoto(blob,name,src,reg){
   if(!set.who) return;
   const p={id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),sid:set.who,at:Date.now(),name:name||''};
+  if(reg) p.reg=reg;   /* 등록한 말(가족·음식·곳)의 사진 — 관문 사진에는 넣지 않음 */
   if(PHV==='g2') p.like=1;   /* 관문 2 사진 단계에서 넣은 사진 */
   if(src) p.src=src; else p.blob=await shrink(blob);
   await DB.put(p); PH.push(p); drawPhotos(); if(p.blob) cropOpen(p);
@@ -1587,7 +1592,7 @@ function voiceNote(){
 async function loadPhotos(){ PH=set.who?await DB.all(set.who):[]; drawPhotos(); }
 let PHV=null;   /* 마법사 사진 단계: 'g1' 관문 1 사진만, 'g2' 관문 2(좋아하는 물건) 사진만, null 모두 */
 function drawPhotos(){
-  const V=PHV==='g1'?PH.filter(p=>!p.like):PHV==='g2'?PH.filter(p=>p.like):PH;
+  const V=PHV==='g1'?PH.filter(p=>!p.like&&!isRegPh(p)):PHV==='g2'?PH.filter(p=>p.like&&!isRegPh(p)):PH;
   $('photoList').innerHTML=V.map(p=>`<div class="ph${p.src?' demo':''}" data-id="${p.id}"><div class="im"><img src="${esc(phUrl(p))}" alt="" title="눌러서 물건이 가운데 오게 맞추기">${p.blob&&!p.framed?'<span class="fit">눌러서 맞추기</span>':''}</div><input value="${esc(p.name)}" placeholder="물건 이름 적기" maxlength="12"><div class="phb">${p.like&&!PHV?'<span class="lk on">관문 2</span>':'<span></span>'}<button class="x" type="button">빼기</button></div></div>`).join('');
   $('demoNote').classList.toggle('hide',!PH.some(p=>p.src));
   famDraw();
@@ -1607,7 +1612,8 @@ function usablePhotos(){ return PH.filter(p=>p.name); }
 const phNeed=()=>{ const e=[...$('photoList').querySelectorAll('.ph input')].filter(i=>!i.value.trim()); return e.length?e:[$('phPhone'),$('phFile').parentNode]; };   /* 이름 빈 사진, 사진이 없으면 넣는 단추 */
 const likePhotos=()=>usablePhotos().filter(p=>p.like);   /* 관문 2 사진(평소 좋아하는 먹거리 3가지 또는 물건 3가지) */
 const f2n=w=>GR(w).filter(x=>x.d==='door2'&&!x.stop&&!x.passed).length;   /* 관문 2를 못 넘은 횟수 — 2번이면 관문 2를 막고 선생님 재량 열기만 */
-const g1Photos=()=>usablePhotos().filter(p=>!p.like);   /* 관문 1 사진 */
+const isRegPh=p=>!!p.reg||(set.reg.family||[]).includes(p.name);   /* 가족 얼굴·음식·곳 사진 */
+const g1Photos=()=>usablePhotos().filter(p=>!p.like&&!isRegPh(p));   /* 관문 1 사진 */
 function canStart(){ KW&&document.body.dataset.kv==='2'&&KW.sync();
   let why='';
   if(!set.who) why=set.use==='aac'?'1에서 이 기기의 주인(학생 이름)을 넣어 주세요.':'누구와 할지 골라 주세요.';
@@ -2045,14 +2051,14 @@ $('setup').addEventListener('click',e=>{ if(!e.target.closest('[data-greset]')) 
   LOG.push({s:w,t:Date.now(),m:'reset',w:'시험용 관문 기록 지움'}); RecordKit.save(KEY+'log',LOG); kDraw(); KW&&KW.go(kwAuto()); });
 $('setup').addEventListener('click',e=>{ const b=e.target.closest('[data-phalias]'); if(b) $(b.dataset.phalias).click(); });
 function famDraw(){
-  if(set.use!=='aac') return; const F=set.reg.family||[], box=$('famList');
+  if(set.use!=='aac') return; regPhDraw(); const F=set.reg.family||[], box=$('famList');
   if(box.contains(document.activeElement)) return;
   box.innerHTML=F.map((n,i)=>{ const p=PH.find(x=>x.name===n); return `<div class="famr"><span class="fp${p?' has':''}" data-fi="${i}" style="${p?`background-image:url('${esc(phUrl(p))}')`:''}">얼굴<br>사진</span><input class="field" data-fn="${i}" value="${esc(n)}" maxlength="8" placeholder="예: 엄마"><button class="x" type="button" data-fx="${i}">빼기</button></div>`; }).join('');
   $('famAdd').classList.toggle('hide',F.length>=5);
 }
 let famPick=-1;
 $('famList').addEventListener('click',e=>{ const f=e.target.closest('[data-fi]'), x=e.target.closest('[data-fx]');
-  if(f){ if(!set.who) return alert('먼저 2. 관문에서 이 기기의 주인을 정해 주세요.'); const n=(set.reg.family||[])[+f.dataset.fi]; if(!n) return alert('먼저 부르는 말을 적어 주세요.'); famPick=+f.dataset.fi; $('famFile').click(); }
+  if(f){ if(!set.who) return alert('먼저 2. 관문에서 이 기기의 주인을 정해 주세요.'); const n=(set.reg.family||[])[+f.dataset.fi]; if(!n) return alert('먼저 부르는 말을 적어 주세요.'); famPick=+f.dataset.fi; delete $('famFile').dataset.reg; $('famFile').click(); }
   if(x){ (set.reg.family||[]).splice(+x.dataset.fx,1); save(); vrAsk(); document.activeElement&&document.activeElement.blur(); drawSetup(); } });
 $('famList').addEventListener('change',async e=>{ const i=e.target.dataset.fn; if(i==null) return; const F=set.reg.family, old=F[+i], v=e.target.value.trim();
   if(!v){ F.splice(+i,1); } else { F[+i]=v; const p=PH.find(x=>x.name===old); if(p&&old!==v){ p.name=v; await DB.put(Object.fromEntries(Object.entries(p).filter(([k])=>k!=='_t'))); } }
@@ -2060,8 +2066,18 @@ $('famList').addEventListener('change',async e=>{ const i=e.target.dataset.fn; i
 $('famAdd').onclick=()=>{ const F=set.reg.family||[], i=F.length; if(i>=5||$('famList').querySelector(`[data-fn="${i}"]`)) return;
   const d=document.createElement('div'); d.className='famr'; d.innerHTML=`<span class="fp" data-fi="${i}">얼굴<br>사진</span><input class="field" data-fn="${i}" maxlength="8" placeholder="예: 엄마"><button class="x" type="button" data-fx="${i}">빼기</button>`;
   $('famList').appendChild(d); d.querySelector('input').focus(); };
-$('famFile').onchange=async e=>{ const f=e.target.files[0]; e.target.value=''; const n=(set.reg.family||[])[famPick]; if(!f||!n) return;
-  const old=PH.find(x=>x.name===n); if(old){ await DB.del(old.id); PH=PH.filter(x=>x!==old); } await addPhoto(f,n); famDraw(); };
+$('famFile').onchange=async e=>{ const f=e.target.files[0]; e.target.value='';
+  if(e.target.dataset.reg){ delete e.target.dataset.reg; const r=regPick; regPick=null; if(!f||!r) return;
+    const old=PH.find(x=>x.name===r.n); if(old){ await DB.del(old.id); PH=PH.filter(x=>x!==old); } await addPhoto(f,r.n,null,r.k); regPhDraw(); return; }
+  const n=(set.reg.family||[])[famPick]; if(!f||!n) return;
+  const old=PH.find(x=>x.name===n); if(old){ await DB.del(old.id); PH=PH.filter(x=>x!==old); } await addPhoto(f,n,null,'fam'); famDraw(); };
+/* 좋아하는 음식·곳 사진(2026-12-09 선생님): 적은 말마다 네모 — 사진 그대로 씀 */
+let regPick=null;
+function regPhDraw(){ if(set.use!=='aac') return;
+  document.querySelectorAll('.regph').forEach(b=>{ const k=b.dataset.rk, L=set.reg[k]||[];
+    b.innerHTML=L.map(n=>{ const p=PH.find(x=>x.name===n); return `<span class="rp"><span class="fp${p?' has':''}" data-rp="${k}" data-rn="${esc(n)}" title="눌러서 사진 넣기" style="${p?`background-image:url('${esc(phUrl(p))}')`:''}">사진</span>${esc(n)}</span>`; }).join(''); }); }
+$('regBox').addEventListener('click',e=>{ const f=e.target.closest('[data-rp]'); if(!f) return;
+  if(!set.who) return alert('먼저 2. 관문에서 이 기기의 주인을 정해 주세요.'); regPick={k:f.dataset.rp,n:f.dataset.rn}; $('famFile').dataset.reg='1'; $('famFile').click(); });
 function boardWords(){ const W=new Set();
   Object.values(CY).forEach(p=>p.cells.forEach(x=>W.add(Array.isArray(x)?x[0]:x)));
   Object.keys(CYH).forEach(h=>cyExpand(CYH[h].next).forEach(x=>W.add(Array.isArray(x)?x[0]:x&&x.call?x.call:x)));
