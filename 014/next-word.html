@@ -1555,7 +1555,12 @@ let instEv=null;
 addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); instEv=e; if(document.body.classList.contains('setup')) drawSetup(); });
 addEventListener('appinstalled',()=>{ instEv=null; if(document.body.classList.contains('setup')) drawSetup(); });
 const INST_HOW='https://www.charum.org/study/doc.html?install_guide';
-let instAsk=false;   /* 브라우저가 설치 창을 주지 않을 때 누르면 직접 설치 안내(2026-12-09 선생님) */
+let instAsk=false;
+function instHow(){ const u=navigator.userAgent, ios=/iPhone|iPad|iPod/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1);   /* 브라우저마다 직접 설치하는 길(2026-12-09 선생님 시험: 파이어폭스 안 됨) */
+  if(/Firefox|FxiOS/.test(u)) return '파이어폭스는 설치 기능이 없습니다. 같은 주소를 크롬이나 엣지에서 열어 설치하세요.';
+  if(ios) return '이 브라우저는 직접 설치하셔야 합니다. 사파리 아래쪽 공유 단추(네모에 위 화살표) → \'홈 화면에 추가\'를 누릅니다.';
+  if(/Macintosh/.test(u)&&/Safari/.test(u)&&!/Chrome|Chromium|Edg/.test(u)) return '이 브라우저는 직접 설치하셔야 합니다. 맨 위 메뉴 막대의 \'파일\' → \'Dock에 추가\'를 누릅니다.';
+  return '이 브라우저는 직접 설치하셔야 합니다.'; }   /* 브라우저가 설치 창을 주지 않을 때 누르면 직접 설치 안내(2026-12-09 선생님) */
 $('instBtn').addEventListener('click',async()=>{ if(!instEv){ instAsk=true; drawSetup(); return; } instEv.prompt(); try{ await instEv.userChoice; }catch(e){} instEv=null; drawSetup(); });
 function drawSetup(){
   drawWho();
@@ -1584,7 +1589,7 @@ function drawSetup(){
     $('moreSum').textContent=A?'더 정하기 — 칸 색 · 급식 시간 · 움직이는 그림 · 예·아니요':'더 정하기 — 숨길 낱말 · 칸 색 · 사진 이름';
     $('c3aac').classList.toggle('hide',!A); $('c3cls').classList.toggle('hide',A); $('phDemo').classList.toggle('hide',A);
     { const done=matchMedia('(display-mode: standalone)').matches;
-      $('instNote').innerHTML=!A?'':done?'이 기기에 설치되어 있습니다(아이콘으로 열림).':instAsk&&!instEv?`이 브라우저는 직접 설치하셔야 합니다. <a href="${INST_HOW}" target="_blank" rel="noopener">직접 설치하는 법 보기</a>`:'';
+      $('instNote').innerHTML=!A?'':done?'이 기기에 설치되어 있습니다(아이콘으로 열림).':instAsk&&!instEv?instHow()+` <a href="${INST_HOW}" target="_blank" rel="noopener">직접 설치하는 법 보기</a>`:'';
       $('instRow').classList.toggle('hide',!A||done); } }
   $('gateSub').classList.toggle('hide',set.use==='aac');
   opts($('gateOpt'),[{id:'0',name:'숨기기'},{id:'1',name:'보이기'}],set.gates?'1':'0',v=>{ set.gates=v==='1'; if(!set.gates&&/door/.test(set.step)) set.step='boardB'; save(); drawSetup(); });
