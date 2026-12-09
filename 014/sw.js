@@ -1,7 +1,7 @@
 /* 014 다음 말 그림판(학습)·내 말판(사용) — 인터넷 없이 쓰기. 2026-12-03, 두 앱이 캐시를 함께 씀
    앱이 "이 기기에 저장"으로 그림·목소리를 캐시(charum-014)에 넣어 두면, 여기서 그 캐시를 먼저 꺼내 줌.
    앱 파일(html)·목록(index.json)은 인터넷 먼저(안 되면 캐시). 그림·소리는 캐시를 먼저 보여 주고 뒤에서 새로 받아 둠. */
-const CACHE='charum-014';   /* sw 판: 2026-12-08 */
+const CACHE='charum-014';   /* sw 판: 2026-12-09 */
 self.addEventListener('install',e=>{ self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['next-word.html','next-word.webmanifest','icon-192.png','icon-512.png','my-board.html','my-board.webmanifest','my-icon-192.png','my-icon-512.png']).catch(()=>{}))); });
 self.addEventListener('activate',e=>{ e.waitUntil(self.clients.claim()); });
 const keepable=u=>u.origin===location.origin||/fonts\.(googleapis|gstatic)\.com$/.test(u.hostname);

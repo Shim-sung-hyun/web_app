@@ -376,6 +376,8 @@ body.kmode:not([data-kv="home"]) #setup .wrap{padding-top:34px}
 .regph .rp{display:flex;align-items:center;gap:8px;font-size:15px}
 .regph .fp{width:46px;height:46px;border:1.5px dashed #CDBFAA;border-radius:6px;background:#FBF7EF center/cover no-repeat;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:11.5px;color:#9A8F7E}
 .regph .fp.has{border-style:solid;border-color:var(--line);color:transparent}
+.regph .fp.wait{position:relative}.regph .fp.wait::after{content:'다듬는 중';position:absolute;left:-3px;right:-3px;bottom:-7px;font-size:10px;line-height:1.5;color:#7A5A12;background:#FBEFD9;border-radius:4px;text-align:center}
+#regBox label.tidy:not(.hide){display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap;font-weight:400;margin-top:12px}#regBox label.tidy small{flex-basis:100%;color:#6B747B;font-size:13px;line-height:1.5;padding-left:24px}
 .famr .x{border:0;background:none;color:#9A3328;font-size:13.5px;cursor:pointer}
 body.kmode .sub>h3.kh{font-family:var(--k-sans);font-weight:700;font-size:20px;margin:0 0 8px;color:var(--k-ink)}
 .kflash{animation:kflash .45s ease-in-out 3}
@@ -483,6 +485,7 @@ body:not(.admin) #admin{display:none}
     <div id="aacReg" class="sub hide"><b>등록(선생님·보호자만)</b><div class="hint">쉼표(,)로 나눠 적어요. 적은 말 옆 네모를 누르면 사진을 넣을 수 있어요 — 넣으면 판에 그림 대신 그 사진이 나와요(넣지 않아도 돼요).</div>
       <div id="regBox"><label>좋아하는 음식 — '먹어요·주세요'에 나와요</label><input class="field" data-reg="food" placeholder="예: 떡볶이, 치킨"><div class="regph" data-rk="food"></div>
       <label>좋아하는 곳 — 집 '밖에 나가요'에 나와요</label><input class="field" data-reg="place" placeholder="예: 한강, 도서관"><div class="regph" data-rk="place"></div>
+      <label class="tidy hide"><input type="checkbox" id="tidyOn"> 음식·곳 사진을 차름에 보내 다듬어 받기<small>배경을 지워 물건만 남기거나 알맞게 잘라 다음에 켤 때 바꿔 줘요. 그동안은 넣은 사진 그대로 나와요. 사람이 나온 사진은 넣지 마세요.</small></label>
       <label>가족(부르는 말, 이름 말고, 5명까지) — 집 '가족' 칸에 나눠 나와요. 네모를 눌러 얼굴 사진을 넣어요.</label><div id="famList"></div><button class="mini" type="button" id="famAdd">+ 가족 더하기</button><input type="file" accept="image/*" id="famFile" hidden>
       <div id="famMainRow" class="hide"><label>주 보호자 — 가족 칸 맨 앞(5명이면 가운데 동그라미)</label><div class="row" id="famMain"></div></div>
       <label>집 주소 — 길 '집에 가요'를 누르면 크게 보여요</label><input class="field" data-reg="addr" placeholder="예: ○○시 ○○로 12"></div>
@@ -1417,7 +1420,8 @@ async function cropShow(){
       const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.88)); if(!p.orig) p.orig=p.blob; p.blob=b; p.framed=1;
       if(urls.has(p.id)){ URL.revokeObjectURL(urls.get(p.id)); urls.delete(p.id); }
       const {_t,...q}=p; await DB.put(q); }
-    URL.revokeObjectURL(url); D.remove(); CROPQ.shift(); drawPhotos(); if(CROPQ.length) cropShow(); };
+    URL.revokeObjectURL(url); D.remove(); CROPQ.shift(); drawPhotos(); if(CROPQ.length) cropShow();
+    if(isTidyPh(p)&&(ok||!p.tidy)) ptSend(p); };   /* 음식·곳 사진은 맞춘 뒤 다듬으러 보냄 */
   D.querySelector('[data-c=ok]').onclick=()=>done(true); D.querySelector('[data-c=skip]').onclick=()=>done(false);
 }
 
@@ -1508,6 +1512,27 @@ async function vrAsk(){ if(APP!=='use') return; const no=new Set(set.vrNo||[]);
   await vrSync(); }
 function vrNote(){ const el=$('vrNote'); if(!el) return; const L=regLines(), have=L.filter(t=>VC.has(vk(t))).length;
   el.textContent=!L.length?'':'등록한 말 '+L.length+'문장 가운데 '+have+'개는 학생 목소리로 말해요.'+(have<L.length?(vrInfo.wait?' '+vrInfo.wait+'개는 만드는 중이에요.':'')+(vrInfo.err?' '+vrInfo.err:''):''); }
+/* ══ 음식·곳 사진 다듬기(2026-12-09) ══ 좋아하는 음식·곳에 넣은 사진을 charum.org로 보냄(학생 이름 없음) → 관리자가 물건만 남기거나 네모로 잘라 보냄
+   → 이 기기가 다음에 켤 때 받아 사진을 바꿈 → 서버에서 지움. 받기 전까지는 넣은 사진 그대로. 가족 사진은 보내지 않음. 서버: server/charum-api/photo-tidy.php */
+const PT_API='https://www.charum.org/charum-api/photo-tidy.php';
+const ptOn=()=>APP==='use'&&set.tidy!==false, isTidyPh=p=>p&&(p.reg==='food'||p.reg==='place');
+async function ptPost(b){ const r=await fetch(PT_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({dev:set.dev},b))}); return r.json(); }
+const toB64=b=>new Promise(r=>{ const f=new FileReader(); f.onload=()=>r(String(f.result).split(',')[1]); f.readAsDataURL(b); });
+const phSave=p=>{ const {_t,...q}=p; return DB.put(q); };
+async function ptSend(p){ if(!ptOn()||!isTidyPh(p)||!p.blob||p.blob.type!=='image/jpeg') return;
+  p.tidy='send'; await phSave(p);
+  try{ const j=await ptPost({a:'ask',pid:p.id,kind:p.reg,name:p.name,img:await toB64(p.blob)}); if(j.ok) p.tidy='wait'; else if(j.error!=='rate'&&j.error!=='full') delete p.tidy; }catch(e){}
+  await phSave(p); regPhDraw(); }
+async function ptSync(){ if(APP!=='use') return;
+  for(const p of PH) if(p.tidy==='send') await ptSend(p);   /* 인터넷이 없어 못 보낸 사진 */
+  if(!PH.some(p=>p.tidy==='wait')) return;
+  try{ const j=await ptPost({a:'get'}); if(!j.ok) return;
+    for(const q of j.reqs){ if(q.st==='wait') continue; const p=PH.find(x=>x.id===q.pid);
+      if(p&&q.st==='done'&&q.img){ const bin=Uint8Array.from(atob(q.img),c=>c.charCodeAt(0)); if(!p.orig) p.orig=p.blob; p.blob=new Blob([bin],{type:'image/'+q.type}); p.tidy='done';
+        if(urls.has(p.id)){ URL.revokeObjectURL(urls.get(p.id)); urls.delete(p.id); } await phSave(p); }
+      if(p&&q.st==='no'){ p.tidy='no'; await phSave(p); }
+      await ptPost({a:'ack',id:q.id}); }
+    drawPhotos(); regPhDraw(); }catch(e){} }
 function stopSay(){ try{ if(audio){ audio.pause(); audio=null; } speechSynthesis&&speechSynthesis.cancel(); }catch(e){} }
 
 /* ══════════ 처음 설정 화면 ══════════ */
@@ -2070,14 +2095,16 @@ $('famAdd').onclick=()=>{ const F=set.reg.family||[], i=F.length; if(i>=5||$('fa
   $('famList').appendChild(d); d.querySelector('input').focus(); };
 $('famFile').onchange=async e=>{ const f=e.target.files[0]; e.target.value='';
   if(e.target.dataset.reg){ delete e.target.dataset.reg; const r=regPick; regPick=null; if(!f||!r) return;
-    const old=PH.find(x=>x.name===r.n); if(old){ await DB.del(old.id); PH=PH.filter(x=>x!==old); } await addPhoto(f,r.n,null,r.k); regPhDraw(); return; }
+    const old=PH.find(x=>x.name===r.n); if(old){ if(old.tidy==='wait') ptPost({a:'drop',pid:old.id}).catch(()=>{}); await DB.del(old.id); PH=PH.filter(x=>x!==old); } await addPhoto(f,r.n,null,r.k); regPhDraw(); return; }
   const n=(set.reg.family||[])[famPick]; if(!f||!n) return;
   const old=PH.find(x=>x.name===n); if(old){ await DB.del(old.id); PH=PH.filter(x=>x!==old); } await addPhoto(f,n,null,'fam'); famDraw(); };
 /* 좋아하는 음식·곳 사진(2026-12-09 선생님): 적은 말마다 네모 — 사진 그대로 씀 */
 let regPick=null;
 function regPhDraw(){ if(set.use!=='aac') return;
   document.querySelectorAll('.regph').forEach(b=>{ const k=b.dataset.rk, L=set.reg[k]||[];
-    b.innerHTML=L.map(n=>{ const p=PH.find(x=>x.name===n); return `<span class="rp"><span class="fp${p?' has':''}" data-rp="${k}" data-rn="${esc(n)}" title="눌러서 사진 넣기" style="${p?`background-image:url('${esc(phUrl(p))}')`:''}">사진</span>${esc(n)}</span>`; }).join(''); }); }
+    b.innerHTML=L.map(n=>{ const p=PH.find(x=>x.name===n); return `<span class="rp"><span class="fp${p?' has':''}${p&&p.tidy==='wait'?' wait':''}" data-rp="${k}" data-rn="${esc(n)}" title="${p&&p.tidy==='wait'?'다듬는 중 — 다 되면 저절로 바뀌어요':'눌러서 사진 넣기'}" style="${p?`background-image:url('${esc(phUrl(p))}')`:''}">사진</span>${esc(n)}</span>`; }).join(''); });
+  const t=$('tidyOn'); if(t){ t.checked=set.tidy!==false; t.closest('label').classList.toggle('hide',!PH.some(isTidyPh)); } }
+$('tidyOn').addEventListener('change',e=>{ set.tidy=e.target.checked; save(); if(set.tidy) PH.filter(p=>isTidyPh(p)&&!p.tidy).forEach(ptSend); });
 $('regBox').addEventListener('click',e=>{ const f=e.target.closest('[data-rp]'); if(!f) return;
   if(!set.who) return alert('먼저 2. 관문에서 이 기기의 주인을 정해 주세요.'); regPick={k:f.dataset.rp,n:f.dataset.rn}; $('famFile').dataset.reg='1'; $('famFile').click(); });
 function boardWords(){ const W=new Set();
@@ -2449,7 +2476,7 @@ function hashView(){ let h=location.hash; try{ h=decodeURIComponent(h); }catch(e
 addEventListener('hashchange',()=>{ const v=hashView(); if(!v||set.use!=='aac') return;
   if(!document.body.classList.contains('setup')) $('aSetup').onclick(); kView(v); drawSetup(); });
 idleTick();
-(async()=>{ drawSetup(); saveNote(); await loadPhotos(); await loadPack(); voiceNote(); await vcLoad(); vrNote(); vrSync().then(vrAsk);
+(async()=>{ drawSetup(); saveNote(); await loadPhotos(); await loadPack(); voiceNote(); await vcLoad(); vrNote(); vrSync().then(vrAsk); ptSync();
   /* 내 말판: 주인과 판이 정해져 있으면 설정 화면 없이 바로 판 */
   const hv=hashView(); if(hv&&set.use==='aac'){ kView(hv); return; }   /* 주소 끝 #01(#처음) → 선생님 첫 화면, #02(#관문) → 관문 */
   if(set.use==='aac'&&set.who&&Roster.has(set.who)&&/board/.test(set.step)&&boardOpen(set.who)) start();

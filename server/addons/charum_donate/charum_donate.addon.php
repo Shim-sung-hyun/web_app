@@ -5,7 +5,8 @@
    기다리는 장 수는 donate.php가 쌓는 donate-data/ 의 파일 수.
    (2026-10-25 더함) 그 옆에 "사진 다리" 탭 → charum-api/relay-admin.php. 이달 전송량이 안전판의 80%를 넘으면 빨간 %를 붙임.
    (2026-12-07 더함) "사진 나눔" 탭 → charum-api/share-review.php(자료실에 올릴 사진 승인, 관리자만). 지난 승인(share.json photosApproved)
-   뒤에 사진 모음에 들어온 장 수를 빨간 숫자로 — 브라우저가 GitHub의 photos.json·share.json을 읽어 셈(서버는 하는 일 없음). */
+   뒤에 사진 모음에 들어온 장 수를 빨간 숫자로 — 브라우저가 GitHub의 photos.json·share.json을 읽어 셈(서버는 하는 일 없음).
+   (2026-12-09 더함) "사진 다듬기 N" 탭 → charum-api/photo-tidy-admin.php(014 차름 말길 음식·곳 사진). N = photo-tidy-data/ 에서 기다리는 사진 수. */
 if (!defined('__XE__') && !defined('RX_VERSION')) exit();
 if ($called_position !== 'before_display_content') return;
 if (Context::getResponseMethod() !== 'HTML' || !is_string($output)) return;
@@ -41,13 +42,17 @@ $charum_rs = json_decode((string)@file_get_contents(RX_BASEDIR . 'charum-api/rel
 $charum_ru = json_decode((string)@file_get_contents(RX_BASEDIR . 'charum-api/relay-data/usage-' . gmdate('Y-m', time() + 32400) . '.json'), true);
 $charum_cap = (float)(is_array($charum_rs) && !empty($charum_rs['monthGB']) ? $charum_rs['monthGB'] : 60) * 1e9;
 if (is_array($charum_ru) && $charum_cap > 0) $charum_rp = (int)floor(100 * (float)($charum_ru['bytes'] ?? 0) / $charum_cap);
+/* 사진 다듬기: 기다리는 사진 수 */
+$charum_pt = 0;
+foreach (glob(RX_BASEDIR . 'charum-api/photo-tidy-data/t_*.json') ?: [] as $charum_f2) { $charum_r2 = json_decode((string)@file_get_contents($charum_f2), true); if (($charum_r2['st'] ?? '') === 'wait') $charum_pt++; }
 $charum_js = <<<'JS'
 <script>
 (function(){
-  var N=__N__, RP=__RP__;
+  var N=__N__, RP=__RP__, PT=__PT__;
   var TABS=[{url:'/charum-api/donate-admin.php',label:'기증 사진',badge:N>0?String(N):''},
             {url:'/charum-api/relay-admin.php',label:'사진 다리',badge:RP>=80?RP+'%':''},
-            {url:'/charum-api/share-review.php',label:'사진 나눔',badge:'',share:1}];
+            {url:'/charum-api/share-review.php',label:'사진 나눔',badge:'',share:1},
+            {url:'/charum-api/photo-tidy-admin.php',label:'사진 다듬기',badge:PT>0?String(PT):''}];
   var GH='https://shim-sung-hyun.github.io/web_app/media/';
   function run(){
     var seen=[];
@@ -92,6 +97,6 @@ $charum_js = <<<'JS'
 })();
 </script>
 JS;
-$charum_js = str_replace(['__N__', '__RP__'], [(string)$charum_n, (string)$charum_rp], $charum_js);
+$charum_js = str_replace(['__N__', '__RP__', '__PT__'], [(string)$charum_n, (string)$charum_rp, (string)$charum_pt], $charum_js);
 $charum_p = strripos($output, '</body>');
 $output = ($charum_p !== false) ? substr_replace($output, $charum_js, $charum_p, 0) : $output . $charum_js;
