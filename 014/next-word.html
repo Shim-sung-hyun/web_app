@@ -247,7 +247,7 @@ body.nocolor .cell{--kc:#CFD5DB}
 #rotate .ph{width:70px;height:110px;border:5px solid var(--blue);border-radius:14px;animation:turn 2.4s ease-in-out infinite}
 #rotate p{font-size:20px;margin:0}
 @keyframes turn{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
-@media (orientation:portrait) and (max-width:600px){ body:not(.setup):not(.admin):not(.gating) #rotate{display:flex} }
+@media (orientation:portrait){ body:not(.setup):not(.admin) #rotate{display:flex} }
 #grid.two{grid-template-rows:repeat(2,minmax(0,1fr))}
 #side.one{grid-template-rows:repeat(2,minmax(0,1fr))}
 #side.two{grid-template-columns:1fr 1fr;grid-template-rows:repeat(2,minmax(0,1fr))}
@@ -298,6 +298,7 @@ body.compact #places:not(.cy) #placeSide{grid-template-columns:1fr 1fr;grid-temp
 #gbar.due{background:#FBEFD2;border-top-color:#E5BE6A}#gbar.due #gNone{border-color:#B9862A;font-weight:600}
 #gbar button.pri{background:var(--blue);border-color:var(--blue);color:#fff}
 body.gating .photos{padding-bottom:84px}
+body.gating{touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}   /* 관문 중 두 손가락 확대·길게 누르기 막기 */
 #gpanel{position:fixed;inset:0;z-index:30;background:rgba(36,41,46,.45);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 16px}
 #gpanel .box{background:#fff;border-radius:16px;padding:22px 24px;width:min(660px,100%)}
 #gpanel h3{margin:0 0 4px;font-size:21px}
@@ -574,8 +575,8 @@ body:not(.admin) #admin{display:none}
 <div id="admin"><div class="box">
   <h3 id="admTitle">선생님 메뉴</h3>
   <p id="admWho"></p>
-  <div class="row"><button class="opt" id="aModel" type="button">시범 보이기<small>누른 것을 기록하지 않아요</small></button>
-    <button class="opt" id="aSkip" type="button">관문 그만두기<small>판정하지 않고 끝내요(기록에는 남아요)</small></button></div>
+  <div class="row"><button class="opt" id="aModel" type="button">시범 보이기<small>누른 것을 기록하지 않습니다</small></button>
+    <button class="opt" id="aSkip" type="button">관문 그만두기<small>판정하지 않고 선생님 화면으로 돌아갑니다(기록에는 남습니다)</small></button></div>
   <div class="row"><button class="opt" id="aSetup" type="button">처음 화면으로</button>
     <button class="opt" id="aCsv" type="button">기록 내려받기(CSV)</button></div>
   <hr>
@@ -1675,13 +1676,17 @@ const pressed=(el,fn)=>{ /* 전자칠판: 누르는 순간 반응(지침 3절) *
 const isApp=()=>matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches||navigator.standalone===true;
 const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
 const FULL_OFF=true;   /* 2026-12-04 선생님: 잠시 전체화면 끔(시험하는 동안) — 다시 켤 때 false로 */
-function goFull(){ if(FULL_OFF) return; const d=document.documentElement, rq=d.requestFullscreen||d.webkitRequestFullscreen; if(fsEl()||!rq||isApp()) return;
+function goFull(){ if(FULL_OFF&&!document.body.classList.contains('gating')) return;   /* 관문은 늘 전체화면(2026-12-09 선생님) */
+  const d=document.documentElement, rq=d.requestFullscreen||d.webkitRequestFullscreen; if(fsEl()||!rq||isApp()) return;
   try{ const p=rq.call(d,{navigationUI:'hide'}); const lock=()=>{ try{ screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{}); }catch(e){} };
     p&&p.then?p.then(lock).catch(()=>{}):lock(); }catch(e){} }
-/* 화면 방향(2026-12-08 선생님): 설치한 앱은 학생 판에서만 가로로 잠그고, 선생님 화면·관문은 세로도 됨(안드로이드에서만 잠금이 들음) */
+/* 화면 방향(2026-12-08, 12-09 선생님): 학생 기기는 판·관문 모두 가로로 잠금(설치했거나 전체화면일 때, 안드로이드에서만 잠금이 들음). 선생님 화면(설정·관리)만 세로도 됨. 세로로 들면 '가로로 돌려 주세요'. 선생님 휴대폰(gate-remote)은 세로 */
 function orient(){ const o=screen.orientation; if(!o||!o.lock||!(isApp()||fsEl())) return; const c=document.body.classList;
-  o.lock(c.contains('setup')||c.contains('admin')||c.contains('gating')?'any':'landscape').catch(()=>{}); }
+  o.lock(c.contains('setup')||c.contains('admin')?'any':'landscape').catch(()=>{}); }
 new MutationObserver(orient).observe(document.body,{attributes:true,attributeFilter:['class']});
+/* 관문 중 잘못 누르기 막기(2026-12-09 선생님): 뒤로 가기·길게 눌러 나오는 메뉴가 화면을 바꾸지 않게 */
+addEventListener('popstate',()=>{ if(document.body.classList.contains('gating')) try{ history.pushState({gate:1},''); }catch(e){} });
+addEventListener('contextmenu',e=>{ if(document.body.classList.contains('gating')) e.preventDefault(); });
 const fsBack=()=>{ const c=document.body.classList; if(c.contains('setup')||c.contains('admin')) return; goFull(); };
 document.addEventListener('pointerup',fsBack,true); document.addEventListener('touchend',fsBack,true);
 async function start(){
@@ -1804,7 +1809,7 @@ const Pair=(()=>{ const P={url:'https://charum.org/charum-api/pair-relay.php',re
 function pairShow(html){ const b=$('pairBox'); b.querySelector('.pbin').innerHTML=html; b.classList.remove('hide'); }
 function pairHide(){ $('pairBox').classList.add('hide'); }
 async function startGate(){
-  S.model=false; $('modelTag').classList.add('hide'); document.body.classList.add('gating'); $('gbar').classList.add('hide');
+  S.model=false; $('modelTag').classList.add('hide'); document.body.classList.add('gating'); goFull(); try{ history.pushState({gate:1},''); }catch(e){} $('gbar').classList.add('hide');
   S.g={d:S.door,i:0,rows:[],adult:S.adult||'',bag:[],redo:[],none:0,skip:0,ph:'pair',seq:0,rd:S.door==='door2'?gRound(set.who):0}; S.busy=true;
   const g=S.g, back='<button type="button" data-pairback>돌아가기</button>';
   pairShow(`<h3>선생님 휴대폰으로 진행합니다</h3><p>연결하는 중…</p>${back}`);
@@ -1875,7 +1880,7 @@ function gAcc(a){ const g=S.g, c=g&&g.cur, p=c&&c.press; if(!p||g.ph!=='pick') r
   g.rows.push(r); log({...r,adult:g.adult}); gNext();
 }
 function gNext(){ if(!S.g) return; S.g.i++; gTrial(); }
-function gEnd(fin){ const g=S.g; if(g){ clearTimeout(g.timer); if(Pair.code){ g.ph=fin||'abort'; gSync(); Pair.close(6000); } } $('pairLost').classList.add('hide'); pairHide(); S.g=null; S.door=null; document.body.classList.remove('gating'); $('gbar').classList.add('hide'); $('gbar').classList.remove('due'); $('photoArea').classList.add('hide'); return g; }
+function gEnd(fin){ const g=S.g; if(g){ clearTimeout(g.timer); if(Pair.code){ g.ph=fin||'abort'; gSync(); Pair.close(6000); } } $('pairLost').classList.add('hide'); pairHide(); S.g=null; S.door=null; document.body.classList.remove('gating'); if(FULL_OFF&&fsEl()) try{ (document.exitFullscreen||document.webkitExitFullscreen).call(document); }catch(e){} $('gbar').classList.add('hide'); $('gbar').classList.remove('due'); $('photoArea').classList.add('hide'); return g; }
 function gFinish(){
   const g0=S.g, G=GATE[g0.d], ok=g0.rows.filter(r=>r.ok).length; let passed=ok>=G.pass;
   const x={};   /* 관문 2: 회차·같은 사진만·1회째 통과·합계 */
@@ -2483,7 +2488,8 @@ function setAdmin(on){
   if(on){ stopSay(); if(document.fullscreenElement) document.exitFullscreen().catch(()=>{});
     $('admWho').textContent=(Roster.nameOf(set.who)||'')+' · '+(STEPS.find(s=>s.id===set.step)||{}).name+(set.step==='boardB'?' · '+PLACES()[set.sit].name+' · '+levelOf()+'단계':'');
     $('admTitle').textContent=set.use==='aac'?'설정':'선생님 메뉴'; $('aSetup').textContent=set.use==='aac'?'선생님 화면(관문·판 설정)':'처음 화면으로'; $('aModel').classList.toggle('hide',set.use==='aac');   /* 학생 개인 기기에는 선생님 기능(시범·수업 끝내기)을 두지 않음 */
-    $('aModel').classList.toggle('on',S.model); $('aSkip').classList.toggle('hide',!S.g); if(S.g) $('aModel').classList.add('hide'); }
+    $('aModel').classList.toggle('on',S.model); $('aSkip').classList.toggle('hide',!S.g); if(S.g) $('aModel').classList.add('hide');
+    ['aSetup','aCsv'].forEach(id=>$(id).classList.toggle('hide',!!S.g)); }   /* 관문 중 관리 버튼은 비상구만: 이어서 하기 · 관문 그만두기(2026-12-09 선생님) */
 }
 $('aModel').onclick=()=>{ S.model=!S.model; $('aModel').classList.toggle('on',S.model); $('modelTag').classList.toggle('hide',!S.model); };
 $('aSkip').onclick=()=>{ if(!confirm('판정하지 않고 끝낼까요? 그만둔 것은 기록에 남고, 아직 관문을 통과 중입니다.')) return; gAbort(); $('aSetup').onclick(); };
