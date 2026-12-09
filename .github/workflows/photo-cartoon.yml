@@ -45,11 +45,13 @@ jobs:
           [ -n "${{ github.event.inputs.id }}" ] && ARGS="$ARGS --id ${{ github.event.inputs.id }}"
           [ "${{ github.event.inputs.redo }}" = "yes" ] && ARGS="$ARGS --redo"
           python tools/photo-cartoon.py $ARGS
+      - name: catalog
+        run: python tools/media-index.py   # 새 그림을 자료실 목록(media/catalog.json)에도 올림
       - name: save
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add media/photos
+          git add media/photos media/catalog.json
           git diff --cached --quiet && exit 0
           git commit -m "그림 당번: 사진 모음 만화풍 그림(cartoon.webp)"
           for i in 1 2 3; do git pull --rebase -q origin main && git push -q origin HEAD:main && exit 0; sleep 5; done
