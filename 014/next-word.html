@@ -247,7 +247,7 @@ body.nocolor .cell{--kc:#CFD5DB}
 #rotate .ph{width:70px;height:110px;border:5px solid var(--blue);border-radius:14px;animation:turn 2.4s ease-in-out infinite}
 #rotate p{font-size:20px;margin:0}
 @keyframes turn{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
-@media (orientation:portrait){ body:not(.setup):not(.admin) #rotate{display:flex} }
+@media (orientation:portrait){ body:not(.setup):not(.admin):not(:has(#done:not(.hide))) #rotate{display:flex} }   /* 관문이 끝난 결과 화면은 선생님이 보는 곳이라 세로도 됨(2026-12-09 선생님: 관문 1 뒤 이 안내만 계속 나옴) */
 #grid.two{grid-template-rows:repeat(2,minmax(0,1fr))}
 #side.one{grid-template-rows:repeat(2,minmax(0,1fr))}
 #side.two{grid-template-columns:1fr 1fr;grid-template-rows:repeat(2,minmax(0,1fr))}
@@ -1682,8 +1682,8 @@ function goFull(){ if(FULL_OFF&&!document.body.classList.contains('gating')) ret
     p&&p.then?p.then(lock).catch(()=>{}):lock(); }catch(e){} }
 /* 화면 방향(2026-12-08, 12-09 선생님): 학생 기기는 판·관문 모두 가로로 잠금(설치했거나 전체화면일 때, 안드로이드에서만 잠금이 들음). 선생님 화면(설정·관리)만 세로도 됨. 세로로 들면 '가로로 돌려 주세요'. 선생님 휴대폰(gate-remote)은 세로 */
 function orient(){ const o=screen.orientation; if(!o||!o.lock||!(isApp()||fsEl())) return; const c=document.body.classList;
-  o.lock(c.contains('setup')||c.contains('admin')?'any':'landscape').catch(()=>{}); }
-new MutationObserver(orient).observe(document.body,{attributes:true,attributeFilter:['class']});
+  o.lock(c.contains('setup')||c.contains('admin')||!$('done').classList.contains('hide')?'any':'landscape').catch(()=>{}); }
+new MutationObserver(orient).observe(document.body,{attributes:true,attributeFilter:['class']}); new MutationObserver(orient).observe($('done'),{attributes:true,attributeFilter:['class']});
 /* 관문 중 잘못 누르기 막기(2026-12-09 선생님): 뒤로 가기·길게 눌러 나오는 메뉴가 화면을 바꾸지 않게 */
 addEventListener('popstate',()=>{ if(document.body.classList.contains('gating')) try{ history.pushState({gate:1},''); }catch(e){} });
 addEventListener('contextmenu',e=>{ if(document.body.classList.contains('gating')) e.preventDefault(); });
