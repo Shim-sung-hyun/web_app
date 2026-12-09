@@ -991,9 +991,9 @@ const homeOf=n=>AN[n].home||'mix';
 
 /* 수준 */
 const LV={
- 1:{name:'하 · 다섯 고개',desc:'동물 4마리 · 한 마리씩 배우고 카드 2장 중에 골라요',n:4},
- 2:{name:'중 · 열 고개',desc:'동물 5마리 · 세 마리·두 마리씩 배우고, 그중 한 마리를 말로 맞혀요',n:5},
- 3:{name:'상 · 스무고개',desc:'동물 10마리 · 부위가 하나씩 드러나면 이름을 써서 맞혀요',n:10}};
+ 1:{name:'하 · 다섯 고개',desc:'동물 4마리 · 한 마리씩 배우고 카드 2장 중에 고릅니다',n:4},
+ 2:{name:'중 · 열 고개',desc:'동물 5마리 · 세 마리·두 마리씩 배우고, 그중 한 마리를 말로 맞힙니다',n:5},
+ 3:{name:'상 · 스무고개',desc:'동물 10마리 · 부위가 하나씩 드러나면 이름을 써서 맞힙니다',n:10}};
 /* 오늘의 동물 고르기: 사는 곳·먹이(고기·풀·이것저것)가 고루 섞이게, 정리하기에서 서로 가려낼 수 있게 */
 function pickLesson(n){ let best=null, bs=-1;
   for(let k=0;k<400;k++){ const L=shuffle(ALL).slice(0,n);
@@ -1145,7 +1145,7 @@ function speak(text){ return new Promise(resolve=>{
       let clip=null, miss=false; try{ clip=await Promise.race([ps[i],new Promise((_,rj)=>setTimeout(()=>rj(new Error('slow')),8000))]); }catch(e){ miss=e&&e.message==='missing'; }
       if(id!==speakSeq) return done();
       if(!clip&&miss){ const w=await new Promise(r=>deviceSay(parts[i],id,r)); if(id!==speakSeq) return done(); if(i<parts.length-1) await wait(320); continue; }   /* 묶음에 없는 말만 기기 목소리 */
-      if(!clip){ S.engineNow='device'; S.voiceNote='내장 목소리를 받지 못해, 이번 수업은 기기 목소리로 바꿨어요.'; renderDock(); deviceSay(parts.slice(i).join(' '),id,done); return; }
+      if(!clip){ S.engineNow='device'; S.voiceNote='내장 목소리를 받지 못해, 이번 수업은 기기 목소리로 바꿨습니다.'; renderDock(); deviceSay(parts.slice(i).join(' '),id,done); return; }
       if(await playClip(clip)==='cut') return done(id===speakSeq?'cut':''); if(id!==speakSeq) return done();
       if(i<parts.length-1) await wait(/,$/.test(parts[i])?220:320);
     }
@@ -1215,13 +1215,13 @@ function renderSetup(){
   }
   const lr=$('lvRow'); lr.innerHTML='';
   Object.keys(LV).forEach(l=>chipBtn(lr,'<b>'+LV[l].name+'</b><span>'+LV[l].desc+'</span>',S.level==l,()=>{ S.level=+l; saveS(); renderSetup(); flash('c3'); },'lv'));
-  $('lvNote').innerHTML=S.level===2?'<p class="pickNote">학생이 <b>정답</b>(마이크) 단추를 누르고 이름을 말하면 기기가 알아들어요(처음에 마이크를 허락해 주세요'+(SR?'':' — 이 기기·브라우저는 말 알아듣기를 하지 못해요, 크롬 권장')+'). 말이 어렵거나 기기가 못 알아들으면 그 옆 칸에 선생님이 들은 이름을 써 주세요.</p>'
-    :S.level===3?'<p class="pickNote">학생이 기기 키보드로 이름을 쓰거나, <b>정답</b>(마이크) 단추를 누르고 말해서 맞혀요. 전자칠판이면 화면 키보드를 켜 두세요.</p>':'';
+  $('lvNote').innerHTML=S.level===2?'<p class="pickNote">학생이 <b>정답</b>(마이크) 단추를 누르고 이름을 말하면 기기가 알아듣습니다(처음에 마이크를 허락해 주세요'+(SR?'':' — 이 기기·브라우저는 말 알아듣기를 하지 못합니다, 크롬 권장')+'). 말이 어렵거나 기기가 못 알아들으면 그 옆 칸에 선생님이 들은 이름을 써 주세요.</p>'
+    :S.level===3?'<p class="pickNote">학생이 기기 키보드로 이름을 쓰거나, <b>정답</b>(마이크) 단추를 누르고 말해서 맞힙니다. 전자칠판이면 화면 키보드를 켜 두세요.</p>':'';
   const L=todayAnimals(S.level);
   const steps=PHASES.filter(p=>S.steps[p[0]]).map(p=>p[1]).concat(S.steps.game?['같은 동물 찾기']:[]);
   $('today').innerHTML='<div class="pick">'+L.map(a=>'<span><img src="'+pic(a)+'" alt="">'+esc(a)+'</span>').join('')+'</div>'
     +'<div class="row" style="margin:0 0 8px"><button class="chip sm" id="reroll">다른 동물로</button></div>'
-    +'<div class="steps">'+LV[S.level].name+' — '+LV[S.level].desc+'<br>단계: '+(steps.join(' → ')||'(없음)')+'<br>'+(S.stu?'기록: '+esc(nameOf(S.stu)):'연습 — 기록하지 않아요')+'</div>';
+    +'<div class="steps">'+LV[S.level].name+' — '+LV[S.level].desc+'<br>단계: '+(steps.join(' → ')||'(없음)')+'<br>'+(S.stu?'기록: '+esc(nameOf(S.stu)):'연습 — 기록하지 않습니다')+'</div>';
   $('reroll').onclick=()=>{ S.picks[S.level]=pickLesson(LV[S.level].n); saveS(); renderSetup(); };
   const st=$('stepRow'); st.innerHTML='';
   [...PHASES,['game','같은 동물 찾기']].forEach(([k,n])=>chipBtn(st,n,!!S.steps[k],()=>{ S.steps[k]=S.steps[k]?0:1; if(!PHASES.some(p=>S.steps[p[0]])&&!S.steps.game) S.steps[k]=1; saveS(); renderSetup(); },'sm'));
@@ -1488,7 +1488,7 @@ async function riddle(it,tok){
     inp.addEventListener('keydown',e=>{ lastType=performance.now(); if(e.key==='Enter'){ e.preventDefault(); ok(); } }); inp.addEventListener('input',()=>{ lastType=performance.now(); }); }
   if(lv>1) ans.querySelector('.micBtn').onclick=e=>{ e.currentTarget.blur(); if(over) return;
     if(Ear.on){ Ear.stop(); return; }
-    if(!Ear.ok()){ micNote(Ear.denied?S.voiceNote:'이 브라우저는 말을 알아듣지 못해요. 크롬에서 열거나, 들은 이름을 칸에 넣어 주세요.'); return; }
+    if(!Ear.ok()){ micNote(Ear.denied?S.voiceNote:'이 브라우저는 말을 알아듣지 못합니다. 크롬에서 열거나, 들은 이름을 칸에 넣어 주세요.'); return; }
     speakSeq++; stopVoice();   /* 읽던 고개를 멈추고 들음 */
     micNote('');
     Ear.listen((alts,fin)=>{ if(check(alts,'voice')) return; if(lv===3&&fin){ const v=$('sIn'); if(v&&!v.value) v.value=String(alts[0]||'').trim(); } micNote('들은 말: '+String(alts[0]||'').trim()); },7000); };
@@ -1675,16 +1675,16 @@ function goPending(){
 }
 /* ================= 도움말: 단추마다 말풍선 "3 / 9" ================= */
 const HELP=[
-  ['[id^=dk_]','지금 단계','지금 하는 곳에 밑줄이 있어요. 다른 단계(학습·퀴즈·정리하기·같은 동물 찾기)를 고르고 아래 "바꾼 설정으로 이어서"를 누르면 그 단계 처음부터 해요.'],
-  ['#dkSnd','소리','목소리와 맞힐 때 나는 소리를 켜고 꺼요.'],
-  ['#dkHome','설정','처음 설정 화면으로 가요. 하던 곳은 저장되어 다음에 이어 할 수 있어요.'],
-  ['#dkRedo','이 단계 처음부터','지금 문제를 처음부터 다시 해요. 관리 버튼을 한 번 눌러 닫아도 같아요.'],
+  ['[id^=dk_]','지금 단계','지금 하는 곳에 밑줄이 있습니다. 다른 단계(학습·퀴즈·정리하기·같은 동물 찾기)를 고르고 아래 "바꾼 설정으로 이어서"를 누르면 그 단계 처음부터 합니다.'],
+  ['#dkSnd','소리','목소리와 맞힐 때 나는 소리를 켜고 끕니다.'],
+  ['#dkHome','설정','처음 설정 화면으로 갑니다. 하던 곳은 저장되어 다음에 이어 할 수 있습니다.'],
+  ['#dkRedo','이 단계 처음부터','지금 문제를 처음부터 다시 합니다. 관리 버튼을 한 번 눌러 닫아도 같습니다.'],
   ['#dkAgain','수업 처음부터','오늘의 동물로 학습부터 다시 해요.'],
-  ['#dkRec','기록','학생마다 바로 맞힌 비율, 도움이 더 필요한 동물, 헷갈린 짝을 봐요.'],
-  ['#dkPrint','활동지','오늘의 동물로 A4 활동지를 출력해요. 1쪽은 고개를 읽고 동물 이름 쓰기, 2쪽은 오려 붙일 동물 그림이에요.'],
-  ['#dkGo','바꾼 설정으로 이어서','위에서 고른 단계를 반영하고 학생 화면으로 돌아가요. 메뉴가 열려 있는 동안에는 화면이 바뀌지 않아요.'],
-  ['#adminBtn','관리 버튼','3초 누른 뒤 왼쪽 위 작은 점을 누르면 이 메뉴가 열려요. 메뉴가 열린 동안 한 번 누르면 멈춘 화면을 처음부터 다시 해요.'],
-  ['#endBtn','수업 끝내기','두 번 누르면 앱을 끝내요. 전체 화면에서 나가고 탭을 닫아요.']
+  ['#dkRec','기록','학생마다 바로 맞힌 비율, 도움이 더 필요한 동물, 헷갈린 짝을 봅니다.'],
+  ['#dkPrint','활동지','오늘의 동물로 A4 활동지를 출력합니다. 1쪽은 고개를 읽고 동물 이름 쓰기, 2쪽은 오려 붙일 동물 그림입니다.'],
+  ['#dkGo','바꾼 설정으로 이어서','위에서 고른 단계를 반영하고 학생 화면으로 돌아갑니다. 메뉴가 열려 있는 동안에는 화면이 바뀌지 않습니다.'],
+  ['#adminBtn','관리 버튼','3초 누른 뒤 왼쪽 위 작은 점을 누르면 이 메뉴가 열립니다. 메뉴가 열린 동안 한 번 누르면 멈춘 화면을 처음부터 다시 합니다.'],
+  ['#endBtn','수업 끝내기','두 번 누르면 앱을 끝냅니다. 전체 화면에서 나가고 탭을 닫습니다.']
 ];
 let helpI=-1;
 function startHelp(){ helpI=0; showHelp(); }

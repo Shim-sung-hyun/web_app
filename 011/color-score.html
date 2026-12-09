@@ -174,7 +174,7 @@ body.admin .dock{display:block}
 
 <div id="setupView"><div class="wrap">
   <div class="title"><span class="mark" id="mark" aria-hidden="true"></span><h1><small class="kick">차름 음악</small>색깔 악보</h1></div>
-  <p class="sub">악기와 같은 색을 보고, 차례대로 쳐요</p>
+  <p class="sub">악기와 같은 색을 보고, 차례대로 칩니다</p>
 
   <div class="card" id="c1"><h2><span class="num">1</span>누구와 할까요?</h2>
     <div class="row" id="stuRow"></div>
@@ -678,15 +678,15 @@ function parseSong(text){
     if(t0==='|'||t0==='/') continue;
     let t=t0.replace(/\|/g,'');
     if(!t) continue;
-    if(/^-+$/.test(t)){ if(!notes.length){ err='처음에 "-"가 올 수 없어요.'; break; } notes[notes.length-1].d+=t.length; beat+=t.length; continue; }
+    if(/^-+$/.test(t)){ if(!notes.length){ err='처음에 "-"가 올 수 없습니다.'; break; } notes[notes.length-1].d+=t.length; beat+=t.length; continue; }
     let ext=0; const m=t.match(/^(.*?)(-+)$/); if(m&&m[1]){ t=m[1]; ext=m[2].length; }
     if(t==='쉼'||t==='0'){ notes.push({p:null,d:1+ext,b:beat}); beat+=1+ext; continue; }
-    const p=TOK[t]; if(!p){ err='"'+t0+'"를 알 수 없어요. 도 레 미 파 솔 라 시 높은도 · - · 쉼 으로 써 주세요.'; break; }
+    const p=TOK[t]; if(!p){ err='"'+t0+'"를 알 수 없습니다. 도 레 미 파 솔 라 시 높은도 · - · 쉼 으로 써 주세요.'; break; }
     notes.push({p,d:1+ext,b:beat}); beat+=1+ext;
   }
   const used=ORDER.filter(p=>notes.some(n=>n.p===p));
   if(!err&&!used.length) err='음을 하나 이상 써 주세요.';
-  if(!err&&notes.filter(n=>n.p).length>200) err='음이 너무 많아요(200개까지).';
+  if(!err&&notes.filter(n=>n.p).length>200) err='음이 너무 많습니다(200개까지).';
   const lv=used.every(p=>LV[1].set.includes(p))?1:used.every(p=>LV[2].set.includes(p))?2:3;
   return {notes,beats:beat,used,lv,err};
 }
@@ -834,7 +834,7 @@ function speak(text){ return new Promise(resolve=>{
     for(let i=0;i<parts.length;i++){
       let clip=null; try{ clip=await Promise.race([ps[i],new Promise((_,rj)=>setTimeout(()=>rj(new Error('slow')),8000))]); }catch(e){}
       if(id!==speakSeq) return done();
-      if(!clip){ S.engineNow='device'; S.voiceNote='내장 목소리를 받지 못해, 이번 수업은 기기 목소리로 바꿨어요.'; renderDock(); deviceSay(parts.slice(i).join(' '),id,done); return; }
+      if(!clip){ S.engineNow='device'; S.voiceNote='내장 목소리를 받지 못해, 이번 수업은 기기 목소리로 바꿨습니다.'; renderDock(); deviceSay(parts.slice(i).join(' '),id,done); return; }
       if(await playClip(clip)==='cut') return done(id===speakSeq?'cut':''); if(id!==speakSeq) return done();
       if(i<parts.length-1) await wait(/,$/.test(parts[i])?220:320);
     }
@@ -931,13 +931,13 @@ function renderSetup(){
   /* ③ 오늘 할 것 */
   const ids=planIds(), songs=ids.map(songById), tw=Math.min(($('today').clientWidth||800),520);
   const steps=PHASES.filter(p=>S.steps[p[0]]).map(p=>p[1]);
-  $('today').innerHTML=(songs.length?songs.map(s=>'<div><h4>'+esc(s.title)+'</h4><div class="sc">'+fullSVG(s,tw,{letters:S.letters})+'</div></div>').join(''):'<div class="pickWarn">이 수준에 노래가 없어요. ②에서 노래를 써 넣어 주세요.</div>')
+  $('today').innerHTML=(songs.length?songs.map(s=>'<div><h4>'+esc(s.title)+'</h4><div class="sc">'+fullSVG(s,tw,{letters:S.letters})+'</div></div>').join(''):'<div class="pickWarn">이 수준에 노래가 없습니다. ②에서 노래를 써 넣어 주세요.</div>')
     +'<div class="steps">'+LV[S.level].name+' · '+songs.map(s=>esc(s.title)).join(', ')
     +'<br>단계: '+(steps.join(' → ')||'(없음)')+(S.game?' → 마음대로 치기':'')+' → 끝 장면'
     +'<br>빠르기 '+TEMPO[S.tempo].n+' · 앱이 같이 치는 소리 '+GUIDE[S.guide].n+' · '+(S.view==='bells'?'학생 화면: 색 줄만 (한 사람 한 색)':'학생 화면: 악보와 색 줄')
     +(S.steps.step?'<br>한 음씩: 선생님(또는 학생)이 화면 아무 곳이나, 발표용 리모컨·키보드(→, 스페이스)를 누르면 다음 음으로 갑니다.':'')
     +(songs.length>1?'<br>한 곡을 마치면 끝 장면을 5초 보여 주고 다음 곡으로 넘어갑니다.':'')
-    +'<br>'+(S.stu?'기록: '+esc(nameOf(S.stu)):'연습 — 기록하지 않아요')+'</div>';
+    +'<br>'+(S.stu?'기록: '+esc(nameOf(S.stu)):'연습 — 기록하지 않습니다')+'</div>';
   /* 더 정하기 */
   const st=$('stepRow'); st.innerHTML='';
   PHASES.forEach(([k,n])=>mkBtn(st,'chip sm'+(S.steps[k]?' on':''),n,()=>{ S.steps[k]=S.steps[k]?0:1; if(!PHASES.some(p=>S.steps[p[0]])) S.steps[k]=1; saveS(); renderSetup(); }));
@@ -958,7 +958,7 @@ function renderSetup(){
 function renderPick(){
   const lv=S.level, A=$('pickArea'); A.innerHTML='';
   const note=(t,warn)=>{ const d=document.createElement('div'); d.className=warn?'pickWarn':'pickNote'; d.textContent=t; A.appendChild(d); return d; };
-  note('노래를 '+MAXS+'곡까지 고를 수 있어요. 고른 차례대로 칩니다. 노래 쓰기로 넣은 노래는 쓰인 음에 따라 맞는 수준에 들어가요.');
+  note('노래를 '+MAXS+'곡까지 고를 수 있습니다. 고른 차례대로 칩니다. 노래 쓰기로 넣은 노래는 쓰인 음에 따라 맞는 수준에 들어갑니다.');
   const g=document.createElement('div'); g.className='songs'; A.appendChild(g);
   const sel=selOf(lv), done=DONE[S.stu||'_']||{};
   allSongs().filter(s=>s.lv==lv).forEach(s=>{ const k=sel.indexOf(s.id);
@@ -966,7 +966,7 @@ function renderPick(){
       +stripSVG(s)+'<div class="meta">'+esc(s.from||'선생님이 쓴 노래')+' · '+s.used.length+'음 · '+Math.ceil(s.beats/4)+'마디'+(done[s.id]?' · <span class="done">✓ '+done[s.id]+'번</span>':'')+'</div>',()=>{
       const cur=selOf(lv);
       if(k>=0) cur.splice(k,1);
-      else if(cur.length>=MAXS){ w.textContent='노래는 '+MAXS+'곡까지예요. 먼저 고른 것을 눌러 빼고 고르세요.'; return; }
+      else if(cur.length>=MAXS){ w.textContent='노래는 '+MAXS+'곡까지입니다. 먼저 고른 것을 눌러 빼고 고르세요.'; return; }
       else cur.push(s.id);
       S.sel[lv]=cur; saveS(); renderSetup(); flash('c3'); });
     if(s.mine){ const e=document.createElement('span'); e.className='ed'; e.textContent='고치기'; e.onclick=ev=>{ ev.stopPropagation(); EDIT={id:s.id,title:s.title,text:s.text}; renderSetup(); }; b.appendChild(e); }
@@ -980,8 +980,8 @@ function renderEditor(A){
   const box=document.createElement('div'); box.className='editor'; A.appendChild(box);
   box.innerHTML='<label for="edTitle">노래 이름</label><input id="edTitle" maxlength="30" value="'+esc(EDIT.title)+'">'
     +'<label for="edText" style="margin-top:10px">계이름</label><textarea id="edText" spellcheck="false" placeholder="솔 솔 라 라 | 솔 솔 미 -">'+esc(EDIT.text)+'</textarea>'
-    +'<div class="how">낱말 사이를 띄워 써요. <code>도 레 미 파 솔 라 시 높은도</code> · 앞 음을 한 박 더 길게 <code>-</code> · 한 박 쉬기 <code>쉼</code> · 마디 <code>|</code>(없어도 됨). 한 줄에 4박 두 마디씩 나옵니다.'
-    +'<br>쓰인 음에 따라 수준이 저절로 정해져요(도·미·솔만 → 수준 1, 도~솔 → 수준 2, 그 밖 → 수준 3). 노래는 이 기기에만 저장됩니다. 저작권이 남은 노래는 수업에서만 쓰고 퍼뜨리지 마세요.</div>'
+    +'<div class="how">낱말 사이를 띄워 씁니다. <code>도 레 미 파 솔 라 시 높은도</code> · 앞 음을 한 박 더 길게 <code>-</code> · 한 박 쉬기 <code>쉼</code> · 마디 <code>|</code>(없어도 됨). 한 줄에 4박 두 마디씩 나옵니다.'
+    +'<br>쓰인 음에 따라 수준이 저절로 정해집니다(도·미·솔만 → 수준 1, 도~솔 → 수준 2, 그 밖 → 수준 3). 노래는 이 기기에만 저장됩니다. 저작권이 남은 노래는 수업에서만 쓰고 퍼뜨리지 마세요.</div>'
     +'<div class="err" id="edErr"></div><div class="pv" id="edPv"></div>'
     +'<div class="row"><button type="button" class="chip on" id="edSave">저장</button><button type="button" class="chip" id="edCancel">닫기</button>'+(EDIT.id?'<button type="button" class="chip" id="edDel" style="margin-left:auto;color:#9A3328">이 노래 지우기</button>':'')+'</div>';
   const upd=()=>{ EDIT.title=$('edTitle').value; EDIT.text=$('edText').value; const p=parseSong(EDIT.text);
@@ -1282,19 +1282,19 @@ function goPending(){
 }
 /* ================= 도움말: 단추마다 말풍선 "3 / 12" ================= */
 const HELP=[
-  ['[id^=dk_]','지금 단계','지금 하는 곳에 밑줄이 있어요. 다른 단계(색 소리 듣기·한 음씩·박자에 맞춰·마음대로 치기·끝 장면)를 고르고 아래 "바꾼 설정으로 이어서"를 누르면 그 단계 처음부터 해요.'],
-  ['#dkSnd','소리','목소리와 앱의 악기 소리를 켜고 꺼요.'],
-  ['#dkHome','설정','처음 설정 화면으로 가요. 하던 곳은 저장되어 다음에 이어 할 수 있어요.'],
-  ['#dkRedo','이 단계 처음부터','지금 단계를 처음부터 다시 해요. 한 음씩은 관리 버튼을 한 번 눌러 닫으면 멈춘 음부터 이어서 해요.'],
+  ['[id^=dk_]','지금 단계','지금 하는 곳에 밑줄이 있습니다. 다른 단계(색 소리 듣기·한 음씩·박자에 맞춰·마음대로 치기·끝 장면)를 고르고 아래 "바꾼 설정으로 이어서"를 누르면 그 단계 처음부터 합니다.'],
+  ['#dkSnd','소리','목소리와 앱의 악기 소리를 켜고 끕니다.'],
+  ['#dkHome','설정','처음 설정 화면으로 갑니다. 하던 곳은 저장되어 다음에 이어 할 수 있습니다.'],
+  ['#dkRedo','이 단계 처음부터','지금 단계를 처음부터 다시 합니다. 한 음씩은 관리 버튼을 한 번 눌러 닫으면 멈춘 음부터 이어서 합니다.'],
   ['#dkAgain','곡 처음부터','지금 곡을 색 소리 듣기부터 다시 해요.'],
-  ['#dkTempo','빠르기','박자에 맞춰 칠 때의 빠르기예요. 고른 뒤 "바꾼 설정으로 이어서"를 눌러요.'],
-  ['#dkGuide','같이 소리','앱이 학생과 함께 치는 소리의 크기예요. 처음엔 크게, 익숙해지면 작게, 마지막엔 꺼서 학생 혼자 치게 해요.'],
-  ['#dkMark','이번 곡','앱은 학생이 맞게 쳤는지 알 수 없어요. 한 단계를 끝까지 친 뒤 여기서 "혼자 쳤어요" 또는 "도움 받아"를 누르면 기록에 남아요(학생을 골랐을 때만).'],
-  ['#dkRec','기록','학생마다 친 곡, 빠르기, 같이 소리 크기, 혼자 친 횟수를 봐요.'],
+  ['#dkTempo','빠르기','박자에 맞춰 칠 때의 빠르기입니다. 고른 뒤 "바꾼 설정으로 이어서"를 누릅니다.'],
+  ['#dkGuide','같이 소리','앱이 학생과 함께 치는 소리의 크기입니다. 처음엔 크게, 익숙해지면 작게, 마지막엔 꺼서 학생 혼자 치게 합니다.'],
+  ['#dkMark','이번 곡','앱은 학생이 맞게 쳤는지 알 수 없습니다. 한 단계를 끝까지 친 뒤 여기서 "혼자 쳤어요" 또는 "도움 받아"를 누르면 기록에 남습니다(학생을 골랐을 때만).'],
+  ['#dkRec','기록','학생마다 친 곡, 빠르기, 같이 소리 크기, 혼자 친 횟수를 봅니다.'],
   ['#dkPrint','악보','지금 곡들의 색깔 악보를 A4 가로로 출력해요.'],
-  ['#dkGo','바꾼 설정으로 이어서','위에서 고른 단계·빠르기·같이 소리를 반영하고 학생 화면으로 돌아가요. 메뉴가 열려 있는 동안에는 화면이 바뀌지 않아요.'],
-  ['#adminBtn','관리 버튼','3초 누른 뒤 왼쪽 위 작은 점을 누르면 이 메뉴가 열려요. 메뉴가 열린 동안 한 번 누르면 멈춘 화면으로 돌아가요.'],
-  ['#endBtn','수업 끝내기','두 번 누르면 앱을 끝내요. 전체 화면에서 나가고 탭을 닫아요.']
+  ['#dkGo','바꾼 설정으로 이어서','위에서 고른 단계·빠르기·같이 소리를 반영하고 학생 화면으로 돌아갑니다. 메뉴가 열려 있는 동안에는 화면이 바뀌지 않습니다.'],
+  ['#adminBtn','관리 버튼','3초 누른 뒤 왼쪽 위 작은 점을 누르면 이 메뉴가 열립니다. 메뉴가 열린 동안 한 번 누르면 멈춘 화면으로 돌아갑니다.'],
+  ['#endBtn','수업 끝내기','두 번 누르면 앱을 끝냅니다. 전체 화면에서 나가고 탭을 닫습니다.']
 ];
 let helpI=-1;
 function startHelp(){ helpI=0; showHelp(); }

@@ -55,7 +55,7 @@ button:disabled{opacity:.5;cursor:default}
   <div id="stage"><div id="box"><img id="photo" alt=""><svg id="ov"></svg></div></div>
   <div id="side">
     <div class="card"><h3 id="title">사진</h3><div id="msg"></div>
-      <p class="hint">도형의 점(모서리)을 끌어서 실제 모서리에 맞춰요. 동그라미·타원은 네 귀퉁이 점으로 크기를 맞춰요. 틀린 도형은 빼고, 빠진 도형은 더해요. 다 맞으면 <b>✓ 확인함</b>.</p>
+      <p class="hint">도형의 점(모서리)을 끌어서 실제 모서리에 맞춥니다. 동그라미·타원은 네 귀퉁이 점으로 크기를 맞춥니다. 틀린 도형은 빼고, 빠진 도형은 더합니다. 다 맞으면 <b>✓ 확인함</b>.</p>
       <div class="row"><button data-add="circle">+ 동그라미</button><button data-add="ellipse">+ 타원</button><button data-add="triangle">+ 세모</button><button data-add="quad">+ 네모</button></div>
     </div>
     <div class="card"><h3>도형</h3><div id="shapes"></div></div>
@@ -76,7 +76,7 @@ async function gemModel(){
   const names=((await r.json()).models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.replace(/^models\//,''))
     .filter(n=>/^gemini/.test(n)&&/flash/.test(n)&&!/(tts|image|audio|live|embedding|lite|thinking)/.test(n));
   const v=n=>parseFloat((n.match(/gemini-(\d+(?:\.\d+)?)/)||[])[1]||0)-(/preview|exp/.test(n)?0.05:0);
-  names.sort((a,b)=>v(b)-v(a)); if(!names.length) throw new Error('쓸 수 있는 모델이 없어요'); return GMODEL=names[0];
+  names.sort((a,b)=>v(b)-v(a)); if(!names.length) throw new Error('쓸 수 있는 모델이 없습니다'); return GMODEL=names[0];
 }
 const TYPES={circle:{l:'동그라미',corners:0},ellipse:{l:'타원',corners:0},triangle:{l:'세모',corners:3},quad:{l:'네모',corners:4}};
 const COLOR={circle:'#FF6F61',ellipse:'#9B6CF0',triangle:'#F2A93B',quad:'#2BA3DA'};
@@ -166,12 +166,12 @@ async function load(){
   DATA=ALL.filter(d=>d.hasShape&&!d.ok);
   let saved=[]; try{ saved=JSON.parse(localStorage.getItem(KEY)||'[]'); }catch(e){}
   DATA.forEach(d=>{ const s=saved.find(x=>x.id===d.id); if(s){ d.shapes=s.shapes; d.ok=s.ok; d.art=s.art; } });
-  list(); if(DATA.length) pick(0); else say('남은 사진이 없어요. 모두 확인했어요.','ok');
+  list(); if(DATA.length) pick(0); else say('남은 사진이 없습니다. 모두 확인했습니다.','ok');
 }
 function list(){
   $('list').innerHTML=DATA.map((d,i)=>`<div class="item${i===cur?' on':''}" data-i="${i}"><img src="${d.file}" alt=""><div>${d.title}<small>${d.ok?'<span class="ok">✓ 확인</span>':d.shapes?('도형 '+d.shapes.length+'개'):'분석 전'}${d.art?' · 그림':''}</small></div></div>`).join('');
   $('list').querySelectorAll('.item').forEach(el=>el.onclick=()=>pick(+el.dataset.i));
-  const n=DATA.filter(d=>d.ok).length, done=ALL.length-DATA.length; $('stat').textContent=`확인 ${n} / ${DATA.length}`+(done?` · 앞서 확인해 올린 ${done}장은 뺐어요`:'');
+  const n=DATA.filter(d=>d.ok).length, done=ALL.length-DATA.length; $('stat').textContent=`확인 ${n} / ${DATA.length}`+(done?` · 앞서 확인해 올린 ${done}장은 뺐습니다`:'');
 }
 function pick(i){ cur=i; sel=-1; artUrl=''; $('art').style.display='none'; $('bArtOk').disabled=true; const d=DATA[i]; $('title').textContent=d.title+' ('+d.id+')'; say(''); $('photo').onload=draw; $('photo').src=d.file; list(); side(); }
 /* ---- 그리기: 좌표는 0~1000 ---- */
@@ -213,7 +213,7 @@ function side(){
     <select data-f="type">${Object.keys(TYPES).map(t=>`<option value="${t}" ${t===s.type?'selected':''}>${TYPES[t].l}</option>`).join('')}</select>
     <input type="text" data-f="obj" value="${s.obj.replace(/"/g,'&quot;')}" maxlength="10">
     <button data-f="del">빼기</button></div>
-    ${s.type==='quad'?`<label class="hint"><input type="checkbox" data-f="right" ${s.realRight?'checked':''}> 실제로 직각인 물건(책·문·화면 등)</label>`:''}</div>`).join(''):'<p class="hint">아직 도형이 없어요. 분석하거나 더해 주세요.</p>';
+    ${s.type==='quad'?`<label class="hint"><input type="checkbox" data-f="right" ${s.realRight?'checked':''}> 실제로 직각인 물건(책·문·화면 등)</label>`:''}</div>`).join(''):'<p class="hint">아직 도형이 없습니다. 분석하거나 더해 주세요.</p>';
   $('shapes').querySelectorAll('.shape').forEach(el=>{ const k=+el.dataset.k, s=ss[k];
     el.onclick=e=>{ if(e.target.tagName==='DIV'||e.target.tagName==='B'){ sel=k; side(); draw(); } };
     el.querySelector('[data-f=type]').onchange=e=>{ setType(s,e.target.value); d.ok=false; side(); draw(); saveLocal(); list(); };
@@ -232,8 +232,8 @@ function setType(s,t){
 document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{ const d=DATA[cur]; d.shapes=d.shapes||[];
   const s={type:'circle',obj:'',box:{x0:400,y0:400,x1:600,y1:600},pts:null,realRight:false,ratio:0}; setType(s,b.dataset.add);
   d.shapes.push(s); sel=d.shapes.length-1; d.ok=false; side(); draw(); saveLocal(); list(); });
-$('bOk').onclick=()=>{ const d=DATA[cur]; if(!d.shapes||!d.shapes.length){ say('도형이 없어요.','bad'); return; }
-  if(d.shapes.some(x=>!String(x.obj||'').trim()||x.obj==='이것')){ say('이름이 없는 도형이 있어요. 학생이 아는 물건 이름을 넣거나 빼 주세요.','bad'); return; } d.ok=true; saveLocal(); list(); say('확인했어요.','ok'); if(cur<DATA.length-1) setTimeout(()=>pick(cur+1),400); };
+$('bOk').onclick=()=>{ const d=DATA[cur]; if(!d.shapes||!d.shapes.length){ say('도형이 없습니다.','bad'); return; }
+  if(d.shapes.some(x=>!String(x.obj||'').trim()||x.obj==='이것')){ say('이름이 없는 도형이 있어요. 학생이 아는 물건 이름을 넣거나 빼 주세요.','bad'); return; } d.ok=true; saveLocal(); list(); say('확인했습니다.','ok'); if(cur<DATA.length-1) setTimeout(()=>pick(cur+1),400); };
 /* ---- 분석(앱과 같은 지시·같은 정리) ---- */
 async function imgB64(src){ const im=new Image(); im.crossOrigin='anonymous'; im.src=src; await im.decode(); const c=document.createElement('canvas'); c.width=im.naturalWidth; c.height=im.naturalHeight; c.getContext('2d').drawImage(im,0,0); return c.toDataURL('image/jpeg',0.86).split(',')[1]; }
 async function analyzeOne(i){

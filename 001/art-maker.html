@@ -37,11 +37,11 @@ button:disabled{opacity:.5;cursor:default}
 <body>
 <main>
 <h1>사진 모음 끝 그림 만들기</h1>
-<p class="lead">차름 사진 모음의 사진마다 <b>끝 그림</b>(001 끝 화면·색칠 바탕, 002 일상 그림)을 Gemini로 그리는 화면이에요. 이미 그림이 있는 사진은 그 그림을 보여 주고, <b>모두 그리기</b>는 그림이 없는 사진만 그려요. 제작자만 써요.</p>
+<p class="lead">차름 사진 모음의 사진마다 <b>끝 그림</b>(001 끝 화면·색칠 바탕, 002 일상 그림)을 Gemini로 그리는 화면입니다. 이미 그림이 있는 사진은 그 그림을 보여 주고, <b>모두 그리기</b>는 그림이 없는 사진만 그립니다. 제작자만 씁니다.</p>
 <div class="card note">
-  ① 결제를 연결한 프로젝트의 Gemini 키가 필요해요(Gemini 그림은 무료 등급이 없어요). 한 장 약 50~90원.<br>
+  ① 결제를 연결한 프로젝트의 Gemini 키가 필요합니다(Gemini 그림은 무료 등급이 없습니다). 한 장 약 50~90원.<br>
   ② <b>모두 그리기</b> → 마음에 안 드는 것만 <b>다시</b> → 쓸 그림에 <b>쓰기</b> 표시 → <b>zip 받기</b> → 받은 zip을 Claude에게 보내 주세요.<br>
-  ③ 그린 그림은 이 브라우저에 남아 있어서 창을 닫았다 열어도 이어서 할 수 있어요.
+  ③ 그린 그림은 이 브라우저에 남아 있어서 창을 닫았다 열어도 이어서 할 수 있습니다.
 </div>
 <div class="card">
   <div class="row"><input class="f" id="key" type="password" autocomplete="off" placeholder="Gemini 키(결제 연결)"><button id="chk" type="button">확인</button><span id="model" class="note"></span></div>
@@ -79,7 +79,7 @@ $('chk').onclick=async()=>{
   try{ const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200',{headers:{'x-goog-api-key':key}}); if(!r.ok) throw new Error(r.status);
     const j=await r.json(); const imgs=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.replace(/^models\//,'')).filter(n=>(/^gemini.*image/.test(n)||/nano-banana/.test(n))&&!/imagen/.test(n));
     imgs.sort((a,b)=>cost(a)-cost(b)); MODEL=imgs[0]||''; if(!MODEL) throw new Error('그림 모델 없음');
-    $('model').textContent='그림 모델: '+MODEL; $('all').disabled=false; say('준비됐어요.','ok');
+    $('model').textContent='그림 모델: '+MODEL; $('all').disabled=false; say('준비됐습니다.','ok');
   }catch(e){ say('키를 확인해 주세요. ('+(e.message||e)+')','err'); }
 };
 function toB64(url){ return new Promise((res,rej)=>{ const im=new Image(); im.crossOrigin='anonymous'; im.onload=()=>{ const k=Math.min(1,1280/Math.max(im.naturalWidth,im.naturalHeight)); const c=document.createElement('canvas'); c.width=Math.round(im.naturalWidth*k); c.height=Math.round(im.naturalHeight*k); c.getContext('2d').drawImage(im,0,0,c.width,c.height); res(c.toDataURL('image/jpeg',0.88).split(',')[1]); }; im.onerror=rej; im.src=url; }); }
@@ -93,7 +93,7 @@ async function draw(x){
     else if(r.status===400||r.status===403){ let m=''; try{m=(await r.json()).error.message}catch(e){} throw new Error(r.status+' '+m); }
     await new Promise(s=>setTimeout(s,3000*(a+1)));
   }
-  throw new Error('그리지 못했어요');
+  throw new Error('그리지 못했습니다');
 }
 async function cell(x){
   const mine=await DB.get(x.id), art=mine||x.art;   /* 이 화면에서 새로 그린 것, 없으면 사진 모음에 있는 그림 */
@@ -110,7 +110,7 @@ $('all').onclick=async()=>{ $('all').disabled=true; let i=0;
   for(const x of LIST){ i++; if(x.art||await DB.get(x.id)) continue; say(`그리는 중… ${i} / ${LIST.length} (${x.title})`);
     try{ await DB.set(x.id,await draw(x)); SEL[x.id]=true; ls.set('artMaker.sel',JSON.stringify(SEL)); }catch(e){ say(x.title+': '+e.message,'err'); if(/^(400|403)/.test(e.message)) break; }
     await cell(x); await count(); }
-  $('all').disabled=false; say('다 그렸어요. 마음에 안 드는 것은 "다시", 쓸 것은 "쓰기" 표시 뒤 zip 받기.','ok'); };
+  $('all').disabled=false; say('다 그렸습니다. 마음에 안 드는 것은 "다시", 쓸 것은 "쓰기" 표시 뒤 zip 받기.','ok'); };
 $('zip').onclick=async()=>{ if(typeof JSZip==='undefined'){ say('zip 도구를 불러오지 못했어요. 새로 고침해 주세요.','err'); return; }
   const z=new JSZip(); let n=0;
   for(const x of LIST){ if(!SEL[x.id]) continue; const a=await DB.get(x.id); if(!a) continue; z.file(x.id+'/art.jpg',a.split(',')[1],{base64:true}); n++; }   /* 사진 모음 꼴: <id>/art.jpg */

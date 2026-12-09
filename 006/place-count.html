@@ -202,7 +202,7 @@ body.admin #stage{pointer-events:none}
     <div class="dw-sec">
       <h3>기록할 학생</h3>
       <div class="dw-row"><select id="recSelect" aria-label="기록할 학생"></select><button class="btn stop" id="recStop" type="button">기록 끝내기</button></div>
-      <p class="small">학생을 고르면 그때부터 "통과"할 때마다 기록돼요. 다른 학생을 고르거나 끝내면 앞 학생의 기록이 끝나요.</p>
+      <p class="small">학생을 고르면 그때부터 "통과"할 때마다 기록됩니다. 다른 학생을 고르거나 끝내면 앞 학생의 기록이 끝납니다.</p>
     </div>
     <div class="dw-sec">
       <h3>학생 넣기·빼기</h3>
@@ -217,7 +217,7 @@ body.admin #stage{pointer-events:none}
     <div class="dw-sec">
       <h3>파일</h3>
       <div class="dw-row"><button class="btn" id="exportBtn" type="button">내보내기 (엑셀)</button><button class="btn" id="importBtn" type="button">불러오기</button><input type="file" id="importFile" accept=".csv,text/csv" hidden></div>
-      <p class="small">다른 기기에서 보려면 내보낸 파일을 그 기기에서 불러오세요. 기록은 이 기기 안에만 저장되고 바깥으로 보내지 않아요.</p>
+      <p class="small">다른 기기에서 보려면 내보낸 파일을 그 기기에서 불러오세요. 기록은 이 기기 안에만 저장되고 바깥으로 보내지 않습니다.</p>
       <div class="dw-row" style="margin-top:10px"><button class="btn warn" id="wipeBtn" type="button">기록 모두 지우기</button></div>
     </div>
   </div>
@@ -689,7 +689,7 @@ function piece(t){
 const VOICE={device:false, check:0};
 function voiceToDevice(){
   if(VOICE.device) return; VOICE.device=true;
-  $('voiceWarn').textContent='소리 파일이 없어 이번 수업은 기기 목소리로 읽어요';
+  $('voiceWarn').textContent='소리 파일이 없어 이번 수업은 기기 목소리로 읽습니다';
 }
 /* 단위를 고르면 그 단위의 말을 모두 미리 받아 둠. 하나라도 없으면 이 단위 수업 전체를 기기 목소리로(섞지 않음) */
 function preloadUnit(){
@@ -916,7 +916,7 @@ function renderDrawer(){
 function renderView(){
   const out=$('viewOut');
   let rows=log.filter(r=>r.s===view.student&&r.k===view.key);
-  if(!rows.length){ out.innerHTML='<div class="empty">기록이 없어요.</div>'; return; }
+  if(!rows.length){ out.innerHTML='<div class="empty">기록이 없습니다.</div>'; return; }
   const days=[...new Set(rows.map(r=>dayOf(r.t)))].sort();
   const useDays=view.range==='recent'?days.slice(-3):days;
   rows=rows.filter(r=>useDays.includes(dayOf(r.t)));
@@ -961,11 +961,11 @@ $('importFile').addEventListener('change',async e=>{
     if(seen.has(dk(s.id,t,lev))) return; /* 이미 있는 기록만 건너뜀 */
     log.push({s:s.id,t,k:'u'+u,p:lev}); added++;
   });
-  log.sort((a,b)=>a.t-b.t); students=Roster.list(); rosterUI.refresh(); saveLog(); renderDrawer(); alert(`기록 ${added}개를 불러왔어요.`);
+  log.sort((a,b)=>a.t-b.t); students=Roster.list(); rosterUI.refresh(); saveLog(); renderDrawer(); alert(`기록 ${added}개를 불러왔습니다.`);
 });
 $('wipeBtn').addEventListener('click',()=>{
   if(!log.length) return;
-  if(!confirm(`이 기기의 자리 이름 익히기 기록 ${log.length}개를 모두 지울까요?\n(학생 명단은 남아요. 먼저 내보내기로 저장해 두세요.)`)) return;
+  if(!confirm(`이 기기의 자리 이름 익히기 기록 ${log.length}개를 모두 지울까요?\n(학생 명단은 남습니다. 먼저 내보내기로 저장해 두세요.)`)) return;
   log=[]; saveLog(); updateRec(); renderDrawer();
 });
 
@@ -982,16 +982,16 @@ function setAdmin(on){
 
 /* ================= 사용법: 말풍선 둘러보기 ================= */
 const STEPS=[
-  {el:'#stage', t:'한 칸씩 늘리기', x:'화면을 누를 때마다 오른쪽 "일"부터 한 칸씩 왼쪽으로 늘어나고, 그 자리 이름을 읽어 줘요. 스페이스바도 돼요.', prep:()=>{ while(S.count<6) advance(); hush(); }},
-  {el:'.nm.suffix', t:'만 · 억 · 조', x:'"만"은 한 칸 아래로 내려와 붙어요. 그다음 십·백·천이 붙을 때 "만" 아래에 옅은 줄이 한 번 나타나, 십만·백만·천만이라고 읽는 것을 알려 줘요.', need:()=>S.unit!=='천'},
-  {el:'.col.shown .nm .tx', t:'이름 가리기', x:'자리 이름을 누르면 흐린 점(·)으로 가려져요. 다시 누르면 보여요. 외웠는지 확인할 때 써요.'},
-  {el:'#segUnit', t:'단위', x:'어디까지 셀지 골라요. 천 → 만 → 억 → 조.'},
-  {el:'#passBtn', t:'통과', x:'학생이 끝까지 읽으면 눌러요. 맨 위 막대가 한 칸 채워지고 처음부터 다시 시작해요. 가린 이름은 그대로 남아요.'},
-  {el:'#prog', t:'오늘 한 만큼', x:'통과할 때마다 한 칸씩 채워져요. 진한 칸이 지금 하는 차례예요.'},
-  {el:'#againBtn', t:'다시', x:'처음부터 다시 해요. 가린 이름도 모두 다시 보여요.'},
+  {el:'#stage', t:'한 칸씩 늘리기', x:'화면을 누를 때마다 오른쪽 "일"부터 한 칸씩 왼쪽으로 늘어나고, 그 자리 이름을 읽어 줍니다. 스페이스바도 됩니다.', prep:()=>{ while(S.count<6) advance(); hush(); }},
+  {el:'.nm.suffix', t:'만 · 억 · 조', x:'"만"은 한 칸 아래로 내려와 붙습니다. 그다음 십·백·천이 붙을 때 "만" 아래에 옅은 줄이 한 번 나타나, 십만·백만·천만이라고 읽는 것을 알려 줍니다.', need:()=>S.unit!=='천'},
+  {el:'.col.shown .nm .tx', t:'이름 가리기', x:'자리 이름을 누르면 흐린 점(·)으로 가려집니다. 다시 누르면 보입니다. 외웠는지 확인할 때 씁니다.'},
+  {el:'#segUnit', t:'단위', x:'어디까지 셀지 고릅니다. 천 → 만 → 억 → 조.'},
+  {el:'#passBtn', t:'통과', x:'학생이 끝까지 읽으면 누릅니다. 맨 위 막대가 한 칸 채워지고 처음부터 다시 시작합니다. 가린 이름은 그대로 남습니다.'},
+  {el:'#prog', t:'오늘 한 만큼', x:'통과할 때마다 한 칸씩 채워집니다. 진한 칸이 지금 하는 차례입니다.'},
+  {el:'#againBtn', t:'다시', x:'처음부터 다시 합니다. 가린 이름도 모두 다시 보입니다.'},
   {el:'#segTarget', t:'목표', x:'오늘 몇 번 통과할지 정해요.'},
-  {el:'#segSound', t:'소리', x:'자리 이름을 읽어 줄지 정해요. Google 밝은 목소리로 읽어요. 소리 크기는 기기에서 맞춰요.'},
-  {el:'#adminBtn', t:'학생 기록', x:'학생을 넣고 고르면 "통과"할 때마다 기록돼요. 기록 중에는 왼쪽 위에 빨간 점이 보여요. 가운데를 누르면 바로 수업으로 돌아와요.'}
+  {el:'#segSound', t:'소리', x:'자리 이름을 읽어 줄지 정합니다. Google 밝은 목소리로 읽습니다. 소리 크기는 기기에서 맞춥니다.'},
+  {el:'#adminBtn', t:'학생 기록', x:'학생을 넣고 고르면 "통과"할 때마다 기록됩니다. 기록 중에는 왼쪽 위에 빨간 점이 보입니다. 가운데를 누르면 바로 수업으로 돌아옵니다.'}
 ];
 const TOUR={on:false,i:0};
 function startTour(){ hush(); if(S.admin) setAdmin(false); leaveFull(); if(!isPlaying()) startPlay(false); TOUR.on=true; TOUR.i=0; $('tour').classList.add('show'); showStep(); }

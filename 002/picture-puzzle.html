@@ -1052,8 +1052,8 @@ function renderLog(){
   $('logPop').innerHTML=`<h3>이번 수업${S.img&&S.img.demo?' (예시 사진)':''}</h3>
     <div class="lp-who"><select id="lpStu" aria-label="기록할 학생"><option value="">연습 (기록 안 함)</option>${opts}</select>${recId?`<span class="recnote">${esc(nameOf(recId))} 기록 중</span>`:''}<button class="mini" type="button" id="lpRec">교사용 기록</button></div>
     <table><thead><tr><th>회</th><th>판</th><th>조각</th><th>바로 맞힘</th><th>도움 받아 맞힘</th><th>걸린 시간</th></tr></thead>
-    <tbody>${rows||'<tr><td colspan="6">아직 다 맞춘 판이 없어요.</td></tr>'}</tbody></table>
-    <p>도움 받아 맞힘 = 다른 자리에 한 번 이상 놓았거나 제자리 표시를 본 조각. 학생을 고르면 판마다 이 기기에 기록되고, "교사용 기록"에서 얼마나 어려운 판까지 했는지 볼 수 있어요.</p>`;
+    <tbody>${rows||'<tr><td colspan="6">아직 다 맞춘 판이 없습니다.</td></tr>'}</tbody></table>
+    <p>도움 받아 맞힘 = 다른 자리에 한 번 이상 놓았거나 제자리 표시를 본 조각. 학생을 고르면 판마다 이 기기에 기록되고, "교사용 기록"에서 얼마나 어려운 판까지 했는지 볼 수 있습니다.</p>`;
   const sel=$('lpStu'); sel.value=recId; sel.onchange=()=>{ setRecording(sel.value); renderLog(); };
   $('lpRec').onclick=()=>openRecords(recId);
 }
@@ -1148,7 +1148,7 @@ async function restoreList(){
 }
 function addToList(it){
   if(S.list.some(x=>itemKey(x)===itemKey(it))) return true;
-  if(S.list.length>=MAXP){ spotlight('#plist',`그림은 ${MAXP}장까지 넣을 수 있어요. 빼고 싶은 그림의 ×를 누르세요.`); return false; }
+  if(S.list.length>=MAXP){ spotlight('#plist',`그림은 ${MAXP}장까지 넣을 수 있습니다. 빼고 싶은 그림의 ×를 누르세요.`); return false; }
   S.list.push(it); saveList(); renderList(); return true;
 }
 function removeFromList(key){ S.list=S.list.filter(x=>itemKey(x)!==key); saveList(); renderList(); }
@@ -1157,7 +1157,7 @@ async function renderList(){
   const tok=renderList.tok=(renderList.tok||0)+1, L=S.list.slice(); /* 그사이 목록이 바뀌었으면 나중 것만 그림(빈 목록도) */
   $('pcount').textContent=`${S.list.length} / ${MAXP}`;
   $('setup').querySelectorAll('.src').forEach(b=>b.classList.toggle('on',S.list.some(x=>(b.dataset.src==='sample'&&x.src==='sample')||(b.dataset.src==='art'&&x.src==='art'))));
-  if(!S.list.length){ box.innerHTML=S.mode==='solo'?`<p class="note">아직 고른 그림이 없어요. 위에서 하고 싶은 그림을 골라 넣으세요.</p>`:`<p class="note">아직 넣은 그림이 없어요. 위에서 골라 넣으세요(${MAXP}장까지). 학생이 한 그림을 다 맞추면 다음 그림으로 저절로 넘어가요.</p>`; return; }
+  if(!S.list.length){ box.innerHTML=S.mode==='solo'?`<p class="note">아직 고른 그림이 없습니다. 위에서 하고 싶은 그림을 골라 넣으세요.</p>`:`<p class="note">아직 넣은 그림이 없습니다. 위에서 골라 넣으세요(${MAXP}장까지). 학생이 한 그림을 다 맞추면 다음 그림으로 저절로 넘어갑니다.</p>`; return; }
   const thumbs=await Promise.all(L.map(thumbOf)); if(tok!==renderList.tok) return;
   box.innerHTML=L.map((it,i)=>`<div class="pi" data-k="${esc(itemKey(it))}"><span class="pn">${i+1}</span><img src="${thumbs[i]}" alt=""><b>${esc(it.name||SRC_NAME[it.src]||'')}</b>
     <div class="pa"><button type="button" data-mv="-1" aria-label="앞으로" ${i===0?'disabled':''}>‹</button><button type="button" data-mv="1" aria-label="뒤로" ${i===L.length-1?'disabled':''}>›</button><button type="button" data-rm="1" aria-label="빼기">×</button></div></div>`).join('');
@@ -1183,14 +1183,14 @@ async function openGallery(play){
   box.classList.add('on'); box.querySelector('#galX').onclick=()=>closeGallery(true);
   const count=()=>{ box.querySelector('#galCount').textContent=`오늘 할 그림 ${S.list.length} / ${MAXP} · 누르면 넣고, 다시 누르면 빼요`; };
   const toggle=(b,it)=>{ const k=itemKey(it); if(S.list.some(x=>itemKey(x)===k)){ removeFromList(k); b.classList.remove('on'); }
-    else if(S.list.length<MAXP){ addToList(it); b.classList.add('on'); } else { b.classList.remove('on'); box.querySelector('#galCount').textContent=`${MAXP}장까지 넣을 수 있어요. 먼저 하나를 빼 주세요.`; return; } count(); };
+    else if(S.list.length<MAXP){ addToList(it); b.classList.add('on'); } else { b.classList.remove('on'); box.querySelector('#galCount').textContent=`${MAXP}장까지 넣을 수 있습니다. 먼저 하나를 빼 주세요.`; return; } count(); };
   const has=k=>S.list.some(x=>itemKey(x)===k);
   const mine=await mineAll(), M=box.querySelector('#galMine');
   M.innerHTML=mine.length?`<h3 class="gh">이 기기에 보관한 사진 <small>휴대폰·이 기기에서 넣은 사진(이 기기 밖으로 보내지 않음, ${MINE_MAX}장까지)</small></h3><div class="gal">${mine.map(r=>`<div class="gwrap"><button type="button" data-mine="${esc(r.id)}" class="${has('mine:'+r.id)?'on':''}"><img src="${r.thumb}" alt="">${esc(r.name)}</button><button type="button" class="gdel" data-del="${esc(r.id)}" aria-label="이 사진 지우기">×</button></div>`).join('')}</div>`:'';
   M.querySelectorAll('[data-mine]').forEach(b=>b.onclick=()=>{ const r=mine.find(x=>x.id===b.dataset.mine); toggle(b,{src:'mine',id:r.id,name:r.name}); });
   M.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{ if(!confirm('이 사진을 이 기기에서 지울까요?')) return; await mineDel(b.dataset.del); removeFromList('mine:'+b.dataset.del); openGallery(!!box.dataset.play); });
   const arts=await loadArts(); const L=box.querySelector('#galList'); count();
-  if(!arts.length){ L.innerHTML='<p class="note">그림을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.</p>'; return; }
+  if(!arts.length){ L.innerHTML='<p class="note">그림을 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.</p>'; return; }
   L.innerHTML=arts.map(a=>`<button type="button" data-id="${esc(a.id)}" class="${has('art:'+a.id)?'on':''}"><img loading="lazy" src="${a.url}" alt="">${esc(a.title)}</button>`).join('');
   L.querySelectorAll('button').forEach(b=>b.onclick=()=>{ const a=arts.find(x=>x.id===b.dataset.id); toggle(b,{src:'art',id:a.id,name:a.title}); });
 }
@@ -1265,9 +1265,9 @@ function summarize(list){
   if(last){
     const k=rungOf(last.lv,last.gh||1), same=L.filter(r=>rungOf(r.lv,r.gh||1)===k), r3=same.slice(-3);
     const r3rate=r3.length?r3.reduce((s,r)=>s+r.first/r.n,0)/r3.length:0;
-    if(same.length>=5&&r3.length===3&&r3.every(isSolo)&&k<rungOf(MAXLV,4)) advice={dir:'up',from:k,to:k+1,msg:`같은 칸을 ${same.length}번 했고, 최근 3번 모두 혼자 맞췄어요.`};
-    else if(r3.length===3&&r3rate<=0.45&&k>0) advice={dir:'down',from:k,to:k-1,msg:`최근 3번 바로 맞힘이 평균 ${Math.round(r3rate*100)}%예요.`};
-    else advice={dir:'stay',from:k,to:k,msg:same.length<5?`이 칸은 ${same.length}번 했어요. 5번쯤 더 해 보고 정해요.`:`최근 3번 바로 맞힘 평균 ${Math.round(r3rate*100)}%예요.`};
+    if(same.length>=5&&r3.length===3&&r3.every(isSolo)&&k<rungOf(MAXLV,4)) advice={dir:'up',from:k,to:k+1,msg:`같은 칸을 ${same.length}번 했고, 최근 3번 모두 혼자 맞췄습니다.`};
+    else if(r3.length===3&&r3rate<=0.45&&k>0) advice={dir:'down',from:k,to:k-1,msg:`최근 3번 바로 맞힘이 평균 ${Math.round(r3rate*100)}%입니다.`};
+    else advice={dir:'stay',from:k,to:k,msg:same.length<5?`이 칸은 ${same.length}번 했습니다. 5번쯤 더 해 보고 정합니다.`:`최근 3번 바로 맞힘 평균 ${Math.round(r3rate*100)}%입니다.`};
   }
   return {L,cells,best,top,firstHalf:{n:A.length,rate:rate(A),k:avgK(A)},lastHalf:{n:B.length,rate:rate(B),k:avgK(B)},weeks:Object.values(weeks).sort((a,b)=>a.w-b.w),last,advice};
 }
@@ -1327,7 +1327,7 @@ function ladderHTML(sm){
   return `<table class="ladder">${head}${body}</table>`;
 }
 function recordHTML(list,name,forPrint){
-  if(!list.length) return `<p class="note">${esc(name)} 학생의 기록이 아직 없어요. 설정 화면 ①에서 학생을 고르고 퍼즐을 다 맞추면 판마다 기록돼요.</p>`;
+  if(!list.length) return `<p class="note">${esc(name)} 학생의 기록이 아직 없습니다. 설정 화면 ①에서 학생을 고르고 퍼즐을 다 맞추면 판마다 기록됩니다.</p>`;
   const sm=summarize(list), fmtD=t=>{ const d=new Date(t); return (d.getMonth()+1)+'/'+d.getDate(); };
   const best=sm.best>=0?rungAt(sm.best):null, top=rungAt(sm.top);
   const adv=sm.advice, advTxt=!adv?'':adv.dir==='up'?`<b>올려 볼 때예요</b> → ${rungName(rungAt(adv.to).lv,rungAt(adv.to).gh)}. ${adv.msg}`:adv.dir==='down'?`<b>한 칸 쉽게 해 볼까요</b> → ${rungName(rungAt(adv.to).lv,rungAt(adv.to).gh)}. ${adv.msg}`:`<b>지금 칸을 이어 가요</b> (${rungName(rungAt(adv.from).lv,rungAt(adv.from).gh)}). ${adv.msg}`;
@@ -1339,7 +1339,7 @@ function recordHTML(list,name,forPrint){
       <div><span>해 본 가장 어려운 판</span><b>${rungName(top.lv,top.gh)}</b></div>
       <div><span>모두</span><b>${sm.L.length}판 · ${new Set(sm.L.map(r=>dayOf(r.t))).size}일</b></div>
     </div>
-    <h4>난이도 사다리 <small>칸마다 한 번 수 · 혼자(바로 맞힘 80% 이상) 수. 오른쪽·아래로 갈수록 어려워요. 굵은 테두리 = 혼자 맞춘 가장 어려운 칸</small></h4>
+    <h4>난이도 사다리 <small>칸마다 한 번 수 · 혼자(바로 맞힘 80% 이상) 수. 오른쪽·아래로 갈수록 어렵습니다. 굵은 테두리 = 혼자 맞춘 가장 어려운 칸</small></h4>
     ${ladderHTML(sm)}
     <h4>처음 ↔ 최근 <small>기록을 반으로 나눠 비교</small></h4>
     <p class="cmp">처음 ${sm.firstHalf.n}판: 바로 맞힘 ${sm.firstHalf.rate}%, 주로 ${(r=>rungName(r.lv,r.gh))(rungAt(Math.round(sm.firstHalf.k)))} &nbsp;→&nbsp; 최근 ${sm.lastHalf.n}판: 바로 맞힘 ${sm.lastHalf.rate}%, 주로 ${(r=>rungName(r.lv,r.gh))(rungAt(Math.round(sm.lastHalf.k)))}</p>
@@ -1362,14 +1362,14 @@ function renderRecords(){
       <button class="mini" type="button" id="rvX">닫기</button></div>
     <div class="ov-body">
       ${recId?`<p class="recnote">${esc(nameOf(recId))} 기록 중</p>`:''}
-      ${RV.demo?'<p class="demobar">예시 기록입니다. 가상의 학생 <b>홍길동</b>이 한 달 동안 일주일에 나흘, 하루 세 판씩 했다고 꾸몄어요. 이 기기의 기록에는 들어가지 않아요.</p>':''}
-      ${students.length||RV.demo?recordHTML(list,name):'<p class="note">아직 넣은 학생이 없어요. 아래 <b>학생 관리</b>에서 넣거나 설정 화면 ①의 "+ 학생 넣기"를 누르세요.</p>'}
-      <div class="rhelp"><b>기록 읽는 법</b> — 난이도는 조각 수가 먼저이고, 같은 조각 수에서는 밑그림이 흐릴수록 어려워요(진하게 → 흐리게 → 더 흐리게 → 없음 → 다음 단계). 다른 자리에 한 번 이상 놓았거나 제자리 표시를 본 조각은 "도움 받아 맞힘"이에요. 앱은 제안만 하고, 단계는 선생님이 정해요.</div>
+      ${RV.demo?'<p class="demobar">예시 기록입니다. 가상의 학생 <b>홍길동</b>이 한 달 동안 일주일에 나흘, 하루 세 판씩 했다고 꾸몄습니다. 이 기기의 기록에는 들어가지 않습니다.</p>':''}
+      ${students.length||RV.demo?recordHTML(list,name):'<p class="note">아직 넣은 학생이 없습니다. 아래 <b>학생 관리</b>에서 넣거나 설정 화면 ①의 "+ 학생 넣기"를 누르세요.</p>'}
+      <div class="rhelp"><b>기록 읽는 법</b> — 난이도는 조각 수가 먼저이고, 같은 조각 수에서는 밑그림이 흐릴수록 어렵습니다(진하게 → 흐리게 → 더 흐리게 → 없음 → 다음 단계). 다른 자리에 한 번 이상 놓았거나 제자리 표시를 본 조각은 "도움 받아 맞힘"입니다. 앱은 제안만 하고, 단계는 선생님이 정합니다.</div>
       <details class="rdet"><summary>학생 관리 · 내보내기</summary>
         <div class="rman">
           <div id="rvRoster"></div>
           <div class="who"><button class="mini" type="button" id="rvCsv">CSV 내보내기</button><label class="mini" style="cursor:pointer">불러오기<input type="file" id="rvImp" accept=".csv,text/csv" hidden></label><button class="mini" type="button" id="rvWipe">이 학생 기록 지우기</button><span id="rvMsg" class="hint" style="margin:0"></span></div>
-          <p class="hint">학생 이름과 기록은 이 기기(브라우저)에만 저장되고 바깥으로 보내지 않아요. 다른 기기로 옮길 때는 CSV로 내보내고 불러와요. 실명이 든 파일은 학교 개인정보 기준대로 보관해 주세요.</p>
+          <p class="hint">학생 이름과 기록은 이 기기(브라우저)에만 저장되고 바깥으로 보내지 않습니다. 다른 기기로 옮길 때는 CSV로 내보내고 불러옵니다. 실명이 든 파일은 학교 개인정보 기준대로 보관해 주세요.</p>
         </div></details>
     </div></div>`;
   const R=$('recBox');
@@ -1401,7 +1401,7 @@ function refreshWho(){
   const sel=$('stuSel'); if(!sel) return; loadRec();
   sel.innerHTML=`<option value="">연습 (기록 안 함)</option>`+students.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
   sel.value=recId; sel.classList.toggle('on',!!recId);
-  $('whoNote').innerHTML=recId?`<span class="recnote">${esc(nameOf(recId))} 기록 중</span> 다 맞춘 판마다 이 기기에 기록돼요.`:'학생을 고르면 다 맞춘 판마다 기록돼요. "연습"은 기록하지 않아요.';
+  $('whoNote').innerHTML=recId?`<span class="recnote">${esc(nameOf(recId))} 기록 중</span> 다 맞춘 판마다 이 기기에 기록됩니다.`:'학생을 고르면 다 맞춘 판마다 기록됩니다. "연습"은 기록하지 않습니다.';
   renderAdvice();
 }
 function renderAdvice(){
@@ -1429,15 +1429,15 @@ function showSetup(){
   const tile=(name,val,cur,inner)=>`<label class="tile"><input type="radio" name="${name}" value="${val}" ${String(cur)===String(val)?'checked':''}><span>${inner}</span></label>`;
   const lvTiles=()=>Object.keys(LEVELS).map(l=>tile('level',l,S.level,`<b>${LVN(l)}</b><small>${pieceCount(+l)}조각${LEVELS[l].rot?' · 돌림':''}</small>`)).join('');
   $('setup').innerHTML=`<div class="sp">
-    <div class="sp-head">${ICON.jig}<div><h1><small>차름 놀이</small>내 그림 퍼즐</h1><p>그림을 퍼즐 조각으로 나누고, 학생이 조각을 끌어서 제자리에 놓아요. 이 화면은 선생님·보호자용입니다.</p></div></div>
+    <div class="sp-head">${ICON.jig}<div><h1><small>차름 놀이</small>내 그림 퍼즐</h1><p>그림을 퍼즐 조각으로 나누고, 학생이 조각을 끌어서 제자리에 놓습니다. 이 화면은 선생님·보호자용입니다.</p></div></div>
     <section class="card" id="whoCard"><h2>${NO(1)}누구와 하나요?</h2>
       <div class="who"><select id="stuSel" aria-label="기록할 학생"></select><button class="mini" type="button" id="stuAddBtn">+ 학생 넣기</button><button class="mini" type="button" id="recOpen">교사용 기록</button></div>
       <div class="who" id="addRow" hidden style="margin-top:10px"><input id="stuName" placeholder="학생 이름 (실명)" autocomplete="off"><button class="mini pri" type="button" id="stuAddOk">넣기</button></div>
       <p class="hint" id="whoNote"></p>
       <h3>함께 하나요, 혼자 하나요?</h3>
       <div class="tiles">
-        ${tile('mode','teacher',S.mode,ICON.pair+'선생님과 함께<small>선생님이 그림·단계를 정해요</small>')}
-        ${tile('mode','solo',S.mode,ICON.solo+'학생 혼자<small>학생이 그림을 골라 다시 해요</small>')}
+        ${tile('mode','teacher',S.mode,ICON.pair+'선생님과 함께<small>선생님이 그림·단계를 정합니다</small>')}
+        ${tile('mode','solo',S.mode,ICON.solo+'학생 혼자<small>학생이 그림을 골라 다시 합니다</small>')}
       </div>
     </section>
     <section class="card" id="picCard"><h2>${NO(2)}어떤 그림으로 할까요?<span class="pcount" id="pcount"></span></h2>
@@ -1445,9 +1445,9 @@ function showSetup(){
         <button class="src" type="button" data-src="sample"><span class="th" id="thSample"></span>예시 사진<small>바로 써요</small></button>
         <button class="src" type="button" data-src="art"><span class="th" id="thArt">${ICON.frame}</span>일상 그림 · 보관한 사진<small>골라서 넣기</small></button>
         <button class="src" type="button" data-src="phone"><span class="th">${ICON.phone}</span>휴대폰에서 가져오기<small>찍어서 바로 보내요</small></button>
-        <label class="src" data-src="device"><span class="th">${ICON.photo}</span>이 기기에서 고르기<small>여러 장 골라도 돼요</small><input type="file" id="fileIn" accept="image/*" multiple hidden></label>
+        <label class="src" data-src="device"><span class="th">${ICON.photo}</span>이 기기에서 고르기<small>여러 장 골라도 됩니다</small><input type="file" id="fileIn" accept="image/*" multiple hidden></label>
       </div>
-      <h3 id="plistHead">오늘 할 그림 <small>순서대로 하고, 다 맞추면 다음 그림으로 저절로 넘어가요</small></h3>
+      <h3 id="plistHead">오늘 할 그림 <small>순서대로 하고, 다 맞추면 다음 그림으로 저절로 넘어갑니다</small></h3>
       <div class="plist" id="plist"></div>
       <p class="hint" id="picHint"></p>
     </section>
@@ -1461,7 +1461,7 @@ function showSetup(){
         ${tile('ghost',3,S.ghost,'더 흐리게<small>거의 익숙한 학생</small>')}
         ${tile('ghost',4,S.ghost,'없음<small>테두리 선만</small>')}
       </div>
-      <p class="hint">조각 수가 많을수록, 밑그림이 흐릴수록 어려워요. 학생을 고르면 기록을 보고 다음 단계를 권해요(바꾸는 것은 선생님이).</p>
+      <p class="hint">조각 수가 많을수록, 밑그림이 흐릴수록 어렵습니다. 학생을 고르면 기록을 보고 다음 단계를 권합니다(바꾸는 것은 선생님이).</p>
     </section>
     <details class="card more" id="moreSet"><summary><b>더 정하기</b><span class="sum" id="moreSum">${moreSum()}</span></summary><div class="in">
       <h3>조각 모양</h3><div class="tiles">
@@ -1477,7 +1477,7 @@ function showSetup(){
         ${tile('sfx','on',S.sfx?'on':'off','켬<small>맞추면 작게 "톡"</small>')}
         ${tile('sfx','off',S.sfx?'on':'off','끔<small>소리 없이</small>')}
       </div>
-      <p class="hint">학생 화면에는 메뉴가 없어요. 오른쪽 아래 옅은 동그라미를 <b>3초 동안 누른 뒤 왼쪽 위에 나타나는 점</b>을 누르면 선생님 메뉴(단계·모양·밑그림, 이 그림으로 다시 시작, 다시 섞기, 기록, 출력, 설정, 도움말)가 열려요. 관리 버튼을 <b>한 번</b> 누르면 하던 판으로 돌아가요.</p>
+      <p class="hint">학생 화면에는 메뉴가 없습니다. 오른쪽 아래 옅은 동그라미를 <b>3초 동안 누른 뒤 왼쪽 위에 나타나는 점</b>을 누르면 선생님 메뉴(단계·모양·밑그림, 이 그림으로 다시 시작, 다시 섞기, 기록, 출력, 설정, 도움말)가 열립니다. 관리 버튼을 <b>한 번</b> 누르면 하던 판으로 돌아갑니다.</p>
     </div></details>
     <div class="startbar"><span class="msg" id="startMsg" aria-live="polite"></span><button class="go" id="startBtn" type="button">시작</button></div>
   </div>`;
@@ -1508,7 +1508,7 @@ function showSetup(){
       const url=URL.createObjectURL(f);
       try{ addToList(await addMine(url,f.name.replace(/\.[^.]+$/,''),'device')); }catch(err){ bad++; }
       URL.revokeObjectURL(url); }
-    $('startMsg').textContent=bad?`${bad}장은 열지 못했어요.`:''; hl();
+    $('startMsg').textContent=bad?`${bad}장은 열지 못했습니다.`:''; hl();
   };
   $('setup').querySelectorAll('input[type=radio]').forEach(r=>r.onchange=()=>{
     if(r.name==='mode'){S.mode=r.value; store.set('mode',S.mode); if(S.mode==='solo'){ S.list=[]; saveList(); renderList(); } modeUI();}
@@ -1528,14 +1528,14 @@ function showSetup(){
   else restoreList().then(renderList);
 }
 function superHint(){ const h=$('superHint'); if(!h) return;
-  h.innerHTML=isSuper(S.level)?`<b>${LVN(S.level)}단계</b>: 화면 왼쪽 아래 초시계로 걸린 시간을 재요${S.level===7?'. 조각이 아무 방향으로 돌아가 있고 판 밖에 몰려 있어요. 조각을 <b>살짝 누르면 90도씩</b> 돌아가고, 바른 방향일 때만 제자리에 붙어요':''}. <button class="mini" type="button" id="rankOpen">${ICON.cup}S·S+ 기록 보기</button>`:'';
+  h.innerHTML=isSuper(S.level)?`<b>${LVN(S.level)}단계</b>: 화면 왼쪽 아래 초시계로 걸린 시간을 재요${S.level===7?'. 조각이 아무 방향으로 돌아가 있고 판 밖에 몰려 있습니다. 조각을 <b>살짝 누르면 90도씩</b> 돌아가고, 바른 방향일 때만 제자리에 붙습니다':''}. <button class="mini" type="button" id="rankOpen">${ICON.cup}S·S+ 기록 보기</button>`:'';
   const b=$('rankOpen'); if(b) b.onclick=()=>openRank(S.level); }
 function modeUI(){
   const h=$('picHint'); if(!h) return;
-  const ph=$('plistHead'); if(ph) ph.innerHTML=S.mode==='solo'?'학생이 고른 그림 <small>학생 혼자: 학생이 위에서 골라 넣고 시작을 눌러요</small>':'오늘 할 그림 <small>순서대로 하고, 다 맞추면 다음 그림으로 저절로 넘어가요</small>';
+  const ph=$('plistHead'); if(ph) ph.innerHTML=S.mode==='solo'?'학생이 고른 그림 <small>학생 혼자: 학생이 위에서 골라 넣고 시작을 누릅니다</small>':'오늘 할 그림 <small>순서대로 하고, 다 맞추면 다음 그림으로 저절로 넘어갑니다</small>';
   h.innerHTML=S.mode==='solo'
-    ? '학생 혼자: 학생이 이 화면에서 그림을 골라 넣고 <b>시작</b>을 누르면 그 그림으로 바로 시작해요. 다 맞추면 <b>다시 하기</b>(같은 그림)나 <b>다른 그림</b>(그림 고르기 창이 열려 새로 고르면 바로 시작)을 눌러 계속해요. 선생님과 함께 할 때도 같아요.'
-    : '휴대폰·이 기기 사진은 이 기기 안에만 보관하고 바깥으로 보내지 않아요(휴대폰 사진은 잠가서 보내고, 중계 서버는 받는 순간 지워요). 학생 얼굴이나 이름이 나오지 않는 사진, 학생이 좋아하는 물건·장소가 좋아요.';
+    ? '학생 혼자: 학생이 이 화면에서 그림을 골라 넣고 <b>시작</b>을 누르면 그 그림으로 바로 시작합니다. 다 맞추면 <b>다시 하기</b>(같은 그림)나 <b>다른 그림</b>(그림 고르기 창이 열려 새로 고르면 바로 시작)을 눌러 계속합니다. 선생님과 함께 할 때도 같습니다.'
+    : '휴대폰·이 기기 사진은 이 기기 안에만 보관하고 바깥으로 보내지 않습니다(휴대폰 사진은 잠가서 보내고, 중계 서버는 받는 순간 지웁니다). 학생 얼굴이나 이름이 나오지 않는 사진, 학생이 좋아하는 물건·장소가 좋습니다.';
 }
 /* 설정 화면의 시작: 목록의 첫 그림부터(학생 혼자도 같음). ready=true면 이미 열어 둔 S.img로 바로 */
 async function begin(ready){ goFull(); unlockAudio(); S.rounds=[]; document.body.classList.remove('setup','home'); updateRec();
@@ -2008,20 +2008,20 @@ async function printSheet(){
 
 /* ================= 도움말: 교사 메뉴를 말풍선으로 하나씩 ================= */
 const TOUR_STEPS=[
-  {el:'#gLv', t:'단계', x:'조각 수를 정해요. 1단계 5조각부터 5단계 25조각, S단계는 50조각, S+단계는 50조각이 돌아가 있고 몰려 있어요(살짝 누르면 90도 돌림). S·S+는 초시계로 시간을 재요. 고른 뒤 아래 "이 그림으로 다시 시작"을 누르면 새 판이 시작돼요.'},
-  {el:'#gSh', t:'모양', x:'둥근 꼭지가 있는 퍼즐 모양과 곧은 선의 사각형 가운데 골라요. "이 그림으로 다시 시작"을 누르면 반영돼요.'},
-  {el:'#gGh', t:'밑그림', x:'판에 보이는 그림의 진하기예요. 익숙해질수록 흐리게, 없음으로 바꿔요.'},
-  {el:'#dockTop [data-a="sfx"]', t:'효과음', x:'조각을 맞출 때 나는 작은 소리를 켜고 꺼요.'},
-  {el:'#dockTop [data-a="setup"]', t:'설정', x:'처음 설정 화면으로 가서 사진, 누가 쓰는지, 다른 자리에 놓았을 때의 도움 방식을 바꿔요.'},
-  {el:'#dockBot [data-a="restart"]', t:'이 그림으로 다시 시작', x:'바꾼 설정을 적용해 같은 사진으로 처음부터 다시 해요. 메뉴는 닫히고 바로 전체 화면이 돼요.'},
-  {el:'#dockBot [data-a="mix"]', t:'다시 섞기', x:'남은 조각을 판 둘레에 다시 흩어 놓아요. 학생이 아무 데나 놓아 둔 조각도 정리돼요.'},
-  {el:'#dockBot [data-a="nextpic"]', t:'다음 그림', x:'기다리지 않고 오늘 할 그림의 다음 그림으로 넘어가요. 그냥 두면 완성 그림을 4초쯤 보여 준 뒤 저절로 넘어가요.'},
+  {el:'#gLv', t:'단계', x:'조각 수를 정합니다. 1단계 5조각부터 5단계 25조각, S단계는 50조각, S+단계는 50조각이 돌아가 있고 몰려 있습니다(살짝 누르면 90도 돌림). S·S+는 초시계로 시간을 재요. 고른 뒤 아래 "이 그림으로 다시 시작"을 누르면 새 판이 시작됩니다.'},
+  {el:'#gSh', t:'모양', x:'둥근 꼭지가 있는 퍼즐 모양과 곧은 선의 사각형 가운데 고릅니다. "이 그림으로 다시 시작"을 누르면 반영됩니다.'},
+  {el:'#gGh', t:'밑그림', x:'판에 보이는 그림의 진하기입니다. 익숙해질수록 흐리게, 없음으로 바꿉니다.'},
+  {el:'#dockTop [data-a="sfx"]', t:'효과음', x:'조각을 맞출 때 나는 작은 소리를 켜고 끕니다.'},
+  {el:'#dockTop [data-a="setup"]', t:'설정', x:'처음 설정 화면으로 가서 사진, 누가 쓰는지, 다른 자리에 놓았을 때의 도움 방식을 바꿉니다.'},
+  {el:'#dockBot [data-a="restart"]', t:'이 그림으로 다시 시작', x:'바꾼 설정을 적용해 같은 사진으로 처음부터 다시 합니다. 메뉴는 닫히고 바로 전체 화면이 됩니다.'},
+  {el:'#dockBot [data-a="mix"]', t:'다시 섞기', x:'남은 조각을 판 둘레에 다시 흩어 놓습니다. 학생이 아무 데나 놓아 둔 조각도 정리됩니다.'},
+  {el:'#dockBot [data-a="nextpic"]', t:'다음 그림', x:'기다리지 않고 오늘 할 그림의 다음 그림으로 넘어갑니다. 그냥 두면 완성 그림을 4초쯤 보여 준 뒤 저절로 넘어갑니다.'},
   {el:'#dockBot [data-a="first"]', t:'첫 그림부터', x:'오늘 할 그림을 첫 그림부터 다시 해요.'},
   {el:'#dockBot [data-a="nextlv"]', t:'다음 단계', x:'조각을 한 줄 늘려 다시 해요.'},
   {el:'#dockBot [data-a="pick"]', t:'다른 그림으로', x:'그림 고르기 창을 열어 새 그림을 고르면 바로 시작해요.'},
   {el:'#dockBot [data-a="print"]', t:'출력', x:'오려서 맞추는 종이 퍼즐과 기록을 A4 한 장으로 인쇄해요.'},
-  {el:'#dockBot [data-a="log"]', t:'기록', x:'이번 수업의 판마다 바로 맞힘·도움 받아 맞힘·걸린 시간을 보여 줘요. 여기서 기록할 학생을 바꾸고, "교사용 기록"에서 얼마나 어려운 판까지 했는지 봐요.'},
-  {el:'#adminBtn', t:'관리 버튼', x:'이 동그라미를 3초 누르면 교사 메뉴가 열려요(학생이 실수로 열지 않게). 메뉴가 열려 있을 때 한 번 누르면 하던 판 그대로 학생 화면으로 돌아가요.'}
+  {el:'#dockBot [data-a="log"]', t:'기록', x:'이번 수업의 판마다 바로 맞힘·도움 받아 맞힘·걸린 시간을 보여 줍니다. 여기서 기록할 학생을 바꾸고, "교사용 기록"에서 얼마나 어려운 판까지 했는지 봅니다.'},
+  {el:'#adminBtn', t:'관리 버튼', x:'이 동그라미를 3초 누르면 교사 메뉴가 열립니다(학생이 실수로 열지 않게). 메뉴가 열려 있을 때 한 번 누르면 하던 판 그대로 학생 화면으로 돌아갑니다.'}
 ];
 const TOUR={on:false,i:0,list:[]};
 function startTour(){
