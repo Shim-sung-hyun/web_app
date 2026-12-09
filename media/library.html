@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>차름 자료실</title>
 <!-- 차름 자료실(2026-11-25 선생님: 내 그림·소리를 다른 선생님도 받아 쓰게).
-     목록 = catalog.json(tools/media-index.py가 만듦) − share.json의 빼는 것. 사진은 share.json photos(선생님이 photos/share-review.html에서 승인한 것)만.
+     목록 = catalog.json(tools/media-index.py가 만듦) − share.json의 빼는 것. 사진은 share.json photos(선생님이 photos/share-review.html에서 승인한 것)만, photosArtOnly는 사진 빼고 그림만.
      목소리는 낱말·문장을 넣으면 voice/texts.json(소리 이름 → 읽는 글)에서 그 말이 든 소리를 모두 찾아 글과 함께 보여 줌. 받기: 하나씩·골라서 zip(JSZip). -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <style>
@@ -175,13 +175,17 @@
   try {
     const [c, s] = await Promise.all([fetch('catalog.json', {cache:'no-cache'}).then(r => r.json()), fetch('share.json', {cache:'no-cache'}).then(r => r.json())]);
     share = s;
-    const ex = s.exclude || {}, okPhotos = new Set(s.photos || []);
+    const ex = s.exclude || {}, okPhotos = new Set(s.photos || []), artOnly = new Set(s.photosArtOnly || []);
     window.__gifts = (c.items || []).filter(i => i.group === 'contrib' && i.kind === '소리');
     all = (c.items || []).filter(i => {
       if (!i.path || i.path.startsWith('code:') || i.path.endsWith('/')) return false;
       if ((ex.kinds || []).includes(i.kind) || (ex.groups || []).includes(i.group)) return false;
       if (!IMG.test(i.path)) return false;                              // 그림·사진만(보관함 소리 등은 뺌)
-      if (i.group === 'photos') return okPhotos.has(i.path.split('/')[1]);   // 사진은 승인한 것만(사진·그림·도안 모두)
+      if (i.group === 'photos') {                                       // 사진은 승인한 것만(사진·그림·도안 모두)
+        const id = i.path.split('/')[1];
+        if (artOnly.has(id) && /\/photo\.[a-z]+$/i.test(i.path)) return false;   // '그림만 나눔'은 사진 빼고 그림·도안만
+        return okPhotos.has(id);
+      }
       return true;
     });
   } catch (e) { $('count').textContent = '목록을 불러오지 못했어요: ' + e.message; return; }

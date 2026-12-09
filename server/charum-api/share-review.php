@@ -89,6 +89,8 @@ if (isset($_GET['art'])) {
   .ph img { width:100%; height:150px; object-fit:cover; border-radius:4px; cursor:zoom-in; display:block; }
   .ph img.art { object-fit:contain; background:#fff; }
   .ph .none { height:150px; border-radius:4px; background:#efeadd; color:var(--soft); font-size:13px; display:flex; align-items:center; justify-content:center; text-align:center; padding:6px; }
+  .ph label.only { font-weight:400; font-size:14px; margin-top:2px; }
+  .ph.art .pair img:first-child { opacity:.35; }
   .ph label.fix { font-weight:400; font-size:14px; color:var(--soft); margin-top:2px; }
   .ph.bad { border-color:#c0703a; }
   .ph.bad label.fix { color:#a3501f; font-weight:700; }
@@ -113,7 +115,7 @@ if (isset($_GET['art'])) {
 <main>
 <h1>사진 나눔 승인</h1>
 <p class="lead">차름 자료실에서 다른 선생님이 받을 수 있게 할 사진을 고릅니다. 고른 뒤 아래 <b>승인 줄 복사</b>를 눌러 Claude 대화에 붙여 주세요. 이미 승인한 사진은 접혀 있고 <a href="https://shim-sung-hyun.github.io/web_app/media/library.html" target="_blank" rel="noopener">자료실</a>에서 볼 수 있어요.</p>
-<p class="check">왼쪽은 사진, 오른쪽은 그 사진을 바꾼 만화풍 그림입니다. 눌러서 크게 보며 확인: 사람 얼굴·몸, 이름표·번호, 학교 이름, 학생 작품이 보이지 않는지. 그림의 글자가 뭉개졌거나 모양이 이상하면 <b>그림 고치기</b>에 표시하세요. 승인한 사진은 사진·그림·색칠 도안이 함께 나뉘고, 조건은 CC BY-NC 4.0(출처 표시·비영리)입니다.</p>
+<p class="check">왼쪽은 사진, 오른쪽은 그 사진을 바꾼 만화풍 그림입니다. 눌러서 크게 보며 확인: 사람 얼굴·몸, 이름표·번호, 학교 이름, 학생 작품이 보이지 않는지. 그림의 글자가 뭉개졌거나 모양이 이상하면 <b>그림 고치기</b>에 표시하세요. 승인한 사진은 사진·그림·색칠 도안이 함께 나뉩니다. 사진은 빼고 그림만 나누려면 <b>그림만 나눔</b>에 표시하세요. 조건은 CC BY-NC 4.0(출처 표시·비영리)입니다.</p>
 <div id="grid">불러오는 중…</div>
 </main>
 <div class="bar"><div>
@@ -130,19 +132,21 @@ if (isset($_GET['art'])) {
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const KEY = 'charum.shareReview';
   const GH = 'https://shim-sung-hyun.github.io/web_app/media/';   // 공개 자료(사진·목록)는 GitHub 사이트에서
-  let photos = [], ok = new Set(), since = '', opened = {}, on = new Set(), fix = new Set(), sent = new Set(), mine = {}, upFor = null;
+  let photos = [], ok = new Set(), since = '', opened = {}, on = new Set(), fix = new Set(), sent = new Set(), mine = {}, upFor = null, art = new Set(), share0 = [];
   try {
     const [p, s] = await Promise.all([fetch(GH + 'photos/photos.json', {cache:'no-cache'}).then(r => r.json()), fetch(GH + 'share.json', {cache:'no-cache'}).then(r => r.json())]);
     photos = p.photos || [];
     let saved = null; try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
     ok = new Set(s.photos || []); since = s.photosApproved || '';
     on = new Set([...ok, ...(saved || []).filter(id => !ok.has(id))]);   /* 승인한 것 + 이 브라우저에서 새로 고른 것 */
+    share0 = s.photosArtOnly || []; art = new Set(share0);
+    try { const a = JSON.parse(localStorage.getItem(KEY + '.art') || 'null'); if (a && a.since === since) art = new Set(a.ids); } catch (e) {}   /* 승인 날짜가 바뀌면 share.json대로 */
     try { fix = new Set(JSON.parse(localStorage.getItem(KEY + '.fix') || '[]')); } catch (e) {}
   } catch (e) { $('grid').textContent = '목록을 불러오지 못했어요: ' + e.message; return; }
   fetch('?art=1', {cache:'no-store'}).then(r => r.json()).then(j => { if (j.ok) { j.ids.forEach(id => sent.add(id)); draw(); } }).catch(() => {});
-  const keep = () => { try { localStorage.setItem(KEY, JSON.stringify([...on].filter(id => !ok.has(id)))); localStorage.setItem(KEY + '.fix', JSON.stringify([...fix])); } catch (e) {} };
+  const keep = () => { try { localStorage.setItem(KEY, JSON.stringify([...on].filter(id => !ok.has(id)))); localStorage.setItem(KEY + '.fix', JSON.stringify([...fix])); localStorage.setItem(KEY + '.art', JSON.stringify({since, ids: [...art]})); } catch (e) {} };
   const card = (p, n) => `
-      <div class="ph${on.has(p.id) ? ' on' : ''}${fix.has(p.id) ? ' bad' : ''}" data-n="${n}">
+      <div class="ph${on.has(p.id) ? ' on' : ''}${on.has(p.id) && art.has(p.id) ? ' art' : ''}${fix.has(p.id) ? ' bad' : ''}" data-n="${n}">
         <div class="pair">
           <img loading="lazy" src="${esc(GH + 'photos/' + ((p.files || {}).photo || p.id + '/photo.jpg'))}" alt="${esc(p.title)} 사진">
           ${mine[p.id] ? `<img class="art" src="${mine[p.id]}" alt="${esc(p.title)} 올린 그림">`
@@ -151,6 +155,7 @@ if (isset($_GET['art'])) {
         <div class="t">${esc(p.title || p.id)}</div>
         <div class="m">${esc(p.category || '')}${p.place ? ' · ' + esc(p.place) : ''} · ${esc(p.source === 'maker' ? '제작자 사진' : '기증 사진')}</div>
         <label><input type="checkbox" data-k="on" ${on.has(p.id) ? 'checked' : ''}> 나눔</label>
+        ${(p.files || {}).cartoon || (p.files || {}).art ? `<label class="only"><input type="checkbox" data-k="art" ${on.has(p.id) && art.has(p.id) ? 'checked' : ''}> 그림만 나눔(사진은 빼기)</label>` : ''}
         ${sent.has(p.id) ? '<div class="sent">✓ 그림을 올려 두었어요. Claude가 정리할 때 넣어요.</div>'
           : `<button class="up${(p.files || {}).cartoon ? '' : ' need'}" data-up>${(p.files || {}).cartoon ? '다른 그림 올리기' : '그림 올리기'}</button>`}
         ${(p.files || {}).cartoon && !sent.has(p.id) ? `<label class="fix"><input type="checkbox" data-k="fix" ${fix.has(p.id) ? 'checked' : ''}> 그림 고치기</label>` : ''}
@@ -175,8 +180,11 @@ if (isset($_GET['art'])) {
     if (e.target.dataset.up !== undefined) { upFor = p.id; $('file').value = ''; $('file').click(); return; }
     if (e.target.tagName === 'IMG') { $('bigImg').src = e.target.src; $('big').showModal(); return; }
     if (e.target.tagName !== 'INPUT') return;
-    const set = e.target.dataset.k === 'fix' ? fix : on;
-    e.target.checked ? set.add(p.id) : set.delete(p.id); keep(); draw();
+    const k = e.target.dataset.k, set = k === 'fix' ? fix : k === 'art' ? art : on;
+    e.target.checked ? set.add(p.id) : set.delete(p.id);
+    if (k === 'art' && e.target.checked) on.add(p.id);   /* 그림만 나눔을 고르면 나눔도 켬 */
+    if (k === 'on' && !e.target.checked) art.delete(p.id);
+    keep(); draw();
   };
   $('big').onclick = () => $('big').close();
   /* 그림 올리기: 긴 변 1024로 줄여 webp로 보냄(흰 배경은 Claude가 정리할 때 뺌) */
@@ -196,11 +204,13 @@ if (isset($_GET['art'])) {
     } catch (e) { $('msg').textContent = e.message; }
   };
   $('all').onclick = () => { photos.filter(isNew).forEach(p => on.add(p.id)); keep(); draw(); };
-  $('none').onclick = () => { on = new Set(ok); keep(); draw(); };
+  $('none').onclick = () => { on = new Set(ok); art = new Set(share0); keep(); draw(); };
   $('copy').onclick = async () => {
     const ids = photos.map(p => p.id).filter(id => on.has(id));
     const bad = photos.map(p => p.id).filter(id => fix.has(id));
+    const only = ids.filter(id => art.has(id));
     const line = `사진 나눔 승인(${new Date().toISOString().slice(0,10)}): ${ids.length ? ids.join(', ') : '없음'} — media/share.json의 photos를 이것으로 바꿔 줘`
+      + `\n그림만 나눔(사진은 빼기): ${only.length ? only.join(', ') : '없음'} — share.json의 photosArtOnly를 이것으로`
       + (sent.size ? `\n올린 그림: ${[...sent].join(', ')} — charum-inbox의 cartoon/에서 가져와 넣어 줘` : '')
       + (bad.length ? `\n그림 고치기: ${bad.join(', ')} — 사진과 비교해 뭉개진 글자·이상한 모양을 고쳐 줘` : '');
     try { await navigator.clipboard.writeText(line); }
