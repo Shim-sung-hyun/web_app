@@ -9,6 +9,9 @@
 - 한 줄 = 파일 하나: path(media/ 뒤) · names(찾을 이름들) · kind(그림·사진·배경·소품·선 그림·원본·글꼴) · style(그림풍) ·
   group(무리) · used_by(쓰는 앱 — 앱 html이 그 폴더 주소를 부르는지로) · archived(보관함이면 true).
 - 목소리는 파일마다 적지 않고 묶음(voice/<묶음>)마다 한 줄 — 같은 말이 있는지는 find-media.py --say 가 이름(SHA-1)으로 봄.
+- 목소리 글 목록 media/voice/texts.json(2026-12-09): 소리 파일 이름(문장 SHA-1 앞 16자리) → 그 소리가 읽는 문장.
+  이름만으로는 글을 되살릴 수 없어서, 저장소의 앱·목록 글과 git 옛 기록에서 문장 후보를 모아 SHA-1이 맞는 것만 적음.
+  한 번 찾은 글은 지우지 않고 남김(옛 기록이 없는 얕은 복제에서 돌려도 줄지 않게). 자료실(library.html)이 낱말로 찾을 때 씀.
 - 파일이 아닌 그림(앱 코드로 그린 도형·퍼즐 조각 등)은 media/synonyms.json 의 "code" 에서 함께 올림.
 찾기는 tools/find-media.py.
 """
@@ -177,6 +180,69 @@ def files_on_disk():
     return out
 
 
+def voice_texts():
+    """소리 파일 이름 → 문장. 앱 글·목록·git 옛 기록에서 후보를 모아 SHA-1이 맞는 것만"""
+    import hashlib, subprocess
+    out_p = os.path.join(M, 'voice', 'texts.json')
+    old = (json.load(open(out_p, encoding='utf-8')).get('texts') or {}) if os.path.exists(out_p) else {}
+    names = set()
+    for ij in glob.glob(os.path.join(M, 'voice', '*', 'index.json')):
+        names |= set(json.load(open(ij, encoding='utf-8')).get('files') or [])
+    sh = lambda t: hashlib.sha1(t.encode('utf-8')).hexdigest()[:16]
+    found = {h: t for h, t in old.items() if h in names}
+    want = names - set(found)
+    HAN = re.compile('[가-힣]')
+    lit = re.compile(r"'((?:[^'\\\n]|\\.)*)'|\"((?:[^\"\\\n]|\\.)*)\"|`((?:[^`\\]|\\.)*)`")
+    texts = []
+    ls = subprocess.run(['git', 'ls-files'], cwd=ROOT, capture_output=True, text=True).stdout.split('\n')
+    for f in ls:
+        if not re.search(r'\.(html|js|json|txt|md|py)$', f) or re.match(r'media/(voice/[^/]+/index|catalog|.*photos)\.json$', f): continue
+        try: texts.append(open(os.path.join(ROOT, f), encoding='utf-8').read())
+        except Exception: pass
+    log = subprocess.run(['git', 'log', '-p', '--no-color', '--format=', '--', '*.html', '*.js', '*.txt', '*.md', '*.json',
+                          ':!media/voice/*/index.json', ':!media/catalog.json'], cwd=ROOT, capture_output=True, text=True, errors='ignore').stdout
+    texts.append('\n'.join(l[1:] for l in log.split('\n') if l[:1] in '+-' and HAN.search(l)))
+    def try_(t):
+        t = t.strip()
+        if t and HAN.search(t):
+            h = sh(t)
+            if h in want: found[h] = t; want.discard(h)
+    for s in texts:
+        if not want: break
+        pieces = [next(g for g in m.groups() if g is not None) for m in lit.finditer(s)] + s.split('\n')
+        for t in pieces:
+            if not HAN.search(t): continue
+            t = t.replace('\\"', '"').replace("\\'", "'")
+            for part in re.split(r'\$\{[^}]*\}|<[^>]*>|\\n|\n|[|=\[\]{}`]', t) + re.split(r'\$\{[^}]*\}|<[^>]*>|\\n|\n|[|/=\[\]{}"\'`]', t):
+                for q in (part, part.strip('"\'')):
+                    try_(q)
+                    sents = [x.strip() for x in re.split(r'(?<=[.!?,])\s+', q.strip()) if x.strip()]
+                    for i in range(len(sents)):
+                        for j in range(i + 1, min(len(sents), i + 4) + 1): try_(' '.join(sents[i:j]))
+                    for w in re.findall('[가-힣]+', q):
+                        for x in (w, w + '.', w + '?'): try_(x)
+    for c in range(0xAC00, 0xD7A4):   # 한 글자 소리("가.")
+        try_(chr(c)); try_(chr(c) + '.')
+    SINO = ['', '일', '이', '삼', '사', '오', '육', '칠', '팔', '구']   # 005·006 수 조각(삼천·오백만 …)
+    for d in range(1, 10):
+        for u in ['천', '백', '십', '']:
+            for g in ['', '만', '억', '조']:
+                for e in ['', '.', ',', '?']: try_(('' if d == 1 and u else SINO[d]) + u + g + e)
+    for g in ['만', '억', '조', '영']: try_(g)
+    s4 = open(os.path.join(ROOT, '004', 'poem-recite.html'), encoding='utf-8').read() if os.path.exists(os.path.join(ROOT, '004', 'poem-recite.html')) else ''
+    for key, ti, au, body in re.findall(r"(\w+):\{label:'[^']*',title:'([^']*)',author:'([^']*)',body:\[(.*?)\]", s4):   # 시: sha1("시|줄 번호|줄 글"), 0 제목·1 지은이·2부터 줄
+        lines = re.findall(r"'((?:[^'\\]|\\.)*)'", body)
+        for seq in ([ti, au] + [x for x in lines if x], [ti, au] + lines):
+            for k, t in enumerate(seq):
+                h = sh(f'{key}|{k}|{t}')
+                if t and h in want: found[h] = t; want.discard(h)
+    with open(out_p, 'w', encoding='utf-8') as f:
+        f.write('{"about": "소리 파일 이름(문장 SHA-1 앞 16자리) → 그 소리가 읽는 문장. tools/media-index.py가 만듦(손으로 고치지 않음)",\n')
+        f.write(f'"count": {len(found)}, "unknown": {len(want)},\n"texts": {{\n')
+        f.write(',\n'.join(f'{json.dumps(h)}: {json.dumps(found[h], ensure_ascii=False)}' for h in sorted(found)) + '\n}}\n')
+    return len(found), sorted(want)
+
+
 if '--check' in sys.argv:
     old = json.load(open(OUT, encoding='utf-8')) if os.path.exists(OUT) else {'items': []}
     have = {e['path'] for e in old['items'] if not e['path'].startswith(('code:', 'voice/'))}
@@ -190,6 +256,8 @@ if '--check' in sys.argv:
     sys.exit()
 
 write()
+vt, vmiss = voice_texts()
+print(f'media/voice/texts.json — 소리 {vt}개의 글 (글을 못 찾은 소리 {len(vmiss)})')
 noname = [e['path'] for e in items if e['group'] not in ('voice', 'code') and e['kind'] != '소리' and not any(re.search('[가-힣]', n) for n in e['names'])]
 print(f'media/catalog.json — {len(items)}줄 (한글 이름 없는 파일 {len(noname)})')
 if noname and '-v' in sys.argv:

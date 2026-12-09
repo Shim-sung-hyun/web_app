@@ -54,13 +54,13 @@ if (!$isAdmin) {
   echo '<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>학생 목소리 부탁</title>'
      . '<body style="font-family:\'Noto Sans KR\',sans-serif;background:#EEF2F5;color:#1C2A31;display:grid;place-items:center;min-height:90vh;margin:0">'
      . '<div style="background:#fff;border:1px solid #CFD9DF;border-radius:16px;padding:28px 30px;text-align:center;max-width:420px">'
-     . '<h1 style="font-size:20px;margin:0 0 10px">학생 목소리 부탁</h1><p style="color:#5A6A72;line-height:1.6;margin:0 0 18px">charum.org 관리자로 로그인해야 열려요.</p>'
+     . '<h1 style="font-size:20px;margin:0 0 10px">말길 소리 첨가</h1><p style="color:#5A6A72;line-height:1.6;margin:0 0 18px">charum.org 관리자로 로그인해야 열려요.</p>'
      . '<a href="' . htmlspecialchars($login) . '" style="display:inline-block;background:#2F8F78;color:#fff;text-decoration:none;padding:10px 20px;border-radius:10px">로그인</a></div>';
   exit;
 }
 ?><!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<title>학생 목소리 부탁</title>
+<title>말길 소리 첨가</title>
 <style>
 :root{--bg:#F3F1EC;--card:#fff;--ink:#1F2A30;--sub:#66737B;--line:#DCD8CF;--acc:#2F8F78;--warn:#A2432F}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Noto Sans KR','Apple SD Gothic Neo',sans-serif}
@@ -80,7 +80,7 @@ button{font:inherit;border:0;border-radius:10px;padding:8px 16px;cursor:pointer}
 .warn{background:#FBEFD9;border-radius:10px;padding:10px 12px;color:#7A5A12;font-size:14px;margin:0 0 14px}
 audio{height:30px;max-width:180px}
 </style></head><body><div class="wrap">
-<h1>학생 목소리 부탁</h1>
+<h1>말길 소리 첨가</h1>
 <p class="lead">014 차름 말길에서 등록한 말(좋아하는 음식·곳·가족)의 문장이에요. 학생 이름은 오지 않아요. 확인하고 <b>만들기</b>를 누르면, 학생 기기가 다음에 켤 때 받아 가고 여기서 지워져요. 이상한 말은 체크를 끄거나 <b>거절</b>하세요. 발음이 이상하면 '읽는 법'에 소리 나는 대로 적어요.</p>
 <div id="warn"></div><div id="list"><div class="empty">불러오는 중…</div></div>
 </div>

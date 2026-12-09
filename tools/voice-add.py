@@ -10,6 +10,7 @@
   2. 한 글자 이름("개." 등)은 "글자. 개." 로 만든 소리라 마지막 마디만 잘라 넣음
   3. 끝의 긴 조용한 꼬리는 0.25초만 남김(앞은 그대로 — 앱의 cleanF가 재생할 때 마저 다듬음)
   4. media/voice/<묶음>/index.json 의 files·used_by 에 더함(이미 있으면 used_by에 앱만 더함)
+  5. media/voice/texts.json 에 이름 → 문장을 더함(자료실에서 낱말로 찾고 글을 보여 줌)
 Azure로 만든 소리는 azure-로 시작하는 묶음(예: azure-sunhi-0.92)에만, Google 소리는 leda- 묶음에만 넣는다(목소리를 섞지 않음).
 """
 import hashlib, io, json, os, re, subprocess, sys, tempfile, zipfile
@@ -104,6 +105,18 @@ def add_to_index(idx_path, names, app):
     open(idx_path, 'w', encoding='utf-8').write(s)
 
 
+def add_texts(pairs):
+    """소리 글 목록 media/voice/texts.json 에 이름 → 문장을 더함(자료실 낱말 찾기용, tools/media-index.py와 같은 꼴)"""
+    p = os.path.join(ROOT, 'media', 'voice', 'texts.json')
+    d = json.load(open(p, encoding='utf-8')) if os.path.exists(p) else {'texts': {}}
+    tx = d.get('texts') or {}
+    tx.update(pairs)
+    with open(p, 'w', encoding='utf-8') as f:
+        f.write('{"about": "소리 파일 이름(문장 SHA-1 앞 16자리) → 그 소리가 읽는 문장. tools/media-index.py가 만듦(손으로 고치지 않음)",\n')
+        f.write(f'"count": {len(tx)}, "unknown": {d.get("unknown", 0)},\n"texts": {{\n')
+        f.write(',\n'.join(f'{json.dumps(h)}: {json.dumps(tx[h], ensure_ascii=False)}' for h in sorted(tx)) + '\n}}\n')
+
+
 def main():
     args = sys.argv[1:]
     dry = '--dry' in args
@@ -141,6 +154,7 @@ def main():
             done.append(h)
     if done:
         add_to_index(idx, done, app)
+        add_texts({L['h']: L['t'] for L in meta['lines'] if L['h'] in done})
     print('넣음 %d개 → media/voice/%s (앱 %s)' % (len(done), pack, app))
     return 0
 

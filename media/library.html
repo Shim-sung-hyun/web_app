@@ -6,7 +6,7 @@
 <title>차름 자료실</title>
 <!-- 차름 자료실(2026-11-25 선생님: 내 그림·소리를 다른 선생님도 받아 쓰게).
      목록 = catalog.json(tools/media-index.py가 만듦) − share.json의 빼는 것. 사진은 share.json photos(선생님이 photos/share-review.html에서 승인한 것)만.
-     목소리는 문장을 넣으면 문장 SHA-1 앞 16자리로 묶음마다 찾아 들려줌(목록에 문장이 없어서). 받기: 하나씩·골라서 zip(JSZip). -->
+     목소리는 낱말·문장을 넣으면 voice/texts.json(소리 이름 → 읽는 글)에서 그 말이 든 소리를 모두 찾아 글과 함께 보여 줌. 받기: 하나씩·골라서 zip(JSZip). -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <style>
   :root { --ink:#2b2a27; --soft:#6f6a60; --line:#d9d3c4; --paper:#f6f2e8; --card:#fffdf8; --pick:#ffe98a; --pickLine:#c9a52a; --link:#24527a; --btn:#34495e; }
@@ -43,6 +43,9 @@
   .vrow { padding:10px 0; border-bottom:1px dashed var(--line); }
   .vrow b { display:block; }
   .vrow small { color:var(--soft); display:block; }
+  .vrow .said { display:block; font-size:17px; margin-top:2px; }
+  .vrow .said mark { background:#f3e1a8; color:inherit; padding:0 1px; border-radius:2px; }
+  .vrow .who { display:inline-block; font-size:12.5px; color:var(--soft); margin-left:8px; }
   .vrow audio { width:100%; max-width:420px; height:36px; margin-top:4px; }
   .muted { color:var(--soft); font-size:14px; }
   code { font:13px ui-monospace,Menlo,Consolas,monospace; background:rgba(255,255,255,.6); padding:1px 4px; border-radius:3px; }
@@ -106,8 +109,8 @@
 </section>
 
 <section role="tabpanel" id="panelVoice" aria-labelledby="tabVoice" hidden>
-<p class="muted">목소리 파일은 문장으로 찾습니다. 문장을 넣으면 그 문장을 읽은 목소리가 있는지 묶음마다 찾아 들려 드려요(마침표까지 똑같이 — 예: <code>고양이는 땅에 살아요.</code>).</p>
-<div class="bar"><input type="text" id="say" placeholder="문장 (여러 개면 줄 대신 / 로 나눔)" style="flex:1 1 280px;min-width:0"><button class="main" id="sayGo">찾기</button></div>
+<p class="muted">낱말이나 문장으로 찾습니다. 그 말이 들어 있는 소리를 모두 보여 드리고, 소리마다 아래에 읽는 글을 적어 두었어요(예: <code>누구</code> → "누구일까요?" 등).</p>
+<div class="bar"><input type="text" id="say" placeholder="낱말이나 문장 (예: 소리, 누구, 먹어요)" style="flex:1 1 280px;min-width:0"><button class="main" id="sayGo">찾기</button></div>
 <div id="voices"></div>
 <div id="giftSounds"></div>
 </section>
@@ -231,28 +234,39 @@
   };
   filter();
 
-  // 목소리: 문장 → SHA-1 앞 16자리 → 묶음마다 있는지
+  // 목소리: 낱말·문장 → 그 말이 들어 있는 소리 모두(2026-12-09 선생님). 소리 이름(문장 SHA-1 앞 16자리) → 글은 voice/texts.json(tools/media-index.py가 만듦)
   const packs = Object.keys(share.voices || {});
   const idx = {};
   async function pack(p) { if (!idx[p]) { try { idx[p] = new Set((await (await fetch(`voice/${p}/index.json`, {cache:'no-cache'})).json()).files || []); } catch (e) { idx[p] = new Set(); } } return idx[p]; }
-  async function sha16(t) { const b = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 16); }
+  let TX = null;
+  async function texts() { if (!TX) { try { TX = (await (await fetch('voice/texts.json', {cache:'no-cache'})).json()).texts || {}; } catch (e) { TX = {}; } } return TX; }
+  const bare = t => t.replace(/[\s.,!?~'"“”‘’…·]/g, '');   // 띄어쓰기·문장 부호는 보지 않고 견줌
+  const mark = (t, q) => { const i = q ? t.indexOf(q) : -1; return i < 0 ? esc(t) : esc(t.slice(0, i)) + '<mark>' + esc(q) + '</mark>' + esc(t.slice(i + q.length)); };
+  let vHits = [], vMore = 0;
+  function drawVoices() {
+    const rows = vHits.slice(0, vMore);
+    $('voices').innerHTML = `<p class="muted">${vHits.length}개 찾았어요.</p>` + rows.map(r => {
+      const v = share.voices[r.p], src = `voice/${r.p}/${r.h}.mp3`;
+      return `<div class="vrow"><audio controls preload="none" src="${src}"></audio> <a href="${src}" download="${esc(r.t.replace(/[\\/:*?"<>|]/g, '').slice(0, 60))}.mp3">받기</a>
+        <span class="said">${mark(r.t, r.q)}</span><small>${esc(v.credit || r.p)}${v.terms ? ' — ' + esc(v.terms) : ''}</small></div>`;
+    }).join('') + (vHits.length > vMore ? `<p><button id="sayMore">더 보기 (${vHits.length - vMore}개 남음)</button></p>` : '');
+    if ($('sayMore')) $('sayMore').onclick = () => { vMore += 40; drawVoices(); };
+  }
   $('sayGo').onclick = async () => {
-    const lines = $('say').value.split('/').map(s => s.trim()).filter(Boolean);
-    if (!lines.length) return;
+    const q = $('say').value.trim(), qb = bare(q);
+    if (!qb) return;
     $('voices').innerHTML = '<p class="muted">찾는 중…</p>';
-    let html = '';
-    for (const t of lines) {
-      const h = await sha16(t); let found = 0;
-      for (const p of packs) {
-        if (!(await pack(p)).has(h)) continue;
-        found++;
-        const v = share.voices[p], src = `voice/${p}/${h}.mp3`;
-        html += `<div class="vrow"><b>${esc(t)}</b><small>${esc(v.credit || p)}${v.terms ? ' — ' + esc(v.terms) : ''}</small>
-          <audio controls preload="none" src="${src}"></audio> <a href="${src}" download="${esc(t.replace(/[\\/:*?"<>|]/g, ''))}.mp3">받기</a></div>`;
-      }
-      if (!found) html += `<div class="vrow"><b>${esc(t)}</b><small>이 문장을 읽은 목소리가 없어요(마침표·띄어쓰기까지 같아야 찾음).</small></div>`;
+    const tx = await texts(), sets = await Promise.all(packs.map(pack));
+    vHits = [];
+    for (const [h, t] of Object.entries(tx)) {
+      if (!bare(t).includes(qb)) continue;
+      packs.forEach((p, i) => { if (sets[i].has(h)) vHits.push({h, t, p, q: t.includes(q) ? q : ''}); });
     }
-    $('voices').innerHTML = html;
+    // 똑같은 말 → 그 말로 시작 → 짧은 글 차례
+    const rank = r => (bare(r.t) === qb ? 0 : bare(r.t).startsWith(qb) ? 1 : 2);
+    vHits.sort((a, b) => rank(a) - rank(b) || a.t.length - b.t.length || a.t.localeCompare(b.t, 'ko') || packs.indexOf(a.p) - packs.indexOf(b.p));
+    if (!vHits.length) { $('voices').innerHTML = `<div class="vrow"><b>${esc(q)}</b><small>이 말이 들어 있는 소리가 없어요.</small></div>`; return; }
+    vMore = 40; drawVoices();
   };
   $('say').onkeydown = e => { if (e.key === 'Enter') $('sayGo').click(); };
 

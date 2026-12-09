@@ -36,7 +36,7 @@ charum.org 서버에 올리는 파일의 원본입니다. GitHub Pages에서는 
                     주소: https://www.charum.org/charum-api/relay-admin.php
   voice-lib.php     학생 목소리 부탁 공통 부분(기록 폴더 voice-req-data/ 웹에서 막음, ElevenLabs v3로 Hope·MyungIn 부르기 — 2026-12-06 Google에서 바꿈). 2026-12-04
   voice-req.php     014 내 말판이 등록한 말의 문장을 보내고(ask)·받아 가고(get)·받았다고 알림(ack → 지움). 점검 ?ping
-  voice-admin.php   학생 목소리 부탁 관리자 화면(관리자 로그인) — 읽는 법 고치기·빼기·만들기·거절.
+  voice-admin.php   말길 소리 첨가(옛 이름 학생 목소리 부탁) 관리자 화면(관리자 로그인) — 읽는 법 고치기·빼기·만들기·거절.
                     주소: https://www.charum.org/charum-api/voice-admin.php
   photo-tidy-lib.php · photo-tidy.php  014 차름 말길 음식·곳 사진 다듬기(2026-12-09). 기기가 사진을 보내고(ask)·받아 가고(get)·받았다고 알림(ack → 지움)·지움(drop).
                     기록 photo-tidy-data/(웹에서 막음). 한도: IP 하루 30장 · 한 장 2MB · 쌓이는 부탁 300 · 30일. 점검 ?ping → "version": "2026-12-09"

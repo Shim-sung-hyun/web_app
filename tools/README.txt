@@ -19,6 +19,7 @@
   find-media.py    낱말로 찾기(비슷한 말·영어 이름·보관함까지) → 번호 붙인 그림 모음 한 장(/tmp/charum-find/) · --prompt 글(■ 항목마다 있는지)
                    · --say "문장"(목소리 있는지) · --style 연필 · --all(받은 원본까지)
   media-index.py   전체 목록 media/catalog.json 만들기(폴더마다의 목록·보관함·목소리 묶음·코드 그림을 모음) · --check 낡았는지만
+                   · 목소리 글 목록 media/voice/texts.json(소리 이름 → 읽는 글)도 함께 만듦(앱 글·git 옛 기록에서 SHA-1이 맞는 문장, 1분쯤). voice-add.py는 넣을 때 바로 더함
                    비슷한 말·파일 이름 한글은 media/synonyms.json. 그림·소리를 넣거나 옮긴 뒤 돌림
   hooks/media-guard.py  Claude Code hook(.claude/settings.json) — 세션 시작·프롬프트 글 쓸 때 위 둘을 저절로 돌려 알려 줌(사람이 돌릴 일 없음)
  [그림 자르기 — 받은 jpg에서 투명 webp로]
@@ -64,16 +65,16 @@
                    · doc·ppt·xls(soffice, 2026-12-07) · --ocr 스캔 pdf·jpg를 tesseract 한국어로(OMP_THREAD_LIMIT=1, 설치법은 머리글)
                    · --keep 폴더 원본 남기기(실험 책 쪽 사진처럼 그림이 많은 것은 OCR보다 Claude가 직접 Read로 보는 편이 정확). 쓰는 곳: 과학 실험들.
  [선생님 화면 도구 — 브라우저로 여는 html(주소: https://shim-sung-hyun.github.io/web_app/ + 경로). 자리는 옮기지 않음(주소가 바뀌면 불편)]
-  tools/index.html                  도구 모음 한 장(선생님이 열어 보는 곳, https://shim-sung-hyun.github.io/web_app/tools/) — 아래 화면을 새로 만들거나 바꾸면 여기도 함께 고침
+  tools/index.html                  도구 모음 한 장(탭 넷: 차름 자료실(자료실을 안에 띄움)·키·연결·말로 맡기는 일·관리 — 2026-12-09, 선생님이 열어 보는 곳, https://shim-sung-hyun.github.io/web_app/tools/) — 아래 화면을 새로 만들거나 바꾸면 여기도 함께 고침
   media/voice/voice-maker.html      목소리 만들기(?app=010처럼 앱 고르기) → 받은 zip은 voice-add.py · ?app=014(&pack=orus-0.92) 014 학생 목소리 · ?audition=014 목소리 후보 들어 보기(Azure·Google 여러 목소리로 같은 문장, ★ 고른 줄을 Claude에게)
   media/prompts/copy.html           프롬프트 복사(?f=파일이름, 단추로 복사·복사한 장은 노랗게) — 새 글은 FILES에 한 줄
-  media/library.html                자료실(탭: 그림·사진 / 목소리 / 자료 보내기 — 2026-11-26 다른 선생님이 그림·소리를 보냄 → donate-admin "새로 온 자료" → "자료 정리해 줘"(media/contrib/CONTRIB.md)) — 다른 선생님도 그림·배경·소품·사진(승인한 것만)을 찾아 보고 받기·zip, 목소리는 문장으로 찾아 듣고 받기. 나누는 범위 media/share.json(2026-11-25)
+  media/library.html                자료실(목소리는 낱말로 찾고 소리마다 읽는 글을 보여 줌 — media/voice/texts.json, 2026-12-09 · 탭: 그림·사진 / 목소리 / 자료 보내기 — 2026-11-26 다른 선생님이 그림·소리를 보냄 → donate-admin "새로 온 자료" → "자료 정리해 줘"(media/contrib/CONTRIB.md)) — 다른 선생님도 그림·배경·소품·사진(승인한 것만)을 찾아 보고 받기·zip, 목소리는 문장으로 찾아 듣고 받기. 나누는 범위 media/share.json(2026-11-25)
   charum.org/charum-api/share-review.php  사진 나눔 승인(관리자 로그인, 원본 server/charum-api/share-review.php, 2026-11-26 잠금) — 고른 사진의 "승인 줄"을 Claude에게 → Claude가 media/share.json의 photos를 고침
   charum.org/charum-api/donate-admin.php  기증 사진·자료 확인(관리자 로그인) — 옛 media/photos/review.html(확인 글자)과 share-review.html은 이 두 화면으로 넘겨 주기만(2026-11-26)
   media/photos/collect.html         사진 모으기 · snap.html 사진 넣기 · review.html 사진 검토(절차 media/photos/REVIEW.md)
   media/stage/install.html          무대 설치(장소 고르기부터 — AI로 채우기: 제미나이 키·Gemini 3.5 Flash Lite, 그림풍·AI 고르기, 내 저장소 그림 열기 — GitHub 공개 저장소 주소를 넣어 누구나) · arrange.html 배치 고치기 · touchup.html 소품 손질(짝 src-align.py)
   media/stage/prop-room.html        소품실 보기(짝 prop-room.py) · test.html 무대 보기 · hide-test.html 숨기기 시험(?place=) · hide-judge.html 숨기기 평가
-  charum.org/charum-api/voice-admin.php  학생 목소리 부탁(관리자 로그인, 원본 server/charum-api/voice-admin.php, 2026-12-04) — 014 내 말판 등록한 말 → 확인·만들기 → 기기가 받아 감
+  charum.org/charum-api/voice-admin.php  말길 소리 첨가(옛 이름 학생 목소리 부탁, 2026-12-09 이름 바꿈, 관리자 로그인, 원본 server/charum-api/voice-admin.php, 2026-12-04) — 014 내 말판 등록한 말 → 확인·만들기 → 기기가 받아 감
   charum.org/charum-api/usage-admin.php  앱 사용 횟수(관리자 로그인, 원본 server/charum-api/usage-admin.php, 2026-11-23)
   tools/gemini-model-test.html      AI 키 확인 — Gemini 키·Cloudflare 토큰(charum-ai Worker /analyze로 내 계정 사진 분석)을 같은 사진으로, 시간·빠르기 순위, 1분 넘으면 중지, 표시된 모델 차례로(2026-11-25 Cloudflare 합침) · 동의 안 된 Cloudflare 계정은 "Meta 모델 사용에 동의하고 계속" 단추(워커 /agree, 누를 때만)
   gemini_guide · google-tts_guide · cloudflare_guide · azure_guide · elevenlabs_guide · bing_guide .html  키·서비스 받는 법(서비스마다 하나, 저장소 맨 위) — 필요한 곳은 여기에 링크만(2026-11-23)

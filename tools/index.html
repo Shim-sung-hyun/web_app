@@ -6,12 +6,15 @@
 <title>차름 도구 모음</title>
 <!-- 선생님이 직접 여는 도구 한 장(2026-11-23 선생님: 필요할 때 이 페이지만 열어서 확인).
      목록의 원본은 tools/README.txt '[선생님 화면 도구]' — 화면 도구를 새로 만들거나 바꾸면 거기와 여기를 함께 고침.
-     아래 '말로 맡기는 일'은 Claude 세션이 tools/의 스크립트로 하는 일 — 선생님은 말만 하면 됨. -->
+     아래 '말로 맡기는 일'은 Claude 세션이 tools/의 스크립트로 하는 일 — 선생님은 말만 하면 됨.
+     2026-12-09 선생님: 탭 네 개만(차름 자료실 · 키·연결 · 말로 맡기는 일 · 관리). 자료실은 자료실 화면을 그대로 안에 띄움.
+     관리 = 사진 나눔 승인 · 기증 사진·자료 확인 · 말길 소리 첨가(옛 이름 '학생 목소리 부탁') · 앱 사용 횟수.
+     목소리 만들기·프롬프트 복사·사진 모으기·무대 도구 화면은 이 페이지에서 뺐음(주소는 그대로, 목록은 tools/README.txt). -->
 <style>
   :root { --ink:#2b2a27; --soft:#6f6a60; --line:#d9d3c4; --paper:#f6f2e8; --mark:#8a5a2b; --link:#24527a; }
   * { box-sizing:border-box; }
   body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.65 "Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif; }
-  main { max-width:820px; margin:0 auto; padding:28px 16px 80px; }
+  main { max-width:980px; margin:0 auto; padding:28px 16px 80px; }
   h1 { font-size:24px; margin:0 0 4px; letter-spacing:-.01em; }
   .lead { color:var(--soft); margin:0 0 18px; font-size:15px; }
   nav { display:flex; flex-wrap:wrap; gap:4px 14px; font-size:15px; padding:10px 0 12px; border-bottom:1px solid var(--line); }
@@ -32,75 +35,33 @@
   .say span { display:block; color:var(--soft); font-size:14px; }
   code { font:13px/1.4 ui-monospace,Menlo,Consolas,monospace; background:rgba(255,255,255,.6); padding:1px 4px; border-radius:3px; overflow-wrap:anywhere; }
   .lock { font-weight:400; font-size:12px; color:var(--soft); border:1px solid var(--line); border-radius:3px; padding:0 5px; margin-left:4px; }
+  .tabs { display:flex; flex-wrap:wrap; gap:2px; border-bottom:2px solid var(--ink); margin:18px 0 16px; }
+  .tabs button { font:inherit; font-size:16px; font-weight:700; color:var(--soft); background:none; border:0; border-bottom:4px solid transparent; margin-bottom:-2px; padding:8px 14px 6px; cursor:pointer; }
+  .tabs button[aria-selected="true"] { color:var(--ink); border-bottom-color:var(--ink); }
+  .tabs button:focus-visible { outline:2px solid var(--link); outline-offset:2px; }
+  .note { color:var(--soft); font-size:14px; margin:0 0 8px; }
+  #libFrame { display:block; width:100%; height:80vh; border:0; background:var(--paper); }
+  @media (max-width:520px) { .tabs button { padding:8px 9px 6px; font-size:15px; } }
   footer { margin-top:40px; color:var(--soft); font-size:13px; }
 </style>
 </head>
 <body>
 <main>
 <h1>차름 도구 모음</h1>
-<p class="lead">선생님이 직접 여는 화면들입니다. 이름을 누르면 열립니다. 화면에서 받은 파일은 대부분 Claude 세션에 올리면 이어서 넣어 줍니다.</p>
-<nav>
-  <a href="#share">나눔</a><a href="#voice">소리</a><a href="#prompt">그림·프롬프트</a><a href="#photo">사진</a><a href="#stage">무대</a><a href="#key">키·연결</a><a href="#admin">관리</a><a href="#say">말로 맡기는 일</a>
-</nav>
+<p class="lead">선생님이 직접 여는 화면들입니다. 이름을 누르면 열립니다.</p>
+<div class="tabs" role="tablist">
+  <button role="tab" id="tabLib" aria-controls="panelLib" aria-selected="true">차름 자료실</button>
+  <button role="tab" id="tabKey" aria-controls="panelKey" aria-selected="false">키·연결</button>
+  <button role="tab" id="tabSay" aria-controls="panelSay" aria-selected="false">말로 맡기는 일</button>
+  <button role="tab" id="tabAdmin" aria-controls="panelAdmin" aria-selected="false">관리</button>
+</div>
 
-<h2 id="voice">소리</h2>
-<dl>
-  <dt><a href="../media/voice/voice-maker.html">목소리 만들기</a></dt>
-  <dd>앱에 아직 없는 문장만 골라 같은 목소리로 만들어 zip으로 받습니다. 발음이 이상하면 <code>쇠똥구리. = 쐬똥구리.</code>처럼 읽는 법을 붙입니다.
-    <span class="places">앱 골라 열기: <a href="../media/voice/voice-maker.html?app=008">008</a><a href="../media/voice/voice-maker.html?app=010">010</a></span>
-    <span class="places">목소리 후보 들어 보기(새 묶음 고르기 전): <a href="../media/voice/voice-maker.html?audition=014">014 학생 목소리</a></span>
-    <span class="then">받은 zip을 Claude 세션에 올리고 "목소리 넣어 줘"</span></dd>
-</dl>
+<section role="tabpanel" id="panelLib" aria-labelledby="tabLib">
+<p class="note">그림·사진·목소리를 찾아 받습니다. 다른 선생님께는 <a href="../media/library.html" target="_blank" rel="noopener">자료실 주소</a>를 드리면 됩니다(새 창으로 열림).</p>
+<iframe id="libFrame" title="차름 자료실" loading="lazy" src="../media/library.html"></iframe>
+</section>
 
-<h2 id="prompt">그림·프롬프트</h2>
-<dl>
-  <dt><a href="../media/prompts/copy.html">프롬프트 복사</a></dt>
-  <dd>Claude가 만든 그림 프롬프트를 한 장씩 단추로 복사합니다. 복사한 장은 노랗게 남습니다(이 브라우저에만). 위 목록에서 글을 고릅니다.
-    <span class="then">받은 그림은 폴더째 Claude 세션에 올리기</span></dd>
-</dl>
-
-<h2 id="share">나눔 <small>다른 선생님께 자료 나누기</small></h2>
-<dl>
-  <dt><a href="../media/library.html">차름 자료실</a></dt>
-  <dd>그림·배경·소품·사진을 낱말로 찾아 보고, 하나씩 받거나 골라서 zip으로 받습니다. 목소리는 문장으로 찾아 듣고 받습니다. <b>자료 보내기</b> 탭으로 다른 선생님이 그림·소리를 보낼 수 있고, 기증 사진·자료 화면(관리)의 "새로 온 자료"에서 보고 골라 보낸 뒤 Claude에게 "자료 정리해 줘"라고 하면 자료실에 올라갑니다. 다른 선생님께는 이 주소를 드리면 됩니다.
-    <span class="then">조건: 비영리·출처 "차름(charum.org)" 표시(CC BY-NC 4.0). ElevenLabs 목소리는 'elevenlabs.io' 표시도</span></dd>
-  <dt><a href="https://www.charum.org/charum-api/share-review.php" target="_blank" rel="noopener">사진 나눔 승인</a> <small class="lock">관리자 로그인</small> <small>회원 메뉴 "사진 나눔" 탭</small></dt>
-  <dd>자료실에 올릴 사진을 크게 보며 고릅니다. 사진 옆에 만화풍 그림도 보이니, 글자가 뭉개졌으면 "그림 고치기"에 표시하세요. 승인한 사진만 나뉩니다. charum.org에 관리자로 로그인해야 열립니다.
-    <span class="then">'승인 줄 복사'를 눌러 Claude 대화에 붙이기</span></dd>
-</dl>
-
-<h2 id="photo">사진</h2>
-<dl>
-  <dt><a href="../media/photos/collect.html">사진 모으기</a></dt>
-  <dd>찍어 둔 사진을 여러 장 올리면 Gemini가 사진마다 이름·장소·쓸 앱을 골라 주고, 사람·얼굴·이름·번호가 보이는 사진은 막습니다.</dd>
-  <dt><a href="../media/photos/snap.html">사진 넣기</a></dt>
-  <dd>휴대폰에서 찍은 사진을 저장소로 바로 보냅니다. 처음 한 번만 GitHub 열쇠를 넣습니다(열쇠는 그 휴대폰에만 남음).</dd>
-  <dt><a href="https://www.charum.org/charum-api/donate-admin.php" target="_blank" rel="noopener">기증 사진·자료 확인</a> <small class="lock">관리자 로그인</small></dt>
-  <dd>선생님들이 기증한 사진과 자료실로 보낸 그림·소리를 한곳에서 보고 고릅니다. 얼굴·이름·번호판·학교 이름이 보이면 지웁니다.
-    <span class="then">고른 것 보내기 → Claude에게 "기증 사진 정리해 줘" / "자료 정리해 줘"</span></dd>
-</dl>
-
-<h2 id="stage">무대 <small>숨은 동물 찾기 등의 장면</small></h2>
-<dl>
-  <dt><a href="../media/stage/install.html">무대 설치도구</a></dt>
-  <dd>장소를 한국어로 적으면 AI(제미나이 키)가 소품 목록과 그림 프롬프트를 지어 주고(그림풍·부탁할 AI 고르기), 그림 불러오기 → 소품 손질 → 배경 위에 놓아 보기 → 확정까지 다섯 단계로 새 장면을 만듭니다. '내 저장소 그림 열기'에 GitHub 저장소 주소를 넣으면 그 안의 무대를 손질부터 하거나, 그림만 골라 새 무대를 만들 수 있습니다(누구나 — 공개 저장소).</dd>
-  <dt><a href="../media/stage/touchup.html">소품 손질</a></dt>
-  <dd>남은 흰 점을 붓으로 직접 손보고 바로 저장합니다. 모든 장면을 고를 수 있습니다.</dd>
-  <dt><a href="../media/stage/prop-room.html">소품실</a></dt>
-  <dd>모든 무대 소품을 한곳에서 둘러봅니다. 소품을 누르면 '빌려 쓰는 줄'이 복사됩니다.
-    <span class="then">복사한 줄을 Claude 대화에 붙이기 — 다른 무대 소품을 새로 받지 않고 빌려 씀</span></dd>
-  <dt><a href="../media/stage/arrange.html">배치 고치기</a></dt>
-  <dd>무대가 짠 판에서 어색한 소품을 끌어 옮기거나 크기를 바꾸고, 빼거나 더합니다.</dd>
-  <dt><a href="../media/stage/hide-test.html">숨기기 시험</a></dt>
-  <dd>장면마다 동물이 어떻게 숨는지 여러 판을 봅니다.
-    <span class="places" id="hidePlaces"></span></dd>
-  <dt><a href="../media/stage/hide-judge.html">숨기기 평가</a></dt>
-  <dd>숨긴 판을 보고 잘 숨었는지 매깁니다.</dd>
-  <dt><a href="../media/stage/test.html">무대 보기</a></dt>
-  <dd>장면을 새 판으로 계속 띄워 보며 그림자·먼 것 흐림·자리 보기를 켜고 끕니다.</dd>
-</dl>
-
-<h2 id="key">키·연결</h2>
+<section role="tabpanel" id="panelKey" aria-labelledby="tabKey" hidden>
 <dl>
   <dt><a href="gemini-model-test.html">AI 키 확인 (Gemini · Cloudflare)</a></dt>
   <dd>Gemini 키와 Cloudflare 토큰이 잘 돌아가는지 같은 사진으로 확인합니다. 모델마다 사진 분석이 되는지, 얼마나 빨리 답하는지 보고(무료 모델 비교), 차례로 돌리면 두 회사 모델이 한 빠르기 순위로 나옵니다. 1분이 넘으면 중지합니다. Cloudflare 계정이 사진 분석 모델 동의를 안 했으면 동의 단추가 나와 한 번에 해결됩니다.</dd>
@@ -109,16 +70,10 @@
     <a href="../gemini_guide.html">Gemini</a><a href="../google-tts_guide.html">Google 목소리</a><a href="../azure_guide.html">Azure 목소리</a><a href="../elevenlabs_guide.html">ElevenLabs</a><a href="../bing_guide.html">빙 그림</a><a href="../cloudflare_guide.html">Cloudflare</a>
   </span></dd>
 </dl>
+</section>
 
-<h2 id="admin">관리</h2>
-<dl>
-  <dt><a href="https://www.charum.org/charum-api/voice-admin.php" target="_blank" rel="noopener">학생 목소리 부탁</a> <small class="lock">관리자 로그인</small></dt>
-  <dd>014 차름 말길에서 등록한 말(좋아하는 음식·곳·가족)의 문장이 옵니다. 읽는 법을 고치거나 빼고 '만들기'를 누르면 학생 기기가 다음에 켤 때 받아 갑니다. 학생 이름은 오지 않습니다.</dd>
-  <dt><a href="https://www.charum.org/charum-api/usage-admin.php" target="_blank" rel="noopener">앱 사용 횟수</a> <small class="lock">관리자 로그인</small></dt>
-  <dd>앱마다 날짜별로 몇 번 열렸는지(같은 기기·같은 날은 한 번), 한 판을 끝까지 마친 수가 얼마인지 봅니다. charum.org에 관리자로 로그인해야 열립니다.</dd>
-</dl>
-
-<h2 id="say">말로 맡기는 일 <small>화면 없이 Claude 세션에 이렇게 말하면 됩니다</small></h2>
+<section role="tabpanel" id="panelSay" aria-labelledby="tabSay" hidden>
+<p class="note">화면 없이 Claude 세션에 이렇게 말하면 됩니다.</p>
 <ul class="say">
   <li><q>○○ 그림 있는지 찾아 줘</q><span>새로 그리기 전에 저장소·보관함에서 찾아 그림 모음 한 장으로 보여 드립니다.</span></li>
   <li><q>○○ 그림 프롬프트 만들어 줘</q><span>프롬프트 글을 만들어 위 '프롬프트 복사' 주소로 드립니다.</span></li>
@@ -128,13 +83,52 @@
   <li><q>○○ 앱 캡처해 줘</q><span>전자칠판·태블릿 가로·세로·휴대폰 네 크기로 찍습니다.</span></li>
   <li><q>없는 파일 검사해 줘</q><span>앱이 부르는 그림·소리가 다 있는지 봅니다.</span></li>
 </ul>
+</section>
 
-<footer>도구를 새로 만들거나 바꾸면 이 페이지와 <code>tools/README.txt</code>를 함께 고칩니다. · 최종 수정 2026-11-26</footer>
+<section role="tabpanel" id="panelAdmin" aria-labelledby="tabAdmin" hidden>
+<p class="note">모두 charum.org에 관리자로 로그인해야 열립니다.</p>
+<dl>
+  <dt><a href="https://www.charum.org/charum-api/share-review.php" target="_blank" rel="noopener">사진 나눔 승인</a> <small class="lock">관리자 로그인</small></dt>
+  <dd>자료실에 올릴 사진을 크게 보며 고릅니다. 사진 옆에 만화풍 그림도 보이니, 글자가 뭉개졌으면 "그림 고치기"에 표시하세요. 승인한 사진만 나뉩니다.
+    <span class="then">'승인 줄 복사'를 눌러 Claude 대화에 붙이기</span></dd>
+  <dt><a href="https://www.charum.org/charum-api/donate-admin.php" target="_blank" rel="noopener">기증 사진·자료 확인</a> <small class="lock">관리자 로그인</small></dt>
+  <dd>선생님들이 기증한 사진과 자료실로 보낸 그림·소리를 한곳에서 보고 고릅니다. 얼굴·이름·번호판·학교 이름이 보이면 지웁니다.
+    <span class="then">고른 것 보내기 → Claude에게 "기증 사진 정리해 줘" / "자료 정리해 줘"</span></dd>
+  <dt><a href="https://www.charum.org/charum-api/voice-admin.php" target="_blank" rel="noopener">말길 소리 첨가</a> <small class="lock">관리자 로그인</small></dt>
+  <dd>014 차름 말길에서 등록한 말(좋아하는 음식·곳·가족)의 문장이 옵니다. 읽는 법을 고치거나 빼고 '만들기'를 누르면 학생 기기가 다음에 켤 때 받아 갑니다. 학생 이름은 오지 않습니다.</dd>
+  <dt><a href="https://www.charum.org/charum-api/usage-admin.php" target="_blank" rel="noopener">앱 사용 횟수</a> <small class="lock">관리자 로그인</small></dt>
+  <dd>앱마다 날짜별로 몇 번 열렸는지(같은 기기·같은 날은 한 번), 한 판을 끝까지 마친 수가 얼마인지 봅니다.</dd>
+</dl>
+</section>
+
+<footer>도구를 새로 만들거나 바꾸면 이 페이지와 <code>tools/README.txt</code>를 함께 고칩니다. · 최종 수정 2026-12-09</footer>
 </main>
 <script>
-// 숨기기 시험: 장면마다 바로 가기
-const P=[['forest','숲'],['grassland','초원'],['desert','사막'],['polar','북극'],['ground','들판'],['mudflat','갯벌'],['wetland','논·습지'],['pond','강·호수'],['water','물속'],['sea','바닷속'],['underground','땅속'],['sky','하늘']];
-document.getElementById('hidePlaces').innerHTML='장면: '+P.map(([k,n])=>'<a href="../media/stage/hide-test.html?place=nature/'+k+'">'+n+'</a>').join('');
+// 탭 — 주소 끝 #key · #say · #admin 이면 그 탭으로(옛 주소 #voice·#share 등은 자료실)
+(() => {
+  const tabs = [['tabLib', 'panelLib', ''], ['tabKey', 'panelKey', 'key'], ['tabSay', 'panelSay', 'say'], ['tabAdmin', 'panelAdmin', 'admin']];
+  function show(id, push) {
+    for (const [t, p, h] of tabs) {
+      const on = t === id;
+      document.getElementById(t).setAttribute('aria-selected', on);
+      document.getElementById(p).hidden = !on;
+      if (on && push) history.replaceState(null, '', h ? '#' + h : location.pathname + location.search);
+    }
+  }
+  for (const [t] of tabs) document.getElementById(t).onclick = () => show(t, true);
+  const fromHash = () => { const hit = tabs.find(([, , h]) => h && '#' + h === location.hash); show(hit ? hit[0] : 'tabLib'); };
+  addEventListener('hashchange', fromHash); fromHash();
+})();
+// 자료실 틀 높이를 안의 내용만큼(같은 주소라 안을 볼 수 있음) — 안 되면 화면 높이 80%
+(() => {
+  const f = document.getElementById('libFrame');
+  f.addEventListener('load', () => {
+    try {
+      const d = f.contentDocument, fit = () => { f.style.height = Math.max(400, d.documentElement.scrollHeight) + 'px'; };
+      new ResizeObserver(fit).observe(d.body); fit();
+    } catch (e) {}
+  });
+})();
 </script>
 </body>
 </html>
