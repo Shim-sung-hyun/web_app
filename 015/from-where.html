@@ -33,6 +33,7 @@ body:not(.setup) #setupView{display:none}
 .opt span{display:block;font-size:13px;color:#857565}
 .opt.on{background:var(--c);border-color:var(--c);color:#fff}
 .opt.on span{color:#FBE7D7}
+.vnote{margin:10px 0 0;font-size:13px;color:#857565}
 .startWrap{position:sticky;bottom:0;padding:14px 0 18px;background:linear-gradient(rgba(248,244,237,0),var(--paper) 30%)}
 #startBtn{display:block;width:100%;border:0;border-radius:10px;background:var(--c);color:#fff;font:400 26px var(--f-display);padding:14px;cursor:pointer}
 
@@ -124,6 +125,7 @@ body.admin #cover{display:block}
       <button class="opt on" data-v="1">켜기</button>
       <button class="opt" data-v="0">끄기</button>
     </div>
+    <p id="vNote" class="vnote"></p>
   </div>
   <div class="startWrap"><button id="startBtn">시작</button></div>
 </div>
@@ -149,7 +151,7 @@ body.admin #cover{display:block}
   <p><b>이어서</b> — 멈춘 곳부터 계속합니다.</p>
   <p><b>처음부터 다시</b> — 같은 설정으로 새로 섞어 처음부터 합니다.</p>
   <p><b>설정 바꾸기</b> — 처음 설정 화면으로 돌아갑니다.</p>
-  <p>학생이 맞는 곳을 누르면 생산물이 그곳으로 들어가고 "쌀은 논밭에서 나요."라고 말합니다. 다른 곳을 누르면 아무 일도 일어나지 않습니다. 8초 동안 고르지 않으면 이름을 다시 말하고, 16초가 지나면 맞는 곳의 테두리가 진해집니다.</p>
+  <p>앱이 "쌀. 어디에서 났을까요?"라고 묻습니다. 학생이 맞는 곳을 누르면 생산물이 그곳으로 들어가고 "쌀은 논밭에서 나요."라고 말합니다. 다른 곳을 누르면 아무 일도 일어나지 않습니다. 8초 동안 고르지 않으면 한 번 더 묻고, 16초가 지나면 맞는 곳의 테두리가 진해집니다.</p>
   <p>관리 메뉴는 오른쪽 아래 버튼을 3초 누른 뒤 왼쪽 위에 나오는 점을 누르면 열립니다.</p>
 </div>
 
@@ -464,27 +466,64 @@ const eun = w => w + (hasBatchim(w) ? '은' : '는');
 /* ── 시간·말 ── 관리 메뉴를 열면 멈추고, 이어서 하면 그 단계를 처음부터 */
 function later(fn, ms) { const run = S.run; const t = setTimeout(() => { if (run === S.run && !S.admin) fn(); }, ms); S.timers.push(t); return t; }
 function clearTimers() { S.timers.forEach(clearTimeout); S.timers = []; }
+/* 목소리: 이 앱이 하는 말이 elevenlabs-roger 묶음에 모두 있으면 그 소리, 하나라도 없으면 수업 전체를 기기 목소리로(섞지 않음) */
+const VPACK = M + 'voice/elevenlabs-roger/';
+const VCREDIT = '목소리: elevenlabs.io (ElevenLabs)';
+const LINES = () => {
+  const L = ['어디에서 나는지 봐요.', '어디에서 났을까요?', '눌러 봐요.', '모아 봐요.', '다 했어요.'];
+  Object.values(PLACES).forEach(p => L.push(p.name + '.', p.name + '에서 나요.'));
+  GOODS.forEach(g => L.push(g.n + '.', eun(g.n) + ' ' + PLACES[g.at].name + '에서 나요.'));
+  return L;
+};
+window.__voiceLines = LINES;   /* 제작자용: 콘솔에서 __voiceLines() */
+const V = { files: false, hash: new Map(), audio: null, gen: 0 };
+fetch(VPACK + 'index.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : { files: [] }).then(async j => {
+  const have = new Set(j.files || []);
+  const L = LINES(), hs = await Promise.all(L.map(t => VoiceKit.sha16(t)));
+  L.forEach((t, i) => V.hash.set(t, hs[i]));
+  V.files = hs.every(h => have.has(h));
+  $('#vNote').textContent = V.files ? VCREDIT : '기기 목소리로 말합니다.';
+}).catch(() => { $('#vNote').textContent = '기기 목소리로 말합니다.'; });
+
 let koVoice = null;
 function pickVoice() { if (!koVoice && window.VoiceKit) koVoice = VoiceKit.pickKoVoice(); }
 if (window.speechSynthesis) speechSynthesis.onvoiceschanged = () => { koVoice = null; pickVoice(); };
+/* say(말 또는 [말, 말…], 끝나면) — 여러 마디는 0.3초씩 쉬며 차례로 */
 function say(text, done) {
-  const run = S.run;
-  const fin = () => { if (run === S.run && !S.admin && done) done(); };
-  if (opt.snd !== '1' || !window.speechSynthesis) { later(fin, 600 + text.length * 120); return; }
-  const go = () => {
-    if (run !== S.run || S.admin) return;
-    speechSynthesis.cancel();
-    pickVoice();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'ko-KR'; u.rate = 0.9; if (koVoice) u.voice = koVoice;
-    let ended = false; const end = () => { if (ended) return; ended = true; fin(); };
-    u.onend = end; u.onerror = end;
-    later(end, 1500 + text.length * 300);   /* onend가 오지 않는 기기 대비 */
-    speechSynthesis.speak(u);
+  const list = Array.isArray(text) ? text : [text];
+  hush();   /* 새 말은 하던 말을 끊고 시작 */
+  const run = S.run, gen = V.gen;
+  const fin = () => { if (run === S.run && gen === V.gen && !S.admin && done) done(); };
+  if (opt.snd !== '1') { later(fin, 600 + list.join('').length * 120); return; }
+  const one = i => {
+    if (run !== S.run || gen !== V.gen || S.admin) return;
+    if (i >= list.length) { fin(); return; }
+    sayOne(list[i], () => { if (i + 1 < list.length) later(() => one(i + 1), 300); else one(i + 1); });
   };
-  if (window.VoiceKit && VoiceKit.fsBusy()) VoiceKit.afterFull(go); else go();
+  if (window.VoiceKit && VoiceKit.fsBusy()) VoiceKit.afterFull(() => one(0)); else one(0);
 }
-function hush() { if (window.speechSynthesis) speechSynthesis.cancel(); }
+function sayOne(t, next) {
+  const run = S.run, gen = V.gen;
+  let ended = false; const end = () => { if (ended || run !== S.run || gen !== V.gen) return; ended = true; next(); };
+  later(end, 2500 + t.length * 300);   /* 끝 알림이 오지 않는 기기 대비 */
+  const h = V.hash.get(t);
+  if (V.files && h) {
+    const a = new Audio(VPACK + h + '.mp3'); V.audio = a;
+    a.onended = end; a.onerror = () => deviceOne(t, end);
+    const pr = a.play(); if (pr && pr.catch) pr.catch(() => deviceOne(t, end));
+    return;
+  }
+  deviceOne(t, end);
+}
+function deviceOne(t, end) {
+  if (!window.speechSynthesis) { later(end, 600 + t.length * 120); return; }
+  pickVoice();
+  const u = new SpeechSynthesisUtterance(t);
+  u.lang = 'ko-KR'; u.rate = 0.9; if (koVoice) u.voice = koVoice;
+  u.onend = end; u.onerror = end;
+  speechSynthesis.speak(u);
+}
+function hush() { V.gen++; if (window.speechSynthesis) speechSynthesis.cancel(); if (V.audio) { V.audio.pause(); V.audio = null; } }
 
 /* 전자칠판: 떼거나 pointercancel이어도 60px 안이면 누름, 뒤따르는 click은 막음 */
 function onTap(el, fn) {
@@ -521,7 +560,7 @@ function newRound() {
       if (j > 0) [S.items[i], S.items[j]] = [S.items[j], S.items[i]];
     }
   }
-  S.k = 0; S.slots = S.places.map(() => 0); S.last = -1;
+  S.k = 0; S.slots = S.places.map(() => 0); S.last = -1; S.intro = 0; S.asked = 0;
   if (opt.show === '1') { S.step = () => showPlace(0); } else { S.step = () => ask(); }
   S.step();
 }
@@ -529,6 +568,7 @@ function newRound() {
 /* ── 보기: 곳 하나씩, 그곳에서 나는 것이 하나씩 놓임 ── */
 function showPlace(i) {
   setMode('show'); document.body.classList.add('calm');
+  if (i === 0 && !S.intro) { S.intro = 1; $('#show').innerHTML = ''; later(() => say('어디에서 나는지 봐요.', () => later(() => showPlace(0), 500)), 400); return; }
   if (i >= S.places.length) { S.step = () => ask(); later(S.step, 600); return; }
   S.step = () => showPlace(i);
   const p = PLACES[S.places[i]];
@@ -538,11 +578,11 @@ function showPlace(i) {
     + list.map(g => '<div class="good"><img src="' + M + g.img + '" alt="' + g.n + '"></div>').join('') + '</div></div>';
   const card = box.firstChild, goods = box.querySelectorAll('.good');
   later(() => card.classList.add('show'), 50);
-  later(() => say(p.name, () => {
+  later(() => say(p.name + '.', () => {
     const one = j => {
-      if (j >= goods.length) { later(() => showPlace(i + 1), 1800); return; }
+      if (j >= goods.length) { later(() => say(p.name + '에서 나요.', () => later(() => showPlace(i + 1), 1500)), 400); return; }
       goods[j].classList.add('show');
-      later(() => say(list[j].n, () => later(() => one(j + 1), 500)), 350);
+      later(() => say(list[j].n + '.', () => later(() => one(j + 1), 500)), 350);
     };
     later(() => one(0), 600);
   }), 700);
@@ -579,8 +619,10 @@ function ask() {
   later(() => askEl.classList.add('show'), 80);
   later(() => {
     wrap.querySelectorAll('.place').forEach(el => el.classList.add('show'));
-    say(g.n);
-    later(() => say(g.n), 8000);
+    const first = S.k === 0 && !S.asked;
+    S.asked = 1;
+    say(first ? [g.n + '.', '어디에서 났을까요?', '눌러 봐요.'] : [g.n + '.', '어디에서 났을까요?']);
+    later(() => say([g.n + '.', '어디에서 났을까요?']), 8000);
     later(() => { const r = wrap.querySelector('.place[data-p="' + g.at + '"]'); if (r) r.classList.add('hint'); }, 16000);
   }, 1000);
 }
@@ -608,12 +650,12 @@ function summary() {
     + S.items.filter(g => g.at === p).map(g => '<div class="good"><img src="' + M + g.img + '" alt="' + g.n + '"></div>').join('') + '</div></div>').join('');
   const cols = box.querySelectorAll('.sumCol');
   const one = i => {
-    if (i >= cols.length) { cols.forEach(c => c.classList.add('show')); window.Usage && Usage.done(); return; }
+    if (i >= cols.length) { cols.forEach(c => c.classList.add('show')); window.Usage && Usage.done(); later(() => say('다 했어요.'), 600); return; }
     cols.forEach((c, j) => c.classList.toggle('show', j === i));
     const p = S.places[i];
-    say(PLACES[p].name + '. ' + S.items.filter(g => g.at === p).map(g => g.n).join(', '), () => later(() => one(i + 1), 900));
+    say([PLACES[p].name + '에서 나요.'].concat(S.items.filter(g => g.at === p).map(g => g.n + '.')), () => later(() => one(i + 1), 900));
   };
-  later(() => one(0), 800);
+  later(() => say('모아 봐요.', () => later(() => one(0), 400)), 800);
 }
 
 function setMode(m) { document.body.classList.remove('mode-show', 'mode-sum', 'mode-ask'); document.body.classList.add('mode-' + m); }
