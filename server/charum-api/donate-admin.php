@@ -27,6 +27,7 @@ function sidok($s) { return is_string($s) && preg_match('/^[a-z0-9-]{3,48}$/', $
 /* ---------- 비공개 저장소(GitHub) ---------- */
 $GITHUB_TOKEN = ''; $INBOX_REPO = 'Shim-sung-hyun/charum-inbox'; $GH_API = 'https://api.github.com';
 if (is_file(__DIR__ . '/donate-config.php')) include __DIR__ . '/donate-config.php';
+require_once __DIR__ . '/photo-flow-lib.php';   /* 2026-12-10: 기증 사진은 받자마자 보냄 — 못 보낸 것만 여기서 다시 */
 function gh($method, $path, $body = null, $raw = false) {
   global $GITHUB_TOKEN, $INBOX_REPO, $GH_API;
   $url = $GH_API . '/repos/' . $INBOX_REPO . '/contents/' . $path;
@@ -92,6 +93,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   $in = json_decode((string)$raw, true); if (!is_array($in)) jout(['error' => 'bad']);
   $a = $in['a'] ?? '';
   if ($a === 'list') {
+    if (pf_ready()) pf_flush_donations($DIR);   /* 서버에 남은 기증 사진은 비공개 저장소로 다시 보냄 */
     $list = [];
     foreach (glob($DIR . '/d_*.json') ?: [] as $f) { $d = json_decode((string)@file_get_contents($f), true); if (!$d) continue;
       $list[] = ['id' => $d['id'], 't' => $d['t']]; }
@@ -239,7 +241,8 @@ button:disabled{opacity:.5}
 <body>
 <main>
 <div class="top"><h1>기증 사진·자료 <span style="font-size:20px;color:var(--sub)"><?= $n ?>장 기다림</span></h1><a href="/index.php?act=dispMemberInfo">← 회원 정보로</a></div>
-<p class="lead">쓸 사진을 골라 <b>"고른 것 보내기"</b>를 누르면 비공개 저장소로 가요. Claude가 저작권·초상권·개인 정보를 한 번 더 보고, 괜찮은 것은 분류해서 <b>차름 사진 모음</b>에 넣어요. 걸리는 것만 아래 <b>"다시 볼 사진"</b>에 이유와 함께 돌아오니, 저장할지 뺄지 골라 주세요.</p>
+<p class="lead" style="background:#fff8d6;border:1px solid #e6d27a;border-radius:10px;padding:8px 12px">기증 사진은 이제 받자마자 비공개 저장소로 가고, Claude가 매일 살펴본 뒤 <a href="/charum-api/share-review.php"><b>사진 나눔</b></a>에서 승인을 기다립니다. 여기 남은 사진은 보내지 못한 것이라 이 화면을 열면 다시 보냅니다. 아래 '새로 온 자료'(그림·소리)는 예전처럼 골라서 보내 주세요.</p>
+<p class="lead" hidden>쓸 사진을 골라 <b>"고른 것 보내기"</b>를 누르면 비공개 저장소로 가요. Claude가 저작권·초상권·개인 정보를 한 번 더 보고, 괜찮은 것은 분류해서 <b>차름 사진 모음</b>에 넣어요. 걸리는 것만 아래 <b>"다시 볼 사진"</b>에 이유와 함께 돌아오니, 저장할지 뺄지 골라 주세요.</p>
 <section id="flagBox" class="card" hidden>
   <h2 style="margin:0 0 4px;font-size:18px">다시 볼 사진 <span id="flagN" class="note"></span></h2>
   <p class="note" style="margin:0 0 10px">Claude가 걸린다고 본 사진이에요. 이유를 읽고 고르면 Claude가 다음 정리 때 반영해요. "고친 것으로 저장"은 Claude가 가린(흐리게 한) 사진으로 저장해요.</p>
@@ -324,8 +327,7 @@ async function loadFlagged(){
     pv[0].innerHTML=`<img src="?fimg=${encodeURIComponent(x.sid)}&f=photo.jpg" alt="사진" onerror="this.parentNode.innerHTML='<div class=ph>사진을 못 불러옴</div>'">`;
     if(rv.fixed) pv[1].innerHTML=`<img src="?fimg=${encodeURIComponent(x.sid)}&f=fixed.jpg" alt="고친 사진" onerror="this.remove()"><small class="note">고친 사진</small>`;
   } }
-loadFlagged();
-load();
+load();   /* 다시 볼 사진은 2026-12-10부터 사진 나눔(share-review.php)에서 */
 /* ---------- 새로 온 자료(2026-11-26) ---------- */
 const msay=(t,c)=>{ $('mstate').textContent=t; $('mstate').className=c||''; };
 let MSEL=new Set(), MN=0;

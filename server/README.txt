@@ -10,6 +10,7 @@ charum.org 서버에 올리는 파일의 원본입니다. GitHub Pages에서는 
 ■ charum-api/ (이 저장소 server/charum-api/)
   donate.php        사진 기증함(2026-10-23 판). 맨 위 $REVIEW_TOKEN 에 제작자만 아는 20자 이상 글자를 서버에서만 넣음(저장소에는 넣지 않음).
                     기록: charum-api/donate-data/ (스스로 만들고 웹에서 막음). 점검: /charum-api/donate.php → "ok": true
+  photo-flow-lib.php 기증 사진 흐름 공통 함수(2026-12-10) — donate.php·donate-admin.php·share-review.php·애드온이 불러 씀. donate-config.php 열쇠는 charum-inbox와 web_app 둘 다 Contents 쓰기.
   donate-admin.php  기증 사진 관리자 화면(관리자 로그인으로 열림). 주소: https://www.charum.org/charum-api/donate-admin.php
                     라이믹스를 한 칸 위(맨 위 폴더)의 common/autoload.php 로 불러옴.
                     "고른 것 보내기" → 비공개 저장소 charum-inbox. 절차는 media/photos/REVIEW.md.

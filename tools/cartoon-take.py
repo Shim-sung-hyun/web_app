@@ -31,7 +31,15 @@ else:
 pj = os.path.join(ROOT, 'media/photos/photos.json'); lj = os.path.join(ROOT, 'media/photos/cartoon-log.json')
 data = json.load(open(pj)); P = {p['id']: p for p in data['photos']}
 log = json.load(open(lj))
+# 승인 전 대기함(charum-inbox pending/)의 사진이면 그쪽에 넣음(2026-12-10)
+qj = os.path.join(a.inbox, 'pending', 'pending.json') if a.inbox else None
+pend = json.load(open(qj)) if qj and os.path.exists(qj) else {'items': []}
+Q = {p['id']: p for p in pend['items']}
 for pid, path in jobs:
+    if pid not in P and pid in Q:
+        pc.cut_white(Image.open(path)).save(os.path.join(a.inbox, 'pending', pid, 'cartoon.webp'), 'WEBP', quality=88, method=6)
+        Q[pid].setdefault('files', {})['cartoon'] = pid + '/cartoon.webp'
+        print('넣음(대기함)', pid); os.remove(path); continue
     if pid not in P: print('없는 사진 id:', pid); continue
     out = pc.cut_white(Image.open(path))
     out.save(os.path.join(ROOT, 'media/photos', pid, 'cartoon.webp'), 'WEBP', quality=88, method=6)
@@ -41,3 +49,4 @@ for pid, path in jobs:
     if a.inbox: os.remove(path)
 json.dump(data, open(pj, 'w'), ensure_ascii=False, indent=1)
 json.dump(log, open(lj, 'w'), ensure_ascii=False, indent=1)
+if Q: json.dump(pend, open(qj, 'w'), ensure_ascii=False, indent=1)

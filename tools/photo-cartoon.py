@@ -7,6 +7,10 @@ Cloudflare Workers AI(FLUX.2 klein)로 그림체 본보기(tools/photo-cartoon-s
 
 GitHub Actions(.github/workflows/photo-cartoon.yml)가 몇 시간마다 저절로 돌린다. 손으로 돌릴 때:
   CF_ACCOUNT_ID=... CF_API_TOKEN=... python3 tools/photo-cartoon.py [--max 4] [--id glue-stick] [--redo]
+승인 전 사진(비공개 charum-inbox의 pending/)도 같은 방법으로 그린다(2026-12-10, charum-inbox의 Actions가 돌림):
+  python3 tools/photo-cartoon.py --list ../charum-inbox/pending/pending.json
+--redo-file(기본 media/photos/cartoon-redo.json)에 적힌 id는 있는 그림도 다시 그리고, 그린 id는 그 목록에서 지운다
+(사진 나눔 승인 화면의 '그림 고치기'가 적음).
 그날 Cloudflare 무료 사용량이 다 차면 멈추고, 다음 차례에 남은 것부터 잇는다.
 한 사진이 세 번 실패하면 건너뛴다(기록 media/photos/cartoon-log.json, 다시 하려면 --redo 또는 기록에서 그 줄을 지움).
 """
@@ -99,36 +103,50 @@ def main():
     ap.add_argument('--max', type=int, default=int(os.environ.get('MAX') or 8))
     ap.add_argument('--id', action='append', help='이 사진만(여러 번 또는 쉼표로)')
     ap.add_argument('--redo', action='store_true', help='이미 있거나 세 번 실패한 것도 다시')
+    ap.add_argument('--list', default=LIST, help='목록 파일(사진 모음 photos.json 또는 대기함 pending.json) — 사진·그림은 그 옆 폴더')
+    ap.add_argument('--redo-file', default=None, help='다시 그릴 id 목록(json 배열)')
     a = ap.parse_args()
     if a.id: a.id = [x.strip() for s in a.id for x in s.split(',') if x.strip()]
     acc, tok = os.environ.get('CF_ACCOUNT_ID', '').strip(), os.environ.get('CF_API_TOKEN', '').strip()
     if not acc or not tok:
         print('CF_ACCOUNT_ID·CF_API_TOKEN이 아직 없어요(GitHub 저장소 Settings → Secrets) — 쉬어 감'); return
-    d = json.load(open(LIST, encoding='utf-8'))
-    log = json.load(open(LOG, encoding='utf-8')) if os.path.exists(LOG) else {}
+    lst = os.path.abspath(a.list); ph = os.path.dirname(lst)
+    logf = os.path.join(ph, 'cartoon-log.json')
+    redof = a.redo_file or os.path.join(ph, 'cartoon-redo.json')
+    redo = set(json.load(open(redof, encoding='utf-8'))) if os.path.exists(redof) else set()
+    d = json.load(open(lst, encoding='utf-8'))
+    items = d['photos'] if 'photos' in d else d['items']
+    log = json.load(open(logf, encoding='utf-8')) if os.path.exists(logf) else {}
     todo = []
-    for p in d['photos']:
+    for p in items:
+        if not p.get('files', {}).get('photo'): continue          # 그림만 나눈 사진(사진 없음)
         if a.id and p['id'] not in a.id: continue
-        if not a.redo and (p.get('files', {}).get('cartoon') or log.get(p['id'], {}).get('tries', 0) >= TRIES): continue
+        again = a.redo or p['id'] in redo
+        if not again and (p.get('files', {}).get('cartoon') or log.get(p['id'], {}).get('tries', 0) >= TRIES): continue
         todo.append(p)
+    todo.sort(key=lambda p: p['id'] not in redo)                   # 고쳐 달라는 것 먼저
     print(f'그릴 사진 {len(todo)}장, 이번에 많아야 {a.max}장')
     done = 0
     for p in todo[:a.max]:
         name = p['id'].replace('-', ' ').rstrip('0123456789 ')
         if p.get('objects'): name += f' (Korean: {p["objects"][0]})'
         try:
-            out = cut_white(draw(acc, tok, Image.open(os.path.join(PH, p['files']['photo'])), name))
+            out = cut_white(draw(acc, tok, Image.open(os.path.join(ph, p['files']['photo'])), name))
         except Limit as e:
             print('오늘 Cloudflare 사용량이 다 찼어요 — 다음 차례에 이어서:', e); break
         except Exception as e:
             r = log.setdefault(p['id'], {}); r['tries'] = r.get('tries', 0) + 1; r['error'] = str(e)[:200]; r['date'] = time.strftime('%Y-%m-%d')
             print('실패', p['id'], e); continue
-        out.save(os.path.join(PH, p['id'], 'cartoon.webp'), 'WEBP', quality=88, method=6)
+        out.save(os.path.join(ph, p['id'], 'cartoon.webp'), 'WEBP', quality=88, method=6)
         p.setdefault('files', {})['cartoon'] = p['id'] + '/cartoon.webp'
         log[p['id']] = {'done': time.strftime('%Y-%m-%d'), 'model': MODEL}
+        redo.discard(p['id'])
         done += 1; print('그림', p['id'])
-    json.dump(d, open(LIST, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
-    json.dump(log, open(LOG, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    json.dump(d, open(lst, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    json.dump(log, open(logf, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    if os.path.exists(redof):
+        if redo: json.dump(sorted(redo), open(redof, 'w', encoding='utf-8'), ensure_ascii=False)
+        else: os.remove(redof)
     print(f'이번에 {done}장 그림')
 
 

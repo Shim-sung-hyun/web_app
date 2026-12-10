@@ -6,36 +6,18 @@
    (2026-10-25 더함) 그 옆에 "사진 다리" 탭 → charum-api/relay-admin.php. 이달 전송량이 안전판의 80%를 넘으면 빨간 %를 붙임.
    (2026-12-07 더함) "사진 나눔" 탭 → charum-api/share-review.php(자료실에 올릴 사진 승인, 관리자만). 지난 승인(share.json photosApproved)
    뒤에 사진 모음에 들어온 장 수를 빨간 숫자로 — 브라우저가 GitHub의 photos.json·share.json을 읽어 셈(서버는 하는 일 없음).
+   (2026-12-10 바꿈) "사진 나눔 N" — N은 승인 기다리는 사진(charum-inbox pending/, photo-flow-lib.php). "기증 사진 N"은 서버에 남은 것(보내지 못한 사진·새 자료)만.
    (2026-12-09 더함) "사진 다듬기 N" 탭 → charum-api/photo-tidy-admin.php(014 차름 말길 음식·곳 사진). N = photo-tidy-data/ 에서 기다리는 사진 수. */
 if (!defined('__XE__') && !defined('RX_VERSION')) exit();
 if ($called_position !== 'before_display_content') return;
 if (Context::getResponseMethod() !== 'HTML' || !is_string($output)) return;
 if (!Rhymix\Framework\Session::isAdmin()) return;
 
-$charum_n = count(glob(RX_BASEDIR . 'charum-api/donate-data/d_*.json') ?: []);
-/* Claude가 "다시 볼 사진"으로 돌려보낸 것(비공개 저장소 flagged/ 가운데 아직 정하지 않은 것)도 더함 — 10분마다 한 번만 GitHub에 물어봄 */
-$charum_cache = RX_BASEDIR . 'charum-api/donate-data/flagged-cache.json';
-$charum_f = 0;
-$charum_c = is_file($charum_cache) ? json_decode((string)@file_get_contents($charum_cache), true) : null;
-if (is_array($charum_c) && time() - (int)($charum_c['t'] ?? 0) < 600) { $charum_f = (int)($charum_c['n'] ?? 0); }
-elseif (is_file(RX_BASEDIR . 'charum-api/donate-config.php') && function_exists('curl_init')) {
-  $GITHUB_TOKEN = ''; $INBOX_REPO = 'Shim-sung-hyun/charum-inbox';
-  include RX_BASEDIR . 'charum-api/donate-config.php';
-  $charum_get = function ($p) use ($GITHUB_TOKEN, $INBOX_REPO) {
-    $ch = curl_init('https://api.github.com/repos/' . $INBOX_REPO . '/contents/' . $p);
-    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 4, CURLOPT_CONNECTTIMEOUT => 3,
-      CURLOPT_HTTPHEADER => ['Authorization: Bearer ' . $GITHUB_TOKEN, 'Accept: application/vnd.github+json', 'User-Agent: charum-donate']]);
-    $r = curl_exec($ch); $c = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
-    return $c === 200 ? (json_decode((string)$r, true) ?: []) : [];
-  };
-  if (strlen($GITHUB_TOKEN) > 20) {
-    $charum_dec = [];
-    foreach ($charum_get('decisions') as $e) if (preg_match('/^(.+)\.json$/', $e['name'] ?? '', $m)) $charum_dec[$m[1]] = 1;
-    foreach ($charum_get('flagged') as $e) if (($e['type'] ?? '') === 'dir' && empty($charum_dec[$e['name']])) $charum_f++;
-    @file_put_contents($charum_cache, json_encode(['t' => time(), 'n' => $charum_f]));
-  }
-}
-$charum_n += $charum_f;
+/* 기증 관리: 서버에 남은 기증 사진(보내지 못한 것) + 새로 온 자료(그림·소리) */
+$charum_n = count(glob(RX_BASEDIR . 'charum-api/donate-data/d_*.json') ?: []) + count(glob(RX_BASEDIR . 'charum-api/donate-data/m_*.json') ?: []);
+/* 사진 나눔: 승인 기다리는 사진(비공개 charum-inbox pending/) — 10분마다 한 번만 GitHub에 물어봄(2026-12-10) */
+$charum_sp = 0;
+if (is_file(RX_BASEDIR . 'charum-api/photo-flow-lib.php')) { require_once RX_BASEDIR . 'charum-api/photo-flow-lib.php'; $charum_sp = (int)@pf_pending_count(RX_BASEDIR . 'charum-api/donate-data'); }
 /* 사진 다리 이달 사용량(%) — relay-data/ 의 settings.json·usage-YYYY-MM.json 을 읽기만 함 */
 $charum_rp = 0;
 $charum_rs = json_decode((string)@file_get_contents(RX_BASEDIR . 'charum-api/relay-data/settings.json'), true);
@@ -48,12 +30,11 @@ foreach (glob(RX_BASEDIR . 'charum-api/photo-tidy-data/t_*.json') ?: [] as $char
 $charum_js = <<<'JS'
 <script>
 (function(){
-  var N=__N__, RP=__RP__, PT=__PT__;
+  var N=__N__, RP=__RP__, PT=__PT__, SP=__SP__;
   var TABS=[{url:'/charum-api/donate-admin.php',label:'기증 사진',badge:N>0?String(N):''},
             {url:'/charum-api/relay-admin.php',label:'사진 다리',badge:RP>=80?RP+'%':''},
-            {url:'/charum-api/share-review.php',label:'사진 나눔',badge:'',share:1},
+            {url:'/charum-api/share-review.php',label:'사진 나눔',badge:SP>0?String(SP):''},
             {url:'/charum-api/photo-tidy-admin.php',label:'사진 다듬기',badge:PT>0?String(PT):''}];
-  var GH='https://shim-sung-hyun.github.io/web_app/media/';
   function run(){
     var seen=[];
     var links=document.querySelectorAll('a[href*="dispMemberSavedDocument"],a[href*="dispMemberScrappedDocument"],a[href*="dispMemberInfo"],a[href*="dispMemberOwnDocument"]');
@@ -69,7 +50,6 @@ $charum_js = <<<'JS'
         var a=document.createElement('a'); var ba=base.querySelector('a');
         a.className=((ba&&ba.className)||'').replace(/\b(active|on|selected|current|cur)\b/g,'').trim();
         a.href=T.url; a.setAttribute('data-charum-donate','1'); a.textContent=T.label;
-        if(T.share) a.setAttribute('data-charum-share','1');
         if(T.badge){ var b=document.createElement('span'); b.textContent=T.badge;
           b.style.cssText='display:inline-block;min-width:18px;margin-left:6px;padding:0 6px;border-radius:9px;background:#c62828;color:#fff;font-size:12px;line-height:18px;text-align:center;font-weight:700;vertical-align:1px';
           a.appendChild(b); }
@@ -77,26 +57,11 @@ $charum_js = <<<'JS'
       }
     }
   }
-  /* 사진 나눔: 지난 승인 뒤 새로 들어온 사진 수 */
-  function shareBadge(){
-    if(!window.fetch) return;
-    Promise.all([fetch(GH+'photos/photos.json',{cache:'no-cache'}).then(function(r){return r.json();}),
-                 fetch(GH+'share.json',{cache:'no-cache'}).then(function(r){return r.json();})]).then(function(v){
-      var ok={}, s=v[1]||{}, since=s.photosApproved||'', n=0;
-      (s.photos||[]).forEach(function(id){ok[id]=1;});
-      ((v[0]||{}).photos||[]).forEach(function(p){ if(!ok[p.id] && (!since || (p.added||'')>=since)) n++; });
-      if(!n) return;
-      var as=document.querySelectorAll('a[data-charum-share]');
-      for(var i=0;i<as.length;i++){ if(as[i].querySelector('span')) continue; var b=document.createElement('span'); b.textContent=String(n);
-        b.style.cssText='display:inline-block;min-width:18px;margin-left:6px;padding:0 6px;border-radius:9px;background:#c62828;color:#fff;font-size:12px;line-height:18px;text-align:center;font-weight:700;vertical-align:1px';
-        as[i].appendChild(b); }
-    }).catch(function(){});
-  }
-  function go(){ run(); shareBadge(); }
+  function go(){ run(); }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',go); else go();
 })();
 </script>
 JS;
-$charum_js = str_replace(['__N__', '__RP__', '__PT__'], [(string)$charum_n, (string)$charum_rp, (string)$charum_pt], $charum_js);
+$charum_js = str_replace(['__N__', '__RP__', '__PT__', '__SP__'], [(string)$charum_n, (string)$charum_rp, (string)$charum_pt, (string)$charum_sp], $charum_js);
 $charum_p = strripos($output, '</body>');
 $output = ($charum_p !== false) ? substr_replace($output, $charum_js, $charum_p, 0) : $output . $charum_js;

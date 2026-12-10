@@ -1,8 +1,9 @@
 <?php
 /* =====================================================================
    차름 사진 기증함 (donate.php) — 2026-11-26 판(그림·소리 자료 기증 give-media 더함)
-   선생님이 사진을 기증하면 여기 대기함에 쌓이고,
-   제작자가 확인 화면(media/photos/review.html)에서 보고 골라 차름 사진 모음(media/photos)에 올린다.
+   선생님이 사진을 기증하면 받자마자 비공개 저장소(charum-inbox) inbox/로 보낸다(2026-12-10, photo-flow-lib.php).
+   Claude가 매일 검토해 대기함에 넣고, 제작자가 사진 나눔 승인(share-review.php)에서 승인하면 공개된다.
+   ($REVIEW_TOKEN은 옛 확인 화면용 — 비워 두어도 됨)
    - 어느 앱에서든 보냄: 001 "내 사진" 기증(도형 분석 함께), 휴대폰 "폰에서 받기" 기증(사진만),
      사진 다리(relay/send.html, app 900 — 다른 선생님 앱으로 보낸 사진 가운데 고른 것, meta.note에 보낸 앱 주소).
      제작자 "사진 모으기"(media/photos/collect.html, app 000 — 이름·장소·태그·추천 앱을 meta로).
@@ -110,7 +111,11 @@ if ($a === 'give') {
   if (@file_put_contents($DIR . '/d_' . $id . '.json', json_encode($d, JSON_UNESCAPED_UNICODE), LOCK_EX) === false) out(['error' => 'storage']);
   @file_put_contents($rf, (string)($n + 1), LOCK_EX);
   foreach (glob($DIR . '/r_*') ?: [] as $f) { if (@filemtime($f) < time() - 2 * 86400) @unlink($f); }
-  out(['ok' => true]);
+  /* 2026-12-10: 받자마자 비공개 저장소(charum-inbox) inbox/로 보냄 — 먼저 답을 돌려주고 보냄(보내지 못하면 남겨 두고 관리 화면을 열 때 다시) */
+  echo json_encode(['ok' => true]);
+  if (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
+  if (is_file(__DIR__ . '/photo-flow-lib.php')) { require_once __DIR__ . '/photo-flow-lib.php'; @pf_send_donation($DIR, $id); }
+  exit;
 }
 
 /* ---------- 자료 기증(그림·소리) — 차름 자료실 '자료 보내기' ---------- */

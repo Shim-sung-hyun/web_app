@@ -1,6 +1,6 @@
 # 프로젝트 지침(요약) — 차름 웹앱 (발달장애 학생용)
 
-> 정리: 2026-12-09. Claude Code는 저장소 맨 위 `CLAUDE.md`를 먼저 읽는다. 이 글은 GitHub `Shim-sung-hyun/web_app` 저장소의 `docs/guidelines.md`가 원본이다(claude.ai 프로젝트는 쓰지 않음, 2026-11-11 선생님). 더 자세한 옛 지침은 저장소 `docs/guidelines-full.md`, 사진 검토 절차는 저장소 `media/photos/REVIEW.md`, 각 앱의 세부는 저장소 `NNN/README.txt`에 있다. 고칠 때는 해당 줄을 고쳐 쓰고 날짜를 바꾼 뒤 저장소에 올린다.
+> 정리: 2026-12-10. Claude Code는 저장소 맨 위 `CLAUDE.md`를 먼저 읽는다. 이 글은 GitHub `Shim-sung-hyun/web_app` 저장소의 `docs/guidelines.md`가 원본이다(claude.ai 프로젝트는 쓰지 않음, 2026-11-11 선생님). 더 자세한 옛 지침은 저장소 `docs/guidelines-full.md`, 사진 검토 절차는 저장소 `media/photos/REVIEW.md`, 각 앱의 세부는 저장소 `NNN/README.txt`에 있다. 고칠 때는 해당 줄을 고쳐 쓰고 날짜를 바꾼 뒤 저장소에 올린다.
 
 **대상**: 특수학교 초등 고학년~고등 발달장애 학생(말하기 약 0.5~2세, 듣기 약 1.5~6세 수준).
 **배포**: GitHub Pages `Shim-sung-hyun/web_app` → 학생·교사는 내 도메인 `https://www.charum.org/study/NNN/앱.html`로 열고, 차름 게시판(라이믹스 webapp)에 소개. 시리즈 이름 **차름**('처음'의 우리말).
@@ -78,7 +78,7 @@
 ### 4-1. 차름 사진 모음 `media/photos/` (모든 앱의 공용 자료)
 - `<id>/photo.jpg · art.jpg · line.png` + 목록 `photos.json`(id·title·category·objects·place·colors·shapes·rights·source·privacy·check·tags·files·uses — `uses.shape`=001, `uses.puzzle`=002). 늘 GitHub 절대 주소. 이용 조건 **CC BY-NC 4.0**. 절차·권리 기준은 `REVIEW.md`. 키 없을 때 예시 그림은 `media/photos/demo/`.
 - **모으는 길**: ① 제작자: 구글 드라이브 "차름 사진함"(Claude가 보고 확인 화면 → 고른 것만, `inbox-log.json`) 또는 `collect.html`(휴대폰, Gemini 키 검사). ② 선생님 기증: 001 "내 사진 → 기증"(Gemini 키 검사 필수) / **휴대폰에서 받기** `photo-send.html`(QR로만, 한 번에 여러 장, 사진마다 사용·찍은 것·기증(선택), 기증 체크는 늘 빈 채로, 동의 문구 CC BY-NC) / 사진 다리(app 900, 문구는 같게 색은 따로 — 한쪽을 고치면 다른 쪽도 맞춤).
-- **검토**: 관리자 로그인 → 회원 메뉴 "기증 사진 N" → `donate-admin.php`에서 고른 것을 비공개 저장소 `charum-inbox`로 → Claude가 권리(초상권·개인 정보·저작권·상표) 검토 → 괜찮으면 공개 모음에, 걸리면 `flagged/`로 돌려보냄(그대로/고친 것/빼기 → `decisions/`). 공개 저장소엔 검토를 마친 사진만.
+- **검토**(2026-12-10 선생님: 마지막 승인만 내가): 기증 사진은 받자마자 비공개 `charum-inbox` `inbox/`로, 휴대폰 사진은 `phone/`으로 → 예약 작업이 매일 Claude 세션을 열어 권리(초상권·개인 정보·저작권) 검토 → 비공개 대기함 `pending/`(걸린 것은 까닭·흐린 사진과 함께) → 그림 당번(charum-inbox Actions)이 만화풍 그림 → 선생님이 회원 메뉴 "사진 나눔 N"(`share-review.php`)에서 사진+그림 / 그림만 / 빼기를 고르고 승인하면 서버가 바로 공개 모음·자료실에 넣음. 공개 저장소엔 선생님이 승인한 사진만. 절차 `media/photos/REVIEW.md`.
 - 제작자용 만들기 화면(001 폴더): `sample-maker`(도형 확인 → photos.json), `art-maker`(끝 그림), `line-maker`(도안). 결과를 Claude에게 주면 모음에 넣음.
 - **그림 당번**(2026-12-07 선생님): 사진 모음에 들어간 사진은 GitHub Actions가 4시간마다 Cloudflare로 만화풍 그림(`cartoon.webp`, 그림체는 서식지 소품·옛 만화풍 동물 — 본보기 `tools/photo-cartoon-style.jpg`)을 저절로 그려 넣음. 사용량이 차면 다음 차례에 이어서. `tools/photo-cartoon.py`. 그린 뒤 자료실 목록(`media/catalog.json`)도 저절로 다시 만듦 — 자료실 그림풍 "그림 당번(사진을 만화풍으로)", 선생님이 대신 그린 것은 "선생님 그림(사진을 만화풍으로)"(2026-12-09).
 - 설명서는 기증을 권하는 말로(금지는 끝에 짧게).
