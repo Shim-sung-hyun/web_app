@@ -7,6 +7,7 @@
 <!-- 프롬프트 복사(2026-11-13 선생님: 버튼을 눌러 복사하고, 복사한 것은 표시가 남게 — 앞으로 프롬프트는 늘 이 화면으로)
      copy.html?f=PROMPTS-new-forest-pencil.txt — 같은 폴더의 프롬프트 글을 읽어 ▼~▲ 사이를 한 장씩 보여 줌.
      글의 꼴: '━━━' 줄 = 묶음 제목, '■' 줄 = 그림 이름, ▼ 다음 줄부터 ▲ 앞 줄까지 = 복사할 글, 나머지 = 안내.
+     ■ 아래 '그림 붙이기: https://…' 줄이 있으면 그 장의 단추는 ① 그림 복사 → ② 글 복사(빙에 그림과 글을 차례로 붙임).
      복사한 표시는 이 브라우저에만 남음(localStorage, 글이 바뀌면 그 장은 다시 안 한 것으로). 새 프롬프트 글을 만들면 아래 FILES에 한 줄 더함. -->
 <style>
   :root { --ink:#2b2a27; --soft:#6f6a60; --line:#d9d3c4; --paper:#f6f2e8; --card:#fffdf8; --done:#ffe98a; --doneLine:#d8b93a; --btn:#34495e; }
@@ -33,6 +34,8 @@
   summary { color:var(--soft); font-size:13px; cursor:pointer; }
   pre { white-space:pre-wrap; overflow-wrap:anywhere; font:13px/1.5 ui-monospace,Menlo,Consolas,monospace; background:rgba(255,255,255,.6); border:1px solid var(--line); border-radius:6px; padding:8px; margin:6px 0 0; }
   .over { color:#b3261e; font-weight:700; }
+  a.pic { flex:none; width:64px; height:64px; border:1px solid var(--line); border-radius:6px; background:#fff; overflow:hidden; }
+  a.pic img { width:100%; height:100%; object-fit:contain; display:block; }
   #err { color:#b3261e; }
 </style>
 </head>
@@ -53,7 +56,7 @@ const FILES=[
  ['VIDEO-014-test-kling.txt','동영상 — 014 움직이는 그림 시험 3가지(추워요·마셔요·가요), 클링 첫·끝 장면(2026-12-05)'],
  ['VIDEO-014-test-gemini.txt','동영상 — 014 움직이는 그림 시험 3가지(추워요·마셔요·가요), 제미나이 Veo(2026-12-05)'],
  ['PROMPTS-014-retake2-bing.txt','014 — 다시 받을 장면: 맛없어요(식탁 앞 3장)·옷 입기 2·3, 고르면 추워요2·더워요2, 빙(2026-12-04)'],
- ['PROMPTS-014-learn-1-bing.txt','014 학습 1편 — 아직 없는 그림: 일어나요·웃어요·울어요, 빙(2026-12-11)'],
+ ['PROMPTS-014-learn-1-bing.txt','014 학습 1편 — 장면 그림 29장 + 다시 그릴 4장(무서워요·목말라요·배고파요·나), 빙·그림 붙이기 단추(2026-12-11)'],
  ['PROMPTS-014-scenes-all-bing.txt','014 — 장면 그림 모두(주세요·예·아니요·없어졌어요·도와주세요·가요·놀이·졸려요 등 23가지) + 물건 5장, 빙(2026-12-04) — 남은 그림 전부'],
  ['PROMPTS-014-body-rest-bing.txt','014 — 몸 지도 4장 + A·B 받음(남은 것은 scenes-all로 옮김), 빙(2026-12-04)'],
  ['PROMPTS-014-geuman-b-bing.txt','그림 — 014 맛없어요 뒤 그만 먹어요(짜증 난 얼굴) 2장, 빙'],
@@ -131,6 +134,13 @@ async function copyText(t){
   const a=document.createElement('textarea'); a.value=t; a.style.cssText='position:fixed;left:-9999px;top:0'; document.body.appendChild(a); a.select();
   let ok=false; try{ ok=document.execCommand('copy'); }catch(e){} a.remove(); return ok;
 }
+/* 그림을 png로 바꿔 클립보드에(크롬·엣지·사파리) */
+async function copyPic(url){
+  try{
+    const png=fetch(url,{cache:'force-cache'}).then(r=>r.blob()).then(createImageBitmap).then(bm=>{ const cv=document.createElement('canvas'); cv.width=bm.width; cv.height=bm.height; cv.getContext('2d').drawImage(bm,0,0); return new Promise(res=>cv.toBlob(res,'image/png')); });
+    await navigator.clipboard.write([new ClipboardItem({'image/png':png})]); return true;
+  }catch(e){ return false; }
+}
 function tally(){ const n=keys.filter(k=>store.get(k)).length; $('count').textContent=keys.length?`복사함 ${n} / ${keys.length}`:''; }
 
 async function load(){
@@ -156,11 +166,24 @@ function card(f,title,sub,body){
   const m=title.match(/^(.*?)\s*\((.*)\)\s*$/), name=m?m[1]:title, info=[m?m[2]:'',sub].filter(Boolean).join(' · ');
   c.innerHTML='<div class="row"><div class="name"></div><button class="copy" type="button"></button></div><details><summary></summary><pre></pre></details>';
   const nm=c.querySelector('.name'), b=c.querySelector('button'), sm=document.createElement('small');
-  nm.textContent=name; linkify(sm,info); if(info) nm.appendChild(sm);
+  /* '그림 붙이기: 주소' 줄이 있으면 같은 단추로 ① 그림 복사 → ② 글 복사(2026-12-11 선생님: 빙에 붙일 그림도 한 단추로) */
+  const pm=info.match(/그림 붙이기:\s*(https:\/\/\S+)/), pic=pm?pm[1]:'';
+  const infoTxt=pic?info.replace(/\s*·?\s*그림 붙이기:\s*https:\/\/\S+/,'').replace(/^\s*·\s*/,''):info;
+  nm.textContent=name; linkify(sm,infoTxt); if(infoTxt) nm.appendChild(sm);
+  if(pic){ const t=document.createElement('a'); t.href=pic; t.target='_blank'; t.rel='noopener'; t.className='pic'; t.innerHTML='<img alt="붙일 그림">'; t.querySelector('img').src=pic; c.querySelector('.row').insertBefore(t,b); }
   c.querySelector('pre').textContent=body;
   const sum=c.querySelector('summary'); sum.textContent=`글 보기 · ${body.length}자`; if(body.length>LIMIT){ sum.textContent+=` — ${LIMIT}자를 넘음`; sum.className='over'; }
-  const paint=()=>{ const d=!!store.get(key); c.classList.toggle('done',d); b.textContent=d?'복사함 ✓':'복사'; };
-  b.onclick=async()=>{ const ok=await copyText(body); if(!ok){ b.textContent='복사 안 됨'; c.querySelector('details').open=true; return; } store.set(key,String(Date.now())); paint(); tally(); };
+  let step=0;   /* 그림이 있는 장: 0 = 그림 복사할 차례, 1 = 글 복사할 차례 */
+  const paint=()=>{ const d=!!store.get(key); c.classList.toggle('done',d); b.textContent=d?'복사함 ✓':pic?(step?'② 글 복사':'① 그림 복사'):'복사'; };
+  b.onclick=async()=>{
+    if(pic&&step===0&&!store.get(key)){
+      b.textContent='그림 복사 중…';
+      const ok=await copyPic(pic);
+      if(ok){ step=1; b.textContent='② 글 복사'; sm.textContent=(infoTxt?infoTxt+' · ':'')+'그림을 복사했습니다 — 빙에 붙인 뒤 ② 글 복사'; if(!infoTxt) nm.appendChild(sm); }
+      else { step=1; b.textContent='② 글 복사'; sm.textContent='그림 복사가 안 되는 브라우저입니다 — 왼쪽 그림을 눌러 연 뒤 저장해서 빙에 올려 주세요'; nm.appendChild(sm); }
+      return;
+    }
+    const ok=await copyText(body); if(!ok){ b.textContent='복사 안 됨'; c.querySelector('details').open=true; return; } store.set(key,String(Date.now())); paint(); tally(); };
   paint(); main.appendChild(c);
 }
 load();
