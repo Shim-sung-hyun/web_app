@@ -53,7 +53,12 @@
 동물 20마리: 코끼리·기린·얼룩말·토끼·소·사자·호랑이·곰·원숭이·개·고양이·독수리·부엉이·나비·벌·상어·고래·문어·펭귄·두더지
   + 낙타(2026-12-12 넣음 — 목소리 17마디도 같은 날 받아 넣어 이제 앱에 나옴, 동물 21마리): WAITV에 있는 동물은 그 말(콘솔 __voiceLinesWait() — 낙타 17마디)이 ElevenLabs 묶음에 모두 들어와야 앱이 저절로 ALL에 넣음. 그전엔 고르지도 보기로도 내지 않음(기기 목소리 섞임·내장 97% 기준 깨짐 막기).
     낙타: 사막 무대(desert), AD hump(FEAT '등에 혹이 있어요.'), 고개 20개는 중 과학② 6차시(혹은 지방·넓은 발바닥·콧구멍 닫기). 낙타가 들어와도 다른 동물의 하 고개는 바뀌지 않음(확인함). PARTS·BB는 media/animals/nakta.webp(쌍봉, 머리 왼쪽)에 맞춰 잼.
-    다음 후보 붕어·거미·개구리: 연필풍 그림이 없어 프롬프트만(media/prompts/PROMPTS-009-more-animals-bing.txt). 그림이 오면 넣고 WAITV에 올린 뒤 목소리 받기.
+  + 붕어·거미·개구리(2026-12-12 그림·자료 넣음, 목소리 기다림 — media/prompts/VOICE-009-more2.txt 56마디 3묶음): 빙 연필풍 6장 중 고른 3장을 bing-cut --animal(거미 --holes) + defringe --rim → 1024 정사각
+    media/animals/bungeo-p·geomi-p·gaeguri-p.webp(이름 끝 -p: 008이 같은 이름의 옛 만화풍 bungeo·geomi·gaeguri.webp에 몸 자리를 잡아 두어 덮어쓰지 않음 — 008이 바꿀 때 몸 자리 다시 잴 것).
+    붕어: cover scale(COVER '몸이 비늘로 덮여 있어요.'), fin+gill(FEAT gill = 상어 상 고개와 같은 말 — 상어 maybe에 gill, 고래는 보기로 나옴), 먹이 비움(물풀·벌레를 먹지만 '풀을 먹어요'가 어색), 장면 water(민물).
+    거미: 다리 8, FEAT twobody '몸이 두 부분으로 나뉘어요.'(초5 거미 머리가슴·배), 먹이 bug, 장면 ground(위에서 본 그림). 그림에 더듬다리(짧은 앞 한 쌍)가 보임 — 다리 수 셀 때 헷갈리면 다시 받기.
+    개구리: home 없음(물·땅 둘 다 — '물에 살아요'·'땅 위' 보기로 안 나옴), 장면은 wetland에 땅처럼 앉힘(POSE), FEAT webfoot(펭귄 maybe에도), cover smooth(비늘과 미끈함은 서로 보기로 안 냄), 소리 개굴개굴.
+    세 동물이 들어와도 다른 동물의 하 고개는 바뀌지 않음, pickLesson 600번에 정리하기 막힘 0(확인함).
 자료: 동물 그림 media/words·media/animals(가장자리 정리함) · 배경 media/habitats · 먹이 그림 media/play/feed/food · 목소리 media/voice/leda-0.92
 저장 칸: animalRiddle.* (log2·resume2·picks·설정. 첫 판의 log·resume·done은 쓰지 않음), 학생 명단 webapp.students
 기록 한 줄: 학생·시각·수업·수준·단계(quiz·sort)·동물·결과(바로/도움)·먼저 고른·말한 것·들은 고개 수(·하 퀴즈의 단서 종류)
