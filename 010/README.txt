@@ -132,6 +132,7 @@
 
 다음 할 일
 00. (끝남 2026-12-12) 교과서 맞춤 그림 12장·말 67마디 넣음 — 선생님이 새 묶음 셋(같은 모자·분리배출·가죽)과 성질 말을 써 보고 의견
+000. 물체 그림 살펴보기(2026-12-12): https://claude.ai/artifact/TUKgSGc6pgpUSFXwXuMt64 — 낱말 그림 32장 아래 선생님 메모(db 모음 notes, 문서 id = 그림 파일 이름 {a,k,text,t}). 'ArtifactData list notes'로 읽고 메모 단 그림만 고침(단서 넣은 그림은 새로 받거나 덧그림). 선생님이 짚은 것: 종이컵만 보면 화분인지 모름
 0. (끝남 2026-11-21) 물질 사진·컵 그림 넣음.
    물질 체크표(2026-11-22): https://claude.ai/artifact/EziyNsZ7bvjeWEbBDjp68N — 자료실 사진 25장의 물체마다 보이는 물질·속 물질을 선생님이 체크(db 모음 checks, 문서 = 사진 id:
    {objs:[{a, vis[], hid[], off}], note, done}). 선생님이 다 하면 ArtifactData list로 읽어 SCENES에 적용(물질만 정해짐 — 새 물체·새 부분의 사진 속 자리는 Claude가 사진을 보고 정함)
