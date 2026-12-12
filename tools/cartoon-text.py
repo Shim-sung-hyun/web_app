@@ -5,7 +5,7 @@
   python3 tools/cartoon-text.py --id parking-sign --box 27,56,142,74 --text "협조부탁드립니다" --color 2b3a6b
   python3 tools/cartoon-text.py --id manhole --circle 250,250,40 --text "오수" --color 5a3d2e --emboss
   --file 그림 파일(기본 media/photos/<id>/cartoon.webp) · --fill 덮을 색(기본: 자리 둘레 색의 가운데 값)
-  --size 글자 크기(기본: 자리에 꽉 차게) · --emboss 새긴 글자처럼(밝은 테두리) · --stroke 글자 테두리 색 · --check 바꾸지 않고 /tmp에 미리보기
+  --nofill 덮지 않고 글자만(빛깔이 고르지 않은 바탕 — 수영모 위 흰 글자, 2026-12-12 010) · --size 글자 크기(기본: 자리에 꽉 차게) · --emboss 새긴 글자처럼(밝은 테두리) · --stroke 글자 테두리 색 · --check 바꾸지 않고 /tmp에 미리보기
 글꼴: 나눔휴먼 Bold(media/fonts/malgil/nh-700.woff2, 자주 쓰는 2,350자) — fonttools·brotli 필요(pip install fonttools brotli).
 고친 것은 media/photos/cartoon-log.json의 그 사진 줄 "text"에 남는다(그림 당번이 --redo로 다시 그리면 다시 고쳐야 함).
 """
@@ -36,7 +36,7 @@ def main():
     g.add_argument('--box', help='x0,y0,x1,y1'); g.add_argument('--circle', help='cx,cy,r')
     g.add_argument('--poly', help='x,y,x,y,… 기운 자리(덮기는 다각형, 글자는 그 안의 가운데)')
     ap.add_argument('--text', required=True); ap.add_argument('--color', default='222222')
-    ap.add_argument('--fill'); ap.add_argument('--size', type=int); ap.add_argument('--emboss', action='store_true')
+    ap.add_argument('--fill'); ap.add_argument('--nofill', action='store_true'); ap.add_argument('--size', type=int); ap.add_argument('--emboss', action='store_true')
     ap.add_argument('--stroke', help='글자 테두리 색(예: 3a2a1a)'); ap.add_argument('--check', action='store_true')
     a = ap.parse_args()
     path = a.file or os.path.join(ROOT, 'media', 'photos', a.id, 'cartoon.webp')
@@ -59,7 +59,8 @@ def main():
         cs = [px[x, y][:3] for x, y in ring if 0 <= x < im.width and 0 <= y < im.height and px[x, y][3] > 200]
         fill = tuple(int(statistics.median(c[i] for c in cs)) for i in range(3))
     d = ImageDraw.Draw(im)
-    if poly: d.polygon(poly, fill=fill + (255,))
+    if a.nofill: pass
+    elif poly: d.polygon(poly, fill=fill + (255,))
     elif a.box: d.rectangle((x0, y0, x1, y1), fill=fill + (255,))
     else: d.ellipse((x0, y0, x1, y1), fill=fill + (255,))
     w, h = x1 - x0, y1 - y0
