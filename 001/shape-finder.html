@@ -184,6 +184,28 @@ body.setup main{overflow:auto}
 .feedback.hint{background:var(--accent-soft);color:var(--accent)}
 .feedback svg{width:44px;height:44px;flex:none}
 .find-panel{justify-content:flex-start}
+/* 무엇일까요?: 흐린 사진에 둘레 하나, 물건 조각 2~3개 가운데 고르기 */
+.photo-wrap img.blur{filter:blur(16px) saturate(.7);opacity:.8}
+.guess-row{flex:1;min-height:0;width:100%;display:flex;gap:14px;justify-content:center;align-items:center;flex-wrap:wrap}
+.pick-crop{background:#fff;border:3px solid var(--line);border-radius:16px;padding:6px;cursor:pointer;width:clamp(110px,18vmin,190px);aspect-ratio:1;display:grid;place-items:center;touch-action:manipulation;transition:opacity .4s ease,border-color .3s ease}
+.pick-crop .crop{width:100%;height:100%;display:block}
+.pick-crop.ok{border-color:var(--ok);box-shadow:0 0 0 5px var(--ok-soft)}
+.pick-crop.no{opacity:.35}
+.pick-crop.hint,.basket.hint{border-color:var(--accent);box-shadow:0 0 0 6px var(--accent-soft)}
+@media (prefers-reduced-motion:no-preference){.pick-crop.hint,.basket.hint{animation:nudge 1.6s ease-in-out infinite}}
+/* 모양 바구니: 여러 사진의 물건을 같은 모양끼리 */
+.sort-wrap{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;gap:16px}
+.sort-item{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center}
+.sort-item .pop{height:100%;width:100%;justify-content:center}
+.sort-item .crop{transition:border-color .3s ease;height:min(100%,40vh,340px);width:auto;max-width:90%;aspect-ratio:1;background:#fff;border:3px solid var(--line);border-radius:18px}
+.baskets{display:flex;gap:16px;justify-content:center;width:100%}
+.basket{flex:1 1 0;max-width:300px;min-width:0;background:var(--surface);border:3px solid var(--line);border-radius:14px 14px 26px 26px;padding:10px 10px 12px;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;font:inherit;color:inherit;touch-action:manipulation;transition:opacity .3s ease}
+.basket .bk-head{display:flex;align-items:center;gap:8px;font-family:var(--f-display);font-size:clamp(22px,2.6vw,32px)}
+.basket .bk-head svg{width:clamp(36px,4vw,50px);height:auto}
+.basket .tray{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;min-height:54px;width:100%;border-top:2px dashed var(--line);padding-top:8px}
+.basket .tray .crop{width:clamp(50px,5.5vw,72px);height:auto;aspect-ratio:1;border-radius:8px;background:#fff;border:1px solid var(--line)}
+@media (prefers-reduced-motion:no-preference){.basket .tray .crop.in{animation:pop .5s cubic-bezier(.2,1.5,.4,1) both}}
+.basket.no{opacity:.4}
 .slots-row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
 .slots-row svg{width:58px;height:58px}
 .found{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
@@ -1409,6 +1431,8 @@ const store = {
   const sec=+store.get('showSec'); if([4,6,8].includes(sec)) S.showSec=sec;
   S.paint = store.get('paint')!=='off';
   S.mode = store.get('mode')==='solo'?'solo':'teacher';
+  S.guessOn = store.get('guessOn')!=='off';   /* 무엇일까요?(사진마다 처음에) */
+  S.sortOn = store.get('sortOn')!=='off';     /* 모양 바구니(함께, 사진 2장 넘게) */
   S.cartoonOn = store.get('cartoonOn')!=='off'; /* 끝 그림은 예시 사진에 미리 그려 둔 것만 */
   /* 목소리(2026-10-21): 내장(기본, 미리 만든 Google 목소리) · 기기 · 내 Google 음성 키. 예전 'engine' 값은 쓰지 않음 */
   const en=store.get('voice2'); if(['builtin','device','cloud'].includes(en)) S.engine=en;
@@ -1717,7 +1741,7 @@ function openPanel(){
   ap.classList.remove('folded');
   ap.innerHTML=`<div class="ap-head"><h2>수업 설정</h2><button class="ap-fold" id="apFold" type="button">접기</button></div>
   <div class="ap-body">
-    ${printItems().length?'<div class="ap-group" id="ap-print"><h3>출력</h3><button class="btn" id="apPrint" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M7 14h10v7H7z"/></svg>색칠용 선 그림 출력</button></div>':''}
+    <div class="ap-group" id="ap-print"><h3>출력</h3>${printItems().length?'<button class="btn" id="apPrint" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M7 14h10v7H7z"/></svg>색칠용 선 그림 출력</button> ':''}<button class="btn" id="apWin" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M7 14h10v7H7z"/></svg>모양 창 (오려서 교실에서 찾기)</button></div>
     <div class="ap-group" id="ap-level"><h3>단계</h3><div class="opts">
       ${optHTML('level',1,S.level,'1단계','도형 이름')}${optHTML('level',2,S.level,'2단계','변과 꼭짓점')}${optHTML('level',3,S.level,'3단계','각')}
     </div></div>
@@ -1749,6 +1773,7 @@ function openPanel(){
   if(S.stage==='end'){ ap.classList.add('folded'); $('apFold').textContent='펴기'; }  /* 끝 화면은 교사용 버튼이 가리지 않게 접어서 */
   $('apHelp').onclick=startCoach;
   const pb=$('apPrint'); if(pb) pb.onclick=()=>printSheet(pb);
+  $('apWin').onclick=printWindow;
   $('apStart').onclick=restartWithPanel;
   $('apGo').onclick=applyPick;
 }
@@ -1772,11 +1797,12 @@ function restartCurrentStage(){
   const st=S.stage, v=S.view;
   const go = st==='learn' ? ()=>{ S.li=0; showLearn(); }
            : st==='find'  ? ()=>{ S.ti=0; showFind(); }
-           : st==='end'   ? ((v==='color'||v==='art'||v==='gallery'||v==='mid')?null:()=>showEnd())   /* 색칠·그림·모아 보기 중이면 그대로 이어서 */
+           : st==='end'   ? v==='sort' ? ()=>showSort() : ((v==='color'||v==='art'||v==='gallery'||v==='mid')?null:()=>showEnd())   /* 색칠·그림·모아 보기 중이면 그대로 이어서 */
            : v==='choose' ? ()=>showChooser()
            : v==='photo'  ? ()=>showPhoto()
            : v==='brush'  ? ()=>showBrush()
            : v==='reveal' ? ()=>showReveal()
+           : v==='guess'  ? ()=>showGuess()
            : null;                       /* 사진을 불러오거나 분석 중이면 하던 대로 이어서 */
   if(!go || ((st==='learn'||st==='find'||st==='end') && !S.shapes.length)){ resumeLesson(); return; }
   dropPause(); go();
@@ -1798,7 +1824,7 @@ const COACH=[
   ['.schedule','단계 메뉴','갈 단계(사진·배우기·찾기·끝)를 고릅니다. 아래 "바꾼 설정으로 이어서"를 누르면 그 단계로 갑니다. 지금 하는 단계에 "지금"이 붙어 있습니다.'],
   ['#soundBtn','소리','목소리를 켜고 끕니다.'],
   ['#setupBtn','설정','처음 설정 화면으로 갑니다. 단계·목소리·끝 그림 같은 수업 설정을 바꿀 때 씁니다. 수업은 처음부터 다시 합니다.'],
-  ['#ap-print','출력','색칠할 선 그림을 A4로 출력합니다. 수업 중에도 됩니다. 여러 장으로 했으면 "이 그림만 / 고른 그림 / 모두" 가운데 고릅니다. 마친 사진과 지금 하는 사진이 나옵니다.'],
+  ['#ap-print','출력','색칠할 선 그림을 A4로 출력합니다. 수업 중에도 됩니다. 여러 장으로 했으면 "이 그림만 / 고른 그림 / 모두" 가운데 고릅니다. 마친 사진과 지금 하는 사진이 나옵니다. "모양 창"은 동그라미·네모·세모 구멍 틀 한 장입니다. 오려서 학생이 교실 물건을 들여다보며 같은 모양을 찾습니다.'],
   ['#ap-level','단계','1단계는 도형 이름, 2단계는 변과 꼭짓점, 3단계는 각과 직각을 배웁니다.'],
   ['#ap-showSec','보여 주는 시간','배우기에서 도형 하나를 보여 주는 시간입니다. 집중 시간이 짧으면 4초, 천천히 보면 8초.'],
   ['#ap-paint','붓으로 칠하기','켜면 도형을 배운 뒤 붓으로 직접 칠해요. 끄면 보기만 하고 넘어가요.'],
@@ -2076,7 +2102,7 @@ function showSetup(o={}){
   document.body.classList.add('setup'); setAdmin(false);
   const opt=(name,val,cur,t,d)=>`<label class="opt"><input type="radio" name="${name}" value="${val}" ${String(cur)===String(val)?'checked':''}><div><b>${t}</b><span>${d}</span></div></label>`;
   newSession();
-  const sum=()=>[S.showSec+'초', S.paint?'칠하기 켬':'칠하기 끔', S.cartoonOn?'끝: 그림':'끝: 색칠', S.errorMode==='show'?'바로 정답':'한 번 더 기회', voiceName(S.engine)].join(' · ');
+  const sum=()=>[S.showSec+'초', S.paint?'칠하기 켬':'칠하기 끔', '놀이 '+(S.guessOn&&S.sortOn?'둘 다':S.guessOn?'무엇일까요':S.sortOn?'바구니':'끔'), S.cartoonOn?'끝: 그림':'끝: 색칠', S.errorMode==='show'?'바로 정답':'한 번 더 기회', voiceName(S.engine)].join(' · ');
   const lv=[[1,'1단계 · 도형 이름','동그라미·세모·네모의 이름을 배우고 찾습니다.'],[2,'2단계 · 변과 꼭짓점','원·삼각형·사각형의 변과 꼭짓점을 세어요.'],[3,'3단계 · 각','각을 세고 직각을 찾습니다.']];
   main.innerHTML=`<section class="setup-page math">
     <header class="m-head"><div class="m-title"><h1><small>차름 수학</small>도형 찾기</h1><span class="m-mark" aria-hidden="true"><i class="o"></i><i class="t"></i><i class="s"></i></span></div>
@@ -2126,6 +2152,16 @@ function showSetup(o={}){
         ${opt('paint','on',S.paint?'on':'off','켬','도형을 본 뒤 붓으로 직접 칠하기')}
         ${opt('paint','off',S.paint?'on':'off','끔','보기만 하고 넘어가기')}
       </div>
+      <h3>무엇일까요?</h3>
+      <div class="opts">
+        ${opt('guessOn','on',S.guessOn?'on':'off','켬 (기본)','사진마다 처음에, 흐린 사진 속 도형 둘레를 보고 어떤 물건인지 조각 2~3개에서 골라요')}
+        ${opt('guessOn','off',S.guessOn?'on':'off','끔','바로 사진 보기로')}
+      </div>
+      <h3>모양 바구니</h3>
+      <div class="opts">
+        ${opt('sortOn','on',S.sortOn?'on':'off','켬 (기본)','선생님과 함께 사진 2장 넘게 했을 때, 모아 보기 전에 여러 사진의 물건을 같은 모양 바구니에 나눠 담아요')}
+        ${opt('sortOn','off',S.sortOn?'on':'off','끔','바로 모아 보기로')}
+      </div>
       <h3>끝 화면</h3>
       <div class="opts">
         ${opt('cartoonOn','on',S.cartoonOn?'on':'off','그림으로 바뀌기 (기본)','다 하면 사진이 그림으로 스르르 바뀝니다')}
@@ -2166,6 +2202,8 @@ function showSetup(o={}){
     if(r.name==='showSec'){S.showSec=+r.value; store.set('showSec',S.showSec);}
     if(r.name==='paint'){S.paint=r.value==='on'; store.set('paint',r.value);}
     if(r.name==='cartoonOn'){S.cartoonOn=r.value==='on'; store.set('cartoonOn',r.value);}
+    if(r.name==='guessOn'){S.guessOn=r.value==='on'; store.set('guessOn',r.value);}
+    if(r.name==='sortOn'){S.sortOn=r.value==='on'; store.set('sortOn',r.value);}
     if(r.name==='errorMode'){S.errorMode=r.value; store.set('errorMode',S.errorMode);}
     if(r.name==='engine'){S.engine=r.value; store.set('voice2',S.engine); $('voiceStatus').textContent='';}
     const m=$('moreSum'); if(m) m.textContent=sum(); planInfo();
@@ -2274,7 +2312,7 @@ function renderPlan(){
 }
 /* 시작: 함께 = 1번 사진부터 차례대로(첫 사진 전에만 붓 고르기), 혼자 = 학생이 고르는 화면 */
 function startList(){
-  newSession(); S.inList=true; S.idx=0; S.doneKeys=new Set(); S.results=[]; S.logAll=[]; S.brushOnce=false;
+  newSession(); S.inList=true; S.idx=0; S.doneKeys=new Set(); S.results=[]; S.logAll=[]; S.brushOnce=false; S.sortDone=false;
   S.listMine=S.list.some(x=>x.src!=='demo');
   chooseEngine(); prefetchVoice(FIXED_LINES()); goFull();
   if(S.mode==='solo') showChooser(); else playItem(0);
@@ -2307,7 +2345,7 @@ function renderProg(){
   let el=$('prog'); if(!el){ el=document.createElement('div'); el.id='prog'; el.setAttribute('aria-hidden','true'); document.body.appendChild(el); }
   const n=S.list.length, on=S.inList&&S.mode!=='solo'&&n>1;
   el.hidden=!on; if(!on) return;
-  const done=S.view==='gallery'?n:S.idx;
+  const done=(S.view==='gallery'||S.view==='sort')?n:S.idx;
   ProgBar.draw(el,n,done,{now:'c',max:Infinity});   /* 공통 모듈 progBar */
 }
 /* 한 장을 마치면: 결과를 모아 둠(끝에 모아 보기·색칠, 교사용 기록) */
@@ -2841,7 +2879,7 @@ function onAnalysis(){
   if(!a.shapes.length){ showError('이 사진에서는 도형을 찾지 못했어요. 다른 사진을 골라요.'); return; }
   buildLesson(a.shapes);
   if(!S.cartoon||S.cartoon.status==='none') startCartoon();
-  showReveal();
+  if(S.guessOn) startGuess(); else showReveal();
 }
 function showWaiting(){
   screen('photo','wait',`<div class="center"><h2 class="say">도형을 찾고 있어요</h2>${waitingHTML()}</div>`,'도형을 찾고 있어요. 잠시 기다리세요.');
@@ -3366,10 +3404,10 @@ function showParts(t, mode){
 
 /* ================= 3. 찾기 ================= */
 function isTarget(s,task){return task.kind==='type'?s.type===task.type:hasRight(s);}
-function cropHTML(s){
-  const b=pxBounds(s), w=b.x1-b.x0, h=b.y1-b.y0, pad=Math.max(w,h)*0.3;
+function cropHTML(s,img,op){
+  img=img||S.img; const b=pxBounds(s), w=b.x1-b.x0, h=b.y1-b.y0, pad=Math.max(w,h)*0.3;
   const vb=[b.x0-pad,b.y0-pad,w+2*pad,h+2*pad].map(v=>v.toFixed(1)).join(' ');
-  return `<svg class="crop" viewBox="${vb}" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><image href="${S.img.url}" width="${S.img.w}" height="${S.img.h}" preserveAspectRatio="none" opacity=".4"/>${renderItems([{s,style:'clear'}],Math.max(w,h)/70,'cr'+Math.random().toString(36).slice(2,6))}</svg>`;
+  return `<svg class="crop" viewBox="${vb}" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><image href="${img.url}" width="${img.w}" height="${img.h}" preserveAspectRatio="none" opacity="${op||.4}"/>${renderItems([{s,style:'clear'}],Math.max(w,h)/70,'cr'+Math.random().toString(36).slice(2,6))}</svg>`;
 }
 function showFind(){
   const task=S.tasks[S.ti];
@@ -3444,6 +3482,136 @@ function nextFind(){
   else showEnd();
 }
 
+/* ================= 무엇일까요? (사진마다 처음에, 끌 수 있음) =================
+   사진을 흐리게 하고 도형 하나의 둘레만 보여 줌 → 다른 모양 물건 조각과 섞인 2~3개 가운데 고름(관찰·추리).
+   말은 수업에 이미 있는 것만 씀(내장 목소리에 없는 말이 섞이지 않게): "동그라미." · "○○은 동그라미 모양이에요." · "여기 있어요. 눌러요." */
+const near=(a,b)=>a===b||(a==='circle'&&b==='ellipse')||(a==='ellipse'&&b==='circle');
+function withImg(img,fn){ const k=S.img; S.img=img; try{ return fn(); } finally { S.img=k; } }
+const plain=s=>{ const b=pxBounds(s), w=b.x1-b.x0, h=b.y1-b.y0; return area(s)*(Math.max(w,h)/Math.max(1,Math.min(w,h))>2.5?0.15:1); };   /* 너무 길쭉한 것은 조각으로 보기 어려워 뒤로 */
+const bigOf=(list,img)=>withImg(img,()=>[...list].sort((a,b)=>plain(b)-plain(a))[0]);
+/* 맞힐 것(이 사진에서 가장 큰 도형 쪽)과 다른 모양 물건 1~2개. 이 사진에 다른 모양이 없으면
+   오늘 앞서 한 사진 → 다른 예시 사진에서 다른 모양 물건 하나를 빌려 옴 */
+async function prepGuess(){
+  const own=S.types.map(t=>bigOf(ofType(t),S.img)).sort((a,b)=>withImg(S.img,()=>area(b)-area(a)));
+  for(const t of own){
+    const others=own.filter(o=>!near(o.type,t.type)).slice(0,2);
+    if(others.length) return {target:t, choices:[t,...others].map(s=>({s,img:S.img})).sort(()=>Math.random()-0.5)};
+  }
+  const t=own[0]; if(!t) return null;
+  const ok=x=>!near(x.type,t.type)&&x.obj!==t.obj;
+  for(const r of (S.results||[]).filter(Boolean)){ const c=(r.shapes||[]).filter(ok); if(c.length) return {target:t, choices:[{s:t,img:S.img},{s:bigOf(c,r.img),img:r.img}].sort(()=>Math.random()-0.5)}; }
+  try{
+    const L=(await loadSamples()||[]).filter(x=>x.id!==S.sampleId&&x.shapes.some(ok));
+    const x=L[Math.floor(Math.random()*L.length)]; if(!x) return null;
+    const im=await loadImg(x.file), img={url:x.file,w:im.naturalWidth,h:im.naturalHeight};
+    return {target:t, choices:[{s:t,img:S.img},{s:bigOf(x.shapes.filter(ok),img),img}].sort(()=>Math.random()-0.5)};
+  }catch(e){ return null; }
+}
+function startGuess(){
+  const tk=token, myImg=S.img;
+  prepGuess().then(g=>{ if(tk!==token||S.img!==myImg) return; S.guessG=g; g?showGuess(g):showReveal(); });
+}
+function showGuess(g){
+  g=g||S.guessG; if(!g){ showReveal(); return; }
+  const t=g.target, name=nm(t.type);
+  screen('photo','guess',`
+    <div class="task-head">${shapeIcon(t.type,null,'mini',false)}<h2 class="say">무엇일까요?</h2></div>
+    <div class="stage-split">${photoHTML('ph',false)}
+      <div class="panel find-panel">
+        <div class="feedback" id="fb"><span>${esc(name)}</span></div>
+        <div class="guess-row" id="gRow">${g.choices.map((c,i)=>`<button class="pick-crop" type="button" data-i="${i}" aria-label="${esc(c.s.obj)}">${withImg(c.img,()=>cropHTML(c.s,null,.7))}</button>`).join('')}</div>
+      </div>
+    </div>`, name+'.', {next:showReveal});
+  fitIds=['ph']; fitPhoto('ph');
+  document.querySelector('#ph img').classList.add('blur');
+  zoomTo('ph',pxBounds(t),false);   /* 작은 물건도 둘레가 잘 보이게 당겨서 */
+  drawOverlay('ph',[{s:t,style:'outline'}]);
+  let wrong=0, hinted=false, done=false;
+  const btns=[...document.querySelectorAll('#gRow .pick-crop')];
+  btns.forEach(b=>b.addEventListener('pointerdown',e=>{
+    e.preventDefault(); if(done) return;
+    const s=g.choices[+b.dataset.i].s, fb=$('fb');
+    if(s===t){
+      done=true;
+      S.log.push({task:'무엇일까요', result:hinted?'도움 받아 맞힘':wrong?'다시 해서 맞힘':'바로 맞힘', obj:t.obj});
+      btns.forEach(x=>{ x.classList.remove('hint'); x.classList.toggle('ok',x===b); x.classList.toggle('no',x!==b); });
+      document.querySelector('#ph img').classList.remove('blur');
+      drawOverlay('ph',[{s:t,style:'clear'}]);
+      const say=withP(phrase('praise'),`${eun(t.obj)} ${shapeOf(t.type)}.`);
+      fb.className='feedback ok'; fb.innerHTML=ICON.check+`<span>${esc(t.obj)} · ${esc(name)}</span>`;
+      speakThen(say,1800,showReveal,true);
+      return;
+    }
+    wrong++;
+    const oWhat=`${eun(s.obj)} ${shapeOf(s.type)}.`;
+    b.classList.add('no');
+    if(S.errorMode==='retry' && wrong===1){
+      fb.className='feedback'; fb.innerHTML=`<span>${esc(oWhat)} 다시 찾아요.</span>`; speakSoon(oWhat+' 다시 찾아요.');
+      return;
+    }
+    hinted=true;
+    btns.forEach(x=>x.classList.toggle('hint',g.choices[+x.dataset.i].s===t));
+    fb.className='feedback hint'; fb.innerHTML=ICON.point+`<span>${esc(oWhat)} 여기 있어요. 눌러요.</span>`;
+    speakSoon(oWhat+' 여기 있어요. 눌러요.');
+  }));
+}
+
+/* ================= 모양 바구니 (함께, 사진 2장 넘게 마친 뒤 · 모아 보기 전) =================
+   여러 사진에서 찾은 물건을 하나씩 보여 주고, 같은 모양 바구니를 누름(분류). 6개까지, 모양마다 고르게.
+   말은 수업에 이미 있는 것만: "○○은 네모 모양이에요." · "여기 있어요. 눌러요." · "다 했어요." */
+function cropOf(r,s){ return withImg(r.img,()=>cropHTML(s)); }
+function sortItems(){
+  const R=S.results.filter(Boolean); if(R.length<2) return [];
+  const by={}, seen=new Set();
+  R.forEach(r=>(r.shapes||[]).forEach(s=>{ if(s.type==='ellipse'||seen.has(s.obj)) return; seen.add(s.obj); (by[s.type]=by[s.type]||[]).push({r,s}); }));
+  const ts=TYPE_ORDER.filter(t=>by[t]&&by[t].length); if(ts.length<2) return [];
+  const rel=x=>withImg(x.r.img,()=>area(x.s))/(x.r.img.w*x.r.img.h);   /* 사진마다 크기가 달라 넓이를 사진 넓이에 견줌 */
+  ts.forEach(t=>{ const n=new Map(); by[t].sort((a,b)=>rel(b)-rel(a)).forEach(x=>{ x.rank=n.get(x.r)||0; n.set(x.r,x.rank+1); }); by[t].sort((a,b)=>a.rank-b.rank||rel(b)-rel(a)); });   /* 사진마다 돌아가며 */
+  const out=[]; for(let i=0;out.length<6;i++){ let any=false; ts.forEach(t=>{ if(out.length<6&&i<3&&by[t][i]){ out.push(by[t][i]); any=true; } }); if(!any) break; }
+  for(let i=out.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [out[i],out[j]]=[out[j],out[i]]; }
+  for(let i=1;i<out.length;i++) if(out[i].s.type===out[i-1].s.type){ const j=out.findIndex((x,k)=>k>i&&x.s.type!==out[i].s.type); if(j>0) [out[i],out[j]]=[out[j],out[i]]; }   /* 같은 모양이 잇달아 나오지 않게 */
+  return out;
+}
+function showSort(){
+  const items=sortItems(); if(!items.length){ S.sortDone=true; showGallery(); return; }
+  const ts=TYPE_ORDER.filter(t=>items.some(x=>x.s.type===t));
+  const finish=()=>{ S.sortDone=true; showGallery(); };
+  screen('end','sort',`<h2 class="say">같은 모양끼리 모아요</h2>
+    <div class="sort-wrap"><div class="sort-item" id="sItem"></div>
+      <div class="baskets">${ts.map(t=>`<button class="basket" type="button" data-t="${t}" aria-label="${esc(nm(t))} 바구니"><span class="bk-head">${shapeIcon(t,TYPE_COLOR[t],'',true)}${esc(nm(t))}</span><span class="tray"></span></button>`).join('')}</div></div>`,
+    '', {next:finish,dots:[items.length,0]});
+  renderProg();
+  prefetchVoice(items.map(x=>`${eun(x.s.obj)} ${shapeOf(x.s.type)}.`));
+  let k=0, wrong=0, hinted=false, busy=false;
+  const bks=[...document.querySelectorAll('.basket')];
+  const show=()=>{
+    busy=false; wrong=0; hinted=false; bks.forEach(b=>b.classList.remove('hint','no'));
+    $('sItem').innerHTML=`<div class="pop">${cropOf(items[k].r,items[k].s)}</div>`;
+    setFooter({next:finish,dots:[items.length,k]});
+  };
+  show();
+  bks.forEach(b=>b.addEventListener('pointerdown',e=>{
+    e.preventDefault(); if(busy) return;
+    const {r,s}=items[k], line=`${eun(s.obj)} ${shapeOf(s.type)}.`;
+    if(b.dataset.t===s.type){
+      busy=true;
+      S.logAll.push({task:'모양 바구니', result:hinted?'도움 받아 맞힘':wrong?'다시 해서 맞힘':'바로 맞힘', obj:s.obj});
+      bks.forEach(x=>x.classList.remove('hint','no'));
+      b.querySelector('.tray').insertAdjacentHTML('beforeend',cropOf(r,s).replace('class="crop"','class="crop in"'));
+      const big=$('sItem').querySelector('.crop'); if(big) big.style.borderColor='var(--ok)';
+      k++;
+      if(k<items.length) speakThen(withP(phrase('praise'),line),900,show,true);
+      else { setFooter({next:finish,dots:[items.length,items.length]}); speakThen(withP(phrase('praise'),line)+' 다 했어요.',1600,finish,true); }
+      return;
+    }
+    wrong++; b.classList.add('no');
+    if(S.errorMode==='retry' && wrong===1){ speakSoon(line+' 다시 찾아요.'); return; }
+    hinted=true;
+    bks.forEach(x=>x.classList.toggle('hint',x.dataset.t===s.type));
+    speakSoon(line+' 여기 있어요. 눌러요.');
+  }));
+}
+
 /* ================= 4. 끝: 그림으로 바꾸기 ================= */
 const CARTOON_PROMPT=`Redraw this photo as a bright, friendly illustration in a clean modern animation style: soft rounded forms, smooth simple shading, cheerful clear colors, crisp dark outlines around every object (so it could also be used as a coloring page).
 Keep the same scene, camera angle, objects, positions and sizes, so the original photo is easy to recognize.
@@ -3507,6 +3675,7 @@ function endTools(swap){
         <button class="btn primary admin-only" id="again" type="button">다른 사진으로</button>
         ${backBtnHTML()}${swap?`<button class="btn end-swap" id="swapBtn" type="button" ${swap.off?'disabled':''}>${swap.label}</button>`:''}
         <button class="btn admin-only" id="printBtn" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M7 14h10v7H7z"/></svg>출력 (색칠용)</button>
+        <button class="btn admin-only" id="winBtn" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M7 14h10v7H7z"/></svg>모양 창 출력</button>
       </div>
       <details class="log admin-only"><summary>교사용 기록 (${S.level}단계 · ${S.errorMode==='show'?'바로 정답 보여주기':'한 번 더 기회'}${S.demo?' · 예시 사진':''})</summary>
         <table><thead><tr><th>과제</th><th>결과</th></tr></thead><tbody>${rows||'<tr><td colspan="2">기록 없음</td></tr>'}</tbody></table>
@@ -3519,13 +3688,14 @@ function bindEndTools(){
     S.cartoon=S.cartoon&&S.cartoon.status==='done'?S.cartoon:null; S.doneKeys.delete(S.itemKey); buildLesson(S.shapes); showReveal();};
   const bb=$('backBtn'); if(bb) bb.addEventListener('pointerdown',e=>{ e.preventDefault(); if(S.mode==='solo') showChooser(); else showGallery(); });
   $('printBtn').onclick=()=>printSheet();
+  $('winBtn').onclick=printWindow;
 }
 /* 끝: 기본은 사진이 그림으로 스르르 바뀌고 그대로 멈춤(교사가 마침). '바로 색칠'이면 그림의 연필 선 위에 색칠.
    그림이 아직이면 잠깐 기다림(최대 40초) */
 function showEnd(){
   window.Usage&&Usage.done();   /* 사용 횟수: 다 함 */
   finishItem();
-  if(S.inList&&S.mode!=='solo'&&S.list.length>1&&!S.endSingle){ if(S.idx<S.list.length-1){ showMid(); return; } showGallery(); return; }
+  if(S.inList&&S.mode!=='solo'&&S.list.length>1&&!S.endSingle){ if(S.idx<S.list.length-1){ showMid(); return; } if(S.sortOn&&!S.sortDone&&sortItems().length) showSort(); else showGallery(); return; }
   const c=S.cartoon||{status:'none'};
   if(c.status==='pending'){
     if(S.view!=='artwait'){
@@ -3821,6 +3991,22 @@ async function printSheet(btn){
     window.print();
   }catch(e){ console.error(e); if(b){ b.textContent='출력하지 못했습니다'; await new Promise(r=>setTimeout(r,1500)); } }
   if(b){ b.disabled=false; b.innerHTML=label; }
+}
+
+/* 모양 창(종이 틀): A4 한 장에 동그라미·네모·세모 구멍 틀 셋. 오려서 교실 물건을 들여다보며 같은 모양을 찾음 */
+function printWindow(){
+  const names=['circle','quad','triangle'].map(t=>nm(t));
+  const hole=[ '<circle cx="45" cy="38" r="27"/>', '<rect x="19" y="12" width="52" height="52"/>', '<polygon points="45,8 76,64 14,64"/>' ];
+  const card=(i)=>`<svg class="pw-card" viewBox="0 0 180 76" width="180mm" height="76mm" aria-hidden="true">
+      <path d="M4 4H120Q126 4 126 10V28H170Q176 28 176 34V42Q176 48 170 48H126V66Q126 72 120 72H4Z" fill="none" stroke="#000" stroke-width=".5" stroke-dasharray="2.5 1.8"/>
+      <g fill="#EEE" stroke="#000" stroke-width=".6" stroke-dasharray="2.5 1.8">${hole[i]}</g>
+      <text x="100" y="42" font-size="11" text-anchor="middle" font-family="Jua, sans-serif">${esc(names[i])}</text>
+      <text x="150" y="40.5" font-size="5" text-anchor="middle" fill="#666">손잡이</text></svg>`;
+  $('printArea').innerHTML=`<section class="pa-page pw-page"><div class="pa-head"><h1>모양 창</h1><div>이름: ____________</div></div>
+    ${[0,1,2].map(card).join('')}
+    <p class="pw-note">점선을 따라 틀을 오리고, 가운데 회색 모양도 오려 냅니다(두꺼운 종이에 뽑으면 오래 씁니다).<br>학생이 창을 눈앞에 대고 교실을 둘러보며, 창과 같은 모양 물건을 찾아 이름을 말해 봅니다.</p></section>`;
+  PrintFit.page('portrait',8,`#printArea{max-height:none;overflow:visible} .pw-page{display:flex;flex-direction:column;align-items:center;gap:6mm} .pw-page .pa-head{width:180mm} .pw-card{display:block} .pw-note{margin:2mm 0 0;font-size:11pt;line-height:1.6;text-align:center}`);
+  window.print();
 }
 
 /* ================= 시작 ================= */
