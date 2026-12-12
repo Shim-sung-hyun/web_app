@@ -2961,7 +2961,7 @@ function buildLesson(shapes){
 function voiceLines(){
   const out=new Set(), add=t=>splitSay(t).forEach(x=>out.add(x));
   FIXED_LINES().forEach(add); (S.voiceL||[]).forEach(add);
-  ['사진을 골라요.','사진을 보아요.','사진에 도형이 있어요.','도형을 찾고 있어요. 잠시 기다리세요.','다 했어요. 사진이 그림이 되었어요.','안녕하세요. 사진에서 동그라미를 찾아볼까요?','반듯하게 펴 볼게요.'].forEach(add);
+  ['사진을 골라요.','사진을 보아요.','사진에 도형이 있어요.','도형을 찾고 있어요. 잠시 기다리세요.','다 했어요. 사진이 그림이 되었어요.','안녕하세요. 사진에서 동그라미를 찾아볼까요?','반듯하게 펴 볼게요.',...PLAY_LINES].forEach(add);
   PHRASES.all.forEach(x=>add(x+'!'));
   const shapes=S.shapes;
   shapes.forEach(x=>{ add(`${eun(x.obj)} ${shapeOf(x.type)}.`); if(S.level===3&&hasRight(x)) add(`${x.obj}에 직각이 있어요.`); if(S.level===3&&x.type==='quad'&&x.realRight) add(`${eun(x.obj)} 비스듬히 찍혔어요.`); });
@@ -3485,6 +3485,10 @@ function nextFind(){
 /* ================= 무엇일까요? (사진마다 처음에, 끌 수 있음) =================
    사진을 흐리게 하고 도형 하나의 둘레만 보여 줌 → 다른 모양 물건 조각과 섞인 2~3개 가운데 고름(관찰·추리).
    말은 수업에 이미 있는 것만 씀(내장 목소리에 없는 말이 섞이지 않게): "동그라미." · "○○은 동그라미 모양이에요." · "여기 있어요. 눌러요." */
+/* 놀이 첫마디: 내장 목소리에 아직 없으면 말하지 않음(한 수업 한 목소리 — 기기 목소리가 섞이지 않게) */
+const PLAY_LINES=['무엇일까요?','같은 모양끼리 모아요.'];
+async function voiceHas(t){ if(!S.engineNow) chooseEngine(); if(S.engineNow!=='builtin') return true; try{ return (await vset()).has(await sha16(t)); }catch(e){ return false; } }
+function sayIfHas(first,rest){ const tk=token; voiceHas(first).then(ok=>{ if(tk!==token) return; const t=((ok?first+' ':'')+(rest||'')).trim(); if(t) speak(t); }); }
 const near=(a,b)=>a===b||(a==='circle'&&b==='ellipse')||(a==='ellipse'&&b==='circle');
 function withImg(img,fn){ const k=S.img; S.img=img; try{ return fn(); } finally { S.img=k; } }
 const plain=s=>{ const b=pxBounds(s), w=b.x1-b.x0, h=b.y1-b.y0; return area(s)*(Math.max(w,h)/Math.max(1,Math.min(w,h))>2.5?0.15:1); };   /* 너무 길쭉한 것은 조각으로 보기 어려워 뒤로 */
@@ -3521,7 +3525,8 @@ function showGuess(g){
         <div class="feedback" id="fb"><span>${esc(name)}</span></div>
         <div class="guess-row" id="gRow">${g.choices.map((c,i)=>`<button class="pick-crop" type="button" data-i="${i}" aria-label="${esc(c.s.obj)}">${withImg(c.img,()=>cropHTML(c.s,null,.7))}</button>`).join('')}</div>
       </div>
-    </div>`, name+'.', {next:showReveal});
+    </div>`, '', {next:showReveal});
+  sayIfHas('무엇일까요?',name+'.');
   fitIds=['ph']; fitPhoto('ph');
   document.querySelector('#ph img').classList.add('blur');
   zoomTo('ph',pxBounds(t),false);   /* 작은 물건도 둘레가 잘 보이게 당겨서 */
@@ -3580,7 +3585,7 @@ function showSort(){
     <div class="sort-wrap"><div class="sort-item" id="sItem"></div>
       <div class="baskets">${ts.map(t=>`<button class="basket" type="button" data-t="${t}" aria-label="${esc(nm(t))} 바구니"><span class="bk-head">${shapeIcon(t,TYPE_COLOR[t],'',true)}${esc(nm(t))}</span><span class="tray"></span></button>`).join('')}</div></div>`,
     '', {next:finish,dots:[items.length,0]});
-  renderProg();
+  renderProg(); sayIfHas('같은 모양끼리 모아요.');
   prefetchVoice(items.map(x=>`${eun(x.s.obj)} ${shapeOf(x.s.type)}.`));
   let k=0, wrong=0, hinted=false, busy=false;
   const bks=[...document.querySelectorAll('.basket')];
