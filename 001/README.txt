@@ -69,5 +69,6 @@ GitHub 원본:           https://shim-sung-hyun.github.io/web_app/001/shape-find
   놀이 첫마디 소리(2026-12-12): "무엇일까요?"·"같은 모양끼리 모아요."를 voice-lines.json·PLAY_LINES에 넣음.
     내장 목소리(leda-0.92)에 그 문장이 있을 때만 말함(voiceHas — 없으면 건너뜀, 기기 목소리 안 섞임). 받는 글: media/prompts/VOICE-001-play.txt,
     만들기 화면 voice-maker.html?app=001(묶음 leda-0.92 · 001 말 목록 자동).
-  다음 할 일: 선생님이 zip을 올리면 tools/voice-add.py로 leda-0.92에 넣기. 게시판 글(shape-finder_manual.html)이 바뀌었으니 차름 갤러리 001 글 본문을 다시 붙여 넣기.
+    2026-12-12 두 문장 받아 넣음(leda-0.92) — 이제 앱이 말함.
+  다음 할 일: 게시판 글(shape-finder_manual.html)이 바뀌었으니 차름 갤러리 001 글 본문을 다시 붙여 넣기.
     선생님이 실제 수업에서 무엇일까요?가 사진마다 길게 느껴지면 기본을 끔으로.
