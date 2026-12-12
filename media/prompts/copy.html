@@ -59,6 +59,7 @@ const FILES=[
  ['VIDEO-014-test-kling.txt','동영상 — 014 움직이는 그림 시험 3가지(추워요·마셔요·가요), 클링 첫·끝 장면(2026-12-05)'],
  ['VIDEO-014-test-gemini.txt','동영상 — 014 움직이는 그림 시험 3가지(추워요·마셔요·가요), 제미나이 Veo(2026-12-05)'],
  ['PROMPTS-014-retake2-bing.txt','014 — 다시 받을 장면: 맛없어요(식탁 앞 3장)·옷 입기 2·3, 고르면 추워요2·더워요2, 빙(2026-12-04)'],
+ ['PROMPTS-014-learn-4cut-test-ai.txt','014 학습 — 네 칸 시험 3: 먹어요, 제미나이(6칸 중 4칸)·지피티(2×2)(2026-12-12)'],
  ['PROMPTS-014-learn-4cut-test-bing.txt','014 학습 — 네 칸 시험 2: 먹어요(숟가락·밥 양까지 칸마다), 빙(2026-12-11)'],
  ['PROMPTS-014-learn-1-bing.txt','014 학습 1편 — 장면 그림 29장 + 다시 그릴 4장(무서워요·목말라요·배고파요·나), 빙·그림 붙이기 단추(2026-12-11)'],
  ['PROMPTS-014-scenes-all-bing.txt','014 — 장면 그림 모두(주세요·예·아니요·없어졌어요·도와주세요·가요·놀이·졸려요 등 23가지) + 물건 5장, 빙(2026-12-04) — 남은 그림 전부'],
@@ -179,10 +180,10 @@ function card(f,title,sub,body){
   const att=document.createElement('div'); att.className='att';
   if(pic){
     const fn=pic.split('/').pop().replace(/\.\w+$/,'')+'.png';
-    att.innerHTML='빙에 붙일 그림: <a target="_blank" rel="noopener"></a> · <button type="button">png로 내려받기</button>';
+    att.innerHTML='붙일 그림: <a target="_blank" rel="noopener"></a> · <button type="button">png로 내려받기</button>';
     const a=att.querySelector('a'); a.href=pic; a.textContent=pic.split('/').pop();
     att.querySelector('button').onclick=async()=>{ const bl=await toPng(pic); if(!bl){ window.open(pic,'_blank'); return; } const u=URL.createObjectURL(bl), d=document.createElement('a'); d.href=u; d.download=fn; document.body.appendChild(d); d.click(); setTimeout(()=>{ URL.revokeObjectURL(u); d.remove(); },500); };
-  } else { const rm=info.match(/그림 붙이기:\s*(받은[^·]*)/); if(rm){ att.textContent='빙에 붙일 그림: '+rm[1].trim()+' (바로 앞에서 저장한 그림)'; } }
+  } else { const rm=info.match(/그림 붙이기:\s*(받은[^·]*)/); if(rm){ att.textContent='붙일 그림: '+rm[1].trim()+' (바로 앞에서 저장한 그림)'; } }
   if(att.innerHTML) c.appendChild(att);
   const sum=c.querySelector('summary'); sum.textContent=`글 보기 · ${body.length}자`; if(body.length>LIMIT){ sum.textContent+=` — ${LIMIT}자를 넘음`; sum.className='over'; }
   let step=0;   /* 그림이 있는 장: 0 = 그림 복사할 차례, 1 = 글 복사할 차례 */
@@ -191,8 +192,8 @@ function card(f,title,sub,body){
     if(pic&&step===0&&!store.get(key)){
       b.textContent='그림 복사 중…';
       const ok=await copyPic(pic);
-      if(ok){ step=1; b.textContent='② 글 복사'; sm.textContent=(infoTxt?infoTxt+' · ':'')+'그림을 복사했습니다 — 빙에 붙인 뒤 ② 글 복사'; if(!infoTxt) nm.appendChild(sm); }
-      else { step=1; b.textContent='② 글 복사'; sm.textContent='그림 복사가 안 되는 브라우저입니다 — 왼쪽 그림을 눌러 연 뒤 저장해서 빙에 올려 주세요'; nm.appendChild(sm); }
+      if(ok){ step=1; b.textContent='② 글 복사'; sm.textContent=(infoTxt?infoTxt+' · ':'')+'그림을 복사했습니다 — 붙인 뒤 ② 글 복사'; if(!infoTxt) nm.appendChild(sm); }
+      else { step=1; b.textContent='② 글 복사'; sm.textContent='그림 복사가 안 되는 브라우저입니다 — 왼쪽 그림을 눌러 연 뒤 저장해서 올려 주세요'; nm.appendChild(sm); }
       return;
     }
     const ok=await copyText(body); if(!ok){ b.textContent='복사 안 됨'; c.querySelector('details').open=true; return; } store.set(key,String(Date.now())); paint(); tally(); };
