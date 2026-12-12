@@ -138,6 +138,15 @@ body.admin #stage{pointer-events:none}
 .tray{display:flex;justify-content:center;align-items:center}
 .drag{position:fixed;z-index:70;pointer-events:none;transform:translate(-50%,-50%) scale(1.05);object-fit:contain;filter:drop-shadow(0 6px 10px rgba(0,0,0,.25))}
 .endGrid{display:flex;flex-wrap:wrap;justify-content:center;gap:16px}
+/* 몸 살펴보기 */
+.bodyCard{position:relative;background:#fff;border:3px solid #D8D3CC;border-radius:22px;flex:none}
+.bodyCard img.a{position:absolute;inset:6%;width:88%;height:88%;object-fit:contain;pointer-events:none}
+.bodyRing{position:absolute;border:4px solid var(--sci);border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 3px rgba(255,255,255,.8),inset 0 0 0 3px rgba(255,255,255,.6);opacity:0;transition:opacity .5s;pointer-events:none}
+.bodyWord{position:absolute;transform:translateX(-50%);background:#fff;border:2px solid var(--sci);color:var(--sci-d);border-radius:12px;padding:2px 14px;font-family:var(--f-display);font-size:clamp(20px,2.8vw,32px);white-space:nowrap;opacity:0;transition:opacity .5s;pointer-events:none}
+.bodyQ{font-family:var(--f-display);font-size:clamp(24px,3.6vw,42px);color:var(--ink);text-align:center}
+.bodyNote:empty{display:none}.bodyNote{font-size:13px;color:#8A5A12;margin:-4px 0 8px}
+.earthLine{font-family:var(--f-display);font-size:clamp(18px,2.4vw,28px);color:#35603F;background:#EDF4EA;border-radius:14px;padding:8px 18px;text-align:center;max-width:92%}
+.earthLine b{font-weight:400;color:#6E8F73;margin-right:8px;font-size:.8em}
 
 /* 놀이 첫 화면 */
 .gTitle{font-family:var(--f-display);font-size:clamp(40px,8vw,96px);color:var(--sci-d);text-align:center;line-height:1.1;cursor:pointer;touch-action:none}
@@ -379,10 +388,12 @@ details.more summary:hover{color:var(--sci-d)}
   <details class="more" id="more"><summary>더 정하기 (단계 · 소리 · 목소리)</summary>
     <div class="card">
       <div class="opt"><span>할 단계</span><div class="row" id="stepRow"></div></div>
+      <div class="bodyNote" id="bodyNote"></div>
       <div class="opt"><span>묶음 끝 놀이</span><div class="row" id="gameRow"></div></div>
       <div class="opt"><span>놀이 어렵기</span><div class="row" id="gameLvRow"></div></div>
       <div class="opt"><span>단계 알림</span><div class="row" id="introRow"></div></div>
       <div class="opt"><span>끝 장면</span><div class="row" id="endRow"></div></div>
+      <div class="opt"><span>지구를 위해</span><div class="row" id="earthRow"></div></div>
       <div class="opt"><span>소리</span><div class="row" id="sndRow"></div></div>
       <div class="opt"><span>목소리</span><div class="row" id="voiceRow"></div></div>
       <div class="opt"><span>기록</span><button class="chip sm" id="recOpen">학생 기록 보기</button><button class="chip sm" id="exOpen">예시 보기 (홍길동)</button></div>
@@ -1710,16 +1721,17 @@ const LV={
  2:{name:'수준 2',desc:'땅 위 · 땅속 · 물 · 하늘 (네 곳)',opts:3,bundles:[
   'ground:개|underground:두더지,지렁이|water:붕어|sky:참새,나비','ground:토끼,달팽이|underground:땅강아지|water:상어|sky:까치,잠자리',
   'ground:고양이,거미|underground:두더지,땅강아지|water:메기|sky:제비,벌','ground:너구리,닭|underground:지렁이|water:고등어|sky:비둘기,딱따구리',
-  'ground:다람쥐|underground:땅강아지,지렁이|water:문어|sky:박새,독수리','ground:소,코끼리|underground:두더지|water:조개|sky:까치,잠자리']},
+  'ground:다람쥐|underground:땅강아지,지렁이|water:문어|sky:박새,독수리','ground:소,코끼리|underground:두더지|water:조개|sky:까치,잠자리',
+  'ground:너구리,다람쥐|water:붕어,상어|sky:까치,나비|desert:낙타,전갈']},   /* 묶음 7 = 중학교 기본 「동물의 생활」 단원 마무리(땅·물·하늘·사막, 2026-12-12) */
  3:{name:'수준 3',desc:'산 · 초원 · 사막 · 북극 · 강·호수 · 바다 · 갯벌',opts:3,bundles:[
   'forest:다람쥐,부엉이,곰,사슴|desert:낙타,전갈,도마뱀,미어캣|sea:고래,문어,상어,소라','grassland:사자,얼룩말,기린,코끼리|polar:북극여우,북극곰,바다표범|pond:송사리,미꾸라지,붕어,백로',
   'forest:딱따구리,산양,호랑이,너구리|polar:바다표범,북극여우,북극곰|mudflat:칠게,조개,짱뚱어,농게','grassland:기린,코끼리,얼룩말,사자|mudflat:짱뚱어,낙지,갯지렁이,칠게|pond:소금쟁이,수달,메기,다슬기',
-  'desert:사막여우,미어캣,사막거북,낙타|pond:하마,메기,백로,미꾸라지|forest:호랑이,너구리,부엉이,다람쥐','desert:도마뱀,사막거북,전갈,사막여우|sea:상어,소라,고등어,불가사리|polar:북극곰,바다표범,북극여우',
+  'desert:사막여우,미어캣,사막거북,낙타|pond:수달,메기,백로,미꾸라지|forest:호랑이,너구리,부엉이,다람쥐','desert:도마뱀,사막거북,전갈,사막여우|sea:상어,소라,고등어,불가사리|polar:북극곰,바다표범,북극여우',
   'mudflat:농게,갯지렁이,조개,낙지|forest:곰,사슴,산양,딱따구리|pond:다슬기,백로,송사리,소금쟁이',
   'sea:불가사리,고등어,문어,고래|mudflat:조개,칠게,낙지,짱뚱어|pond:붕어,개구리,메기,수달','forest:다람쥐,산양,곰,부엉이|grassland:사자,얼룩말,코끼리,기린|desert:전갈,사막여우,낙타,미어캣']}
 };
 /* 교과서에 맞춘 구성(2026-11-02 베타): 중학교 기본 「동물의 생활」(땅 위·땅속·물·하늘·사막, 가급적 두 종류로) · 초3 공통 2단원(사막·극지방·산악 지형 / 강이나 호수·바다·갯벌).
-   두 곳을 오가는 동물(개미·뱀·수달·개구리·오리)은 수준 1·2에 넣지 않음. 수준 3 마지막 두 묶음은 비슷한 곳 구별하기(물 셋 · 땅 셋) */
+   두 곳을 오가는 동물(개미·뱀·수달·개구리·오리)은 수준 1·2에 넣지 않음. 하마는 악어처럼 우리나라에 살지 않고 교과서 강·호수 동물이 아니라 뺌(2026-12-12, 묶음 5는 수달로). 수준 3 마지막 두 묶음은 비슷한 곳 구별하기(물 셋 · 땅 셋) */
 const HARD=new Set(['3-8','3-9']);
 /* 실제 사진(일반화): 보기 끝에 그 곳의 사진을 한 장(그림 → 사진). 사진은 media/habitats/photos.json 에 적힌 곳만 */
 let PHOTOS={}; const photosReady=fetch(HAB+'photos.json',{cache:'no-cache'}).then(r=>r.ok?r.json():{}).then(j=>{ PHOTOS=(j&&j.photos)||{}; }).catch(()=>{});
@@ -1727,6 +1739,96 @@ let PHOTOS={}; const photosReady=fetch(HAB+'photos.json',{cache:'no-cache'}).the
 const MOVE={land:'walk',ground:'walk',forest:'walk',grassland:'walk',desert:'walk',wetland:'walk',mudflat:'walk',polar:'slide',water:'swim',sea:'swim',pond:'swim',sky:'fly',underground:'dig'};
 const DEXG=p=>p==='land'?'ground':p;   /* 도감에서는 수준 1 "땅"을 "땅 위"와 한 장면에 */   /* 비슷한 곳 구별하기 묶음 */
 const PAIRS=[['여우','사막여우'],['곰','북극곰'],['물고기','붕어'],['지렁이','갯지렁이'],['낙지','문어'],['낙지','오징어'],['거북이','사막거북']];
+/* 몸 살펴보기(2026-12-12 선생님, 교과: 중학교 기본 「동물의 생활」 7차시 서식 환경–동물–특징 · 초3 공통 2단원 「생김새와 생활 방식이 환경과 관련」).
+   곳마다 한 마리의 몸 한 곳을 동그라미로 짚고 한 문장 → '○○가 있는 동물'을 둘 중에 고름. '적응'이라는 말은 쓰지 않음(교육과정 유의사항).
+   FEAT 동물: [갈래, 동그라미 자리 x, y, 반지름(그림 칸 대비, 머리 왼쪽 그대로), 들려줄 문장, 동그라미 옆 낱말(없으면 갈래 낱말)]
+   BKIND 갈래: w 낱말 · q 묻는 말 · has 이 특징이 있는 동물(틀린 보기로 안 씀) · no 틀린 보기로 써도 되는 동물(있으면 이 안에서만 — '다리'처럼 있는 동물이 많을 때) */
+const B_FISH=['붕어','고등어','메기','상어','송사리','미꾸라지','물고기','고래','돌고래'], B_SOFT=['지렁이','달팽이','조개','다슬기','소라','갯지렁이','해파리','우렁이'],
+  B_BIRD=['까치','참새','제비','비둘기','박새','독수리','딱따구리','부엉이','백로','닭','도요새'];
+const BKIND={
+  fin:{w:'지느러미',q:'지느러미가 있는 동물을 찾아요.',has:B_FISH.concat(['짱뚱어','바다표범','바다거북','펭귄'])},
+  wing:{w:'날개',q:'날개가 있는 동물을 찾아요.',has:B_BIRD.concat(['나비','잠자리','벌','땅강아지','물방개','소금쟁이','펭귄','개미'])},
+  leg:{w:'다리',q:'다리가 있는 동물을 찾아요.',no:B_FISH.concat(B_SOFT)},
+  sucker:{w:'빨판',q:'빨판이 있는 동물을 찾아요.',has:['문어','낙지','오징어','불가사리']},
+  trunk:{w:'긴 코',q:'코가 긴 동물을 찾아요.',has:['코끼리']},
+  neck:{w:'긴 목',q:'목이 긴 동물을 찾아요.',has:['기린','백로','낙타','타조','가젤']},
+  stripe:{w:'줄무늬',q:'줄무늬가 있는 동물을 찾아요.',has:['호랑이','얼룩말','다람쥐','고등어','벌','고양이','너구리','미어캣','도마뱀','전갈','미꾸라지','사막거북']},
+  fur:{w:'털',q:'털이 많은 동물을 찾아요.',no:B_FISH.concat(B_SOFT,B_BIRD,['나비','잠자리','도마뱀','사막거북','전갈','문어','오징어','불가사리','낙지','칠게','농게','개구리'])},
+  hump:{w:'혹',q:'혹이 있는 동물을 찾아요.',has:['낙타']},
+  ear:{w:'큰 귀',q:'귀가 큰 동물을 찾아요.',has:['사막여우','코끼리','토끼','사슴','말','당나귀']},
+  dig:{w:'앞발',q:'땅을 잘 파는 동물을 찾아요.',no:B_FISH.concat(B_BIRD,['달팽이','조개','다슬기','소라','해파리','나비','잠자리','문어','오징어','불가사리'])},
+  hoof:{w:'발굽',q:'발굽이 있는 동물을 찾아요.',has:['산양','소','말','사슴','돼지','기린','얼룩말','낙타','하마','멧돼지']},
+  crab:{w:'다리',q:'다리가 많은 동물을 찾아요.',no:B_FISH.concat(B_SOFT,B_BIRD).filter(a=>a!=='갯지렁이')},
+  web:{w:'물갈퀴',q:'물갈퀴가 있는 동물을 찾아요.',has:['수달','개구리','오리','바다표범','펭귄','바다거북','하마']}
+};
+const FEAT={
+  '문어':['sucker',.28,.66,.13,'문어는 빨판으로 바위에 붙어요.'],
+  '코끼리':['trunk',.08,.62,.14,'코끼리는 긴 코로 먹이를 집어요.'],
+  '기린':['neck',.37,.32,.12,'기린은 긴 목으로 높은 나뭇잎을 먹어요.'],
+  '낙타':['hump',.55,.21,.18,'낙타는 등에 혹이 있어 먹이 없이도 여러 날 견뎌요.'],
+  '사막여우':['ear',.2,.27,.12,'사막여우는 큰 귀로 몸의 열을 내보내요.'],
+  '산양':['hoof',0.38,0.84,.09,'산양은 발굽이 있어 바위에서 미끄러지지 않아요.'],
+  '두더지':['dig',0.3,0.66,.12,'두더지는 삽처럼 생긴 앞발로 땅을 파요.'],
+  '땅강아지':['dig',.11,.54,.1,'땅강아지는 삽처럼 생긴 앞다리로 땅을 파요.','앞다리'],
+  '사막거북':['dig',.15,.62,.1,'사막거북은 튼튼한 앞다리로 땅굴을 파요.','앞다리'],
+  '수달':['web',.24,.64,.09,'수달은 물갈퀴가 있는 발로 헤엄쳐요.'],
+  '개구리':['web',.6,.76,.12,'개구리는 물갈퀴가 있는 뒷발로 헤엄쳐요.'],
+  '칠게':['crab',.8,.56,.15,'칠게는 여러 개의 다리로 옆으로 걸어요.'],
+  '농게':['crab',.8,.56,.15,'농게는 여러 개의 다리로 옆으로 걸어요.'],
+  '북극곰':['fur',.6,.4,.17,'북극곰은 털이 많고 두꺼워 추위를 견뎌요.'],
+  '북극여우':['fur',.62,.52,.18,'북극여우는 털이 많아 추위를 견뎌요.'],
+  '곰':['fur',.55,.45,.18,'곰은 털이 두꺼워 추운 겨울을 견뎌요.'],
+  '호랑이':['stripe',.55,.45,.15,'호랑이는 줄무늬가 있어 숲에서 잘 숨어요.'],
+  '붕어':['fin',.88,.5,.11,'붕어는 지느러미로 헤엄쳐요.'],
+  '고등어':['fin',.92,.5,.1,'고등어는 지느러미로 헤엄쳐요.'],
+  '메기':['fin',.9,.52,.1,'메기는 지느러미로 헤엄쳐요.'],
+  '상어':['fin',.42,.37,.1,'상어는 지느러미로 헤엄쳐요.'],
+  '송사리':['fin',.88,.55,.1,'송사리는 지느러미로 헤엄쳐요.'],
+  '미꾸라지':['fin',.9,.58,.08,'미꾸라지는 지느러미로 헤엄쳐요.'],
+  '고래':['fin',.88,.62,.12,'고래는 지느러미로 헤엄쳐요.'],
+  '까치':['wing',.6,.45,.13,'까치는 날개로 하늘을 날아요.'],
+  '참새':['wing',.55,.53,.14,'참새는 날개로 하늘을 날아요.'],
+  '제비':['wing',.65,.25,.15,'제비는 날개로 하늘을 날아요.'],
+  '비둘기':['wing',.6,.55,.14,'비둘기는 날개로 하늘을 날아요.'],
+  '박새':['wing',.6,.55,.14,'박새는 날개로 하늘을 날아요.'],
+  '독수리':['wing',.75,.35,.15,'독수리는 날개로 하늘을 날아요.'],
+  '딱따구리':['wing',.6,.5,.14,'딱따구리는 날개로 하늘을 날아요.'],
+  '나비':['wing',.27,.3,.17,'나비는 날개로 하늘을 날아요.'],
+  '잠자리':['wing',0.68,0.3,.15,'잠자리는 날개로 하늘을 날아요.'],
+  '벌':['wing',.68,.27,.14,'벌은 날개로 하늘을 날아요.'],
+  '개':['leg',0.27,0.74,.16,'개는 다리로 걷고 뛰어요.'],
+  '고양이':['leg',0.25,0.75,.15,'고양이는 다리로 걷고 뛰어요.'],
+  '소':['leg',0.32,0.76,.14,'소는 다리로 걷고 뛰어요.'],
+  '말':['leg',0.3,0.75,.15,'말은 다리로 걷고 뛰어요.'],
+  '돼지':['leg',0.3,0.74,.13,'돼지는 다리로 걷고 뛰어요.'],
+  '토끼':['leg',0.32,0.72,.15,'토끼는 다리로 걷고 뛰어요.'],
+  '너구리':['leg',0.27,0.8,.12,'너구리는 다리로 걷고 뛰어요.'],
+  '사자':['leg',0.25,0.77,.14,'사자는 다리로 걷고 뛰어요.']
+};
+/* 묶음에서 곳마다 한 마리: 위 FEAT 차례가 먼저(눈에 띄는 특징 먼저), 앞 곳과 같은 갈래는 되도록 피함. 특징 동물이 없는 곳은 건너뜀 */
+const FEAT_ORDER=Object.keys(FEAT);
+function bodyItems(bd){ const out=[], used=new Set();
+  bd.places.forEach(p=>{ const c=bd.items.filter(x=>x.p===p&&FEAT[x.a]).sort((x,y)=>FEAT_ORDER.indexOf(x.a)-FEAT_ORDER.indexOf(y.a)); if(!c.length) return;
+    const x=c.find(y=>!used.has(FEAT[y.a][0]))||c[0]; used.add(FEAT[x.a][0]); out.push({a:x.a,p}); });
+  return out; }
+/* 틀린 보기: 이 묶음의 다른 곳 동물 중 그 특징이 없는 동물(없으면 다른 묶음 동물에서) */
+function bodyFoil(it,bd){ const K=BKIND[FEAT[it.a][0]], ok=a=>a!==it.a&&(K.no?K.no.includes(a):!(K.has||[]).includes(a))&&!PAIRS.some(pr=>pr.includes(a)&&pr.includes(it.a));
+  const near=shuffle(bd.items.filter(x=>x.p!==it.p&&ok(x.a)).map(x=>x.a)); if(near.length) return near[0];
+  const all=[]; Object.keys(BUN).forEach(l=>BUN[l].forEach(b=>b.items.forEach(x=>{ if(ok(x.a)&&!all.includes(x.a)) all.push(x.a); }))); return shuffle(all)[0]; }
+const bodyLines=items=>{ const L=['몸 살펴보기.']; items.forEach(x=>{ const f=FEAT[x.a]; L.push(f[4],BKIND[f[0]].q); }); return L; };
+/* 몸 살펴보기 말은 수업 목소리 확인(lessonParts)에 넣지 않음 — 아직 목소리가 없어도 다른 단계는 ElevenLabs 그대로.
+   내장 목소리로 하는 수업에서 이 묶음의 몸 살펴보기 말이 하나라도 없으면 이 단계를 건너뜀(목소리를 섞지 않음). 기기 목소리 수업에서는 늘 나옴 */
+async function bodyVoiceOk(items){ if(S.engineNow!=='builtin') return true; await voiceReady; if(!VSET) return false;
+  const hs=await Promise.all(bodyLines(items).map(sha16)); return hs.every(h=>VSET.has(h)); }
+/* 지구를 위해(2026-12-12 선생님): 끝 장면 아래 한 줄. 교과서 단원 마무리(동물 보호·지구와 함께)에서 빌린 생각. 설정 '더 정하기 → 지구를 위해'로 끔 */
+const EARTH={polar:'얼음이 녹으면 북극곰이 먹이를 찾기 어려워요.',sea:'바다에 쓰레기를 버리면 바다 동물이 다쳐요.',pond:'강물이 더러워지면 물고기가 숨쉬기 어려워요.',
+  water:'물이 더러워지면 물고기가 숨쉬기 어려워요.',mudflat:'갯벌이 더러워지면 갯벌 동물이 살기 어려워요.',sky:'유리창에 스티커를 붙이면 새가 부딪히지 않아요.',
+  forest:'도토리는 다람쥐의 먹이라서 주워 가지 않아요.',underground:'흙이 더러워지면 땅속 동물이 살기 어려워요.',grassland:'초원이 줄어들면 동물이 살 곳이 없어져요.',
+  desert:'사막에 쓰레기를 버리면 사막 동물이 살기 어려워요.',land:'동물이 사는 곳에 쓰레기를 버리지 않아요.',ground:'동물이 사는 곳에 쓰레기를 버리지 않아요.'};
+/* 들어갈 때 몸짓을 동물마다(2026-12-12, 교과: '다리가 있으면 걷거나 뛰고, 없으면 기어서'). 없으면 곳의 몸짓(MOVE) */
+const MOVE_A={'달팽이':'crawl','다슬기':'crawl','소라':'crawl','불가사리':'crawl','조개':'crawl','갯지렁이':'crawl','우렁이':'crawl',
+  '토끼':'hop','개구리':'hop','칠게':'side','농게':'side','해파리':'float','북극곰':'walk','북극여우':'walk'};
+const moveOf=(a,p)=>(MOVE_A[a]&&!(MOVE[p]==='dig'))?MOVE_A[a]:MOVE[p];
 function parseB(s){ const places=[], items=[]; s.split('|').forEach(g=>{ const [p,as]=g.split(':'); places.push(p); as.split(',').forEach(a=>items.push({a,p})); }); return {places,items}; }
 const BUN={}; Object.keys(LV).forEach(l=>{ BUN[l]=LV[l].bundles.map(parseB); });
 /* 수준 3 묶음은 곳마다 4마리까지 적어 두고, 앞에서부터 S.per마리(기본 3, 선생님이 4로 고름)만 씀(2026-11-02).
@@ -1757,17 +1859,18 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const shuffle=a=>{a=[...a]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]];} return a;};
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 
-const PHASES=[['show','살펴보기'],['a2p','사는 곳 찾기'],['p2a','동물 찾기'],['sort','정리하기']];   /* 2026-11-03 선생님과 정한 이름(옛 이름: 보기·동물 보고 곳·곳 보고 동물). 기록에는 k(show·a2p·p2a·sort)로 남음 */
+const PHASES=[['show','살펴보기'],['a2p','사는 곳 찾기'],['p2a','동물 찾기'],['sort','정리하기'],['body','몸 살펴보기']];   /* 2026-11-03 선생님과 정한 이름(옛 이름: 보기·동물 보고 곳·곳 보고 동물). 기록에는 k(show·a2p·p2a·sort)로 남음 */
 const S={
   stu:store.get('stu')||'', level:+(store.get('level')||1), bundle:+(store.get('bundle')||0),
   steps:JSON.parse(store.get('steps')||'{"show":1,"a2p":1,"p2a":1,"sort":1}'),
-  endScene:store.get('endScene')!=='0', intro:store.get('intro')!=='0', game:+(store.get('game')??1), gameLv:+(store.get('gameLv')||1), sound:store.get('sound')!=='0', engine:store.get('engine')||'builtin',
+  endScene:store.get('endScene')!=='0', earth:store.get('earth')!=='0', intro:store.get('intro')!=='0', game:+(store.get('game')??1), gameLv:+(store.get('gameLv')||1), sound:store.get('sound')!=='0', engine:store.get('engine')||'builtin',
   admin:false, run:null, engineNow:'', voiceNote:'',
   mode:store.get('mode')||'bundle', bsel:JSON.parse(store.get('bsel')||'null'), psel:JSON.parse(store.get('psel')||'[]'), pn:+(store.get('pn')||6), ppick:JSON.parse(store.get('ppick')||'[]'), asel:JSON.parse(store.get('asel')||'[]'), per:store.get('per')==='4'?4:3
 };
 if(!LV[S.level]) S.level=1; if(!BUN[S.level][S.bundle]) S.bundle=0;
+if(S.steps.body==null) S.steps.body=1;   /* 몸 살펴보기(2026-12-12)는 처음엔 켬 */
 if(!Array.isArray(S.bsel)||!S.bsel.length) S.bsel=[S.bundle];
-function saveS(){ store.set('stu',S.stu); store.set('level',S.level); store.set('bundle',S.bundle); store.set('steps',JSON.stringify(S.steps)); store.set('mode',S.mode); store.set('bsel',JSON.stringify(S.bsel)); store.set('psel',JSON.stringify(S.psel)); store.set('pn',S.pn); store.set('ppick',JSON.stringify(S.ppick)); store.set('asel',JSON.stringify(S.asel)); store.set('per',S.per); store.set('endScene',S.endScene?'1':'0'); store.set('intro',S.intro?'1':'0'); store.set('game',S.game); store.set('gameLv',S.gameLv); store.set('sound',S.sound?'1':'0'); store.set('engine',S.engine); }
+function saveS(){ store.set('stu',S.stu); store.set('level',S.level); store.set('bundle',S.bundle); store.set('steps',JSON.stringify(S.steps)); store.set('mode',S.mode); store.set('bsel',JSON.stringify(S.bsel)); store.set('psel',JSON.stringify(S.psel)); store.set('pn',S.pn); store.set('ppick',JSON.stringify(S.ppick)); store.set('asel',JSON.stringify(S.asel)); store.set('per',S.per); store.set('endScene',S.endScene?'1':'0'); store.set('earth',S.earth?'1':'0'); store.set('intro',S.intro?'1':'0'); store.set('game',S.game); store.set('gameLv',S.gameLv); store.set('sound',S.sound?'1':'0'); store.set('engine',S.engine); }
 
 /* ================= 학생 명단·기록 =================
    명단은 공통 모듈 Roster(common/roster.js — 다른 차름 앱과 함께 씀). 기록은 이 기기 브라우저에만, 뺀 학생의 기록은 6개월 보관 뒤 지움.
@@ -1831,7 +1934,9 @@ const lessonParts=()=>{ const parts=[]; allLines().forEach(t=>splitSay(t).forEac
 /* 스페셜에 나오는 이름까지(수업 목소리 확인 BUILTIN_OK는 수업 말만 봄 — 스페셜 이름 소리가 아직 없어도 수업은 내장 목소리로) */
 window.__voiceLines=()=>{ const parts=lessonParts(); ['살펴보기.','사는 곳 찾기.','동물 찾기.','정리하기.','숨은 동물 찾기.'].forEach(x=>{ if(!parts.includes(x)) parts.push(x); });
   Object.keys(OLD).concat(Object.keys(NEW)).forEach(a=>{ const x=findLine(a); if(x!==nameLine(a)&&!parts.includes(x)) parts.push(x); });   /* 한 글자 이름 찾기 말 */
-  const seenA=new Set(); Object.keys(BUN).forEach(l=>BUN[l].forEach(b=>b.items.forEach(({a})=>{ if(seenA.has(a)) return; seenA.add(a); const x=whereLine(a); if(!parts.includes(x)) parts.push(x); })));   /* 정리하기 질문(없으면 있는 질문만) */   /* 단계 알림 제목(없으면 말 없이) */ if(typeof SP_EXTRA!=='undefined') Object.keys(SP_EXTRA).forEach(p=>SP_EXTRA[p].forEach(a=>{ const x=nameLine(a); if(!parts.includes(x)) parts.push(x); })); return parts; };
+  const seenA=new Set(); Object.keys(BUN).forEach(l=>BUN[l].forEach(b=>b.items.forEach(({a})=>{ if(seenA.has(a)) return; seenA.add(a); const x=whereLine(a); if(!parts.includes(x)) parts.push(x); })));   /* 정리하기 질문(없으면 있는 질문만) */   /* 단계 알림 제목(없으면 말 없이) */ if(typeof SP_EXTRA!=='undefined') Object.keys(SP_EXTRA).forEach(p=>SP_EXTRA[p].forEach(a=>{ const x=nameLine(a); if(!parts.includes(x)) parts.push(x); }));
+  Object.keys(BUN).forEach(l=>BUN[l].forEach(b=>bodyLines(bodyItems(b)).forEach(x=>{ if(!parts.includes(x)) parts.push(x); }))); Object.values(EARTH).forEach(x=>{ if(!parts.includes(x)) parts.push(x); });   /* 몸 살펴보기·지구를 위해(2026-12-12) */
+  return parts; };
 let BUILTIN_OK=false;
 const builtinCheck=voiceReady.then(async()=>{ const hs=await Promise.all(lessonParts().map(sha16)); BUILTIN_OK=hs.length>0&&hs.every(h=>VSET.has(h)); renderVoiceRow(); });
 function chooseEngine(){ S.engineNow=(S.engine==='builtin'&&BUILTIN_OK)?'builtin':'device';
@@ -1979,10 +2084,19 @@ function renderSetup(){
   [['보여 주기',1],['보여 주지 않기',0]].forEach(([n,v])=>{ const b=document.createElement('button'); b.className='chip sm'+((S.intro?1:0)===v?' on':''); b.textContent=n; b.onclick=()=>{ S.intro=!!v; saveS(); renderSetup(); }; ir.appendChild(b); });
   const er=$('endRow'); er.innerHTML='';
   [['보여 주기',1],['보여 주지 않기',0]].forEach(([n,v])=>{ const b=document.createElement('button'); b.className='chip sm'+((S.endScene?1:0)===v?' on':''); b.textContent=n; b.onclick=()=>{ S.endScene=!!v; saveS(); renderSetup(); }; er.appendChild(b); });
+  const ea=$('earthRow'); ea.innerHTML='';
+  [['보여 주기',1],['보여 주지 않기',0]].forEach(([n,v])=>{ const b=document.createElement('button'); b.className='chip sm'+((S.earth?1:0)===v?' on':''); b.textContent=n; b.onclick=()=>{ S.earth=!!v; saveS(); renderSetup(); }; ea.appendChild(b); });
+  bodyNote();
   const sn=$('sndRow'); sn.innerHTML='';
   [['켬',1],['끔',0]].forEach(([n,v])=>{ const b=document.createElement('button'); b.className='chip sm'+((S.sound?1:0)===v?' on':''); b.textContent=n; b.onclick=()=>{ S.sound=!!v; saveS(); renderSetup(); }; sn.appendChild(b); });
   renderVoiceRow(); renderSpecial();
 }
+/* 몸 살펴보기 목소리가 아직 없을 때 알림(내장 목소리로 할 때만) */
+let BODY_OK=null;
+voiceReady.then(async()=>{ const L=new Set(); Object.keys(BUN).forEach(l=>BUN[l].forEach(b=>bodyLines(bodyItems(b)).forEach(t=>L.add(t))));
+  const hs=await Promise.all([...L].map(sha16)); BODY_OK=!!VSET&&hs.every(h=>VSET.has(h)); bodyNote(); });
+function bodyNote(){ const n=$('bodyNote'); if(!n) return;
+  n.textContent=(S.steps.body&&S.engine==='builtin'&&BODY_OK===false)?'몸 살펴보기는 목소리를 준비하고 있습니다. 지금은 목소리를 "기기 목소리"로 고를 때만 나옵니다.':''; }
 function renderPick(){
   const lv=S.level, mr=$('modeRow'); mr.innerHTML='';
   [['bundle','묶음별'],['place','서식지별'],['animal','동물별']].forEach(([m,n])=>{ const b=document.createElement('button'); b.className='chip'+(S.mode===m?' on':''); b.textContent=n;
@@ -2086,8 +2200,8 @@ let RUN=null;
 function buildRun(lv,plan,idx){
   const bd=plan[idx], phases=[];
   PHASES.forEach(([k])=>{ if(!S.steps[k]) return;
-    const items=k==='show'?[...bd.items, ...bd.places.filter(p=>PHOTOS[PL[p].scene]).map(p=>({photo:true,p}))]:shuffleNoRepeat(bd.items);
-    phases.push({k,items}); });
+    const items=k==='show'?[...bd.items, ...bd.places.filter(p=>PHOTOS[PL[p].scene]).map(p=>({photo:true,p}))]:k==='body'?bodyItems(bd):shuffleNoRepeat(bd.items);
+    if(items.length) phases.push({k,items}); });
   return {lv,plan,idx,b:bd.bi==null?-1:bd.bi,bd,phases,pi:0,ii:0,g:Date.now(),placed:{},token:(TOKBASE+=1e5)};
 }
 /* 숨은 동물 찾기를 하는 묶음이면 쓸 새 무대를 수업 중에 미리 불러 둠(초원은 몇 초 걸림 — 불러오는 동안 화면은 멈추지 않음) */
@@ -2133,9 +2247,11 @@ function runStep(){
   RUN.token++; clearTimers(); stopVoice(); clearStage(); renderProg(); saveSpot();
   const ph=RUN.phases[RUN.pi], it=ph.items[RUN.ii];
   /* 정리하기에 놓인 동물은 늘 '이 단계에서 지금보다 앞 차례 동물'로 다시 셈(2026-11-02) — 단계를 바꾸거나 처음부터 하거나 이어 할 때 전에 놓은 동물이 남지 않게 */
+  if(ph.k==='body'&&RUN.bodyOk==null){ const tok=RUN.token; bodyVoiceOk(ph.items).then(ok=>{ if(!RUN||RUN.token!==tok) return; RUN.bodyOk=ok;
+      if(ok) runStep(); else { RUN.ii=ph.items.length-1; nextItem(); } }); return; }   /* 내장 목소리에 몸 살펴보기 말이 아직 없으면 단계 알림 없이 건너뜀 */
   if(S.intro&&RUN.ii===0&&!(RUN.introSeen=RUN.introSeen||{})[ph.k]){ stageIntro(ph.k,RUN.token,()=>{ RUN.introSeen[ph.k]=1; runStep(); }); return; }   /* 단계 알림(2026-11-03) */
   if(ph.k==='sort'){ RUN.placed={}; ph.items.slice(0,RUN.ii).forEach(x=>(RUN.placed[x.p]=RUN.placed[x.p]||[]).push(x.a)); }
-  ({show:stepShow,a2p:stepA2P,p2a:stepP2A,sort:stepSort})[ph.k](it,RUN.token);
+  ({show:stepShow,a2p:stepA2P,p2a:stepP2A,sort:stepSort,body:stepBody})[ph.k](it,RUN.token);
 }
 /* 보기 카드 중 정답 자리 고르기(2026-11-02): 무작위로만 섞으면 같은 자리가 서너 번 이어질 때가 있어 학생이 자리로 답을 맞힘.
    이 단계에서 정답이 덜 나온 자리 중에서 고르고, 바로 앞 문제와 같은 자리는 피함(보기가 둘이면 같은 자리 두 번까지) */
@@ -2234,14 +2350,18 @@ function enter(im,p){ return new Promise(res=>{
   const side=x<W/2?-1:1, T=(dx,dy,k)=>'translate(-50%,-50%) translate('+dx+'px,'+dy+'px) scale('+k+')';
   let kf;
   if(REDUCE) kf=[{opacity:0,transform:T(0,0,1)},{opacity:1,transform:T(0,0,1)}];
-  else switch(MOVE[p]){
+  else switch(moveOf(im.alt,p)){
+    case 'crawl': { const dx=side*(W*0.22); kf=[{opacity:0,transform:T(dx,0,.95)},{opacity:1,offset:.25,transform:T(dx*.75,0,.97)},{opacity:1,transform:T(0,0,1)}]; break; }   /* 기어서: 옆에서 천천히 */
+    case 'hop': { const dx=side*(W*0.36), h=H*.12; kf=[{opacity:0,transform:T(dx,0,.9)},{opacity:1,offset:.1,transform:T(dx,0,.9)},{offset:.3,transform:T(dx*.66,-h,.94)},{offset:.45,transform:T(dx*.33,0,.96)},{offset:.65,transform:T(dx*.15,-h*.8,.98)},{offset:.8,transform:T(0,0,1)},{opacity:1,transform:T(0,0,1)}]; break; }   /* 깡충깡충 */
+    case 'side': { const dx=side*(W*0.4); kf=[{opacity:0,transform:T(dx,0,1)},{opacity:1,offset:.15,transform:T(dx*.85,-2,1)},{offset:.3,transform:T(dx*.65,0,1)},{offset:.45,transform:T(dx*.45,-2,1)},{offset:.6,transform:T(dx*.28,0,1)},{offset:.75,transform:T(dx*.12,-2,1)},{opacity:1,transform:T(0,0,1)}]; break; }   /* 게: 옆으로 종종 */
+    case 'float': kf=[{opacity:0,transform:T(0,H*.18,.8)},{opacity:1,offset:.3,transform:T(0,H*.08,.92)},{offset:.55,transform:T(0,H*.1,.96)},{offset:.8,transform:T(0,-H*.01,1)},{opacity:1,transform:T(0,0,1)}]; break;   /* 해파리: 아래에서 둥실 */
     case 'swim': { const dx=side*(W*0.55); kf=[{opacity:0,transform:T(dx,0,.6)},{opacity:1,offset:.2,transform:T(dx*.75,-H*.03,.7)},{transform:T(dx*.45,H*.03,.8)},{transform:T(dx*.18,-H*.02,.92)},{opacity:1,transform:T(0,0,1)}]; break; }
     case 'fly': { const dx=side*(W*0.4), dy=-(y+s*0.2); kf=[{opacity:0,transform:T(dx,dy,.5)},{opacity:1,offset:.25,transform:T(dx*.7,dy*.65,.65)},{transform:T(dx*.3,dy*.25,.85)},{opacity:1,transform:T(0,0,1)}]; break; }
     case 'dig': kf=[{opacity:0,transform:T(0,H*.28,.85)},{opacity:1,offset:.35,transform:T(0,H*.16,.92)},{transform:T(0,-H*.02,1.02)},{opacity:1,transform:T(0,0,1)}]; break;
     case 'slide': { const dx=side*(W*0.5); kf=[{opacity:0,transform:T(dx,0,.75)},{opacity:1,offset:.3,transform:T(dx*.6,0,.85)},{opacity:1,transform:T(0,0,1)}]; break; }
     default: { const dy=-(y-H*0.36); kf=[{opacity:0,transform:T(0,dy,.35)},{opacity:1,offset:.25,transform:T(0,dy*.7,.5)},{transform:T(0,dy*.45-H*.015,.68)},{transform:T(0,dy*.22,.84)},{transform:T(0,-H*.01,.97)},{opacity:1,transform:T(0,0,1)}]; }   /* 걷기: 뒤(먼 곳)에서 앞으로 */
   }
-  const an=im.animate(kf,{duration:REDUCE?400:1050,easing:'ease-out'}); an.onfinish=an.oncancel=()=>res();
+  const mv=moveOf(im.alt,p), an=im.animate(kf,{duration:REDUCE?400:mv==='crawl'?1700:mv==='hop'||mv==='side'?1300:mv==='float'?1500:1050,easing:mv==='hop'?'linear':'ease-out'}); an.onfinish=an.oncancel=()=>res();
 }); }
 const lastPlaced=sc=>{ const l=sc.querySelectorAll('.placed'); return l[l.length-1]; };
 /* ---- 1. 보기: 곳 장면 + 동물이 들어가며 "○○는 ○○에 살아요." ---- */
@@ -2388,6 +2508,41 @@ function stepSort(it,tok){
   ac.addEventListener('pointerup',endDrag); ac.addEventListener('pointercancel',endDrag);
 }
 
+/* ---- 5. 몸 살펴보기: 동물을 크게 → 몸 한 곳에 동그라미와 낱말 → 문장 → 그 특징이 있는 동물을 둘 중에 고름 ---- */
+async function stepBody(it,tok){
+  const st=$('stage'), A=area(), f=FEAT[it.a], K=BKIND[f[0]];
+  const s=Math.min(A.h*0.62,A.w*(portrait()?0.86:0.5),560);
+  const card=document.createElement('div'); card.className='bodyCard'; card.style.width=card.style.height=s+'px';
+  card.innerHTML='<img class="a" src="'+pic(it.a)+'" alt="'+esc(it.a)+'" draggable="false">';
+  const ring=document.createElement('div'); ring.className='bodyRing'; const pb=s-6, iw=pb*.88, fx=pb*.06+f[1]*iw, fy=pb*.06+f[2]*iw, r=Math.max(f[3]*iw,34);   /* 그림은 카드 안 6%~94% */
+  ring.style.cssText='left:'+fx+'px;top:'+fy+'px;width:'+(2*r)+'px;height:'+(2*r)+'px';
+  const word=document.createElement('div'); word.className='bodyWord'; word.textContent=f[5]||K.w;
+  const below=f[2]<.62; word.style.left=Math.min(s-70,Math.max(70,fx))+'px'; word.style.top=(below?fy+r+8:fy-r-52)+'px';
+  card.appendChild(ring); card.appendChild(word);
+  const tag=document.createElement('div'); tag.className='nameTag'; tag.textContent=it.a;
+  st.appendChild(card); st.appendChild(tag);
+  await wait(700); if(!alive(tok)) return;
+  ring.style.opacity=1; word.style.opacity=1;
+  if(ring.animate&&!REDUCE) ring.animate([{transform:'translate(-50%,-50%) scale(1)'},{transform:'translate(-50%,-50%) scale(1.12)'},{transform:'translate(-50%,-50%) scale(1)'}],{duration:900,iterations:2,easing:'ease-in-out'});
+  await speak(f[4]); if(!alive(tok)) return;
+  await wait(1200); if(!alive(tok)) return;
+  /* 고르기: 같은 동물 + 그 특징이 없는 동물 하나(크기는 같게). 맞히면 동그라미와 문장을 한 번 더 */
+  const foil=bodyFoil(it,RUN.bd); if(!foil){ nextItem(); return; }
+  clearStage();
+  const opts=putAt([it.a,foil],it.a,answerSlot('body',2));
+  const q=document.createElement('div'); q.className='bodyQ'; q.textContent=K.q;
+  const row=document.createElement('div'); row.className='opts'; const gap=Math.max(16,A.w*0.04), cs=Math.min((A.w-gap)/2,A.h-150,300);
+  opts.forEach(a=>{ const c=document.createElement('div'); c.className='ac fadeIn'; c.dataset.a=a; c.style.cssText='width:'+cs+'px;height:'+cs+'px;position:relative'; c.innerHTML='<img src="'+pic(a)+'" alt="'+esc(a)+'" draggable="false">'; row.appendChild(c); });
+  row.style.columnGap=gap+'px'; st.appendChild(q); st.appendChild(row);
+  const cards=[...row.children];
+  choiceRound(tok,{say:K.q,cards,isRight:c=>c.dataset.a===it.a,
+    rec:(w,h)=>logRow('body',it,w&&w.dataset.a,h),
+    onRight:async c=>{ cards.forEach(x=>{ if(x!==c) x.style.opacity=.25; });
+      const im=c.querySelector('img'), w0=im.clientWidth, R=Math.max(f[3]*w0,22);   /* 그림 칸(카드 안쪽) 기준 */
+      const rr=document.createElement('div'); rr.className='bodyRing'; rr.style.cssText='left:'+(im.offsetLeft+f[1]*w0)+'px;top:'+(im.offsetTop+f[2]*im.clientHeight)+'px;width:'+(2*R)+'px;height:'+(2*R)+'px;opacity:1;border-width:3px'; c.appendChild(rr);
+      await speak(f[4]); if(!alive(tok)) return; await wait(1100); if(alive(tok)) nextItem(); }});
+}
+
 /* ---- 끝: 마친 묶음·도감 기록 → (숨은 동물 찾기 놀이) → 끝 장면. 놀이·끝 장면은 학습 뒤 보상이라 기록하지 않음 ---- */
 function finishBundle(){
   if(RUN.b>=0) window.Usage&&Usage.done();   /* 사용 횟수: 다 함 */
@@ -2406,8 +2561,8 @@ function startEnd(){
   RUN.token++; const tok=RUN.token; clearTimers(); stopVoice(); clearStage(); renderProg();
   if(!RUN.gameDone) gameIntro(tok); else drawEnd(tok);
 }
-function endGrid(){
-  const st=$('stage'), A=area(), places=RUN.bd.places, n=places.length;
+function endGrid(room){
+  const st=$('stage'), A=area(), places=RUN.bd.places, n=places.length; A.h-=room||0;
   const cols=n<=2?n:2, rows=Math.ceil(n/cols), gap=16;
   const cw=Math.min((A.w-gap*(cols-1))/cols, ((A.h-gap*(rows-1))/rows-48)*4/3, 620);
   const g=document.createElement('div'); g.className='endGrid'; g.style.maxWidth=(cw*cols+gap*cols)+'px';
@@ -2418,14 +2573,16 @@ function drawEnd(tok){
   if(!S.endScene){ if(!RUN.endSaid){ RUN.endSaid=true; speak(END_LINE); }
     if(RUN.plan&&RUN.idx<RUN.plan.length-1) later(()=>{ if(alive(tok)){ const lv=RUN.lv, plan=RUN.plan, i=RUN.idx+1; RUN=buildRun(lv,plan,i); stbPre(RUN.bd); saveSpot(); runStep(); } },2500);
     return; }
-  const cards=endGrid();
+  const eLine=S.earth?EARTH[pick1(RUN.bd.places.filter(p=>EARTH[p]))]:null;
+  const cards=endGrid(eLine?(RUN.newDex?104:70):0);
+  if(eLine){ const e=document.createElement('div'); e.className='earthLine'; if(RUN.newDex) e.style.marginBottom='34px'; e.innerHTML='<b>지구를 위해</b> '+esc(eLine); $('stage').appendChild(e); RUN.earthLine=eLine; }
   requestAnimationFrame(()=>{ cards.forEach(c=>{ const p=c.dataset.p, sc=c.querySelector('.scene');
     layoutPlaced(sc,p,RUN.bd.items.filter(x=>x.p===p).map(x=>x.a),RUN.bd.items.map(x=>x.a));
     sc.querySelectorAll('.placed').forEach(im=>{ im.style.pointerEvents='auto'; im.style.cursor='pointer'; tapper(im,()=>{ if(alive(tok)) speak(liveLine(im.alt,p)); }); }); }); });
   if(RUN.newDex){ const t=document.createElement('div'); t.className='dexNew'; t.textContent='도감에 새로 '+RUN.newDex+'마리'; $('stage').appendChild(t); }
-  if(!RUN.endSaid){ RUN.endSaid=true; speak(END_LINE); }
+  if(!RUN.endSaid){ RUN.endSaid=true; speak(END_LINE).then(()=>{ if(alive(tok)&&RUN.earthLine) return wait(500).then(()=>alive(tok)&&sayIfHave(RUN.earthLine)); }); }
   /* 고른 묶음이 더 있으면 끝 장면을 5초 보여 준 뒤 저절로 다음(관리 메뉴가 열려 있으면 기다림) */
-  if(RUN.plan&&RUN.idx<RUN.plan.length-1) later(()=>{ if(alive(tok)){ const lv=RUN.lv, plan=RUN.plan, i=RUN.idx+1; RUN=buildRun(lv,plan,i); stbPre(RUN.bd); saveSpot(); runStep(); } },5000);
+  if(RUN.plan&&RUN.idx<RUN.plan.length-1) later(()=>{ if(alive(tok)){ const lv=RUN.lv, plan=RUN.plan, i=RUN.idx+1; RUN=buildRun(lv,plan,i); stbPre(RUN.bd); saveSpot(); runStep(); } },RUN.earthLine?8000:5000);
 }
 /* 숨은 동물 찾기(학습 뒤 보상, 기록 안 함, 진 것·시간 제한 없음). 사는 곳마다 한 장씩 크게(동물이 많으면 4마리씩 나눠서).
    동물 크기는 실제 크기 비율(같은 거리라면 코끼리는 크게, 다람쥐는 작게).
@@ -2473,12 +2630,12 @@ function gameIntro(tok){ { const R=hideRounds(); preHide(R[0].p,RUN.forceMode||S
 /* 단계 알림(2026-11-03): 단계마다 시작 전에 한 장 — 큰 제목 · 그 단계를 보여 주는 작은 그림 · 단계 표(지금 몇 번째인지) · 시작.
    보기만 하다가 누르기로 바뀌는 것처럼 할 일이 바뀌는 때를 알려 주어 전환을 예측하게(시각적 일과표). 효과·칭찬 소리 없이 매번 같게.
    제목은 한 번 들려줌(내장 목소리에 그 소리가 있을 때만 — 없으면 말 없이). 학생이 시작(또는 제목)을 누르면 시작. 설정 '단계 알림'으로 끔(놀이 알림은 늘) */
-const INTRO_TITLE={show:'살펴보기',a2p:'사는 곳 찾기',p2a:'동물 찾기',sort:'정리하기',game:'숨은 동물 찾기'};
+const INTRO_TITLE={show:'살펴보기',a2p:'사는 곳 찾기',p2a:'동물 찾기',sort:'정리하기',body:'몸 살펴보기',game:'숨은 동물 찾기'};
 async function sayIfHave(t){ if(S.engineNow==='builtin'){ await voiceReady; if(!VSET||!VSET.has(await sha16(t))) return; } return speak(t); }
 function stageIntro(k,tok,go){
   const st=$('stage'), bd=RUN.bd, sc=p=>'<img class="sc" src="'+scn(p)+'" alt="">', an=a=>'<img class="an" src="'+pic(a)+'" alt="">';
   const ps=bd.places.slice(0,3), as=bd.items.slice(0,3).map(x=>x.a), arrow='<span class="gArrow">→</span>';
-  const fig=k==='a2p'?an(bd.items[0].a)+arrow+ps.map(sc).join(''):k==='p2a'?sc(bd.places[0])+arrow+as.map(an).join(''):k==='sort'?as.map(an).join('')+arrow+ps.map(sc).join(''):ps.map(sc).join('');
+  const fig=k==='a2p'?an(bd.items[0].a)+arrow+ps.map(sc).join(''):k==='p2a'?sc(bd.places[0])+arrow+as.map(an).join(''):k==='sort'?as.map(an).join('')+arrow+ps.map(sc).join(''):k==='body'?((RUN.phases.find(x=>x.k==='body')||{items:[]}).items.slice(0,3).map(x=>an(x.a)).join('')):ps.map(sc).join('');
   const keys=stepKeys().filter(x=>x!=='end'), cur=keys.indexOf(k);
   const row='<div class="stepRow">'+keys.map((x,i)=>'<span class="'+(i<cur?'done':i===cur?'now':'')+'">'+(i<cur?'✓ ':'')+INTRO_TITLE[x]+'</span>').join('<i></i>')+'</div>';
   const box=document.createElement('div'); box.className='introBox';
