@@ -79,10 +79,10 @@ ph = J('photos/photos.json', {}) or {}
 clog = J('photos/cartoon-log.json', {}) or {}   # 만화풍 그림을 누가 그렸나(그림 당번 / 선생님)
 for it in ph.get('photos', []):
     nm = [it.get('title', '')] + it.get('objects', []) + it.get('tags', []) + [it.get('category', '')]
-    cart = '선생님 그림(사진을 만화풍으로)' if str(clog.get(it.get('id'), {}).get('model', '')).startswith('선생님') else '그림 당번(사진을 만화풍으로)'
+    cstyle = '선생님 그림(사진을 만화풍으로)' if str(clog.get(it.get('id'), {}).get('model', '')).startswith('선생님') else '그림 당번(사진을 만화풍으로)'
     for k, f in (it.get('files') or {}).items():
         put('photos/' + f, nm, {'photo': '사진', 'art': '그림', 'line': '선 그림', 'cartoon': '그림'}.get(k, '사진'),
-            {'photo': '실제 사진', 'art': '사진을 그림으로(일상 그림)', 'line': '색칠 도안', 'cartoon': cart}.get(k, ''), 'photos')
+            {'photo': '실제 사진', 'art': '사진을 그림으로(일상 그림)', 'line': '색칠 도안', 'cartoon': cstyle}.get(k, ''), 'photos')
 # 무대(지금) — 소품실 이름
 for key, p in (J('stage/props.json', {}) or {}).items():
     put(f"stage/{p['place']}/items/{p['file']}.webp", [p.get('name', ''), p.get('kind', ''), p.get('placeName', '')] + stem_names(p['file']),
