@@ -121,6 +121,8 @@ body.admin #stage{pointer-events:none}
 .nameTag{font-family:var(--f-display);font-size:clamp(24px,3.4vw,42px);color:var(--ink);text-align:center;margin-top:8px}
 .slideIn{opacity:0;transform:translateX(24px);transition:opacity .7s ease,transform .7s ease}
 .slideIn.on{opacity:1;transform:none}
+.propTx{font-family:var(--f-display);font-size:clamp(18px,2.4vw,28px);color:var(--ink);text-align:center;margin-top:10px;max-width:min(420px,40vw);margin-left:auto;margin-right:auto;line-height:1.35;opacity:0;transition:opacity .6s;word-break:keep-all}
+.propTx.on{opacity:1}
 
 /* 사진(일반화): 그 물건만 밝게 */
 .phWrap{position:relative;overflow:hidden;border-radius:16px;background:#ddd}
@@ -1109,7 +1111,8 @@ const GH='https://shim-sung-hyun.github.io/web_app/';
 const P007=GH+'media/words/', PHO=GH+'media/photos/';
 const MAT={
   wood:{label:'나무'}, metal:{label:'쇠'}, plastic:{label:'플라스틱'}, paper:{label:'종이'}, cloth:{label:'천'}, rubber:{label:'고무'},
-  glass:{label:'유리'}, ceramic:{label:'도자기'}, stone:{label:'돌'}   /* 유리·도자기: 컵 묶음(수준 3)에서 씀 — 그림이 생기기 전에는 그 묶음이 나오지 않음 */
+  glass:{label:'유리'}, ceramic:{label:'도자기'}, stone:{label:'돌'},
+  leather:{label:'가죽'}   /* 가죽(2026-12-12 선생님 — 기본 초5 성취기준 해설의 물질 목록): 가죽 묶음(수준 3) */   /* 유리·도자기: 컵 묶음(수준 3)에서 씀 — 그림이 생기기 전에는 그 묶음이 나오지 않음 */
 };
 const OBJ={'의자':'uija','사다리':'sadari','바구니':'baguni',
   '숟가락':'sutgarak','포크':'pokeu','냄비':'naembi','열쇠':'yeolsoe','쟁반':'jaengban','젓가락':'jeotgarak',
@@ -1118,17 +1121,18 @@ const OBJ={'의자':'uija','사다리':'sadari','바구니':'baguni',
   '컵':'jongikeop',   /* 옛 이름(2026-11-21 전 멈춘 곳·기록) — 지금은 종이컵 */
   '유리컵':'yurikeop','도자기컵':'dojagikeop','쇠컵':'soekeop',
   '양말':'yangmal','장갑':'janggap','모자':'moja',
-  '장화':'janghwa','풍선':'pungseon'};
+  '장화':'janghwa','풍선':'pungseon',
+  '털모자':'teolmoja','수영모':'suyeongmo','캔':'kaen','유리병':'yuribyeong','우유갑':'uyugap','구두':'gudu','지갑':'jigap'};   /* 2026-12-12 교과서 맞춤 묶음(같은 모자·분리배출·가죽) */
 const pic=a=>P007+OBJ[a]+'.webp';
 /* 컵 넷(2026-11-21 선생님): 종이·유리·도자기·쇠로 만든 컵. 학생에게는 모두 '컵'(이름이 물질을 알려 주지 않게 — 같은 물체도 여러 물질로 만듦).
    안에서 쓰는 이름(종이컵·유리컵…)은 기록·선생님 화면에만. 물체 찾기 한 화면에는 '컵'이 하나만 나옴 */
 /* 2026-11-22 선생님: 종이컵은 '종이컵'이라 부르고, 유리·도자기·쇠컵은 '컵' — 물질을 묻고 알려 줄 때는 "이 컵은 …"(그림이 물질을 보여 줌) */
 const NM={'유리컵':'컵','도자기컵':'컵','쇠컵':'컵'};
 const nm=a=>NM[a]||a;
-const CUPS=new Set(['종이컵','유리컵','도자기컵','쇠컵','컵']), fam=a=>CUPS.has(a)||nm(a)==='컵'?'컵':nm(a);   /* 물체 찾기 한 화면에 컵 종류는 하나만 */
+const CUPS=new Set(['종이컵','유리컵','도자기컵','쇠컵','컵']), HATS=new Set(['모자','털모자','수영모','안전모']), fam=a=>CUPS.has(a)||nm(a)==='컵'?'컵':HATS.has(a)?'모자':nm(a);   /* 물체 찾기 한 화면에 컵 종류·모자 종류는 하나만 */
 const isThisCup=a=>nm(a)==='컵';
 /* 그림이 아직 없는 물체 — 이 물체가 든 묶음은 나오지 않음. 그림(media/words/이름.webp)을 넣으면 여기서 지움 */
-const PIC_TODO=new Set();   /* 컵 그림 셋 넣음(2026-11-21, 빙) */
+const PIC_TODO=new Set(['털모자','수영모','캔','유리병','우유갑','구두','지갑']);   /* 2026-12-12 새 묶음 그림 — 빙 PROMPTS-010-curriculum-bing.txt, 오면 여기서 지움 */
 /* 수준과 묶음: '물질:물체,물체|…'. 한 화면의 물질 카드는 2~4장(수준 3 묶음도 물질은 4가지까지) */
 const LV={
  1:{name:'수준 1',desc:'물질 한 가지 · 그림',pdesc:'나무 · 쇠',opts:2,bundles:[
@@ -1138,7 +1142,9 @@ const LV={
  3:{name:'수준 3',desc:'두 가지 50 : 세 가지 이상 50 · 실물 사진',pdesc:'여섯 가지 물질',opts:3,bundles:[
   'paper:상자,종이컵|cloth:양말,모자|rubber:장화,풍선','wood:의자|paper:쇼핑백,상자|cloth:장갑|rubber:풍선','metal:숟가락|plastic:페트병|paper:종이컵|cloth:양말',
   'plastic:물통,빨대|rubber:장화|metal:냄비|cloth:모자','wood:사다리|metal:열쇠|paper:쇼핑백|rubber:풍선,장화',
-  'paper:종이컵,상자|glass:유리컵|ceramic:도자기컵|metal:쇠컵,숟가락']},
+  'paper:종이컵,상자|glass:유리컵|ceramic:도자기컵|metal:쇠컵,숟가락',
+  /* 2026-12-12 교과서 맞춤(기본 초5 1단원): 같은 물건 다른 물질(11차시) · 분리배출(9차시) · 가죽. '이름#'은 선생님 화면에 붙는 묶음 이름. 새 묶음은 늘 맨 끝에 */
+  '같은 모자#cloth:털모자,양말|rubber:수영모,장화|plastic:안전모,칫솔','분리배출#metal:캔|glass:유리병|paper:우유갑,상자|plastic:페트병','가죽#leather:구두,지갑|cloth:양말,모자|rubber:장화|metal:열쇠']},
  4:{name:'수준 4',desc:'여러 물질 30 : 속 물질까지 70 · 실물 사진',pdesc:'수준 3과 같음',opts:3,bundles:null}   /* 2026-11-22 선생님 다시 만듦 */   /* 컵 묶음: 컵 넷 + 물체 찾기에서 함께 낼 다른 물체 */   /* 수준 4는 없앰(2026-11-22 선생님) */
 };
 /* 생김새가 닮아 한 화면에 보기로 함께 내지 않는 짝 */
@@ -1212,7 +1218,7 @@ const OBJN={1:3,2:3,3:3,4:3};   /* 사진 한 장에서 쓰는 물체 수 */
 const INSIDE={'정수기':'water-purifier','바퀴':'tire','키보드':'keyboard','노트북':'laptop','모니터':'monitor','컴퓨터':'computer','마우스':'mouse','전자칠판':'smart-board','벽시계':'wall-clock','전등':'ceiling-light','버스':'bus'};
 const INSIDE_READY=new Set(['water-purifier','tire','keyboard','laptop','monitor','computer','mouse','smart-board','wall-clock','ceiling-light','bus']);   /* 2026-11-22 빙 그림 넣음 */
 const insideSrc=a=>INSIDE[a]&&INSIDE_READY.has(INSIDE[a])?GH+'media/materials/inside/'+INSIDE[a]+'.webp':'';
-function parseB(s){ const mats=[], items=[]; s.split('|').forEach(g=>{ const [m,as]=g.split(':'); mats.push(m); as.split(',').forEach(a=>items.push({a,m})); }); return {mats,items}; }
+function parseB(s){ const mats=[], items=[]; let name=''; if(s.includes('#')) [name,s]=s.split('#'); s.split('|').forEach(g=>{ const [m,as]=g.split(':'); mats.push(m); as.split(',').forEach(a=>items.push({a,m})); }); return {mats,items,name}; }
 LV[4].bundles=LV[3].bundles;
 const BUN={}; Object.keys(LV).forEach(l=>{ BUN[l]=LV[l].bundles.map(parseB).filter(b=>!b.items.some(x=>PIC_TODO.has(x.a))); });   /* 그림 없는 묶음은 뺌(맨 끝에만 두어 묶음 번호가 밀리지 않게) */
 const POOL={}, MATS={};
@@ -1222,7 +1228,7 @@ Object.keys(BUN).forEach(l=>{ const m=new Map(), ms=[]; BUN[l].forEach(b=>{ b.ma
    물체 모양 없이 결만: 나뭇결 · 쇠붙이 광 · 매끈한 플라스틱 · 종이 섬유 · 천 짜임 · 고무 · 유리. 늘 같은 그림(씨앗 고정) */
 function rng(seed){ let s=seed; return ()=>{ s=(s*16807)%2147483647; return (s-1)/2147483646; }; }
 function texSVG(m){
-  const r=rng({wood:11,metal:23,plastic:37,paper:41,cloth:53,rubber:67,glass:79,ceramic:83,stone:97}[m]||5); let b='';
+  const r=rng({wood:11,metal:23,plastic:37,paper:41,cloth:53,rubber:67,glass:79,ceramic:83,stone:97,leather:101}[m]||5); let b='';
   const S='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice">';
   if(m==='wood'){
     b+='<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#CFA06A"/><stop offset=".5" stop-color="#C28F56"/><stop offset="1" stop-color="#CC9B63"/></linearGradient></defs><rect width="200" height="200" fill="url(#g)"/>';
@@ -1268,6 +1274,11 @@ function texSVG(m){
     for(let i=0;i<9;i++){ const x=r()*200, y=r()*200; b+='<ellipse cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" rx="'+(1.6+r()*3).toFixed(1)+'" ry="'+(1.2+r()*2).toFixed(1)+'" fill="#3F3D3A" fill-opacity=".7"/>'; }
     b+='<path d="M20 150 L60 138 L82 146 L120 128" fill="none" stroke="#45433F" stroke-width="1.4" stroke-opacity=".6"/><path d="M150 30 L162 60 L158 84" fill="none" stroke="#45433F" stroke-width="1.2" stroke-opacity=".5"/>';
   }
+  else if(m==='leather'){   /* 가죽: 짙은 밤색 + 잔주름 + 바느질 땀 */
+    b+='<defs><radialGradient id="g" cx=".4" cy=".35" r=".9"><stop offset="0" stop-color="#9A5E36"/><stop offset="1" stop-color="#6B3B1E"/></radialGradient></defs><rect width="200" height="200" fill="url(#g)"/>';
+    for(let i=0;i<160;i++){ const x=r()*200, y=r()*200, a=r()*Math.PI, l=2+r()*6; b+='<line x1="'+x.toFixed(1)+'" y1="'+y.toFixed(1)+'" x2="'+(x+Math.cos(a)*l).toFixed(1)+'" y2="'+(y+Math.sin(a)*l).toFixed(1)+'" stroke="'+(r()<.5?'#4E2A14':'#B07448')+'" stroke-opacity="'+(.25+r()*.35).toFixed(2)+'" stroke-width=".7"/>'; }
+    b+='<path d="M0 160 Q100 150 200 162" fill="none" stroke="#E8C9A0" stroke-width="3" stroke-dasharray="9 6" stroke-linecap="round"/><path d="M0 170 Q100 160 200 172" fill="none" stroke="#4E2A14" stroke-opacity=".45" stroke-width="1"/>';
+  }
   return 'url("data:image/svg+xml,'+encodeURIComponent(S+b+'</svg>')+'")';
 }
 const TEX={}; Object.keys(MAT).forEach(m=>TEX[m]=texSVG(m));
@@ -1275,7 +1286,7 @@ const TEX={}; Object.keys(MAT).forEach(m=>TEX[m]=texSVG(m));
    조각(물질-s1~4): 물질 카드(고르기·같은 물질 찾기·물질 공장·단계 알림). 입체라 알아보기 쉬움, 물건 모양이 아니라 답을 알려 주지 않음.
    결(물질-1~4): 상자 뚜껑·문질러 찾기 판, 보기 단계에서 조각 다음에. 선생님이 아이들이 알아볼 만한 결만 고름(나무·천·돌) — 결이 없는 물질은 조각만.
    한 카드에 두 그림을 함께 넣지 않음(주의가 나뉨). 사진이 없으면 앱이 그린 결 그림(TEX) */
-const MATPC={wood:4,metal:4,plastic:4,paper:4,cloth:4,rubber:4,glass:4,ceramic:4,stone:4};
+const MATPC={wood:4,metal:4,plastic:4,paper:4,cloth:4,rubber:4,glass:4,ceramic:4,stone:4,leather:0};   /* 가죽 조각 사진이 오면 leather:4(그 전에는 앱이 그린 결) */
 const MATTX={wood:4,cloth:4,stone:4};
 const MATDIR=GH+'media/materials/';
 const pick=(n,k)=>k==null?Math.floor(Math.random()*n):k%n;
@@ -1295,6 +1306,14 @@ const eul=w=>w+(batchim(w)?'을':'를');
 const ro=w=>w+(batchim(w)&&!rieul(w)?'으로':'로');
 const isLine=a=>{ a=nm(a); return a+(batchim(a)?'이에요.':'예요.'); };
 const madeLine=m=>ro(MAT[m].label)+' 만들었어요.';
+/* 물질의 성질 한 마디(2026-12-12 선생님 — 교과서 4·5·8차시 '꼭 기억해요'): 보기 단계에서 그 묶음에 처음 나온 물질마다 한 번. 글자로도 카드 아래에 */
+const PROP={wood:'나무는 무늬가 있어요.',metal:'쇠는 반짝이고 단단해요.',plastic:'플라스틱은 가볍고 색이 여러 가지예요.',paper:'종이는 잘 접히고 찢어져요.',cloth:'천은 부드럽고 따뜻해요.',
+  rubber:'고무는 말랑하고 잘 늘어나요.',glass:'유리는 투명하고 잘 깨져요.',ceramic:'도자기는 매끈하고 단단해요.',stone:'돌은 무겁고 단단해요.',leather:'가죽은 부드럽고 질겨요.'};
+/* 같은 물건을 다른 물질로 만든 까닭(교과서 11차시): 그 물체를 볼 때는 성질 대신 이 말. 같은 무리를 다 보면 FAM_END */
+const USE={'종이컵':'종이컵은 가벼워서 들고 다니기 좋아요.','유리컵':'유리로 만든 컵은 안이 잘 보여요.','도자기컵':'도자기로 만든 컵은 뜨거운 차를 담기 좋아요.','쇠컵':'쇠로 만든 컵은 떨어뜨려도 깨지지 않아요.',
+  '털모자':'털모자는 따뜻해요.','수영모':'고무로 만든 수영모는 물에 젖지 않아요.','안전모':'플라스틱으로 만든 안전모는 단단해서 머리를 지켜 줘요.'};
+const FAM_END={'컵':'같은 컵도 쓰임에 따라 여러 물질로 만들어요.','모자':'같은 모자도 쓰임에 따라 여러 물질로 만들어요.'};
+const RECY_LINE='다 쓴 물건은 물질에 따라 나누어 버려요.';   /* 분리배출 묶음 끝 장면(교과서 9차시) */
 const fullLine=(a,m)=>(isThisCup(a)?'이 컵은':eun(nm(a)))+' '+madeLine(m);
 const askObj=a=>eul(nm(a))+' 찾아 눌러요.';
 const askMat=a=>(isThisCup(a)?'이 컵은':eun(nm(a)))+' 무엇으로 만들었을까요?';   /* 2026-11-22 선생님: '만들었어요?' → '만들었을까요?' */
@@ -1324,7 +1343,7 @@ function allLines(){ const L=new Set();
   [END_LINE,RUB_LINE,TAP_LINE,FACT_LINE,...PRAISE].forEach(x=>L.add(x));
   Object.keys(LV).forEach(l=>LV[l].bundles.map(parseB).forEach(b=>b.items.forEach(({a,m})=>{ L.add(sortAsk(a)); L.add(sortDone(a,m)); })));
   PHOTO.forEach(p=>L.add(photoAsk(p.a)));
-  SCENES.forEach(sc=>sc.objs.forEach(o=>o.parts.forEach(pt=>{ if(pt.box){ L.add(sortAsk(pt.a)); L.add(sortDone(pt.a,pt.m)); } }))); [...Object.values(INTRO_TITLE),...Object.values(GAME_TITLE)].forEach(t=>L.add(t+'.')); rvLines().forEach(x=>L.add(x)); return [...L]; }
+  SCENES.forEach(sc=>sc.objs.forEach(o=>o.parts.forEach(pt=>{ if(pt.box){ L.add(sortAsk(pt.a)); L.add(sortDone(pt.a,pt.m)); } }))); [...Object.values(INTRO_TITLE),...Object.values(GAME_TITLE)].forEach(t=>L.add(t+'.')); rvLines().forEach(x=>L.add(x)); [...Object.values(PROP),...Object.values(USE),...Object.values(FAM_END),RECY_LINE].forEach(x=>L.add(x)); return [...L]; }
 
 /* ================= 저장 ================= */
 const ls=RecordKit.ls;   /* 공통 모듈 recordKit */
@@ -1614,7 +1633,7 @@ function renderPick(){
     const g=document.createElement('div'); g.className='bundles'; A.appendChild(g);
     const done=(DONE[S.stu||'_']||{}), lim=S.who==='alone'?BUN[lv].length:MAXB;
     BUN[lv].forEach((bd,i)=>{ const k=S.bsel.indexOf(i), key=lv+'-'+(i+1);
-      const b=mkBtn(g,'bd'+(k>=0?' on':''),'<div class="bh"><span>'+(k>=0?'<span class="ord">'+(k+1)+'</span>':'')+'묶음 '+(i+1)+'</span></div>'
+      const b=mkBtn(g,'bd'+(k>=0?' on':''),'<div class="bh"><span>'+(k>=0?'<span class="ord">'+(k+1)+'</span>':'')+'묶음 '+(i+1)+(bd.name?' · '+esc(bd.name):'')+'</span></div>'
         +'<div class="ms">'+bd.mats.map(tchip).join('')+'</div>'
         +'<div class="an">'+bd.items.map(it=>'<img src="'+pic(it.a)+'" alt="'+esc(it.a)+'" title="'+esc(it.a)+'">').join('')+'</div>'
         +(bd.items.some(it=>NM[it.a])?'<div class="cupN">'+bd.items.filter(it=>NM[it.a]).map(it=>esc(it.a)).join(' · ')+'</div>':'')
@@ -1672,7 +1691,7 @@ function pickByMat(){
    수준 1~3에서는 속(안 보이는 물질)을 빼고 보이는 부분으로만 셈. 사진 수업은 물질 종류를 수준으로 막지 않음(9가지 모두) */
 const MIX={1:{one:1},2:{one:.3,two:.7},3:{two:.5,many:.5},4:{vis:.3,hid:.7}};
 const CAT_NAME={one:'한 가지',two:'두 가지',many:'세 가지 이상',vis:'여러 물질(겉)',hid:'속 물질까지'};
-const ALLMAT=['wood','metal','plastic','paper','cloth','rubber','glass','ceramic','stone'];
+const ALLMAT=['wood','metal','plastic','paper','cloth','rubber','glass','ceramic','stone','leather'];
 function catOf(o,lv){ if(lv>=4) return o.parts.some(p=>!p.box)?'hid':o.ms.length>=2?'vis':'one'; return o.ms.length>=3?'many':o.ms.length===2?'two':'one'; }
 function lvObjs(sc,lv){ return sc.objs.map(o=>{ if(lv>=4||o.parts.every(p=>p.box)) return o; const parts=o.parts.filter(p=>p.box); return {a:o.a,box:o.box,parts,ms:[...new Set(parts.map(p=>p.m))]}; })
   .filter(o=>o.parts.length&&MIX[lv][catOf(o,lv)]); }
@@ -1724,7 +1743,7 @@ function makePlan(){
     return [{mats:MATS[lv].filter(m=>items.some(x=>x.m===m)),items:realItems(items,lv),label:'물질 고르기',bi:null}];
   }
   const sel=(S.bsel||[]).filter(i=>BUN[lv][i]); if(!sel.length) sel.push(0);
-  return sel.map(i=>({mats:BUN[lv][i].mats,items:realItems(BUN[lv][i].items,lv),label:'묶음 '+(i+1),bi:i}));
+  return sel.map(i=>({mats:BUN[lv][i].mats,items:realItems(BUN[lv][i].items,lv),label:'묶음 '+(i+1)+(BUN[lv][i].name?' · '+BUN[lv][i].name:''),name:BUN[lv][i].name,bi:i}));
 }
 function planOk(plan){ return plan.length&&plan.every(b=>b.mats.length>=2&&b.items.length>=(b.photo?1:2)&&b.mats.length<=(b.photo?9:MAXM)); }
 
@@ -1846,6 +1865,14 @@ async function stepShow(it,tok){
   link.classList.add('on'); await wait(350); R.classList.add('on'); await wait(700); if(!alive(tok)) return;
   await speak(madeLine(it.m)); if(!alive(tok)) return;
   await showFlat(mc,it.m,tok); if(!alive(tok)) return;
+  /* 성질 한 마디(그 묶음에 처음 나온 물질만) 또는 같은 물건의 까닭 — 내장 목소리에 있을 때만 말함, 글자는 늘 */
+  const seen=RUN.propSeen=RUN.propSeen||{}, use=USE[it.a], f=fam(it.a);
+  const extra=use||(!seen[it.m]?PROP[it.m]:''); seen[it.m]=1;
+  if(extra){ const tx=document.createElement('div'); tx.className='propTx'; tx.textContent=extra; R.appendChild(tx);
+    await wait(300); if(!alive(tok)) return; tx.classList.add('on'); await sayIfHave(extra); if(!alive(tok)) return;
+    if(use&&FAM_END[f]){ const fs=RUN.famSeen=RUN.famSeen||{}; (fs[f]=fs[f]||new Set()).add(it.a);
+      const all=RUN.bd.items.filter(x=>USE[x.a]&&fam(x.a)===f).map(x=>x.a);
+      if(all.length>1&&all.every(a=>fs[f].has(a))){ await wait(500); if(!alive(tok)) return; tx.textContent=FAM_END[f]; await sayIfHave(FAM_END[f]); if(!alive(tok)) return; } } }
   await wait(1400); if(alive(tok)) nextItem();
 }
 
@@ -2041,6 +2068,7 @@ async function drawEnd(tok){
   const row=binRow(RUN.bd.mats,A,A.h-10); st.appendChild(row);
   requestAnimationFrame(()=>[...row.children].forEach(b=>fillBin(b,RUN.placed[b.dataset.m]||[])));
   await wait(600); if(!alive(tok)) return;
+  if(RUN.bd.name==='분리배출'){ await sayIfHave(RECY_LINE); if(!alive(tok)) return; await wait(400); }
   await speak(END_LINE); if(!alive(tok)) return;
   if(ALONE){ await wait(4000); if(!alive(tok)) return; if(ALONE.done.size>=ALONE.plan.length) askPlay(); else showPicker(); return; }
   if(RUN.idx<RUN.plan.length-1){ await wait(4500); if(!alive(tok)) return; RUN=buildRun(RUN.lv,RUN.plan,RUN.idx+1); runStep(); return; }
@@ -2488,7 +2516,7 @@ const castleUp=m=>MAT[m].label+' 성이 한 층 올라갔어요.', castleDone=m=
 const RV_ASK='놀이할까요?', RV_AGAIN='다시 해 볼까요?', RV_WIN='강을 건넜어요.';
 const rvLines=()=>[RV_ASK,RV_AGAIN,RV_WIN,...Object.keys(MAT).flatMap(m=>[riverAsk(m),castleDone(m)])];   /* castleUp(한 층)은 2026-11-23부터 안 씀(소리는 내장에 남음) */
 /* 놀이 목소리: 놀이 말이 모두 내장돼 있으면 내장, 아니면 기기 목소리(놀이 말은 아직 녹음 전 — 받으면 내장으로) */
-async function rvPrep(){ if(S.engine==='device'||!S.sound){ S.engineNow='device'; return; } await voiceReady; const hs=await Promise.all(rvLines().map(sha16)); S.engineNow=hs.every(h=>VSET.has(h))?'builtin':'device'; }
+async function rvPrep(){ if(S.engine==='device'||!S.sound){ S.engineNow='device'; return; } await voiceReady; const hs=await Promise.all(rvLines().filter(t=>!Object.keys(MAT).some(m=>!RV_READY.has('castle-'+m)&&(t===riverAsk(m)||t===castleDone(m)))).map(sha16));   /* 성 그림이 아직 없는 물질(가죽)의 말은 놀이에 안 나오므로 빼고 봄 */ S.engineNow=hs.every(h=>VSET.has(h))?'builtin':'device'; }
 let RVS=jget('river',{});   /* {학생:{castle:{wood:2…}, best:{1:초…}}} */
 const rvMe=()=>{ const k=S.stu||'_'; RVS[k]=RVS[k]||{castle:{},best:{}}; return RVS[k]; };
 const rvSave=()=>store.set('river',JSON.stringify(RVS));
@@ -2502,7 +2530,7 @@ function rvPool(lv){ const out=[], art=lv<=2;
       out.push({a:o.a,it:{a:o.a,sc:id,box:o.box},ms:vis,hid:lv===4?hid:[]}); }); });
   return out; }
 const rvHas=(o,m)=>o.ms.includes(m)||o.hid.includes(m);
-function rvPickMat(lv,pool){ const me=rvMe(), ok=Object.keys(MAT).filter(m=>pool.filter(o=>rvHas(o,m)).length>=2&&pool.filter(o=>!rvHas(o,m)).length>=3);
+function rvPickMat(lv,pool){ const me=rvMe(), ok=Object.keys(MAT).filter(m=>RV_READY.has('castle-'+m)&&pool.filter(o=>rvHas(o,m)).length>=2&&pool.filter(o=>!rvHas(o,m)).length>=3);
   const notDone=ok.filter(m=>!me.castle[m]);   /* 아직 안 지은 성부터 */ const L=notDone.length?notDone:ok; return L[Math.floor(Math.random()*L.length)]; }
 /* 소리(작고 부드럽게) */
 function rvSound(k){ if(!S.sound) return; const c=getCtx(); if(!c) return; if(c.state==='suspended') c.resume(); const t=c.currentTime+0.01, g=c.createGain(); g.gain.value=0.5; g.connect(c.destination);
@@ -2630,7 +2658,7 @@ async function rvWin(){ const me0=RV; RV.over=true; bgmStop(); cancelAnimationFr
 function rvLose(why){ if(!RV||RV.over) return; RV.over=true; bgmStop(); cancelAnimationFrame(RV.raf); RV.busy=true;
   rvEnd(false,why==='time'?'시간이 다 됐어요. 거의 다 왔어요!':'하트를 다 썼어요. 거의 다 왔어요!',RV.m); speak(RV_AGAIN); }
 function rvKingdom(){ const me=rvMe(), built=Object.keys(MAT).filter(m=>me.castle[m]); if(!built.length) return '';
-  return '<div class="rvKing"><div class="rvKingRow">'+built.map(m=>castlePic(m,54)).join('')+'</div><small>내 성 '+built.length+' / 9</small></div>'; }
+  return '<div class="rvKing"><div class="rvKingRow">'+built.map(m=>castlePic(m,54)).join('')+'</div><small>내 성 '+built.length+' / '+Object.keys(MAT).filter(m=>RV_READY.has('castle-'+m)).length+'</small></div>'; }
 function rvEnd(win,msg,m){ const lv=RV.lv, d=document.createElement('div'); d.className='rvEnd';
   d.innerHTML='<div class="rvEndCard"><b>'+(win?'강을 건넜어요!':'다시 해 볼까요?')+'</b><p>'+esc(msg)+'</p>'+(win?rvKingdom():'')+'<div class="rvEndBtns">'
     +'<button type="button" class="gGo">'+(win?'한 번 더':'다시 하기')+'</button>'+(win?'<button type="button" class="gGo alt">다른 물질</button>':'')+'<button type="button" class="gGo no">그만하기</button></div></div>';
