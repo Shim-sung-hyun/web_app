@@ -9,7 +9,7 @@
 - material-sort.html : 앱. 물체·묶음·사진 자료(OBJ·LV·PHOTO·PAIRS)도 이 안에
 - server-loader.html : 서버 study/010/에 material-sort.html 이름으로 올리는 불러오기 파일
 - material-sort-beta.html · server-loader-beta.html : 베타(2026-11-21 — 단계 알림·컵 넷·도자기·돌·사진 수업 세 가지·같은 물질 찾기·놀이 둘·Gemini 사진 받기). 서버 study/010/에 material-sort-beta.html 이름으로. 저장 칸은 정식판과 같음
-- voice-lines.json   : 정식판 말 129마디 / voice-lines-beta.json : 베타 말 798마디(2026-12-12 교과서 맞춤 말 67마디 더함 — 이 67마디는 아직 내장에 없음, 그 전 731마디는 모두 내장 · '한 층 올라갔어요' 9마디는 안 쓰지만 내장에 남음)(콘솔 __voiceLines()와 같음)
+- voice-lines.json   : 정식판 말 129마디 / voice-lines-beta.json : 베타 말 798마디(2026-12-12 교과서 맞춤 말 67마디 더함 — 모두 내장 · '한 층 올라갔어요' 9마디는 안 쓰지만 내장에 남음)(콘솔 __voiceLines()와 같음)
 - 목소리(2026-11-22 선생님, 베타): ① 내장 = Azure 선희 0.92 묶음 media/voice/azure-sunhi-0.92/(008과 같은 목소리, 제작자가 만듦) → ② 그 수업에 내장에 없는 말이 있으면
   선생님 Azure 키(같은 선희로 없는 말만 채움) · 없으면 Google 음성 키(그 수업 전체를 Google Leda로 — 섞지 않음) → ③ 둘 다 없으면 기기 목소리.
   수업 시작 때 그 수업의 말을 모아(lessonParts) 정하고, 키로 만들 말은 미리 만들어 이 기기 IndexedDB(materialSort.voice)에 남김(Azure 무료는 1분 20마디 — 3.1초 간격, 429면 쉬고 다시). '기기 목소리로 바로 시작'으로 건너뜀
@@ -113,7 +113,7 @@
   물체 찾기 한 화면에 모자 종류는 하나(HATS, 컵처럼). 묶음 이름은 LV 묶음 글 앞 '이름#'
 - 가죽: 10번째 물질(성취기준 해설 목록). 결 그림은 앱이 그림(밤색·바느질 땀), 조각 사진이 오면 MATPC leather:4. 물질 징검다리는 성 그림이 있는 물질만 고름(castle-leather가 오면 RV_READY에 더함, '내 성 n / 9'도 그 수에 맞춰 바뀜)
 - 새 말은 내장 목소리에 있을 때만 말함(sayIfHave) — 내장이 덜 차도 수업이 기기 목소리로 바뀌지 않음. 놀이 목소리 확인(rvPrep)도 성 그림 없는 물질의 말은 뺌
-- 그림이 오기 전에는 새 묶음 셋이 나오지 않음(PIC_TODO: 털모자·수영모·캔·유리병·우유갑·구두·지갑). 프롬프트 media/prompts/PROMPTS-010-curriculum-bing.txt
+- 그림(2026-12-12 빙, PROMPTS-010-curriculum-bing.txt): 낱말 그림 7장 media/words/(teolmoja·suyeongmo·kaen·yuribyeong·uyugap·gudu·jigap — clean-edges --cut) · 가죽 조각 media/materials/leather-s1~4 · 가죽 성 media/play/river/castle-leather(2장 중 끈 장식이 또렷한 것, CASTLE_BASE .088). 이제 '내 성 n / 10'
 - '쇠'는 교과서에서 '금속'(기본)·'철'(공통) — 앱은 그대로 '쇠', 설명서에 한 줄 적을 것. 실물 만져 보기(상자 속 물건 맞히기)도 설명서에 수업 전 활동으로 권할 것
 자료 규칙
 - 물질이 하나로 분명한 그림만(가위·연필·책상·투명한 컵 뺌). 이름에 물질이 든 것(종이컵·고무장갑)은 이름이 답을 알려 주므로 이름을 바꾸거나 뺌. 한 글자 이름(책)은 뺌
@@ -131,7 +131,7 @@
 - 사용 횟수(2026-11-23): 공통 모듈 usage. 열 때 Usage.open('010'), 다 함 = finishBundle(묶음 끝, RUN.b>=0)에서 Usage.done(). 보기: charum.org/charum-api/usage-admin.php
 
 다음 할 일
-00. (2026-12-12) 교과서 맞춤: ① 빙 그림(PROMPTS-010-curriculum-bing.txt — 낱말 그림 7·가죽 조각 4·가죽 성 1)이 오면 흰 바탕 지워 넣고 PIC_TODO·MATPC·RV_READY 고침 ② 선생님이 voice-maker?app=010으로 없는 말 67마디를 만들어 주시면 voice-add
+00. (끝남 2026-12-12) 교과서 맞춤 그림 12장·말 67마디 넣음 — 선생님이 새 묶음 셋(같은 모자·분리배출·가죽)과 성질 말을 써 보고 의견
 0. (끝남 2026-11-21) 물질 사진·컵 그림 넣음.
    물질 체크표(2026-11-22): https://claude.ai/artifact/EziyNsZ7bvjeWEbBDjp68N — 자료실 사진 25장의 물체마다 보이는 물질·속 물질을 선생님이 체크(db 모음 checks, 문서 = 사진 id:
    {objs:[{a, vis[], hid[], off}], note, done}). 선생님이 다 하면 ArtifactData list로 읽어 SCENES에 적용(물질만 정해짐 — 새 물체·새 부분의 사진 속 자리는 Claude가 사진을 보고 정함)

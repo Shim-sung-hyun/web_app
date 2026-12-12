@@ -1132,7 +1132,7 @@ const nm=a=>NM[a]||a;
 const CUPS=new Set(['종이컵','유리컵','도자기컵','쇠컵','컵']), HATS=new Set(['모자','털모자','수영모','안전모']), fam=a=>CUPS.has(a)||nm(a)==='컵'?'컵':HATS.has(a)?'모자':nm(a);   /* 물체 찾기 한 화면에 컵 종류·모자 종류는 하나만 */
 const isThisCup=a=>nm(a)==='컵';
 /* 그림이 아직 없는 물체 — 이 물체가 든 묶음은 나오지 않음. 그림(media/words/이름.webp)을 넣으면 여기서 지움 */
-const PIC_TODO=new Set(['털모자','수영모','캔','유리병','우유갑','구두','지갑']);   /* 2026-12-12 새 묶음 그림 — 빙 PROMPTS-010-curriculum-bing.txt, 오면 여기서 지움 */
+const PIC_TODO=new Set();   /* 2026-12-12 새 묶음 그림 7장(털모자·수영모·캔·유리병·우유갑·구두·지갑) 넣음 */
 /* 수준과 묶음: '물질:물체,물체|…'. 한 화면의 물질 카드는 2~4장(수준 3 묶음도 물질은 4가지까지) */
 const LV={
  1:{name:'수준 1',desc:'물질 한 가지 · 그림',pdesc:'나무 · 쇠',opts:2,bundles:[
@@ -1286,7 +1286,7 @@ const TEX={}; Object.keys(MAT).forEach(m=>TEX[m]=texSVG(m));
    조각(물질-s1~4): 물질 카드(고르기·같은 물질 찾기·물질 공장·단계 알림). 입체라 알아보기 쉬움, 물건 모양이 아니라 답을 알려 주지 않음.
    결(물질-1~4): 상자 뚜껑·문질러 찾기 판, 보기 단계에서 조각 다음에. 선생님이 아이들이 알아볼 만한 결만 고름(나무·천·돌) — 결이 없는 물질은 조각만.
    한 카드에 두 그림을 함께 넣지 않음(주의가 나뉨). 사진이 없으면 앱이 그린 결 그림(TEX) */
-const MATPC={wood:4,metal:4,plastic:4,paper:4,cloth:4,rubber:4,glass:4,ceramic:4,stone:4,leather:0};   /* 가죽 조각 사진이 오면 leather:4(그 전에는 앱이 그린 결) */
+const MATPC={wood:4,metal:4,plastic:4,paper:4,cloth:4,rubber:4,glass:4,ceramic:4,stone:4,leather:4};   /* 가죽 조각 4장 2026-12-12 */
 const MATTX={wood:4,cloth:4,stone:4};
 const MATDIR=GH+'media/materials/';
 const pick=(n,k)=>k==null?Math.floor(Math.random()*n):k%n;
@@ -2508,7 +2508,7 @@ function bgmStart(){ if(BGM.run||!BGM.on||!S.sound) return; const c=getCtx(); if
 function bgmStop(){ if(!BGM.run) return; BGM.run=false; clearInterval(BGM.iv); const c=getCtx(), g=BGM.g; if(c&&g){ g.gain.cancelScheduledValues(c.currentTime); g.gain.setValueAtTime(g.gain.value,c.currentTime); g.gain.linearRampToValueAtTime(0.0001,c.currentTime+0.3); setTimeout(()=>{ try{ g.disconnect(); }catch(e){} },500); } BGM.g=null; }
 function bgmBtn(b){ b.textContent=BGM.on?'♪':'♪̸'; b.classList.toggle('off',!BGM.on); b.setAttribute('aria-label',BGM.on?'배경음악 끄기':'배경음악 켜기'); }
 const RV_LV={1:{name:'하',steps:4,hearts:5,sec:120,per:2},2:{name:'중',steps:6,hearts:4,sec:120,per:3},3:{name:'상',steps:8,hearts:3,sec:120,per:3},4:{name:'스페셜',steps:10,hearts:2,sec:100,per:4}};
-const RV_DIR=GH+'media/play/river/', RV_READY=new Set(['kid-stand','kid-jump','kid-splash','fish-talk','fish-happy','river-bg',...['wood','stone','metal','glass','ceramic','plastic','paper','cloth','rubber'].map(m=>'castle-'+m)]);   /* 2026-11-22 빙 그림 15장 넣음. 받은 그림 이름(kid-stand·kid-jump·kid-splash·fish-talk·fish-happy·river-bg·castle-<물질>) */
+const RV_DIR=GH+'media/play/river/', RV_READY=new Set(['kid-stand','kid-jump','kid-splash','fish-talk','fish-happy','river-bg',...['wood','stone','metal','glass','ceramic','plastic','paper','cloth','rubber','leather'].map(m=>'castle-'+m)]);   /* 가죽 성 2026-12-12 */   /* 2026-11-22 빙 그림 15장 넣음. 받은 그림 이름(kid-stand·kid-jump·kid-splash·fish-talk·fish-happy·river-bg·castle-<물질>) */
 const rvImg=n=>RV_READY.has(n)?RV_DIR+n+'.webp':'';
 const ga=w=>w+(batchim(w)?'이':'가');
 const riverAsk=m=>ga(MAT[m].label)+' 들어 있는 물체를 밟고 건너요.';
@@ -2549,7 +2549,7 @@ const FISH_SVG=happy=>'<svg viewBox="0 0 120 80" aria-hidden="true"><g stroke="#
   +'<path d="M40 18 Q56 4 70 16" fill="#6FB7A8"/>'+(happy?'<path d="M28 34 q6 -6 12 0" fill="none"/>':'<circle cx="34" cy="34" r="5" fill="#fff"/><circle cx="33" cy="34" r="2.6" fill="#2B2A30" stroke="none"/>')+'<path d="M20 46 Q28 54 38 48" fill="none"/></g></svg>';
 const CASTLE_MASK='url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M8 100 V44 h8 v-8 h8 v8 h8 V30 l10 -18 10 18 v14 h8 v-8 h8 v8 h8 v-8 h8 v8 h8 V100 Z M44 100 V78 q6 -8 12 0 V100Z" fill-rule="evenodd"/></svg>')+'")';
 /* 성 그림 밑 풀밭 조각의 두께(그림 높이 비율, 2026-11-23 잼) — 그만큼 내려 풀밭 조각 윗선이 둑 풀밭 선에 오게: 성은 둑 앞에 서고 뜨지도 묻히지도 않음 */
-const CASTLE_BASE={ceramic:.083,cloth:.072,glass:.084,metal:.09,paper:.105,plastic:.099,rubber:.088,stone:.105,wood:.111};
+const CASTLE_BASE={ceramic:.083,cloth:.072,glass:.084,metal:.09,paper:.105,plastic:.099,rubber:.088,stone:.105,wood:.111,leather:.088};
 function castlePic(m,h){ const src=rvImg('castle-'+m), mk="-webkit-mask-image:"+CASTLE_MASK.replace(/"/g,"'")+";mask-image:"+CASTLE_MASK.replace(/"/g,"'");
   return src?'<img src="'+src+'" alt="" style="height:'+h+'px">':'<i style="display:block;width:'+h+'px;height:'+h+'px;background-image:'+texOf(m,0).replace(/"/g,"'")+';background-size:cover;'+mk+'"></i>'; }
 function castleEl(m,stage,size){ const d=document.createElement('div'); d.className='rvMini'; d.innerHTML=castlePic(m,size); return d; }
