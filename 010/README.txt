@@ -9,7 +9,7 @@
 - material-sort.html : 앱. 물체·묶음·사진 자료(OBJ·LV·PHOTO·PAIRS)도 이 안에
 - server-loader.html : 서버 study/010/에 material-sort.html 이름으로 올리는 불러오기 파일
 - material-sort-beta.html · server-loader-beta.html : 베타(2026-11-21 — 단계 알림·컵 넷·도자기·돌·사진 수업 세 가지·같은 물질 찾기·놀이 둘·Gemini 사진 받기). 서버 study/010/에 material-sort-beta.html 이름으로. 저장 칸은 정식판과 같음
-- voice-lines.json   : 정식판 말 129마디 / voice-lines-beta.json : 베타 말 798마디(2026-12-12 교과서 맞춤 말 67마디 더함 — 모두 내장 · '한 층 올라갔어요' 9마디는 안 쓰지만 내장에 남음)(콘솔 __voiceLines()와 같음)
+- voice-lines.json   : 정식판 말 129마디 / voice-lines-beta.json : 베타 말 801마디(2026-12-12 교과서 맞춤 말 67마디·화분 말 더함 — 모두 내장 · '한 층 올라갔어요' 9마디는 안 쓰지만 내장에 남음)(콘솔 __voiceLines()와 같음)
 - 목소리(2026-11-22 선생님, 베타): ① 내장 = Azure 선희 0.92 묶음 media/voice/azure-sunhi-0.92/(008과 같은 목소리, 제작자가 만듦) → ② 그 수업에 내장에 없는 말이 있으면
   선생님 Azure 키(같은 선희로 없는 말만 채움) · 없으면 Google 음성 키(그 수업 전체를 Google Leda로 — 섞지 않음) → ③ 둘 다 없으면 기기 목소리.
   수업 시작 때 그 수업의 말을 모아(lessonParts) 정하고, 키로 만들 말은 미리 만들어 이 기기 IndexedDB(materialSort.voice)에 남김(Azure 무료는 1분 20마디 — 3.1초 간격, 429면 쉬고 다시). '기기 목소리로 바로 시작'으로 건너뜀
@@ -132,7 +132,7 @@
 - 사용 횟수(2026-11-23): 공통 모듈 usage. 열 때 Usage.open('010'), 다 함 = finishBundle(묶음 끝, RUN.b>=0)에서 Usage.done(). 보기: charum.org/charum-api/usage-admin.php
 
 다음 할 일
-00000. (2026-12-12 선생님) 화분 사진(basket-plant): 엮은 바구니 화분 = 나무(전에 플라스틱), 받침대 = 쇠 다리만, 자리도 사진에 맞춰 다시. 책장 사진의 '상자'(작고 흐려 무엇인지 모름)는 SCENES에서 뺌 → 묶음 수준 3·4의 상자는 새 택배 상자 그림. 바뀐 말 7마디(화분은 나무로…·받침대…)는 아직 내장에 없음 — 선생님이 voice-maker?app=010으로 만들어 주시면 voice-add(그 전에는 화분 사진이 든 수업만 기기 목소리)
+00000. (2026-12-12 선생님) 화분 사진(basket-plant): 엮은 바구니 화분 = 나무(전에 플라스틱), 받침대 = 쇠 다리만, 자리도 사진에 맞춰 다시. 책장 사진의 '상자'(작고 흐려 무엇인지 모름)는 SCENES에서 뺌 → 묶음 수준 3·4의 상자는 새 택배 상자 그림. 바뀐 말 7마디도 내장함(베타 말 801마디 모두 내장)
 0000. (2026-12-12) 빙 그림 기다림: PROMPTS-010-multong-rubber-bing.txt — 물통(네모난 냉장고 물병, 선생님 사진 기반) · 고무 조각 4장(구부린 모습 — 지금 검은 네모는 돌처럼 보임)
 00. (끝남 2026-12-12) 교과서 맞춤 그림 12장·말 67마디 넣음 — 선생님이 새 묶음 셋(같은 모자·분리배출·가죽)과 성질 말을 써 보고 의견
 000. 물체 그림 살펴보기(2026-12-12): https://claude.ai/artifact/TUKgSGc6pgpUSFXwXuMt64 — 낱말 그림 32장 아래 선생님 메모(db 모음 notes, 문서 id = 그림 파일 이름 {a,k,text,t}). 'ArtifactData list notes'로 읽고 메모 단 그림만 고침(단서 넣은 그림은 새로 받거나 덧그림). 선생님 메모 11장(2026-12-12) 다시 받아 바꿈: 쟁반(사과 조각 작게)·숟가락·젓가락·포크(반짝이는 스테인리스)·쇠컵(손잡이·김)·종이컵(홀더·김)·페트병·상자·쇼핑백·우유갑·수영모(상표 '차름 생수·쇼핑몰·백화점·우유·수영장' — 글자는 cartoon-text.py로, 수영모는 --nofill). 옛 그림 media/archive/replaced/words/. 낱말 그림이라 007·014에도 같이 바뀜. 프롬프트 PROMPTS-010-words-redo-bing.txt
