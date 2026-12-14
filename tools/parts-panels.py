@@ -107,10 +107,27 @@ def main():
     im = Image.open(a.image).convert('RGB'); g = np.asarray(im.convert('L'))
     xs = dividers(g, Cn, 1); ys = dividers(g, R, 0) if R > 1 else [0, g.shape[0]]
     cells = [im.crop((xs[c] + 4, ys[r] + 4, xs[c + 1] - 4, ys[r + 1] - 4)) for r in range(R) for c in range(Cn)]
-    t = a.top if a.top is not None else max(content_top(p) for p in cells) + 6
-    cells = [p.crop((0, t, p.size[0], p.size[1])) for p in cells]
-    w = min(p.size[0] for p in cells); h = min(p.size[1] for p in cells); cells = [p.crop((0, 0, w, h)) for p in cells]
-    bi = mats.index('base'); yy, xx = np.where(np.asarray(cells[bi].convert('L')) < 240); pad = 12
+    # 글자 줄은 줄마다 따로 잘라 냄(맨 윗줄만 큰 제목이 있음), 크기는 흰색으로 채워 맞춤
+    ts = []
+    for r in range(R):
+        row = cells[r * Cn:(r + 1) * Cn]
+        tr = a.top if (a.top is not None and r == 0) else max(content_top(p) for p in row) + 6
+        ts.append(tr)
+        for c in range(Cn): cells[r * Cn + c] = row[c].crop((0, tr, row[c].size[0], row[c].size[1]))
+    t = ts
+    w = max(p.size[0] for p in cells); h = max(p.size[1] for p in cells)
+    def padw(p): q = Image.new('RGB', (w, h), 'white'); q.paste(p, (0, 0)); return q
+    cells = [padw(p) for p in cells]
+    bi = mats.index('base')
+    # 칸마다 물체 자리가 조금씩 다름(아래 줄 칸 이름이 두 줄 등) → 원래 물체 칸에 맞춰 옮김
+    bc = cv2.cvtColor(np.asarray(cells[bi]), cv2.COLOR_RGB2BGR); bd = cv2.GaussianBlur(dark(bc), (0, 0), 3)
+    for i, p in enumerate(cells):
+        if i == bi: continue
+        c = cv2.cvtColor(np.asarray(p), cv2.COLOR_RGB2BGR)
+        (dx, dy), _ = cv2.phaseCorrelate(bd, cv2.GaussianBlur(dark(c), (0, 0), 3))
+        if abs(dx) > 1 or abs(dy) > 1:
+            c = cv2.warpAffine(c, np.float32([[1, 0, -dx], [0, 1, -dy]]), (w, h), borderValue=(255, 255, 255))
+            cells[i] = Image.fromarray(cv2.cvtColor(c, cv2.COLOR_BGR2RGB)); yy, xx = np.where(np.asarray(cells[bi].convert('L')) < 240); pad = 12
     box = (max(0, xx.min() - pad), max(0, yy.min() - pad), min(w, xx.max() + pad), min(h, yy.max() + pad))
     cv = {m: cv2.cvtColor(np.asarray(p.crop(box)), cv2.COLOR_RGB2BGR) for p, m in zip(cells, mats) if m != '-'}
     ref = cv.get('ref', cv['base'])
