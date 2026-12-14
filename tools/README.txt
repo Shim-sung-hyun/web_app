@@ -23,6 +23,8 @@
                    비슷한 말·파일 이름 한글은 media/synonyms.json. 그림·소리를 넣거나 옮긴 뒤 돌림
   hooks/media-guard.py  Claude Code hook(.claude/settings.json) — 세션 시작·프롬프트 글 쓸 때 위 둘을 저절로 돌려 알려 줌(사람이 돌릴 일 없음)
  [그림 자르기 — 받은 jpg에서 투명 webp로]
+  parts-panels.py  010 물질 묶음 그림(2026-12-14): 제미나이 칸 그림 한 장 → 칸 나누기·글자 줄 자르기·흐림 6%(--zero 물질은 0%)로 맞춤
+                   → media/materials/parts/<키>.jpg·-<물질>.jpg + index.json(칸 지도 hit 포함) · --hit 칸 지도만 다시
   photo-cartoon.py 그림 당번(2026-12-07): 사진 모음 → 만화풍 그림 media/photos/<id>/cartoon.webp(바탕 투명). 그림체 본보기 tools/photo-cartoon-style.jpg(데이지·달팽이·통나무·벌).
                    GitHub Actions .github/workflows/photo-cartoon.yml이 4시간마다·photos.json이 바뀔 때 저절로(Cloudflare FLUX.2 klein, 비밀 칸 CF_ACCOUNT_ID·CF_API_TOKEN).
                    사용량이 차면 다음 차례에 이어서, 세 번 실패하면 건너뜀(media/photos/cartoon-log.json) · 손으로: Actions → photo-cartoon → Run workflow(장 수·id·redo)
