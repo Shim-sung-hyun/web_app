@@ -145,6 +145,11 @@ body.admin #stage{pointer-events:none}
 /* 사진 수업 */
 .scene{position:relative;border-radius:16px;overflow:hidden;background:#EEE;flex:0 0 auto;box-shadow:0 2px 10px rgba(40,30,60,.12);touch-action:none}
 .scene>img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;user-select:none}
+.objv{position:relative;overflow:hidden;border-radius:16px;background:#FFF;flex:0 0 auto;box-shadow:0 2px 10px rgba(40,30,60,.12)}
+.objv img{position:absolute;pointer-events:none;user-select:none;max-width:none}
+.objv .g{filter:grayscale(.98) brightness(1.12) contrast(.8);opacity:.6}
+.objv .c{-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-size:100% 100%;mask-size:100% 100%}
+.objv .spot{position:absolute;border-radius:12px;box-shadow:0 0 0 9999px rgba(24,18,34,.5);outline:3px solid rgba(255,255,255,.9);transition:all .5s ease;pointer-events:none;opacity:0}
 .scene .spot{position:absolute;border-radius:12px;box-shadow:0 0 0 9999px rgba(24,18,34,.58);outline:3px solid rgba(255,255,255,.9);transition:all .6s ease;pointer-events:none;z-index:5}
 .scene .fr{position:absolute;border:3px dashed rgba(255,255,255,.95);border-radius:12px;box-shadow:0 0 0 2px rgba(0,0,0,.28),inset 0 0 0 2px rgba(0,0,0,.18);cursor:pointer;transition:opacity .6s,border-color .4s,box-shadow .4s}
 .scene .fr.ghost{border-color:transparent;box-shadow:none}
@@ -1236,11 +1241,11 @@ const SCENES=[   /* 2026-11-22 선생님 물질 체크표대로(보이는 물질
 const SC={};
 /* 물체: {a, box, parts:[{a 부분, m, box|null}], ms 물질들, lv 수준}. 옛 꼴(받은 사진 [이름, 물질, 자리])도 받음 */
 function mkObj(o){ let [a,ps,box]=o; if(typeof ps==='string') ps=[[a,ps,box]];
-  const parts=ps.map(([p,m,b])=>({a:p,m,box:b||null})), vis=parts.filter(x=>x.box);
+  const parts=ps.map(([p,m,b],j)=>({a:p,m,box:b||null,pi:j})), vis=parts.filter(x=>x.box);
   box=box||(vis.length?[Math.min(...vis.map(x=>x.box[0])),Math.min(...vis.map(x=>x.box[1])),Math.max(...vis.map(x=>x.box[2])),Math.max(...vis.map(x=>x.box[3]))]:null);
   const ms=[...new Set(parts.map(x=>x.m))], vms=[...new Set(vis.map(x=>x.m))], lv=parts.some(x=>!x.box)?3:Math.min(3,ms.length);   /* 속 물질이 있거나 물질 3가지 이상 = 수준 3 */
   return {a,box,parts,ms,lv}; }
-function addScene(sc){ sc.src=sc.src||PHO+sc.id+'/photo.jpg'; sc.objs=sc.o.map(mkObj).filter(o=>o.box&&o.parts.length); SC[sc.id]=sc; return sc; }
+function addScene(sc){ sc.src=sc.src||PHO+sc.id+'/photo.jpg'; sc.objs=sc.o.map((o,i)=>Object.assign(mkObj(o),{oi:i})).filter(o=>o.box&&o.parts.length); SC[sc.id]=sc; return sc; }
 SCENES.forEach(addScene);
 /* '사진에서' 단계(그림 묶음)는 한 가지 물질 물체만 */
 const PHOTO=[]; SCENES.forEach(sc=>sc.objs.forEach(o=>{ if(o.parts.length===1) PHOTO.push({id:sc.id,a:o.a,m:o.ms[0],w:sc.w,h:sc.h,src:sc.src,box:[o.box[0]*sc.w/1000,o.box[1]*sc.h/1000,o.box[2]*sc.w/1000,o.box[3]*sc.h/1000]}); }));
@@ -1728,11 +1733,11 @@ const MIX={1:{one:1},2:{one:.3,two:.7},3:{two:.5,many:.5},4:{vis:.3,hid:.7}};
 const CAT_NAME={one:'한 가지',two:'두 가지',many:'세 가지 이상',vis:'여러 물질(겉)',hid:'속 물질까지'};
 const ALLMAT=['wood','metal','plastic','paper','cloth','rubber','glass','ceramic','stone','leather'];
 function catOf(o,lv){ if(lv>=4) return o.parts.some(p=>!p.box)?'hid':o.ms.length>=2?'vis':'one'; return o.ms.length>=3?'many':o.ms.length===2?'two':'one'; }
-function lvObjs(sc,lv){ return sc.objs.map(o=>{ if(lv>=4||o.parts.every(p=>p.box)) return o; const parts=o.parts.filter(p=>p.box); return {a:o.a,box:o.box,parts,ms:[...new Set(parts.map(p=>p.m))]}; })
+function lvObjs(sc,lv){ return sc.objs.map(o=>{ if(lv>=4||o.parts.every(p=>p.box)) return o; const parts=o.parts.filter(p=>p.box); return {a:o.a,oi:o.oi,box:o.box,parts,ms:[...new Set(parts.map(p=>p.m))]}; })
   .filter(o=>o.parts.length&&MIX[lv][catOf(o,lv)]); }
 function unitFrom(sc,lv,pick){
-  const os=pick.map(o=>({a:o.a,box:o.box,sc:sc.id,ms:o.ms,parts:o.parts,cat:catOf(o,lv)}));
-  const items=[]; os.forEach(o=>o.parts.forEach(pt=>{ if(pt.box) items.push({a:pt.a,m:pt.m,sc:sc.id,box:pt.box,of:o.a}); }));
+  const os=pick.map(o=>({a:o.a,oi:o.oi,box:o.box,sc:sc.id,ms:o.ms,parts:o.parts,cat:catOf(o,lv)}));
+  const items=[]; os.forEach(o=>o.parts.forEach(pt=>{ if(pt.box) items.push({a:pt.a,m:pt.m,sc:sc.id,box:pt.box,of:o.a,oi:o.oi,pi:pt.pi}); }));
   const ms=[...new Set(os.flatMap(o=>o.ms))], extra=ALLMAT.filter(m=>!ms.includes(m)); let k=0;
   while(ms.length<2&&extra.length){ const i=(sc.id.length+k)%extra.length; ms.push(extra[i]); extra.splice(i,1); k++; }   /* 물질 카드·상자는 2가지 이상 */
   return {mats:ALLMAT.filter(m=>ms.includes(m)),items,objs:os,label:sc.t||'사진',sid:sc.id,bi:null,photo:1}; }
@@ -1988,7 +1993,7 @@ function stepPhoto(it,tok,kind){
   const st=$('stage'), A=area(), opts=matOptions(it), n=opts.length, gap=Math.max(16,A.w*0.03);
   const cs0=optSize(n,A.w,A.h*0.36,gap,true);
   const bub=document.createElement('div'); bub.className='bubble'; bub.style.padding='8px';
-  const pb=photoBox(it.ph,Math.min(A.w*0.8,900),A.h-cs0-120); bub.appendChild(pb);
+  let pb; if(it.obj){ const ov=objView(SC[it.sc],it.obj,Math.min(A.w*0.8,900),A.h-cs0-120); pb=ov.d; ov.lit(it); } else pb=photoBox(it.ph,Math.min(A.w*0.8,900),A.h-cs0-120); bub.appendChild(pb);
   const row=optRow(n,cs0,gap); opts.forEach(m=>row.appendChild(matCard(m,cs0,'fadeIn')));
   st.appendChild(bub); st.appendChild(row);
   const cards=[...row.children];
@@ -2121,6 +2126,26 @@ function sceneEl(sc,maxW,maxH){ const k=Math.min(maxW/sc.w,maxH/sc.h), w=sc.w*k,
   d.innerHTML='<img src="'+sc.src+'" alt="" draggable="false">';
   const at=(el,b)=>{ el.style.left=b[0]/1000*w+'px'; el.style.top=b[1]/1000*h+'px'; el.style.width=(b[2]-b[0])/1000*w+'px'; el.style.height=(b[3]-b[1])/1000*h+'px'; return el; };
   return {d,w,h,at}; }
+/* 물체 크게 보기(2026-12-14 선생님): 물체가 화면을 채우게 잘라 보여 주고, 부분을 말할 때는 화면을 그대로 둔 채 그 부분만 원래 색·나머지는 회색.
+   부분 모양은 media/materials/masks/<사진id>-<물체 차례>-<부분 차례>.png(자동으로 만들고 선생님이 확인), 없으면 네모로 밝힘 */
+const MASKB=GH+'media/materials/masks/'; let MASKS=new Set();
+fetch(MASKB+'index.json',{cache:'no-cache'}).then(r=>r.ok?r.json():[]).then(a=>{ MASKS=new Set(a); }).catch(()=>{});
+function objView(sc,o,maxW,maxH){ const W=sc.w, H=sc.h, b=[o.box[0]*W/1000,o.box[1]*H/1000,o.box[2]*W/1000,o.box[3]*H/1000], pad=Math.max(b[2]-b[0],b[3]-b[1])*0.1;
+  let x0=Math.max(0,b[0]-pad), y0=Math.max(0,b[1]-pad), x1=Math.min(W,b[2]+pad), y1=Math.min(H,b[3]+pad);
+  const cw0=x1-x0, ch0=y1-y0;
+  if(cw0/ch0<0.75){ const add=(ch0*0.75-cw0)/2; x0=Math.max(0,x0-add); x1=Math.min(W,x1+add); }
+  else if(cw0/ch0>16/9){ const add=(cw0*9/16-ch0)/2; y0=Math.max(0,y0-add); y1=Math.min(H,y1+add); }
+  const cw=x1-x0, ch=y1-y0, k=Math.min(maxW/cw,maxH/ch), w=cw*k, h=ch*k;
+  const d=document.createElement('div'); d.className='objv'; d.style.width=w+'px'; d.style.height=h+'px';
+  const pos='left:'+(-x0*k)+'px;top:'+(-y0*k)+'px;width:'+(W*k)+'px;height:'+(H*k)+'px';
+  d.innerHTML='<img class="g" src="'+sc.src+'" alt="" draggable="false" style="'+pos+'"><img class="c" src="'+sc.src+'" alt="" draggable="false" style="'+pos+'"><div class="spot"></div>';
+  const c=d.querySelector('.c'), sp=d.querySelector('.spot'), base=sc.art?null:sc.id;
+  const mask=u=>{ c.style.webkitMaskImage=c.style.maskImage=u||''; };
+  const lit=pt=>{ mask(''); sp.style.opacity=0; if(!pt||!pt.box) return;
+    const key=base!=null&&o.oi!=null&&pt.pi!=null?base+'-'+o.oi+'-'+pt.pi:null;
+    if(key&&MASKS.has(key)){ mask('url("'+MASKB+key+'.png")'); return; }
+    const q=pt.box; sp.style.left=(q[0]*W/1000-x0)*k+'px'; sp.style.top=(q[1]*H/1000-y0)*k+'px'; sp.style.width=(q[2]-q[0])*W/1000*k+'px'; sp.style.height=(q[3]-q[1])*H/1000*k+'px'; sp.style.opacity=1; };
+  return {d,lit}; }
 function spot(V,box){ let s=V.d.querySelector('.spot'); if(!s){ s=document.createElement('div'); s.className='spot'; V.d.appendChild(s); } V.at(s,box); return s; }
 /* 누를 자리: 작은 물체가 큰 물체(문 안의 손잡이) 위에 오게 */
 function frame(V,it,cls){ const f=document.createElement('div'); f.className='fr'+(cls?' '+cls:''); V.at(f,it.box); f.dataset.a=it.a; f.dataset.m=it.m;
@@ -2134,24 +2159,23 @@ async function stepPShow(o,tok){
   o=Object.assign({},o,{parts:P0,ms:VMS});
   const st=$('stage'), A=area(), por=portrait(), sc=SC[o.sc], multi=VMS.length>1, n=VMS.length;
   const ms=por?Math.min(A.w*0.9/Math.max(1,n)-14,170):Math.min((A.h-120)/Math.max(1,n)-16,A.w*0.2,multi?190:250);
-  const V=sceneEl(sc,por?A.w:A.w-ms-80,por?A.h-ms-130:A.h-80);
+  const V=objView(sc,o,por?A.w:A.w-ms-80,por?A.h-ms-130:A.h-80);
   const pair=document.createElement('div'); pair.className='pair'; pair.style.flexDirection=por?'column':'row'; pair.style.gap=por?'12px':'28px';
   const L=document.createElement('div'), R=document.createElement('div'); R.className='matCol'; R.style.flexDirection=por?'row':'column';
   L.appendChild(V.d); const tag=document.createElement('div'); tag.className='nameTag'; tag.textContent=nm(o.a); tag.style.opacity=0; tag.style.transition='opacity .6s'; L.appendChild(tag);
   pair.appendChild(L); pair.appendChild(R); st.appendChild(pair);
   const addCard=(m,hid)=>{ const w=document.createElement('div'); w.className='slideIn'; const mc=matCard(m,ms); mc.style.cursor='default'; if(hid){ const t=document.createElement('span'); t.className='hidTag'; t.textContent='안쪽'; mc.appendChild(t); } w.appendChild(mc); R.appendChild(w); requestAnimationFrame(()=>requestAnimationFrame(()=>w.classList.add('on'))); return mc; };
-  await wait(800); if(!alive(tok)) return; spot(V,o.box);
-  await wait(700); if(!alive(tok)) return; tag.style.opacity=1;
+  await wait(800); if(!alive(tok)) return; tag.style.opacity=1;
   await speak(isLine(o.a)); if(!alive(tok)) return; await wait(500); if(!alive(tok)) return;
   if(!multi&&P0.length>1){ o.parts=[P0[0]]; }
   if(!multi){ const mc=addCard(o.ms[0]); await wait(700); if(!alive(tok)) return; await speak(madeLine(o.ms[0])); if(!alive(tok)) return;
     await showFlat(mc,o.ms[0],tok); if(!alive(tok)) return; await wait(1400); if(alive(tok)) nextItem(); return; }
   const shown=new Set();
   for(const pt of o.parts){
-    spot(V,pt.box||o.box); tag.textContent=nm(o.a)+' · '+nm(pt.a); await wait(650); if(!alive(tok)) return;
+    V.lit(pt); tag.textContent=nm(o.a)+' · '+nm(pt.a); await wait(650); if(!alive(tok)) return;
     if(!shown.has(pt.m)){ shown.add(pt.m); addCard(pt.m,!pt.box); await wait(450); if(!alive(tok)) return; }
     await speak(fullLine(pt.a,pt.m)); if(!alive(tok)) return; await wait(600); if(!alive(tok)) return; }
-  spot(V,o.box); tag.textContent=nm(o.a); await wait(500); if(!alive(tok)) return;
+  V.lit(null); tag.textContent=nm(o.a); await wait(500); if(!alive(tok)) return;
   await speak(allLine(o.a,o.ms)); if(!alive(tok)) return; await wait(1500); if(alive(tok)) nextItem();
 }
 /* ---- 사진 2. 물체 찾기: 이름 → 사진에서 그 물체를 누름. 수준 1 = 테두리 2곳, 2 = 4곳까지, 3 = 테두리 없이 ---- */
@@ -2168,7 +2192,7 @@ function stepPObj(it,tok){
     onRight:async c=>{ cards.forEach(f=>{ if(f!==c) f.style.opacity=0; }); spot(V,it.box); await speak(visLine(it)); if(!alive(tok)) return; await wait(900); if(alive(tok)) nextItem(); }});
 }
 /* ---- 사진 3. 물질 고르기: 부분 하나만 밝게 → 물질 카드(답 하나), 기록은 물질 고르기로 ---- */
-function stepPMat(it,tok){ stepPhoto(Object.assign({},it,{ph:phOf(it)}),tok,'mat'); }
+function stepPMat(it,tok){ const sc=SC[it.sc], o=sc&&(sc.objs.find(x=>x.oi===it.oi)||sc.objs.find(x=>x.a===it.of)); stepPhoto(Object.assign({},it,{ph:phOf(it),obj:o}),tok,'mat'); }
 /* ---- 사진 4. 모두 찾기(여러 물질 물체): 물체를 밝히고 "문은 무엇으로 만들었어요?" → 맞는 물질 카드를 모두 누름.
    찾을 수만큼 빈 칸(○○○)을 보여 주어 몇 개인지 눈으로 알게. '다 했어요' 단추 없이 다 찾으면 끝. 틀리면 남은 답이 빛남(도움) ---- */
 function stepAll(o,tok){
