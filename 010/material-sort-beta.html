@@ -1171,7 +1171,7 @@ const SCENES=[   /* 2026-11-22 선생님 물질 체크표대로(보이는 물질
  {id:'school-bus',t:'통학 버스',w:1280,h:719,o:[['버스',[['몸','metal',[560,330,1000,560]],['창','glass',[430,40,1000,330]],['타이어','rubber',[655,535,740,840]],['전조등','plastic',[225,615,292,745]],
    ['안쪽','metal',null],['안쪽','plastic',null],['안쪽','rubber',null],['의자','cloth',null]],[140,0,1000,890]]]},
  {id:'shoe-rack',t:'신발장',w:1280,h:719,o:[['신발장','wood',[227,83,648,876]],['소화기',[['통','metal',[662,318,708,470]],['손잡이','plastic',[668,318,702,362]]],[662,318,708,470]],
-   ['체중계',[['발판','plastic',[688,458,795,540]],['기둥','metal',[735,0,768,470]]],[685,0,800,545]]]},
+   ['체중계',[['발판','glass',[688,458,795,540]],['기둥','metal',[735,0,768,470]]],[685,0,800,545]]]},
  {id:'bell',t:'종',w:1280,h:719,o:[['종','metal',[344,56,648,556]]]},
  {id:'computer-desk',t:'컴퓨터 책상',w:1280,h:576,o:[['꽃병','glass',[365,400,445,645]],
    ['키보드',[['키보드','plastic',[400,680,700,990]],['안쪽','metal',null],['안쪽','plastic',null]],[400,680,700,990]],
@@ -2141,7 +2141,7 @@ function partView(key,set,maxW,maxH){ const k=Math.min(maxW/set.w,maxH/set.h), w
   d.innerHTML='<img class="pb on" src="'+PARTB+key+'.jpg" alt="" draggable="false">'+set.m.map(m=>'<img class="pm" data-m="'+m+'" src="'+PARTB+key+'-'+m+'.jpg" alt="" draggable="false">').join('');
   const lit=pt=>{ const m=pt&&pt.box&&set.m.includes(pt.m)?pt.m:null; d.querySelectorAll('.pm').forEach(x=>x.classList.toggle('on',x.dataset.m===m)); };
   return {d,lit}; }
-function objView(sc,o,maxW,maxH){ const pkey=!sc.art&&o.oi!=null?sc.id+'-'+o.oi:null; if(pkey&&PARTS[pkey]) return partView(pkey,PARTS[pkey],maxW,maxH);
+function objView(sc,o,maxW,maxH){ const pkey=!sc.art&&o.oi!=null?sc.id+'-'+o.oi:null; if(pkey&&PARTS[pkey]&&o.parts.every(pt=>!pt.box||PARTS[pkey].m.includes(pt.m))) return partView(pkey,PARTS[pkey],maxW,maxH);
   const W=sc.w, H=sc.h, b=[o.box[0]*W/1000,o.box[1]*H/1000,o.box[2]*W/1000,o.box[3]*H/1000], pad=Math.max(b[2]-b[0],b[3]-b[1])*0.1;
   let x0=Math.max(0,b[0]-pad), y0=Math.max(0,b[1]-pad), x1=Math.min(W,b[2]+pad), y1=Math.min(H,b[3]+pad);
   const cw0=x1-x0, ch0=y1-y0;
