@@ -1645,7 +1645,7 @@ function renderSetup(){
     +'<br>'+(S.stu?'기록: '+esc(nameOf(S.stu)):'연습 — 기록하지 않아요')+'</div>'
     +(ok?'':'<div class="pickWarn">'+(S.form==='recv'?'받은 사진을 확인하고 골라 주세요(확인한 사진만 쓸 수 있어요).':'사진을 골라 주세요.')+'</div>');
   else $('today').innerHTML=plan.map(bd=>'<div class="plan">'+(plan.length>1?'<h4>'+esc(bd.label)+'</h4>':'')+'<div class="cols">'+bd.mats.map(m=>'<div class="col"><div class="lid" style="background-image:'+TEX[m].replace(/"/g,"'")+'"><b>'+MAT[m].label+'</b></div>'
-      +'<div class="ans">'+bd.items.filter(it=>it.m===m).map(it=>'<span class="tIt">'+(it.box?'<span class="crop" style="width:38px;height:38px;'+cropStyle(it,38)+'"></span>':'<img src="'+pic(it.a)+'" alt="'+esc(it.a)+'">')+'<small>'+esc(it.a)+(it.box?' 📷':'')+'</small></span>').join('')+'</div></div>').join('')+'</div></div>').join('')
+      +'<div class="ans">'+bd.items.filter(it=>it.m===m).map(it=>'<span class="tIt">'+(geminiPic(it)?'<img src="'+geminiPic(it)+'" alt="" style="width:38px;height:38px;object-fit:contain;background:#FFF">':it.box?'<span class="crop" style="width:38px;height:38px;'+cropStyle(it,38)+'"></span>':'<img src="'+pic(it.a)+'" alt="'+esc(it.a)+'">')+'<small>'+esc(it.a)+(it.box?' 📷':'')+'</small></span>').join('')+'</div></div>').join('')+'</div></div>').join('')
     +'<div class="steps">'+LV[S.level].name+' · '+(S.mode==='bundle'?plan.map(b=>b.label).join(', '):'물질 고르기')+' · 물체 '+plan.reduce((n,b)=>n+b.items.length,0)+'개'
     +' · '+(S.who==='alone'?'학생 혼자(묶음을 펼쳐 놓고 골라요)':'선생님과 함께')
     +'<br>단계: '+(steps.join(' → ')||'(없음)')+(S.game?' → 문질러 찾기':'')+' → 끝 장면'
@@ -1895,6 +1895,8 @@ function matCard(m,s,cls){ const c=document.createElement('div'); c.className='m
 /* 보기 카드 줄: 세로 화면이고 3장 넘으면 두 줄 */
 function optRow(n,cs,gap){ const row=document.createElement('div'); row.className='opts'; row.style.columnGap=gap+'px';
   if(portrait()&&n>3){ row.style.flexWrap='wrap'; row.style.maxWidth=(cs*2+gap+8)+'px'; row.style.rowGap=gap+'px'; } return row; }
+/* 보기 카드 줄 전체 높이(세로 화면에서 두 줄이 되면 두 줄 높이) — 그림 높이를 정할 때 빼서 아래가 잘리지 않게 */
+function optH(n,cs,gap,lab){ const cols=(portrait()&&n>3)?2:n, rows=Math.ceil(n/cols); return rows*(cs+(lab?58:0))+(rows-1)*gap; }
 function optSize(n,availW,availH,gap,lab){ const cols=(portrait()&&n>3)?2:n, rows=Math.ceil(n/cols);
   return Math.max(70,Math.min((availW-gap*(cols-1))/cols-8, (availH-gap*(rows-1))/rows-(lab?58:0), lab?230:250)); }
 
@@ -1972,7 +1974,7 @@ function matOptions(it){ const k=LV[RUN.lv].opts-1; const others=shuffle(RUN.bd.
 function stepMat(it,tok){
   const st=$('stage'), A=area(), opts=matOptions(it), n=opts.length, gap=Math.max(16,A.w*0.03);
   const sh=Math.min(A.h*0.28,210);
-  const bub=document.createElement('div'); bub.className='bubble'; bub.innerHTML=it.box?'<span class="crop o" style="width:'+sh+'px;height:'+sh+'px;'+cropStyle(it,sh)+'"></span>':'<img class="o" src="'+pic(it.a)+'" alt="'+esc(it.a)+'" style="width:'+sh+'px;height:'+sh+'px">';
+  const bub=document.createElement('div'); bub.className='bubble'; bub.innerHTML=geminiPic(it)?'<img class="o" src="'+geminiPic(it)+'" alt="'+esc(it.a)+'" style="width:'+sh+'px;height:'+sh+'px;object-fit:contain;background:#FFF">':it.box?'<span class="crop o" style="width:'+sh+'px;height:'+sh+'px;'+cropStyle(it,sh)+'"></span>':'<img class="o" src="'+pic(it.a)+'" alt="'+esc(it.a)+'" style="width:'+sh+'px;height:'+sh+'px">';
   const cs=optSize(n,A.w,A.h-sh-80,gap,true), row=optRow(n,cs,gap);
   opts.forEach(m=>row.appendChild(matCard(m,cs,'fadeIn')));
   st.appendChild(bub); st.appendChild(row);
@@ -2002,7 +2004,7 @@ function stepPhoto(it,tok,kind){
   const st=$('stage'), A=area(), opts=matOptions(it), n=opts.length, gap=Math.max(16,A.w*0.03);
   const cs0=optSize(n,A.w,A.h*0.36,gap,true);
   const bub=document.createElement('div'); bub.className='bubble'; bub.style.padding='8px';
-  let pb; if(it.obj){ const ov=objView(SC[it.sc],it.obj,Math.min(A.w*0.8,900),A.h-cs0-120); pb=ov.d; ov.lit(it); } else pb=photoBox(it.ph,Math.min(A.w*0.8,900),A.h-cs0-120); bub.appendChild(pb);
+  let pb; if(it.obj){ const ov=objView(SC[it.sc],it.obj,Math.min(A.w*0.8,900),A.h-optH(n,cs0,gap,true)-80); pb=ov.d; ov.lit(it); } else pb=photoBox(it.ph,Math.min(A.w*0.8,900),A.h-optH(n,cs0,gap,true)-80); bub.appendChild(pb);
   const row=optRow(n,cs0,gap); opts.forEach(m=>row.appendChild(matCard(m,cs0,'fadeIn')));
   st.appendChild(bub); st.appendChild(row);
   const cards=[...row.children];
@@ -2049,7 +2051,7 @@ function stepSort(it,tok){
     if(b.dataset.m!==it.m){ if(!wrong) wrong=b.dataset.m; return; }
     over=true; clearTimers(); b.classList.remove('glow'); chime(); logRow('sort',it,wrong,helped||!!wrong);
     ac.style.visibility='hidden';
-    (RUN.placed[it.m]=RUN.placed[it.m]||[]).push({a:it.a,sc:it.sc,box:it.box}); fillBin(b,RUN.placed[it.m],it);
+    (RUN.placed[it.m]=RUN.placed[it.m]||[]).push({a:it.a,sc:it.sc,box:it.box,oi:it.oi,m:it.m}); fillBin(b,RUN.placed[it.m],it);
     await speak(praise()+' '+sortDone(it.a,it.m)); if(!alive(tok)) return; await wait(700); if(alive(tok)) nextItem();
   };
   bins.forEach(b=>b.addEventListener('pointerdown',()=>{ if(!drag) tryPlace(b); }));
@@ -2070,7 +2072,7 @@ function finishBundle(){
   saveResume();
   if(ALONE) ALONE.done.add(RUN.idx);
   /* 정리하기를 안 했으면 끝 장면 상자는 묶음 물체로 채움 */
-  RUN.bd.items.forEach(({a,m,sc,box})=>{ const l=RUN.placed[m]=RUN.placed[m]||[]; if(!l.some(x=>(x.a||x)===a&&x.sc===sc)) l.push({a,sc,box}); });
+  RUN.bd.items.forEach(({a,m,sc,box,oi})=>{ const l=RUN.placed[m]=RUN.placed[m]||[]; if(!l.some(x=>(x.a||x)===a&&x.sc===sc)) l.push({a,sc,box,oi,m}); });
   RUN.ending=true; RUN.gameDone=!S.game;
   startEnd();
 }
@@ -2089,7 +2091,7 @@ const titleOf=k=>k==='game'?GAME_TITLE[RUN.gk]||'놀이':INTRO_TITLE[k];
 async function sayIfHave(t){ if(S.engineNow==='builtin'){ await voiceReady; if(!VSET||!VSET.has(await sha16(t))) return; } return speak(t); }
 function stageIntro(k,tok,go){
   const st=$('stage'), bd=RUN.bd, arrow='<span class="gArrow">→</span>';
-  const an=x=>x.box?'<span class="an crop" style="'+cropStyle(x,110)+'"></span>':'<img class="an" src="'+pic(x.a)+'" alt="">', mt=(m,c)=>'<span class="mt'+(c?' cover':'')+'" style="background-image:'+texOf(m).replace(/"/g,"'")+'"><b>'+MAT[m].label+'</b></span>';
+  const an=x=>geminiPic(x)?'<img class="an" src="'+geminiPic(x)+'" alt="" style="object-fit:contain;background:#FFF">':x.box?'<span class="an crop" style="'+cropStyle(x,110)+'"></span>':'<img class="an" src="'+pic(x.a)+'" alt="">', mt=(m,c)=>'<span class="mt'+(c?' cover':'')+'" style="background-image:'+texOf(m).replace(/"/g,"'")+'"><b>'+MAT[m].label+'</b></span>';
   const it0=bd.items[0], ms=bd.mats.slice(0,3);
   /* 보기 칸에 같은 이름('컵')이 둘 나오지 않게 */
   const objs=[]; shuffle(bd.items).forEach(x=>{ if(objs.length<3&&!objs.some(y=>fam(y.a)===fam(x.a))) objs.push(x); });
@@ -2226,7 +2228,7 @@ function stepAll(o,tok){
   const st=$('stage'), A=area(), sc=SC[o.sc], n=o.ms.length;
   const pool=shuffle([...new Set([...RUN.bd.mats,...ALLMAT])].filter(m=>!o.ms.includes(m))).slice(0,Math.max(1,Math.min(5-n,2)));
   const opts=shuffle([...o.ms,...pool]), k=opts.length, gap=Math.max(14,A.w*0.02);
-  const cs=Math.min(optSize(k,A.w,A.h*0.3,gap,true),190), pk=partKey(o.sc,o), V=pk?partView(pk,PARTS[pk],A.w*0.9,A.h-cs-150):sceneEl(sc,A.w*0.9,A.h-cs-150);   /* 묶음 그림이 있으면 그 그림, 맞힌 물질만 보이게 */
+  const cs=Math.min(optSize(k,A.w,A.h*(portrait()?0.4:0.3),gap,true),190), pk=partKey(o.sc,o), hV=A.h-optH(k,cs,gap,true)-110, V=pk?partView(pk,PARTS[pk],A.w*0.9,hV):sceneEl(sc,A.w*0.9,hV);   /* 묶음 그림이 있으면 그 그림, 맞힌 물질만 보이게 */
   const slots=document.createElement('div'); slots.className='slots'; for(let i=0;i<n;i++){ const d=document.createElement('i'); slots.appendChild(d); }
   const row=optRow(k,cs,gap); opts.forEach(m=>row.appendChild(matCard(m,cs,'fadeIn')));
   st.appendChild(V.d); st.appendChild(slots); st.appendChild(row); if(!pk) spot(V,o.box);
@@ -2251,7 +2253,7 @@ function stepAll(o,tok){
    그림이 있으면 그림을 보고 미루어 고름. 그림이 아직 없으면 먼저 말과 카드로 알려 준 뒤 고름(틀리지 않게) ---- */
 async function stepIn(o,tok){
   let st=$('stage'), A=area(), sc=SC[o.sc], vis=o.parts.filter(p=>p.box), vms=[...new Set(vis.map(p=>p.m))], hp=o.parts.find(p=>!p.box&&!vms.includes(p.m))||o.parts.find(p=>!p.box), src=insideSrc(o.a);
-  const opts=matOptions({m:hp.m}), n=opts.length, gap=Math.max(16,A.w*0.03), cs=Math.min(optSize(n,A.w,A.h*0.3,gap,true),180), topH=A.h-cs-130;
+  const opts=matOptions({m:hp.m}), n=opts.length, gap=Math.max(16,A.w*0.03), cs=Math.min(optSize(n,A.w,A.h*0.3,gap,true),180), topH=A.h-optH(n,cs,gap,true)-120;
   const top=document.createElement('div'); top.className='inRow';
   const pk=partKey(o.sc,o), V=pk?partView(pk,PARTS[pk],A.w*0.5,topH):sceneEl(sc,A.w*0.5,topH); if(!src&&pk&&PARTS[pk].m.includes(hp.m)) src=PARTB+pk+'-'+hp.m+'.jpg';   /* 속 그림이 없으면 묶음 그림의 그 물질 칸 */ const pan=document.createElement('div'); pan.className='inPan'; pan.style.width=pan.style.height=Math.min(topH,A.w*0.4)+'px';
   pan.innerHTML=src?'<img src="'+src+'" alt="" draggable="false">':'<div class="inCap">속</div>';
@@ -2835,7 +2837,7 @@ function printSheet(plan){
   let h='<div style="page-break-after:always;font-family:Noto Sans KR,sans-serif">'+head+'<div style="display:flex;gap:4mm">'
     +mats.map(m=>'<div style="width:'+colW+'mm;border:0.6mm solid #888;border-radius:4mm;overflow:hidden"><div style="height:24mm;background-image:'+TEX[m].replace(/"/g,"'")+';background-size:cover;display:flex;align-items:center;justify-content:center;-webkit-print-color-adjust:exact;print-color-adjust:exact"><b style="font:400 30px Jua,sans-serif;background:#fff;border-radius:3mm;padding:0 5mm">'+MAT[m].label+'</b></div><div style="height:140mm"></div></div>').join('')+'</div></div>';
   h+='<div style="font-family:Noto Sans KR,sans-serif">'+head+'<div style="display:flex;flex-wrap:wrap;gap:4mm">'
-    +items.map(x=>'<div style="width:42mm;height:48mm;border:0.4mm dashed #999;display:flex;flex-direction:column;align-items:center;justify-content:center">'+(x.box?'<span style="display:block;width:136px;height:136px;'+cropStyle(x,136)+'"></span>':'<img src="'+pic(x.a)+'" style="width:36mm;height:36mm;object-fit:contain">')+'<div style="font:400 18px Jua,sans-serif">'+esc(nm(x.a))+'</div></div>').join('')+'</div></div>';
+    +items.map(x=>'<div style="width:42mm;height:48mm;border:0.4mm dashed #999;display:flex;flex-direction:column;align-items:center;justify-content:center">'+(geminiPic(x)?'<img src="'+geminiPic(x)+'" alt="" style="width:36mm;height:36mm;object-fit:contain;background:#FFF">':x.box?'<span style="display:block;width:136px;height:136px;'+cropStyle(x,136)+'"></span>':'<img src="'+pic(x.a)+'" style="width:36mm;height:36mm;object-fit:contain">')+'<div style="font:400 18px Jua,sans-serif">'+esc(nm(x.a))+'</div></div>').join('')+'</div></div>';
   $('sheet').innerHTML=h; document.body.classList.add('printSheet');
   if(window.PrintFit) PrintFit.page('landscape',10,'');
   const imgs=[...$('sheet').querySelectorAll('img')];
