@@ -127,7 +127,8 @@ def main():
         (dx, dy), _ = cv2.phaseCorrelate(bd, cv2.GaussianBlur(dark(c), (0, 0), 3))
         if abs(dx) > 1 or abs(dy) > 1:
             c = cv2.warpAffine(c, np.float32([[1, 0, -dx], [0, 1, -dy]]), (w, h), borderValue=(255, 255, 255))
-            cells[i] = Image.fromarray(cv2.cvtColor(c, cv2.COLOR_BGR2RGB)); yy, xx = np.where(np.asarray(cells[bi].convert('L')) < 240); pad = 12
+            cells[i] = Image.fromarray(cv2.cvtColor(c, cv2.COLOR_BGR2RGB))
+    yy, xx = np.where(np.asarray(cells[bi].convert('L')) < 240); pad = 12
     box = (max(0, xx.min() - pad), max(0, yy.min() - pad), min(w, xx.max() + pad), min(h, yy.max() + pad))
     cv = {m: cv2.cvtColor(np.asarray(p.crop(box)), cv2.COLOR_RGB2BGR) for p, m in zip(cells, mats) if m != '-'}
     ref = cv.get('ref', cv['base'])
