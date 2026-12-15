@@ -27,6 +27,11 @@
   input[type=search] { flex:1 1 220px; min-width:0; }
   .chips { display:flex; flex-wrap:wrap; gap:6px; margin:12px 0 0; }
   .chips:empty { display:none; }
+  .show { display:inline-flex; border:1px solid var(--btn); border-radius:8px; overflow:hidden; }
+  .show button { font:inherit; font-size:15px; font-weight:700; padding:7px 16px; border:0; background:var(--card); color:var(--btn); cursor:pointer; }
+  .show button + button { border-left:1px solid var(--btn); }
+  .show button[aria-pressed="true"] { background:var(--btn); color:#fff; }
+  .show button[aria-pressed="true"]::before { content:'✓ '; }
   .chips button { font:inherit; font-size:15px; color:var(--ink); background:var(--card); border:1px solid var(--line); border-radius:999px; padding:5px 13px; cursor:pointer; }
   .chips button span { color:var(--soft); font-size:13px; margin-left:2px; }
   .chips button[aria-pressed="true"] { background:var(--btn); border-color:var(--btn); color:#fff; font-weight:700; }
@@ -113,6 +118,7 @@
 <section role="tabpanel" id="panelPic" aria-labelledby="tabPic">
 <div class="bar">
   <input type="search" id="q" placeholder="찾을 낱말 (예: 고양이, 앉다, 지우개, 사막)">
+  <span class="show" id="show" role="group" aria-label="보기"><button data-k="p" aria-pressed="true">사진</button><button data-k="g" aria-pressed="true">그림</button></span>
 </div>
 <div class="chips" id="cols"></div>
 <div class="chips small" id="styles"></div>
@@ -206,7 +212,7 @@
   /* 2026-12-15 선생님: 중복 없이·단순하게·찾기 쉽게 — 모음(어디에 쓰는 그림) → 그림풍 4가지, 한 물건은 카드 한 장(사진·그림·도안·장면을 카드 안에서 바꿔 봄), 옛 그림은 켤 때만 */
   const COLS = [['all', '전체'], ['word', '낱말 그림'], ['act', '동작 그림'], ['photo', '사진 모음'], ['stage', '무대·배경'], ['mat', '물질'], ['gift', '보낸 자료'], ['old', '옛 그림']];
   const COL_OF = {words:'word', animals:'word', play:'word', actions:'act', photos:'photo', stage:'stage', habitats:'stage', materials:'mat', contrib:'gift', archive:'old', 'stage-legacy':'old'};
-  const STYLES = ['만화풍', '연필풍', '사진', '색칠 도안'];
+  const STYLES = ['만화풍', '연필풍', '색칠 도안'];   // 사진은 위의 '사진·그림' 단추로
   const style4 = i => i.kind === '선 그림' || /도안/.test(i.style) ? '색칠 도안' : /연필/.test(i.style) ? '연필풍'
     : (i.kind === '사진' || /실제 사진|사진풍/.test(i.style)) ? '사진' : '만화풍';
   const name = i => (i.names || []).find(n => /[가-힣]/.test(n)) || (i.names || [])[0] || i.path.split('/').pop();
@@ -258,8 +264,10 @@
     }
     c.cur = 0;
   }
-  const CARDS = [...cards.values()];
-  let col = 'all', sty = '', showOld = false;
+  const ko = new Intl.Collator('ko', {numeric: true});
+  const CARDS = [...cards.values()].sort((a, b) => ko.compare(a.title, b.title));   // 모든 목록은 가나다순(2026-12-15 선생님)
+  let col = 'all', sty = '', showOld = false, want = {p: true, g: true};
+  const isPhoto = v => style4(v.i) === '사진';
   try { const h = new URLSearchParams(location.search).get('c'); if (COLS.some(x => x[0] === h)) col = h; } catch (e) {}
 
   function match(c, q) { return !q || c.title.toLowerCase().includes(q) || [...c.words].some(w => w.includes(q)); }
@@ -267,25 +275,27 @@
     const q = $('q').value.trim().toLowerCase();
     if (col === 'old') showOld = true;
     $('old').checked = showOld;
-    const base = CARDS.filter(c => (showOld || c.col !== 'old') && match(c, q));
+    /* 사진만 / 그림만 / 둘 다(사진과 그림이 한 카드로 묶이고, 사진만·그림만 있는 것도 함께) */
+    CARDS.forEach(c => { c.vis = c.vars.filter(v => isPhoto(v) ? want.p : want.g); c.vstyles = new Set(c.vis.map(v => style4(v.i))); });
+    const base = CARDS.filter(c => c.vis.length && (showOld || c.col !== 'old') && match(c, q));
     const per = {}; base.forEach(c => { per[c.col] = (per[c.col] || 0) + 1; });
     $('cols').innerHTML = COLS.filter(([k]) => (k !== 'old' || showOld) && (k === 'all' || k === col || per[k])).map(([k, t]) =>
       `<button data-c="${k}" aria-pressed="${col === k}">${t} <span>${k === 'all' ? base.length : (per[k] || 0)}</span></button>`).join('');
     const inCol = base.filter(c => col === 'all' || c.col === col);
-    const bySrc = col === 'photo', tagsOf = c => bySrc ? c.srcs : c.styles, LIST = bySrc ? SRCS : STYLES;   // 사진 모음은 그림풍 대신 어디서 온 사진인지
+    const bySrc = col === 'photo', tagsOf = c => bySrc ? c.srcs : c.vstyles, LIST = bySrc ? SRCS : STYLES;   // 사진 모음은 그림풍 대신 어디서 온 사진인지
     const sp = {}; inCol.forEach(c => tagsOf(c).forEach(s => { sp[s] = (sp[s] || 0) + 1; }));
     if (sty && !sp[sty]) sty = '';
     $('styles').innerHTML = LIST.filter(s => sp[s]).length > 1
       ? `<button data-s="" aria-pressed="${!sty}">${bySrc ? '모든 사진' : '모든 그림풍'}</button>` + LIST.filter(s => sp[s]).map(s => `<button data-s="${s}" aria-pressed="${sty === s}">${s} <span>${sp[s]}</span></button>`).join('') : '';
     shown = inCol.filter(c => !sty || tagsOf(c).has(sty));
-    shown.forEach(c => { if (sty && !bySrc) { const k = c.vars.findIndex(v => style4(v.i) === sty); if (k >= 0 && style4(c.vars[c.cur].i) !== sty) c.cur = k; } });
+    shown.forEach(c => { const k = sty && !bySrc ? c.vis.findIndex(v => style4(v.i) === sty) : -1; c.cur = k > 0 ? k : 0; });
     limit = PAGE; draw();
   }
   function cardHtml(c, n) {
-    const v = c.vars[c.cur], i = v.i;
+    const v = c.vis[c.cur], i = v.i;
     return `<div class="it${picked.has(i.path) ? ' on' : ''}" data-n="${n}" title="눌러서 고르기">
         <div class="im"><img loading="lazy" src="${esc(i.path)}" alt="${esc(c.title)}"></div>
-        ${c.vars.length > 1 ? `<div class="vs">${c.vars.map((x, k) => `<button data-v="${k}" aria-pressed="${k === c.cur}">${esc(x.label)}</button>`).join('')}</div>` : ''}
+        ${c.vis.length > 1 ? `<div class="vs">${c.vis.map((x, k) => `<button data-v="${k}" aria-pressed="${k === c.cur}">${esc(x.label)}</button>`).join('')}</div>` : ''}
         <div class="nm">${esc(c.title)}</div>
         <div class="st">${esc([col === c.col ? '' : COLS.find(x => x[0] === c.col)[1], c.from].filter(Boolean).join(' · '))}</div>
         <div class="acts"><a href="${esc(i.path)}" download>받기</a><button data-copy="${n}">주소 복사</button></div>
@@ -302,15 +312,22 @@
     const vb = e.target.closest('[data-v]');
     if (vb) { c.cur = +vb.dataset.v; box.outerHTML = cardHtml(c, +box.dataset.n); return; }
     const copy = e.target.closest('[data-copy]');
-    if (copy) { navigator.clipboard?.writeText(new URL(c.vars[c.cur].i.path, location.href).href); copy.textContent = '복사함'; return; }
+    if (copy) { navigator.clipboard?.writeText(new URL(c.vis[c.cur].i.path, location.href).href); copy.textContent = '복사함'; return; }
     if (e.target.closest('a')) return;
-    const i = c.vars[c.cur].i;
+    const i = c.vis[c.cur].i;
     picked.has(i.path) ? picked.delete(i.path) : picked.set(i.path, i);
     box.classList.toggle('on'); tray();
   };
   function tray() { $('zip').disabled = !picked.size; $('zipMsg').textContent = picked.size ? `${picked.size}개 고름` : ''; }
   $('more').onclick = () => { limit += PAGE; draw(); };
   $('q').oninput = filter;
+  $('show').onclick = e => {
+    const b = e.target.closest('[data-k]'); if (!b) return;
+    const k = b.dataset.k, o = k === 'p' ? 'g' : 'p';
+    want[k] = !want[k]; if (!want[k] && !want[o]) want[o] = true;   // 둘 다 끄면 다른 쪽을 켬
+    $('show').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', want[x.dataset.k]));
+    filter();
+  };
   $('cols').onclick = e => { const b = e.target.closest('[data-c]'); if (b) { col = b.dataset.c; sty = ''; filter(); } };
   $('styles').onclick = e => { const b = e.target.closest('[data-s]'); if (b) { sty = b.dataset.s; filter(); } };
   $('old').onchange = () => { showOld = $('old').checked; if (!showOld && col === 'old') col = 'all'; filter(); };
@@ -361,16 +378,15 @@
       if (!bare(t).includes(qb)) continue;
       packs.forEach((p, i) => { if (sets[i].has(h)) vHits.push({h, t, p, q: t.includes(q) ? q : ''}); });
     }
-    // 똑같은 말 → 그 말로 시작 → 짧은 글 차례
-    const rank = r => (bare(r.t) === qb ? 0 : bare(r.t).startsWith(qb) ? 1 : 2);
-    vHits.sort((a, b) => rank(a) - rank(b) || a.t.length - b.t.length || a.t.localeCompare(b.t, 'ko') || packs.indexOf(a.p) - packs.indexOf(b.p));
+    // 찾은 말과 똑같은 소리를 맨 앞에, 나머지는 가나다순(2026-12-15 선생님: 모든 목록은 가나다순)
+    vHits.sort((a, b) => (bare(b.t) === qb) - (bare(a.t) === qb) || a.t.localeCompare(b.t, 'ko', {numeric: true}) || packs.indexOf(a.p) - packs.indexOf(b.p));
     if (!vHits.length) { $('voices').innerHTML = `<div class="vrow"><b>${esc(q)}</b><small>이 말이 들어 있는 소리가 없어요.</small></div>`; return; }
     vMore = 40; drawVoices();
   };
   $('say').onkeydown = e => { if (e.key === 'Enter') $('sayGo').click(); };
 
   // 선생님들이 보낸 소리(자료 기증으로 들어온 것) — 이름으로 함께 보여 줌
-  const gifts = window.__gifts || [];
+  const gifts = (window.__gifts || []).slice().sort((a, b) => name(a).localeCompare(name(b), 'ko', {numeric: true}));
   if (gifts.length) $('giftSounds').innerHTML = '<h3 style="font-size:16px;margin:24px 0 4px">선생님들이 보낸 소리</h3>' + gifts.map(i => `<div class="vrow"><b>${esc(name(i))}</b><small>${esc(i.say || '')}${i.by ? ' · 보낸 분: ' + esc(i.by) : ''}${i.style ? ' · ' + esc(i.style) : ''}</small>
     <audio controls preload="none" src="${esc(i.path)}"></audio> <a href="${esc(i.path)}" download>받기</a></div>`).join('');
 
