@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>발음 들어 보기</title>
+<!-- 발음 들어 보기(2026-12-15 선생님: 의심 가는 낱말을 먼저 들어 보고, 결과를 Claude에게 보내면 그때 고칠 말을 만듦)
+     listen.html?f=listen-010.json — 같은 폴더의 json {pack, app, words:[{w, say, lines:[문장…]}]}.
+     소리 파일은 media/voice/<pack>/<문장 SHA-1 앞 16자>.mp3. 고른 것은 이 브라우저에만 남음(localStorage). -->
+<style>
+  :root { --ink:#2b2a27; --soft:#6f6a60; --line:#d9d3c4; --paper:#f6f2e8; --card:#fffdf8; --ok:#e3efd9; --okLine:#8db275; --bad:#fbe3d6; --badLine:#d9895b; --btn:#34495e; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.6 "Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif; }
+  main { max-width:760px; margin:0 auto; padding:18px 16px 90px; }
+  h1 { font-size:20px; margin:0 0 4px; }
+  p.lead { color:var(--soft); font-size:14px; margin:0 0 16px; }
+  .word { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:12px 14px; margin:12px 0; }
+  .word.ok { background:var(--ok); border-color:var(--okLine); }
+  .word.bad { background:var(--bad); border-color:var(--badLine); }
+  .head { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; }
+  .head b { font-size:19px; }
+  .head small { color:var(--soft); }
+  .line { display:flex; align-items:center; gap:10px; margin:8px 0; }
+  .line button { flex:none; width:44px; height:44px; border-radius:50%; border:0; background:var(--btn); color:#fff; font-size:16px; cursor:pointer; }
+  .line button.playing { background:#8a6d1f; }
+  .line span { overflow-wrap:anywhere; }
+  .line.miss span { color:var(--soft); text-decoration:line-through; }
+  .pick { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
+  .pick button { font:inherit; font-size:15px; padding:8px 14px; border-radius:8px; border:1px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; }
+  .pick button[aria-pressed="true"].o { background:var(--okLine); border-color:var(--okLine); color:#fff; }
+  .pick button[aria-pressed="true"].x { background:var(--badLine); border-color:var(--badLine); color:#fff; }
+  .bar { position:fixed; left:0; right:0; bottom:0; background:var(--paper); border-top:1px solid var(--line); padding:10px 16px; display:flex; gap:12px; align-items:center; justify-content:center; flex-wrap:wrap; }
+  .bar button { font:inherit; font-weight:700; color:#fff; background:var(--btn); border:0; border-radius:8px; padding:11px 20px; cursor:pointer; }
+  #msg { color:var(--soft); font-size:14px; }
+  #err { color:#b3261e; }
+</style>
+</head>
+<body>
+<main>
+<h1>발음 들어 보기</h1>
+<p class="lead">▶를 눌러 앱에서 나오는 소리를 들어 봅니다. 낱말마다 <b>바르게 들려요</b> 또는 <b>이상해요</b>를 고른 뒤, 아래 <b>결과 복사</b>를 눌러 Claude에게 붙여 보내 주세요. 바른 소리는 낱말 옆 [ ] 안에 적었습니다.</p>
+<div id="list"><p id="err"></p></div>
+</main>
+<div class="bar"><button id="copy" type="button">결과 복사</button><span id="msg"></span></div>
+<script>
+const GH='https://shim-sung-hyun.github.io/web_app/media/voice/';
+const f=(new URLSearchParams(location.search).get('f')||'listen-010.json').replace(/[^\w.-]/g,'');
+const KEY='listen:'+f;
+let pick={}; try{ pick=JSON.parse(localStorage.getItem(KEY)||'{}'); }catch(e){}
+const save=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(pick)); }catch(e){} };
+async function sha16(t){ const d=new Uint8Array(await crypto.subtle.digest('SHA-1',new TextEncoder().encode(t))); return [...d].map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,16); }
+let au=null, cur=null;
+function play(url,btn){ if(au){ au.pause(); if(cur) cur.classList.remove('playing'); }
+  if(cur===btn){ cur=null; return; }
+  au=new Audio(url); cur=btn; btn.classList.add('playing'); au.onended=au.onerror=()=>{ btn.classList.remove('playing'); if(cur===btn) cur=null; }; au.play().catch(()=>{}); }
+let DATA=null;
+fetch(f,{cache:'no-cache'}).then(r=>r.json()).then(async d=>{ DATA=d; const L=document.getElementById('list'); L.innerHTML='';
+  for(const w of d.words){
+    const box=document.createElement('div'); box.className='word';
+    box.innerHTML='<div class="head"><b></b><small></small></div>'; box.querySelector('b').textContent=w.w; box.querySelector('small').textContent='['+w.say+']';
+    for(const t of w.lines){ const row=document.createElement('div'); row.className='line';
+      const b=document.createElement('button'); b.type='button'; b.textContent='▶'; b.setAttribute('aria-label',t+' 듣기');
+      const s=document.createElement('span'); s.textContent=t; row.append(b,s); box.appendChild(row);
+      const url=GH+d.pack+'/'+await sha16(t)+'.mp3'; b.onclick=()=>play(url,b); }
+    const pk=document.createElement('div'); pk.className='pick';
+    [['o','바르게 들려요'],['x','이상해요']].forEach(([k,lab])=>{ const b=document.createElement('button'); b.type='button'; b.className=k; b.textContent=lab;
+      b.onclick=()=>{ pick[w.w]=pick[w.w]===k?undefined:k; save(); paint(); }; pk.appendChild(b); });
+    box.appendChild(pk); box.dataset.w=w.w; L.appendChild(box); }
+  paint(); }).catch(()=>{ document.getElementById('err').textContent='목록을 불러오지 못했습니다.'; });
+function paint(){ document.querySelectorAll('.word').forEach(b=>{ const k=pick[b.dataset.w]; b.classList.toggle('ok',k==='o'); b.classList.toggle('bad',k==='x');
+  b.querySelectorAll('.pick button').forEach(x=>x.setAttribute('aria-pressed',String(x.classList.contains(k||'-')))); });
+  const n=Object.values(pick).filter(Boolean).length; document.getElementById('msg').textContent=DATA?('고른 낱말 '+n+' / '+DATA.words.length):''; }
+document.getElementById('copy').onclick=async()=>{ if(!DATA) return;
+  const t='발음 들어 보기 결과('+DATA.app+')\n'+DATA.words.map(w=>w.w+' ['+w.say+']: '+(pick[w.w]==='o'?'바르게 들려요':pick[w.w]==='x'?'이상해요':'안 들어 봄')).join('\n');
+  try{ await navigator.clipboard.writeText(t); document.getElementById('msg').textContent='복사했습니다. Claude에게 붙여 보내 주세요.'; }
+  catch(e){ prompt('아래 글을 복사해 주세요.',t); } };
+</script>
+</body>
+</html>
