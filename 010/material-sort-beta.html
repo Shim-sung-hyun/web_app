@@ -1371,8 +1371,8 @@ const PRAISE=['맞아요.','잘했어요.','좋아요.','훌륭해요.','멋져�
 const praise=()=>PRAISE[Math.floor(Math.random()*PRAISE.length)];
 const nameLine=a=>nm(a)+'.';
 const END_LINE='다 했어요.', RUB_LINE='손으로 문질러 봐요.', TAP_LINE='두드려 봐요.', FACT_LINE='기계에 넣어 봐요.';
-const sameAsk=m=>ro(MAT[m].label)+' 만든 것을 모두 찾아요.';
-const sameDone=m=>'모두 '+madeLine(m);
+const sameAsk=(m,n)=>ro(MAT[m].label)+(n===1?' 만든 것을 찾아요.':' 만든 것을 모두 찾아요.');   /* 찾을 것이 하나면 '모두' 없이(2026-12-15 선생님) */
+const sameDone=(m,n)=>(n===1?'':'모두 ')+madeLine(m);
 /* 여러 물질: "문은 나무, 쇠, 유리로 만들었어요." */
 const INSIDE_ASK='속을 볼까요?', inAsk=a=>nm(a)+' 안에는 무엇이 있을까요?';
 const visLine=o=>{ const v=[...new Set(o.parts.filter(p=>p.box).map(p=>p.m))]; return v.length>1?allLine(o.a,v):fullLine(o.a,v[0]); };   /* 보이는 물질만(속은 속 보기에서) */
@@ -1383,7 +1383,7 @@ function allLines(){ const L=new Set();
     o.parts.forEach(pt=>{ [fullLine(pt.a,pt.m),nameLine(pt.a)].forEach(x=>L.add(x)); if(pt.box) L.add(askMat(pt.a,o.a)); });
     const vms=[...new Set(o.parts.filter(p=>p.box).map(p=>p.m))]; if(o.parts.some(p=>!p.box)){ L.add(inAsk(o.a)); L.add(vms.length>1?allLine(o.a,vms):fullLine(o.a,vms[0])); } }));
   L.add(INSIDE_ASK);
-  Object.keys(MAT).forEach(m=>{ L.add(madeLine(m)); L.add(sameAsk(m)); L.add(sameDone(m)); });
+  Object.keys(MAT).forEach(m=>{ L.add(madeLine(m)); L.add(sameAsk(m)); L.add(sameAsk(m,1)); L.add(sameDone(m)); });
   [END_LINE,RUB_LINE,TAP_LINE,FACT_LINE,...PRAISE].forEach(x=>L.add(x));
   Object.keys(LV).forEach(l=>LV[l].bundles.map(parseB).forEach(b=>b.items.forEach(({a,m})=>{ L.add(sortAsk(a)); L.add(sortDone(a,m)); })));
   PHOTO.forEach(p=>L.add(photoAsk(p.a)));
@@ -1507,7 +1507,7 @@ function lessonParts(plan){ const L=new Set(), add=t=>{ if(t) splitSay(t).forEac
       [isLine(o.a),askObj(o.a),askMat(o.a),o.ms.length>1?allLine(o.a,o.ms):fullLine(o.a,o.ms[0]),visLine(o)].forEach(add);
       if(hid){ add(inAsk(o.a)); add(vms.length>1?allLine(o.a,vms):vms.length?fullLine(o.a,vms[0]):''); }
       o.parts.forEach(p=>{ add(fullLine(p.a,p.m)); if(p.box) add(madeLine(p.m)); }); });
-    bd.mats.forEach(m=>[sameAsk(m),sameDone(m),madeLine(m)].forEach(add));
+    bd.mats.forEach(m=>[sameAsk(m),sameAsk(m,1),sameDone(m),madeLine(m)].forEach(add));
     if(!bd.photo) PHOTO.filter(p=>bd.mats.includes(p.m)).forEach(p=>{ add(photoAsk(p.a)); add(fullLine(p.a,p.m)); }); });
   return [...L]; }
 /* 수업 시작 전에 목소리를 정하고, 키로 만들 말은 미리 만들어 둠(수업 중에 끊기지 않게). '기기 목소리로 바로 시작'으로 건너뛸 수 있음 */
@@ -2294,7 +2294,7 @@ function stepSame(q,tok){
   const rights=cards.filter(c=>c.dataset.m===m); let left=rights.length, wrong=null, helped=false, over=false, armed=false;
   const glow=()=>{ helped=true; rights.filter(c=>!c.classList.contains('right')).forEach(c=>c.classList.add('glow')); };
   later(()=>{ if(alive(tok)&&!over){ cards.forEach(c=>{ c.style.opacity=1; }); armed=true; } },1000);
-  speak(sameAsk(m)).then(()=>{ if(!alive(tok)) return; later(()=>{ if(alive(tok)&&!over) speak(sameAsk(m)); },8000); later(()=>{ if(alive(tok)&&!over) glow(); },16000); });
+  speak(sameAsk(m,rights.length)).then(()=>{ if(!alive(tok)) return; later(()=>{ if(alive(tok)&&!over) speak(sameAsk(m,rights.length)); },8000); later(()=>{ if(alive(tok)&&!over) glow(); },16000); });
   cards.forEach(c=>tapper(c,()=>{
     if(!armed||over||!alive(tok)||c.classList.contains('right')) return;
     if(c.dataset.m!==m){ if(!wrong){ wrong=c.dataset.a; glow(); } return; }
@@ -2302,7 +2302,7 @@ function stepSame(q,tok){
     if(left) return;
     over=true; clearTimers(); logRow('same',{a:rights.map(x=>x.dataset.a).join(','),m},wrong,helped||!!wrong);
     (async()=>{ cards.forEach(x=>{ if(!x.classList.contains('right')) x.style.opacity=P?0:.25; }); await wait(400); if(!alive(tok)) return;
-      await speak(sameDone(m)); if(!alive(tok)) return; await wait(900); if(alive(tok)) nextItem(); })();
+      await speak(sameDone(m,rights.length)); if(!alive(tok)) return; await wait(900); if(alive(tok)) nextItem(); })();
   }));
 }
 
@@ -2340,7 +2340,7 @@ function stepSamePV(q,tok,objs,bub,mcS){
   const blink=async()=>{ for(let i=0;i<2;i++){ hidV.filter(V=>!V.done).forEach(V=>V.lit({m,box:1})); await wait(1000); if(!still()) return;
     hidV.filter(V=>!V.done).forEach(V=>V.lit(null)); await wait(800); if(!still()) return; } };
   const blinkAgain=()=>later(async()=>{ if(!still()||hidV.every(V=>V.done)) return; await blink(); blinkAgain(); },10000);
-  speak(sameAsk(m)).then(async()=>{ if(!alive(tok)) return; later(()=>{ if(alive(tok)&&!over) speak(sameAsk(m)); },8000); later(()=>{ if(alive(tok)&&!over) glow(); },16000);
+  speak(sameAsk(m,rights.length)).then(async()=>{ if(!alive(tok)) return; later(()=>{ if(alive(tok)&&!over) speak(sameAsk(m,rights.length)); },8000); later(()=>{ if(alive(tok)&&!over) glow(); },16000);
     if(hidV.length){ await blink(); if(still()) blinkAgain(); } });
   views.forEach(V=>V.d.addEventListener('pointerup',e=>{
     if(!armed||over||!alive(tok)||V.done) return;
@@ -2354,7 +2354,7 @@ function stepSamePV(q,tok,objs,bub,mcS){
   function finish(){
     over=true; clearTimers(); logRow('same',{a:rights.map(V=>V.o.a).join(','),m},wrong,helped||!!wrong);
     (async()=>{ views.forEach(V=>{ if(!V.done) V.d.style.opacity=.25; else litMat(V,m); }); await wait(400); if(!alive(tok)) return;
-      await speak(sameDone(m)); if(!alive(tok)) return; await wait(1200); if(alive(tok)) nextItem(); })(); }
+      await speak(sameDone(m,rights.length)); if(!alive(tok)) return; await wait(1200); if(alive(tok)) nextItem(); })(); }
 }
 
 /* ================= 놀이 2. 두드려 보기: 물체를 두드리면 그 물질 소리(나무 똑 · 유리 띵 · 종이 바스락). 소리는 작고 부드럽게 — 소리에 예민한 학생 ================= */
