@@ -13,6 +13,7 @@
   python3 tools/parts-panels.py 그림.png --key washbasin-0 --grid 1x3 --mats base,ceramic,metal --zero ceramic,metal
   python3 tools/parts-panels.py 그림.png --key board-0 --grid 2x2 --mats base,glass,metal,plastic
   python3 tools/parts-panels.py --hit            칸 지도만 다시(그림을 손으로 고친 뒤)
+  --dash      점선 방식 그림(2026-12-15~): 흐림 고르기 안 함, 칸 지도에서 점선 뺌
   --top 180   글자 줄 아래 자를 자리(px)를 손으로 — 물체 머리가 잘릴 때(우쿨렐레)
   --key를 여럿(쉼표) 주면 같은 그림을 여러 물체에 씀(소화기 둘)
 넣은 뒤: python3 tools/media-index.py, 앱에서 사진 수업으로 확인. 앱이 그 물체의 보이는 부분 물질이 묶음에 다 있을 때만 씀.
@@ -79,6 +80,7 @@ def build_hit(idx, keys=None, C=40):
         for m in v['m']:
             a = 255 - cv2.imread(P + k + '-' + m + '.jpg', 0).astype(np.float32)
             real = ((a > 22) & (a > 0.5 * db)).astype(np.uint8) * 255
+            if v.get('dash'): real = cv2.morphologyEx(real, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))   # 점선 빼기
             cov.append(np.asarray(Image.fromarray(real).resize((C, rows), Image.BOX)) / 255.)
         cov = np.stack(cov); best = cov.argmax(0); mx = cov.max(0)
         order = np.argsort(cov.reshape(len(cov), -1).sum(1))   # 작은 물질(나사·걸쇠)을 먼저
@@ -97,6 +99,7 @@ def main():
     ap.add_argument('image', nargs='?'); ap.add_argument('--key'); ap.add_argument('--grid', default='1x3')
     ap.add_argument('--mats'); ap.add_argument('--zero', default=''); ap.add_argument('--fade', type=float, default=0.06)
     ap.add_argument('--top', type=int); ap.add_argument('--hit', action='store_true')
+    ap.add_argument('--dash', action='store_true')   # 점선 방식(다른 물질은 회색 점선만): 그림 손대지 않고, 칸 지도에서 가는 선은 뺌
     a = ap.parse_args()
     idx = json.load(open(P + 'index.json'))
     if a.hit and not a.image:
@@ -122,13 +125,18 @@ def main():
     # 칸마다 물체 자리가 조금씩 다름(아래 줄 칸 이름이 두 줄 등) → 원래 물체 칸에 맞춰 옮김
     bc = cv2.cvtColor(np.asarray(cells[bi]), cv2.COLOR_RGB2BGR); bd = cv2.GaussianBlur(dark(bc), (0, 0), 3)
     for i, p in enumerate(cells):
-        if i == bi: continue
+        if i == bi or a.dash: continue   # 점선 칸은 잉크가 적어 맞추기가 틀림 — 제미나이가 같은 자리에 그림
         c = cv2.cvtColor(np.asarray(p), cv2.COLOR_RGB2BGR)
         (dx, dy), _ = cv2.phaseCorrelate(bd, cv2.GaussianBlur(dark(c), (0, 0), 3))
         if abs(dx) > 1 or abs(dy) > 1:
             c = cv2.warpAffine(c, np.float32([[1, 0, -dx], [0, 1, -dy]]), (w, h), borderValue=(255, 255, 255))
             cells[i] = Image.fromarray(cv2.cvtColor(c, cv2.COLOR_BGR2RGB))
-    yy, xx = np.where(np.asarray(cells[bi].convert('L')) < 240); pad = 12
+    if a.dash:   # 칸마다 튀어나온 것(꺼내 그린 고무 링 등)까지 — 칸 가장자리의 나눔 선은 뺌
+        u = np.zeros((h, w), bool)
+        for p in cells: q = np.asarray(p.convert('L')) < 240; q[:, :6] = False; q[:, -6:] = False; u |= q
+        yy, xx = np.where(u)
+    else: yy, xx = np.where(np.asarray(cells[bi].convert('L')) < 240)
+    pad = 12
     box = (max(0, xx.min() - pad), max(0, yy.min() - pad), min(w, xx.max() + pad), min(h, yy.max() + pad))
     cv = {m: cv2.cvtColor(np.asarray(p.crop(box)), cv2.COLOR_RGB2BGR) for p, m in zip(cells, mats) if m != '-'}
     ref = cv.get('ref', cv['base'])
@@ -136,11 +144,12 @@ def main():
     out = {'': base}
     for m in mats:
         if m in ('base', 'ref', '-'): continue
-        out['-' + m] = fade(cv[m], ref, 0 if m in zero else a.fade)
+        out['-' + m] = cv[m] if a.dash else fade(cv[m], ref, 0 if m in zero else a.fade)
     keys = a.key.split(',')
     for k in keys:
         for suf, img in out.items(): cv2.imwrite(P + k + suf + '.jpg', img, [cv2.IMWRITE_JPEG_QUALITY, 88])
         idx[k] = {'w': base.shape[1], 'h': base.shape[0], 'm': [m for m in mats if m not in ('base', 'ref', '-')]}
+        if a.dash: idx[k]['dash'] = 1
     build_hit(idx, set(keys)); save_idx(idx)
     print('넣음', keys, idx[keys[0]]['m'], '칸', xs, ys, '글자 아래', t)
 
