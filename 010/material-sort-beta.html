@@ -1171,7 +1171,7 @@ const SCENES=[   /* 2026-11-22 선생님 물질 체크표대로(보이는 물질
  {id:'tissue',t:'두루마리 휴지',w:1280,h:719,o:[['휴지','paper',[309,285,625,841]],['정리장','wood',[0,170,1000,1000]]]},
  {id:'school-bus',t:'통학 버스',w:1280,h:719,o:[['버스',[['몸','metal',[560,330,1000,560]],['창','glass',[430,40,1000,330]],['타이어','rubber',[655,535,740,840]],['전조등','plastic',[225,615,292,745]],
    ['안쪽','metal',null],['안쪽','plastic',null],['안쪽','rubber',null],['의자','cloth',null]],[140,0,1000,890]]]},
- {id:'shoe-rack',t:'신발장',w:1280,h:719,o:[['신발장','wood',[227,83,648,876]],['소화기',[['통','metal',[662,318,708,470]],['손잡이','plastic',[668,318,702,362]]],[662,318,708,470]],
+ {id:'shoe-rack',t:'신발장',w:1280,h:719,o:[['신발장',[['신발장','wood',[227,83,648,876]],['안쪽','metal',null]],[227,83,648,876]],['소화기',[['통','metal',[662,318,708,470]],['손잡이','plastic',[668,318,702,362]]],[662,318,708,470]],
    ['체중계',[['발판','glass',[688,458,795,540]],['기둥','metal',[735,0,768,470]]],[685,0,800,545]]]},
  {id:'bell',t:'종',w:1280,h:719,o:[['종','metal',[344,56,648,556]]]},
  {id:'computer-desk',t:'컴퓨터 책상',w:1280,h:576,o:[['꽃병','glass',[365,400,445,645]],
@@ -1360,7 +1360,7 @@ const FAM_END={'컵':'같은 컵도 쓰임에 따라 여러 물질로 만들어�
 const RECY_LINE='다 쓴 물건은 물질에 따라 나누어 버려요.';   /* 분리배출 묶음 끝 장면(교과서 9차시) */
 const fullLine=(a,m)=>(isThisCup(a)?'이 컵은':eun(nm(a)))+' '+madeLine(m);
 const askObj=a=>eul(nm(a))+' 찾아 눌러요.';
-const askMat=a=>(isThisCup(a)?'이 컵은':eun(nm(a)))+' 무엇으로 만들었을까요?';   /* 2026-11-22 선생님: '만들었어요?' → '만들었을까요?' */
+const askMat=(a,of)=>(of&&of!==a&&!isThisCup(a)?nm(of)+'의 '+eun(nm(a)):isThisCup(a)?'이 컵은':eun(nm(a)))+' 무엇으로 만들었을까요?';   /* 부분이면 '체중계의 기둥은 …'(2026-12-15 선생님) */   /* 2026-11-22 선생님: '만들었어요?' → '만들었을까요?' */
 const raneun=w=>w+(batchim(w)?'이라는':'라는'), iran=w=>w+(batchim(w)?'이란':'란');
 /* 이름 뒤에 '이'가 붙으면 다른 낱말로 들리는 이름(종 + 이란 → '종이란')은 '이란/이라는 물체' 대신 '은/는'으로 */
 const AMBIG=new Set(['종']);
@@ -1380,7 +1380,7 @@ const allLine=(a,ms)=>{ const L=ms.map(m=>MAT[m].label); return (isThisCup(a)?'�
 function allLines(){ const L=new Set();
   Object.keys(LV).forEach(l=>LV[l].bundles.map(parseB).forEach(b=>b.items.forEach(({a,m})=>{ [isLine(a),madeLine(m),fullLine(a,m),askObj(a),askMat(a),nameLine(a)].forEach(x=>L.add(x)); })));
   SCENES.forEach(sc=>sc.objs.forEach(o=>{ [isLine(o.a),askObj(o.a),askMat(o.a),o.ms.length>1?allLine(o.a,o.ms):fullLine(o.a,o.ms[0])].forEach(x=>L.add(x));
-    o.parts.forEach(pt=>{ [fullLine(pt.a,pt.m),askMat(pt.a),nameLine(pt.a)].forEach(x=>L.add(x)); });
+    o.parts.forEach(pt=>{ [fullLine(pt.a,pt.m),nameLine(pt.a)].forEach(x=>L.add(x)); if(pt.box) L.add(askMat(pt.a,o.a)); });
     const vms=[...new Set(o.parts.filter(p=>p.box).map(p=>p.m))]; if(o.parts.some(p=>!p.box)){ L.add(inAsk(o.a)); L.add(vms.length>1?allLine(o.a,vms):fullLine(o.a,vms[0])); } }));
   L.add(INSIDE_ASK);
   Object.keys(MAT).forEach(m=>{ L.add(madeLine(m)); L.add(sameAsk(m)); L.add(sameDone(m)); });
@@ -1500,7 +1500,7 @@ function chooseEngine(){ if(S.engineNow) return; S.engineNow=(S.engine==='builti
 function lessonParts(plan){ const L=new Set(), add=t=>{ if(t) splitSay(t).forEach(x=>L.add(x)); };
   [END_LINE,RUB_LINE,TAP_LINE,FACT_LINE,INSIDE_ASK].forEach(add); [...Object.values(INTRO_TITLE),...Object.values(GAME_TITLE)].forEach(t=>add(t+'.'));
   plan.forEach(bd=>{
-    if(bd.photo) bd.items.forEach(it=>[askMat(it.a),fullLine(it.a,it.m),nameLine(it.a),madeLine(it.m),sortAsk(it.a),sortDone(it.a,it.m)].forEach(add));   /* 사진의 부분: 물질 고르기·정리하기 */
+    if(bd.photo) bd.items.forEach(it=>[askMat(it.a,it.of),fullLine(it.a,it.m),nameLine(it.a),madeLine(it.m),sortAsk(it.a),sortDone(it.a,it.m)].forEach(add));   /* 사진의 부분: 물질 고르기·정리하기 */
     else bd.items.forEach(it=>[isLine(it.a),askObj(it.a),askMat(it.a),fullLine(it.a,it.m),nameLine(it.a),madeLine(it.m),sortAsk(it.a),sortDone(it.a,it.m)].forEach(add));
     PRAISE.forEach(add);
     (bd.objs||[]).forEach(o=>{ const vms=[...new Set(o.parts.filter(p=>p.box).map(p=>p.m))], hid=o.parts.some(p=>!p.box);
@@ -2006,7 +2006,7 @@ function stepPhoto(it,tok,kind){
   const row=optRow(n,cs0,gap); opts.forEach(m=>row.appendChild(matCard(m,cs0,'fadeIn')));
   st.appendChild(bub); st.appendChild(row);
   const cards=[...row.children];
-  choiceRound(tok,{say:kind==='mat'?askMat(it.a):photoAsk(it.a),cards,isRight:c=>c.dataset.m===it.m,
+  choiceRound(tok,{say:kind==='mat'?askMat(it.a,it.of):photoAsk(it.a),cards,isRight:c=>c.dataset.m===it.m,
     rec:(w,h)=>logRow(kind||'photo',it,w&&w.dataset.m,h),
     onRight:async c=>{ dim(cards,c); await speak(fullLine(it.a,it.m)); if(!alive(tok)) return; pb.classList.add('lit'); await wait(1600); if(alive(tok)) nextItem(); }});
 }
@@ -2250,10 +2250,10 @@ function stepAll(o,tok){
    → "정수기 안에는 무엇이 있을까요?" → 물질 고르기 → "안쪽은 쇠로 만들었어요." → "정수기는 플라스틱, 쇠로 만들었어요."
    그림이 있으면 그림을 보고 미루어 고름. 그림이 아직 없으면 먼저 말과 카드로 알려 준 뒤 고름(틀리지 않게) ---- */
 async function stepIn(o,tok){
-  const st=$('stage'), A=area(), sc=SC[o.sc], vis=o.parts.filter(p=>p.box), vms=[...new Set(vis.map(p=>p.m))], hp=o.parts.find(p=>!p.box&&!vms.includes(p.m))||o.parts.find(p=>!p.box), src=insideSrc(o.a);
+  let st=$('stage'), A=area(), sc=SC[o.sc], vis=o.parts.filter(p=>p.box), vms=[...new Set(vis.map(p=>p.m))], hp=o.parts.find(p=>!p.box&&!vms.includes(p.m))||o.parts.find(p=>!p.box), src=insideSrc(o.a);
   const opts=matOptions({m:hp.m}), n=opts.length, gap=Math.max(16,A.w*0.03), cs=Math.min(optSize(n,A.w,A.h*0.3,gap,true),180), topH=A.h-cs-130;
   const top=document.createElement('div'); top.className='inRow';
-  const pk=partKey(o.sc,o), V=pk?partView(pk,PARTS[pk],A.w*0.5,topH):sceneEl(sc,A.w*0.5,topH); const pan=document.createElement('div'); pan.className='inPan'; pan.style.width=pan.style.height=Math.min(topH,A.w*0.4)+'px';
+  const pk=partKey(o.sc,o), V=pk?partView(pk,PARTS[pk],A.w*0.5,topH):sceneEl(sc,A.w*0.5,topH); if(!src&&pk&&PARTS[pk].m.includes(hp.m)) src=PARTB+pk+'-'+hp.m+'.jpg';   /* 속 그림이 없으면 묶음 그림의 그 물질 칸 */ const pan=document.createElement('div'); pan.className='inPan'; pan.style.width=pan.style.height=Math.min(topH,A.w*0.4)+'px';
   pan.innerHTML=src?'<img src="'+src+'" alt="" draggable="false">':'<div class="inCap">속</div>';
   top.appendChild(V.d); top.appendChild(pan);
   const go=document.createElement('button'); go.type='button'; go.className='gGo inGo'; go.textContent='열어 보기';
