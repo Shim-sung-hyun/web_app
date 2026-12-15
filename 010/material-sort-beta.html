@@ -1189,7 +1189,7 @@ const SCENES=[   /* 2026-11-22 선생님 물질 체크표대로(보이는 물질
  {id:'water-purifier',t:'정수기 옆',w:576,h:1280,o:[['정수기',[['몸','plastic',[400,80,880,950]],['안쪽','metal',null],['안쪽','plastic',null]],[400,80,880,950]],
    ['소화기',[['통','metal',[30,495,200,700]],['손잡이','plastic',[55,495,150,535]]],[30,495,200,700]],['물통','plastic',[320,535,420,720]],['매트','plastic',[100,770,960,1000]]]},
  {id:'recycle-bins',t:'분리수거함',w:1280,h:576,o:[['분리수거함',[['문','wood',[150,40,720,1000]],['옆판','wood',[720,0,1000,1000]],['투입구','metal',[215,170,680,445]]],[150,0,1000,1000]]]},   /* 문은 칠한 나무, 쇠는 투입구(2026-12-15 선생님 그림) */
- {id:'bottles',t:'물병과 컵',w:576,h:1280,o:[['컵','metal',[640,700,965,880]],['물병',[['뚜껑','plastic',[20,365,400,455]],['몸','metal',[20,445,430,730]],['패킹','rubber',[20,425,410,470]]],[15,360,435,735]]]},
+ {id:'bottles',t:'물병과 컵',w:576,h:1280,o:[['컵','metal',[640,700,965,880]],['물병',[['뚜껑','plastic',[20,365,400,455]],['몸','metal',[20,445,430,730]],['안쪽','rubber',null]],[15,360,435,735]]]},
  {id:'milk-basket',t:'우유와 바구니',w:1280,h:576,o:[['우유갑','paper',[310,180,600,550]],['바구니','plastic',[200,195,780,870]]]},
  {id:'cup-drawings',t:'컵과 수채용지',w:1280,h:576,o:[['수채용지','paper',[175,105,503,583]],['컵','plastic',[60,610,245,930]]]},
  {id:'street-cat',t:'울타리',w:576,h:1280,o:[['울타리','metal',[380,140,1000,560]],['기둥','metal',[230,90,320,550]]]},
@@ -2329,23 +2329,32 @@ const litMat=(V,m)=>V.lit(m?(V.set?{m,box:1}:V.o.parts.find(pt=>pt.box&&pt.m===m
 function stepSamePV(q,tok,objs,bub,mcS){
   const st=$('stage'), A=area(), m=q.m;
   const {row,views}=objRow(RUN.bd.sid,objs,A.w,A.h-mcS-70);
-  views.forEach(V=>{ V.d.style.opacity=0; V.has=V.o.parts.some(pt=>pt.box&&pt.m===m); });
+  views.forEach(V=>{ V.d.style.opacity=0; V.has=V.o.parts.some(pt=>pt.box&&pt.m===m);
+    V.hid=!V.has&&!!V.set&&V.set.m.includes(m)&&V.o.parts.some(pt=>!pt.box&&pt.m===m); });   /* 속에 숨은 물질(수준 4) */
   st.appendChild(bub); st.appendChild(row);
-  const rights=views.filter(V=>V.has); let left=rights.length, wrong=null, helped=false, over=false, armed=false;
+  const rights=views.filter(V=>V.has||V.hid); let left=rights.length, wrong=null, helped=false, over=false, armed=false;
   const glow=()=>{ helped=true; rights.filter(V=>!V.done).forEach(V=>V.d.classList.add('glow')); };
   later(()=>{ if(alive(tok)&&!over){ views.forEach(V=>{ V.d.style.opacity=1; }); armed=true; } },1000);
-  speak(sameAsk(m)).then(()=>{ if(!alive(tok)) return; later(()=>{ if(alive(tok)&&!over) speak(sameAsk(m)); },8000); later(()=>{ if(alive(tok)&&!over) glow(); },16000); });
+  /* 숨은 물질은 원래 그림 ↔ 그 물질 그림을 두 번 번갈아 보여 주고, 못 찾으면 10초 뒤 다시(2026-12-15 선생님) */
+  const hidV=views.filter(V=>V.hid), still=()=>alive(tok)&&!over;
+  const blink=async()=>{ for(let i=0;i<2;i++){ hidV.filter(V=>!V.done).forEach(V=>V.lit({m,box:1})); await wait(1000); if(!still()) return;
+    hidV.filter(V=>!V.done).forEach(V=>V.lit(null)); await wait(800); if(!still()) return; } };
+  const blinkAgain=()=>later(async()=>{ if(!still()||hidV.every(V=>V.done)) return; await blink(); blinkAgain(); },10000);
+  speak(sameAsk(m)).then(async()=>{ if(!alive(tok)) return; later(()=>{ if(alive(tok)&&!over) speak(sameAsk(m)); },8000); later(()=>{ if(alive(tok)&&!over) glow(); },16000);
+    if(hidV.length){ await blink(); if(still()) blinkAgain(); } });
   views.forEach(V=>V.d.addEventListener('pointerup',e=>{
     if(!armed||over||!alive(tok)||V.done) return;
+    if(V.hid){ V.done=true; litMat(V,m); V.d.classList.remove('glow'); V.d.classList.add('right'); chime(); if(--left) return; return finish(); }   /* 숨은 물질: 물체 어디를 눌러도 맞음 */
     const got=viewMat(V,e,m);
     if(!got) return;   /* 빈 곳(흰 바탕)은 그냥 넘어감 */
     if(got!==m||!V.has){ if(!wrong){ wrong=V.o.a; glow(); } return; }
     V.done=true; litMat(V,m); V.d.classList.remove('glow'); V.d.classList.add('right'); chime(); left--;
-    if(left) return;
-    over=true; clearTimers(); logRow('same',{a:rights.map(V=>V.o.a).join(','),m},wrong,helped||!!wrong);
-    (async()=>{ views.forEach(V=>{ if(!V.done) V.d.style.opacity=.25; }); await wait(400); if(!alive(tok)) return;
-      await speak(sameDone(m)); if(!alive(tok)) return; await wait(1200); if(alive(tok)) nextItem(); })();
+    if(left) return; finish();
   }));
+  function finish(){
+    over=true; clearTimers(); logRow('same',{a:rights.map(V=>V.o.a).join(','),m},wrong,helped||!!wrong);
+    (async()=>{ views.forEach(V=>{ if(!V.done) V.d.style.opacity=.25; else litMat(V,m); }); await wait(400); if(!alive(tok)) return;
+      await speak(sameDone(m)); if(!alive(tok)) return; await wait(1200); if(alive(tok)) nextItem(); })(); }
 }
 
 /* ================= 놀이 2. 두드려 보기: 물체를 두드리면 그 물질 소리(나무 똑 · 유리 띵 · 종이 바스락). 소리는 작고 부드럽게 — 소리에 예민한 학생 ================= */
