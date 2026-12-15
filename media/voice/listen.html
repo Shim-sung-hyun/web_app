@@ -52,7 +52,7 @@ async function sha16(t){ const d=new Uint8Array(await crypto.subtle.digest('SHA-
 let au=null, cur=null;
 function play(url,btn){ if(au){ au.pause(); if(cur) cur.classList.remove('playing'); }
   if(cur===btn){ cur=null; return; }
-  au=new Audio(url); cur=btn; btn.classList.add('playing'); au.onended=au.onerror=()=>{ btn.classList.remove('playing'); if(cur===btn) cur=null; }; au.play().catch(()=>{}); }
+  au=new Audio(url+'?t='+Date.now());   /* 다시 만든 소리도 파일 이름이 같아 브라우저가 옛 소리를 틀 수 있음 — 늘 새로 받음 */ cur=btn; btn.classList.add('playing'); au.onended=au.onerror=()=>{ btn.classList.remove('playing'); if(cur===btn) cur=null; }; au.play().catch(()=>{}); }
 let DATA=null;
 fetch(f,{cache:'no-cache'}).then(r=>r.json()).then(async d=>{ DATA=d; const L=document.getElementById('list'); L.innerHTML='';
   for(const w of d.words){
