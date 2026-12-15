@@ -1363,8 +1363,9 @@ const askMat=(a,of)=>(of&&of!==a&&!isThisCup(a)?nm(of)+'의 '+eun(nm(a)):isThisC
 const raneun=w=>w+(batchim(w)?'이라는':'라는'), iran=w=>w+(batchim(w)?'이란':'란');
 /* 이름 뒤에 '이'가 붙으면 다른 낱말로 들리는 이름(종 + 이란 → '종이란')은 '이란/이라는 물체' 대신 '은/는'으로 */
 const AMBIG=new Set(['종']);
-const sortAsk=a=>isThisCup(a)?'이 컵은 어떤 물질로 만들었을까요?':AMBIG.has(nm(a))?eun(nm(a))+' 어떤 물질로 만들었을까요?':raneun(nm(a))+' 물체는 어떤 물질로 만들었을까요?';   /* 정리하기 */
-const sortDone=(a,m)=>(isThisCup(a)?'이 컵은':AMBIG.has(nm(a))?eun(nm(a)):raneun(nm(a))+' 물체는')+' '+raneun(MAT[m].label)+' 물질로 만들었어요.';
+const partOf=(a,of)=>of&&of!==a&&!isThisCup(a);   /* 부분이면 정리하기도 '분리수거함의 투입구는 …'(2026-12-15 선생님: 부분은 '~라는 물체' 대신 자연스럽게) */
+const sortAsk=(a,of)=>partOf(a,of)?nm(of)+'의 '+eun(nm(a))+' 어떤 물질로 만들었을까요?':isThisCup(a)?'이 컵은 어떤 물질로 만들었을까요?':AMBIG.has(nm(a))?eun(nm(a))+' 어떤 물질로 만들었을까요?':raneun(nm(a))+' 물체는 어떤 물질로 만들었을까요?';   /* 정리하기 */
+const sortDone=(a,m,of)=>partOf(a,of)?nm(of)+'의 '+eun(nm(a))+' '+madeLine(m):(isThisCup(a)?'이 컵은':AMBIG.has(nm(a))?eun(nm(a)):raneun(nm(a))+' 물체는')+' '+raneun(MAT[m].label)+' 물질로 만들었어요.';
 const photoAsk=a=>isThisCup(a)?'이 컵은 어떤 물질로 만들었을까요?':AMBIG.has(nm(a))?eun(nm(a))+' 어떤 물질로 만들었을까요?':iran(nm(a))+' 물체는 어떤 물질로 만들었을까요?';   /* 사진에서 */
 const PRAISE=['맞아요.','잘했어요.','좋아요.','훌륭해요.','멋져요.'];   /* 정리하기에서 맞히면 하나를 골라 */
 const praise=()=>PRAISE[Math.floor(Math.random()*PRAISE.length)];
@@ -1386,7 +1387,7 @@ function allLines(){ const L=new Set();
   [END_LINE,RUB_LINE,TAP_LINE,FACT_LINE,...PRAISE].forEach(x=>L.add(x));
   Object.keys(LV).forEach(l=>LV[l].bundles.map(parseB).forEach(b=>b.items.forEach(({a,m})=>{ L.add(sortAsk(a)); L.add(sortDone(a,m)); })));
   PHOTO.forEach(p=>L.add(photoAsk(p.a)));
-  SCENES.forEach(sc=>sc.objs.forEach(o=>o.parts.forEach(pt=>{ if(pt.box){ L.add(sortAsk(pt.a)); L.add(sortDone(pt.a,pt.m)); } }))); [...Object.values(INTRO_TITLE),...Object.values(GAME_TITLE)].forEach(t=>L.add(t+'.')); rvLines().forEach(x=>L.add(x)); [...Object.values(PROP),...Object.values(USE),...Object.values(FAM_END),RECY_LINE].forEach(x=>L.add(x)); return [...L]; }
+  SCENES.forEach(sc=>sc.objs.forEach(o=>o.parts.forEach(pt=>{ if(pt.box){ L.add(sortAsk(pt.a,o.a)); L.add(sortDone(pt.a,pt.m,o.a)); } }))); [...Object.values(INTRO_TITLE),...Object.values(GAME_TITLE)].forEach(t=>L.add(t+'.')); rvLines().forEach(x=>L.add(x)); [...Object.values(PROP),...Object.values(USE),...Object.values(FAM_END),RECY_LINE].forEach(x=>L.add(x)); return [...L]; }
 
 /* ================= 저장 ================= */
 const ls=RecordKit.ls;   /* 공통 모듈 recordKit */
@@ -1499,7 +1500,7 @@ function chooseEngine(){ if(S.engineNow) return; S.engineNow=(S.engine==='builti
 function lessonParts(plan){ const L=new Set(), add=t=>{ if(t) splitSay(t).forEach(x=>L.add(x)); };
   [END_LINE,RUB_LINE,TAP_LINE,FACT_LINE,INSIDE_ASK].forEach(add); [...Object.values(INTRO_TITLE),...Object.values(GAME_TITLE)].forEach(t=>add(t+'.'));
   plan.forEach(bd=>{
-    if(bd.photo) bd.items.forEach(it=>[askMat(it.a,it.of),fullLine(it.a,it.m),nameLine(it.a),madeLine(it.m),sortAsk(it.a),sortDone(it.a,it.m)].forEach(add));   /* 사진의 부분: 물질 고르기·정리하기 */
+    if(bd.photo) bd.items.forEach(it=>[askMat(it.a,it.of),fullLine(it.a,it.m),nameLine(it.a),madeLine(it.m),sortAsk(it.a,it.of),sortDone(it.a,it.m,it.of)].forEach(add));   /* 사진의 부분: 물질 고르기·정리하기 */
     else bd.items.forEach(it=>[isLine(it.a),askObj(it.a),askMat(it.a),fullLine(it.a,it.m),nameLine(it.a),madeLine(it.m),sortAsk(it.a),sortDone(it.a,it.m)].forEach(add));
     PRAISE.forEach(add);
     (bd.objs||[]).forEach(o=>{ const vms=[...new Set(o.parts.filter(p=>p.box).map(p=>p.m))], hid=o.parts.some(p=>!p.box);
@@ -2041,8 +2042,8 @@ function stepSort(it,tok){
   const bins=[...row.children];
   requestAnimationFrame(()=>bins.forEach(b=>fillBin(b,RUN.placed[b.dataset.m]||[])));
   let wrong=null, helped=false, over=false, drag=null;
-  speak(sortAsk(it.a)).then(()=>{ if(!alive(tok)) return;   /* 2026-11-22 선생님: 이름만 말하고 기다리지 않고 묻기 */
-    const again=()=>{ later(()=>{ if(alive(tok)&&!over){ if(drag||pdown) return again(); speak(sortAsk(it.a)); } },8000); }; again();
+  speak(sortAsk(it.a,it.of)).then(()=>{ if(!alive(tok)) return;   /* 2026-11-22 선생님: 이름만 말하고 기다리지 않고 묻기 */
+    const again=()=>{ later(()=>{ if(alive(tok)&&!over){ if(drag||pdown) return again(); speak(sortAsk(it.a,it.of)); } },8000); }; again();
     later(()=>{ if(alive(tok)&&!over){ helped=true; bins.filter(b=>b.dataset.m===it.m).forEach(b=>b.classList.add('glow')); } },16000);
   });
   const tryPlace=async b=>{
@@ -2051,7 +2052,7 @@ function stepSort(it,tok){
     over=true; clearTimers(); b.classList.remove('glow'); chime(); logRow('sort',it,wrong,helped||!!wrong);
     ac.style.visibility='hidden';
     (RUN.placed[it.m]=RUN.placed[it.m]||[]).push({a:it.a,sc:it.sc,box:it.box,oi:it.oi,m:it.m}); fillBin(b,RUN.placed[it.m],it);
-    await speak(praise()+' '+sortDone(it.a,it.m)); if(!alive(tok)) return; await wait(700); if(alive(tok)) nextItem();
+    await speak(praise()+' '+sortDone(it.a,it.m,it.of)); if(!alive(tok)) return; await wait(700); if(alive(tok)) nextItem();
   };
   bins.forEach(b=>b.addEventListener('pointerdown',()=>{ if(!drag) tryPlace(b); }));
   ac.addEventListener('pointerdown',e=>{ if(over) return; e.preventDefault(); try{ ac.setPointerCapture(e.pointerId); }catch(_){} drag={x:e.clientX,y:e.clientY,on:false,g:null}; });
