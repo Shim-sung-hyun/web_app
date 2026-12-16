@@ -120,6 +120,36 @@ STYLE = {  # 폴더마다 그림풍(목록이 없는 곳)
 for e in (J('contrib/list.json', []) or []):
     ex = {k: e[k] for k in ('by', 'made', 'tool', 'say', 'added') if e.get(k)}
     put('contrib/' + e['file'], e.get('names', []), e.get('kind', '그림'), e.get('style', ''), 'contrib', ex)
+# 010 물질 묶음 그림(materials/parts/<사진id>-<물체 차례>[-<물질>].jpg) — 물체 이름은 010 SCENES에서(2026-12-16 선생님: 체중계가 자료실에 안 보임)
+MAT_KO = {'metal': '쇠', 'glass': '유리', 'plastic': '플라스틱', 'wood': '나무', 'leather': '가죽', 'rubber': '고무',
+          'paper': '종이', 'cloth': '천', 'stone': '돌', 'ceramic': '도자기', 'fabric': '천'}
+def scene_objects():
+    """010/material-sort(-beta).html 의 SCENES → {'shoe-rack-2': ('체중계', '신발장')}"""
+    out = {}
+    for fn in ('010/material-sort.html', '010/material-sort-beta.html'):
+        try: src = open(os.path.join(ROOT, fn), encoding='utf-8').read()
+        except OSError: continue
+        for m in re.finditer(r"\{id:'([\w-]+)',(?:src:[^,]*,)?t:'([^']*)'.*?,o:\[", src):
+            i, depth, k, start = m.end(), 1, 0, None
+            while i < len(src) and depth:
+                ch = src[i]
+                if ch == "'":
+                    j = src.index("'", i + 1)
+                    if depth == 2 and start is not None: out[f'{m.group(1)}-{k}'] = (src[i + 1:j], m.group(2)); k += 1; start = None
+                    i = j
+                elif ch == '[':
+                    depth += 1
+                    if depth == 2: start = i
+                elif ch == ']': depth -= 1
+                i += 1
+    return out
+OBJ = scene_objects()
+for fn in sorted(os.listdir(os.path.join(M, 'materials/parts'))) if os.path.isdir(os.path.join(M, 'materials/parts')) else []:
+    mm = re.match(r'(.+?-\d+)(?:-(intro|[a-z]+))?\.(jpg|png|webp)$', fn)
+    if not mm or mm.group(1) not in OBJ: continue
+    obj, photo = OBJ[mm.group(1)]
+    nm = [obj, photo, '물질'] + ([MAT_KO[mm.group(2)]] if mm.group(2) in MAT_KO else [])
+    put('materials/parts/' + fn, nm, '그림', '물질 묶음 그림(010)', 'materials', {'part': mm.group(2) or ''})
 # 남은 파일 — 폴더 그림풍 + 파일 이름
 for r, ds, fs in os.walk(M):
     rel_r = os.path.relpath(r, M).replace(os.sep, '/')

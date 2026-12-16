@@ -197,7 +197,7 @@
     const ex = s.exclude || {}, okPhotos = new Set(s.photos || []), artOnly = new Set(s.photosArtOnly || []);
     window.__gifts = (c.items || []).filter(i => i.group === 'contrib' && i.kind === '소리');
     all = (c.items || []).filter(i => {
-      if (i.group === 'prompts' || !i.path || i.path.startsWith('code:') || i.path.endsWith('/')) return false;
+      if (i.group === 'prompts' || /^materials\/(masks|parts\/src)\//.test(i.path) || !i.path || i.path.startsWith('code:') || i.path.endsWith('/')) return false;
       if ((ex.kinds || []).includes(i.kind) || (ex.groups || []).includes(i.group)) return false;
       if (!IMG.test(i.path)) return false;                              // 그림·사진만(보관함 소리 등은 뺌)
       if (i.group === 'photos') {                                       // 사진은 승인한 것만(사진·그림·도안 모두)
@@ -235,6 +235,9 @@
       if (m[3] && (actPlain.has(m[1]) || m[3] !== 'c' || m[2])) continue;   // -c·-k·-g는 판 칸에 맞춰 자른 같은 그림(그것뿐인 몸 지도 표시 그림만 남김)
       key = 'a:' + m[1]; label = m[2] ? '장면 ' + m[2] : '대표';
       rank = m[2] ? 10 + +m[2] : 0;
+    } else if (i.path.startsWith('materials/parts/')) {                   // 010 물질 묶음: 물체 하나 = 카드 하나, 물질마다 바꿔 봄
+      key = 'mp:' + file.replace(/-[a-z]+$/, ''); label = i.part ? (i.part === 'intro' ? '처음' : (i.names || []).slice(-1)[0]) : '전체';
+      rank = i.part ? (i.part === 'intro' ? 1 : 2) : 0;
     } else if (col === 'old' || col === 'gift') {
       key = col + ':' + i.path; label = style4(i);
     } else {
@@ -260,7 +263,7 @@
       if (p.title) c.words.add(p.title.toLowerCase());
     } else {
       c.title = name(top);
-      c.from = c.col === 'gift' ? (top.by ? '보낸 분: ' + top.by : '선생님이 보낸 자료') : c.col === 'old' ? (top.why || '바꾸기 전 그림') : (top.place || '');
+      c.from = c.col === 'gift' ? (top.by ? '보낸 분: ' + top.by : '선생님이 보낸 자료') : c.col === 'old' ? (top.why || '바꾸기 전 그림') : c.key.startsWith('mp:') ? `${(top.names || [])[1] || ''} 사진의 물질 그림` : (top.place || '');
     }
     c.cur = 0;
   }
