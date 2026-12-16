@@ -151,7 +151,7 @@ body.admin #stage{pointer-events:none}
 .objv .c{-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-size:100% 100%;mask-size:100% 100%}
 .objv.pv{background:#FFF}
 .objv.pv img{inset:0;width:100%;height:100%;object-fit:contain;transition:opacity .5s}
-.objv.pv .pm{opacity:0}.objv.pv .pm.on{opacity:1}.objv.pv .pi{transition:opacity .8s}.objv.pv .pc{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .5s}.objv.pv .pc.on{opacity:1}.objv.pv .pi.off{opacity:0}
+.objv.pv .pm{opacity:0}.objv.pv .pm.on{opacity:1}.objv.pv .pi{transition:opacity .8s}.objv.pv .pc{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .5s}.objv.pv .pc.on{opacity:1}.objv.pv .pi.off{opacity:0}.objv.pv .po{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .25s}.objv.pv .po.on{opacity:1}.objv.off .c{visibility:hidden}
 .objv.glow,.objv.right{border:0!important}.objv.glow{box-shadow:0 0 0 5px #E8B84A,0 0 22px rgba(232,184,74,.9)!important}.objv.right{box-shadow:0 2px 10px rgba(40,30,60,.12)!important}
 .objv .spot{position:absolute;border-radius:12px;box-shadow:0 0 0 9999px rgba(24,18,34,.5);outline:3px solid rgba(255,255,255,.9);transition:all .5s ease;pointer-events:none;opacity:0}
 .scene .spot{position:absolute;border-radius:12px;box-shadow:0 0 0 9999px rgba(24,18,34,.58);outline:3px solid rgba(255,255,255,.9);transition:all .6s ease;pointer-events:none;z-index:5}
@@ -1348,6 +1348,7 @@ const eun=w=>w+(batchim(w)?'은':'는');
 const eul=w=>w+(batchim(w)?'을':'를');
 const ro=w=>w+(batchim(w)&&!rieul(w)?'으로':'로');
 const isLine=a=>{ a=nm(a); return a+(batchim(a)?'이에요.':'예요.'); };
+const thisLine=a=>'이것은 '+isLine(a);   /* 물질 고르기에서 부분을 묻기 전에 물체 소개 */
 const madeLine=m=>ro(MAT[m].label)+' 만들었어요.';
 /* 물질의 성질 한 마디(2026-12-12 선생님 — 교과서 4·5·8차시 '꼭 기억해요'): 보기 단계에서 그 묶음에 처음 나온 물질마다 한 번. 글자로도 카드 아래에 */
 const PROP={wood:'나무는 무늬가 있어요.',metal:'쇠는 반짝이고 단단해요.',plastic:'플라스틱은 가볍고 색이 여러 가지예요.',paper:'종이는 잘 접히고 찢어져요.',cloth:'천은 부드럽고 따뜻해요.',
@@ -1380,7 +1381,7 @@ const allLine=(a,ms)=>{ const L=ms.map(m=>MAT[m].label); return (isThisCup(a)?'�
 function allLines(){ const L=new Set();
   Object.keys(LV).forEach(l=>LV[l].bundles.map(parseB).forEach(b=>b.items.forEach(({a,m})=>{ [isLine(a),madeLine(m),fullLine(a,m),askObj(a),askMat(a),nameLine(a)].forEach(x=>L.add(x)); })));
   SCENES.forEach(sc=>sc.objs.forEach(o=>{ [isLine(o.a),askObj(o.a),askMat(o.a),o.ms.length>1?allLine(o.a,o.ms):fullLine(o.a,o.ms[0])].forEach(x=>L.add(x));
-    o.parts.forEach(pt=>{ [fullLine(pt.a,pt.m),nameLine(pt.a)].forEach(x=>L.add(x)); if(pt.box) L.add(askMat(pt.a,o.a)); });
+    o.parts.forEach(pt=>{ [fullLine(pt.a,pt.m),nameLine(pt.a)].forEach(x=>L.add(x)); if(pt.box) L.add(askMat(pt.a,o.a)); if(pt.box&&pt.a!==o.a) L.add(thisLine(o.a)); });
     const vms=[...new Set(o.parts.filter(p=>p.box).map(p=>p.m))]; if(o.parts.some(p=>!p.box)){ L.add(inAsk(o.a)); L.add(vms.length>1?allLine(o.a,vms):fullLine(o.a,vms[0])); } }));
   L.add(INSIDE_ASK);
   Object.keys(MAT).forEach(m=>{ L.add(madeLine(m)); L.add(sameAsk(m)); L.add(sameAsk(m,1)); L.add(sameDone(m)); });
@@ -1500,7 +1501,7 @@ function chooseEngine(){ if(S.engineNow) return; S.engineNow=(S.engine==='builti
 function lessonParts(plan){ const L=new Set(), add=t=>{ if(t) splitSay(t).forEach(x=>L.add(x)); };
   [END_LINE,RUB_LINE,TAP_LINE,FACT_LINE,INSIDE_ASK].forEach(add); [...Object.values(INTRO_TITLE),...Object.values(GAME_TITLE)].forEach(t=>add(t+'.'));
   plan.forEach(bd=>{
-    if(bd.photo) bd.items.forEach(it=>[askMat(it.a,it.of),fullLine(it.a,it.m),nameLine(it.a),madeLine(it.m),sortAsk(it.a,it.of),sortDone(it.a,it.m,it.of)].forEach(add));   /* 사진의 부분: 물질 고르기·정리하기 */
+    if(bd.photo) bd.items.forEach(it=>[it.of&&it.of!==it.a?thisLine(it.of):'',askMat(it.a,it.of),fullLine(it.a,it.m),nameLine(it.a),madeLine(it.m),sortAsk(it.a,it.of),sortDone(it.a,it.m,it.of)].forEach(add));   /* 사진의 부분: 물질 고르기·정리하기 */
     else bd.items.forEach(it=>[isLine(it.a),askObj(it.a),askMat(it.a),fullLine(it.a,it.m),nameLine(it.a),madeLine(it.m),sortAsk(it.a),sortDone(it.a,it.m)].forEach(add));
     PRAISE.forEach(add);
     (bd.objs||[]).forEach(o=>{ const vms=[...new Set(o.parts.filter(p=>p.box).map(p=>p.m))], hid=o.parts.some(p=>!p.box);
@@ -2025,13 +2026,18 @@ function stepPhoto(it,tok,kind){
   const st=$('stage'), A=area(), opts=matOptions(it), n=opts.length, gap=Math.max(16,A.w*0.03);
   const cs0=optSize(n,A.w,A.h*0.36,gap,true);
   const bub=document.createElement('div'); bub.className='bubble'; bub.style.padding='8px';
-  let pb; if(it.obj){ const ov=objView(SC[it.sc],it.obj,Math.min(A.w*0.8,900),A.h-optH(n,cs0,gap,true)-80); pb=ov.d; ov.lit(it); if(kind==='mat') (async()=>{ for(let i=0;i<2;i++){ await wait(i===0&&ov.intro?2400:1000); if(!alive(tok)) return; ov.lit(null); await wait(700); if(!alive(tok)) return; ov.lit(it); } })(); }   /* 물질 고르기: 그 부분을 두 번 깜빡여 어디인지 알림(2026-12-16 선생님) */ else pb=photoBox(it.ph,Math.min(A.w*0.8,900),A.h-optH(n,cs0,gap,true)-80); bub.appendChild(pb);
+  let pb, ov=null; const intro=kind==='mat'&&it.first&&it.obj; if(it.obj){ ov=objView(SC[it.sc],it.obj,Math.min(A.w*0.8,900),A.h-optH(n,cs0,gap,true)-80); pb=ov.d; ov.lit(intro?null:it); } else pb=photoBox(it.ph,Math.min(A.w*0.8,900),A.h-optH(n,cs0,gap,true)-80); bub.appendChild(pb);
   const row=optRow(n,cs0,gap); opts.forEach(m=>row.appendChild(matCard(m,cs0,'fadeIn')));
   st.appendChild(bub); st.appendChild(row);
   const cards=[...row.children];
-  choiceRound(tok,{say:kind==='mat'?askMat(it.a,it.of):photoAsk(it.a),cards,isRight:c=>c.dataset.m===it.m,
-    rec:(w,h)=>logRow(kind||'photo',it,w&&w.dataset.m,h),
-    onRight:async c=>{ dim(cards,c); await speak(fullLine(it.a,it.m)); if(!alive(tok)) return; pb.classList.add('lit'); await wait(1600); if(alive(tok)) nextItem(); }});
+  /* 물질 고르기(2026-12-16 선생님): 그 물체의 첫 부분이면 먼저 물체 전체를 보이며 "이것은 허리띠예요." → 물으며 그 부분을 두 번 깜빡임(그 부분만 사라졌다 나타남) */
+  const blink=async w0=>{ if(!ov||!ov.off) return; for(let i=0;i<2;i++){ await wait(i?1000:w0); if(!alive(tok)) return; await ov.off(true); await wait(700); if(!alive(tok)) return; ov.off(false); } };
+  const go=w0=>{ if(kind==='mat') blink(w0);
+    choiceRound(tok,{say:kind==='mat'?askMat(it.a,it.of):photoAsk(it.a),cards,isRight:c=>c.dataset.m===it.m,
+      rec:(w,h)=>logRow(kind||'photo',it,w&&w.dataset.m,h),
+      onRight:async c=>{ if(ov&&ov.off) ov.off(false); dim(cards,c); await speak(fullLine(it.a,it.m)); if(!alive(tok)) return; pb.classList.add('lit'); await wait(1600); if(alive(tok)) nextItem(); }}); };
+  if(intro) (async()=>{ await wait(ov.intro?2400:700); if(!alive(tok)) return; await speak(thisLine(it.of)); if(!alive(tok)) return; await wait(400); if(!alive(tok)) return; ov.lit(it); go(1200); })();
+  else go(ov&&ov.intro?2400:1000);
 }
 
 /* ---- 4. 정리하기: 물질 상자를 늘 같은 자리에 두고, 물체를 하나씩 맞는 상자에(끌거나 상자를 누름). 틀리면 반응 없음 ---- */
@@ -2169,7 +2175,14 @@ function partView(key,set,maxW,maxH){ const k=Math.min(maxW/set.w,maxH/set.h), w
   const d=document.createElement('div'); d.className='objv pv'; d.style.width=w+'px'; d.style.height=h+'px';
   d.innerHTML='<img class="pb on" src="'+PARTB+key+'.jpg" alt="" draggable="false">'+set.m.map(m=>'<img class="pm" data-m="'+m+'" src="'+PARTB+key+'-'+m+'.jpg" alt="" draggable="false">').join('')+(set.intro?'<img class="pi" src="'+PARTB+key+'-intro.jpg" alt="" draggable="false">':'');
   if(set.intro){ const pi=d.querySelector('.pi'); setTimeout(()=>{ pi.classList.add('off'); setTimeout(()=>pi.remove(),900); },1500); }   /* 처음엔 색 있는 물체(빨간 자동차 등)를 잠깐 보여 준 뒤 점선 그림으로(2026-12-16 선생님) */
-  const lit=pt=>{ d.querySelectorAll('.pc').forEach(x=>x.remove()); const m=pt&&pt.box&&set.m.includes(pt.m)?pt.m:null; d.querySelectorAll('.pm').forEach(x=>x.classList.toggle('on',x.dataset.m===m)); };
+  const lit=pt=>{ d.querySelectorAll('.pc').forEach(x=>x.remove()); const m=pt&&pt.box&&set.m.includes(pt.m)?pt.m:null; lm=m; lp=pt&&pt.a; if(po) po.classList.remove('on'); d.querySelectorAll('.pm').forEach(x=>x.classList.toggle('on',x.dataset.m===m)); };
+  /* 물질 고르기 깜빡임(2026-12-16 선생님): 물은 부분만 사라졌다 나타나게 — 그 물질 칸에서 그 물질 자리만 아주 흐리게 바꾼 그림을 덮었다 걷음 */
+  let lm=null, lp=null, po=null, poM=null;   /* 같은 물질 부분이 둘이면(버스 앞유리·창) index.json의 pb 칸으로 그 부분 자리만 */
+  const off=async v=>{ const m=lm, tag=m+'|'+lp; if(!m) return; if(v&&poM!==tag){ try{ const P=await pvMask(PARTB+key+'-'+m+'.jpg',1), G=(set.pb||{})[m]||{}, g=G[lp], bx=v=>v&&v.p?[v]:Array.isArray(v)?(Array.isArray(v[0])||(v[0]&&v[0].p)?v:[v]):[], others=Object.keys(G).filter(x=>x!==lp).flatMap(x=>bx(G[x]));   /* 자리는 상자 하나 또는 여러 개, '*'는 나머지 */
+      const inB=(b,x,y)=>{ if(b.p){ const u=x/P.W, w=y/P.H; let c=false; for(let i=0,j=b.p.length-1;i<b.p.length;j=i++){ const [xi,yi]=b.p[i],[xj,yj]=b.p[j]; if((yi>w)!==(yj>w)&&u<(xj-xi)*(w-yi)/(yj-yi)+xi) c=!c; } return c; } return x>=b[0]*P.W&&x<b[2]*P.W&&y>=b[1]*P.H&&y<b[3]*P.H; }, mine=(x,y)=>(Array.isArray(g)||(g&&g.p))?bx(g).some(b=>inB(b,x,y)):g==='*'?!others.some(b=>inB(b,x,y)):true;
+      const id=new ImageData(new Uint8ClampedArray(P.d),P.W,P.H), o=id.data; for(let i=0;i<P.W*P.H;i++) if(P.mask[i]&&mine(i%P.W,(i/P.W)|0)) for(let c=0;c<3;c++){ const j=4*i+c; o[j]=o[j]+(255-o[j])*0.86; }
+      if(!po){ po=document.createElement('canvas'); po.className='po'; d.appendChild(po); } po.width=P.W; po.height=P.H; po.getContext('2d').putImageData(id,0,0); poM=tag; }catch(e){ return; } }
+    if(po&&lm===m) po.classList.toggle('on',!!v&&poM===tag); };
   /* 모두 찾기(2026-12-16 선생님): 찾은 물질을 하나씩 쌓아 올림 — 앞에 찾은 물질은 그대로, 새 물질 부분만 덧칠해 마지막엔 온전한 물체 */
   const got=[]; let cv=null;
   let chain=Promise.resolve(); const add=m=>chain=chain.then(()=>addNow(m));   /* 빨리 잇달아 눌러도 차례대로 */
@@ -2179,24 +2192,24 @@ function partView(key,set,maxW,maxH){ const k=Math.min(maxW/set.w,maxH/set.h), w
       if(got.length>1){ const Bs=await pvMask(PARTB+key+'.jpg'), S=Bs.W===L.W&&Bs.H===L.H?Bs.d:L.d, o=cv.data, all=set.m.every(x=>got.includes(x))&&S===Bs.d;   /* 마지막 물질이면 어떤 차례로 눌러도 온전한 물체로 */
       for(let i=0;i<L.W*L.H;i++) if(all||L.mask[i]){ o[4*i]=S[4*i]; o[4*i+1]=S[4*i+1]; o[4*i+2]=S[4*i+2]; } }   /* 덧칠은 원래 물체 그림에서(유리 뒤 글자판도 그대로 보이게) */
       const olds=[...d.querySelectorAll('.pc')], c=document.createElement('canvas'); c.className='pc'; c.width=cv.width; c.height=cv.height; c.getContext('2d').putImageData(cv,0,0); d.appendChild(c);
-      requestAnimationFrame(()=>requestAnimationFrame(()=>{ c.classList.add('on'); setTimeout(()=>olds.forEach(x=>x.remove()),600); }));
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{ c.classList.add('on'); setTimeout(()=>{ olds.forEach(x=>x.remove()); d.querySelectorAll('.pm.on').forEach(x=>{ x.style.transition='none'; x.classList.remove('on'); }); },600); }));   /* 밑의 물질 칸은 치워 둠 — 마지막에 원래 그림으로 바뀔 때 번쩍이지 않게 */
     }catch(e){ lit({m,box:1}); } };
-  return {d,lit,add,intro:!!set.intro}; }
+  return {d,lit,add,off,intro:!!set.intro}; }
 /* 물질 칸 그림에서 그 물질 부분만 고르기: 흰 바탕과 가는 점선은 빼고 덩어리만 */
 const PV_MASK={};
-function pvMask(src){ return PV_MASK[src]||(PV_MASK[src]=new Promise((res,rej)=>{ const im=new Image(); im.crossOrigin='anonymous'; im.onerror=rej; im.onload=()=>{ try{
+function pvMask(src,fine){ const ck=src+(fine?'#f':''); return PV_MASK[ck]||(PV_MASK[ck]=new Promise((res,rej)=>{ const im=new Image(); im.crossOrigin='anonymous'; im.onerror=rej; im.onload=()=>{ try{
   const W=im.naturalWidth, H=im.naturalHeight, c=document.createElement('canvas'); c.width=W; c.height=H; const x=c.getContext('2d'); x.drawImage(im,0,0); const d=x.getImageData(0,0,W,H).data;
   const box=(a,r)=>{ const I=new Int32Array((W+1)*(H+1)); for(let y=0;y<H;y++){ let s=0; for(let xx=0;xx<W;xx++){ s+=a[y*W+xx]; I[(y+1)*(W+1)+xx+1]=I[y*(W+1)+xx+1]+s; } }
     return (xx,y)=>{ const x0=Math.max(0,xx-r), y0=Math.max(0,y-r), x1=Math.min(W,xx+r+1), y1=Math.min(H,y+r+1); return [I[y1*(W+1)+x1]-I[y0*(W+1)+x1]-I[y1*(W+1)+x0]+I[y0*(W+1)+x0],(x1-x0)*(y1-y0)]; }; };
   const nw=new Uint8Array(W*H); for(let i=0;i<W*H;i++){ const r=d[4*i], g=d[4*i+1], b=d[4*i+2], mx=Math.max(r,g,b), mn=Math.min(r,g,b); nw[i]=(mn<246||mx-mn>14)?1:0; }
-  const A=box(nw,3), core=new Uint8Array(W*H); for(let y=0;y<H;y++) for(let xx=0;xx<W;xx++){ const [n,t]=A(xx,y); core[y*W+xx]=n>=t*0.8?1:0; }
-  const B=box(core,3), mask=new Uint8Array(W*H); for(let y=0;y<H;y++) for(let xx=0;xx<W;xx++){ const i=y*W+xx; mask[i]=nw[i]&&B(xx,y)[0]>0?1:0; }
+  const A=box(nw,fine?2:3), core=new Uint8Array(W*H); for(let y=0;y<H;y++) for(let xx=0;xx<W;xx++){ const [n,t]=A(xx,y); core[y*W+xx]=n>=t*0.8?1:0; }
+  const B=box(core,fine?2:3), mask=new Uint8Array(W*H); for(let y=0;y<H;y++) for(let xx=0;xx<W;xx++){ const i=y*W+xx; mask[i]=nw[i]&&B(xx,y)[0]>0?1:0; }
   /* 작은 티(점선 글자 조각)는 빼고, 덩어리 안 작은 구멍(옅은 유리 빛)은 메움 — 큰 구멍(테두리 안)은 그대로 */
   const lab=(want,keep)=>{ const seen=new Uint8Array(W*H), st=[]; for(let i0=0;i0<W*H;i0++){ if(seen[i0]||mask[i0]!==want) continue; const comp=[]; let edge=false; st.push(i0); seen[i0]=1;
       while(st.length){ const i=st.pop(); comp.push(i); const x=i%W, y=(i-x)/W; if(x===0||y===0||x===W-1||y===H-1) edge=true;
         for(const j of [x>0?i-1:-1,x<W-1?i+1:-1,y>0?i-W:-1,y<H-1?i+W:-1]) if(j>=0&&!seen[j]&&mask[j]===want){ seen[j]=1; st.push(j); } }
       if(!keep(comp.length,edge)) comp.forEach(i=>mask[i]=1-want); } };
-  lab(1,n=>n>=W*H*0.004); lab(0,(n,edge)=>edge||n>=W*H*0.04);
+  lab(1,n=>n>=W*H*(fine?0.0004:0.004));   /* fine(깜빡임): 손잡이·경첩 같은 가는 부분도 남김 */ lab(0,(n,edge)=>edge||n>=W*H*0.04);
   res({W,H,d,mask}); }catch(e){ rej(e); } }; im.src=src; })); }
 /* 제미나이로 그린 물질 묶음 그림이 있으면 자료실 사진·만화풍 그림보다 먼저 씀(2026-12-14 선생님) */
 function partKey(scid,o){ const k=String(scid).replace(/~a$/,'')+'-'+o.oi; return o.oi!=null&&PARTS&&PARTS[k]&&o.parts.every(pt=>!pt.box||PARTS[k].m.includes(pt.m))?k:null; }
@@ -2216,7 +2229,7 @@ function objView(sc,o,maxW,maxH){ const pkey=partKey(sc.id,o); if(pkey) return p
     const key=base!=null&&o.oi!=null&&pt.pi!=null?base+'-'+o.oi+'-'+pt.pi:null;
     if(key&&MASKS.has(key)){ mask('url("'+MASKB+key+'.png")'); return; }
     const q=pt.box; sp.style.left=(q[0]*W/1000-x0)*k+'px'; sp.style.top=(q[1]*H/1000-y0)*k+'px'; sp.style.width=(q[2]-q[0])*W/1000*k+'px'; sp.style.height=(q[3]-q[1])*H/1000*k+'px'; sp.style.opacity=1; };
-  return {d,lit}; }
+  return {d,lit,off:v=>d.classList.toggle('off',!!v)}; }
 function spot(V,box){ let s=V.d.querySelector('.spot'); if(!s){ s=document.createElement('div'); s.className='spot'; V.d.appendChild(s); } V.at(s,box); return s; }
 /* 누를 자리: 작은 물체가 큰 물체(문 안의 손잡이) 위에 오게 */
 function frame(V,it,cls){ const f=document.createElement('div'); f.className='fr'+(cls?' '+cls:''); V.at(f,it.box); f.dataset.a=it.a; f.dataset.m=it.m;
@@ -2270,7 +2283,9 @@ function stepPObj(it,tok){
     onRight:async c=>{ cards.forEach(f=>{ if(f!==c) f.style.opacity=0; }); spot(V,it.box); await speak(visLine(it)); if(!alive(tok)) return; await wait(900); if(alive(tok)) nextItem(); }});
 }
 /* ---- 사진 3. 물질 고르기: 부분 하나만 밝게 → 물질 카드(답 하나), 기록은 물질 고르기로 ---- */
-function stepPMat(it,tok){ const sc=SC[it.sc], o=sc&&(sc.objs.find(x=>x.oi===it.oi)||sc.objs.find(x=>x.a===it.of)); stepPhoto(Object.assign({},it,{ph:phOf(it),obj:o}),tok,'mat'); }
+function stepPMat(it,tok){ const sc=SC[it.sc], o=sc&&(sc.objs.find(x=>x.oi===it.oi)||sc.objs.find(x=>x.a===it.of)), pv=RUN.ii>0&&RUN.phases[RUN.pi].items[RUN.ii-1];
+  const first=!!(o&&it.of&&it.of!==it.a&&!(pv&&pv.sc===it.sc&&pv.of===it.of));   /* 앞 문제가 같은 물체의 다른 부분이면 다시 소개하지 않음 */
+  stepPhoto(Object.assign({},it,{ph:phOf(it),obj:o,first}),tok,'mat'); }
 /* ---- 사진 4. 모두 찾기(여러 물질 물체): 물체를 밝히고 "문은 무엇으로 만들었어요?" → 맞는 물질 카드를 모두 누름.
    찾을 수만큼 빈 칸(○○○)을 보여 주어 몇 개인지 눈으로 알게. '다 했어요' 단추 없이 다 찾으면 끝. 틀리면 남은 답이 빛남(도움) ---- */
 function stepAll(o,tok){

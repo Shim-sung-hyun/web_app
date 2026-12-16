@@ -217,7 +217,10 @@ def main():
     keys = a.key.split(',')
     for k in keys:
         for suf, img in out.items(): cv2.imwrite(P + k + suf + '.jpg', img, [cv2.IMWRITE_JPEG_QUALITY, 88])
+        old_pb = (idx.get(k) or {}).get('pb')
         idx[k] = {'w': base.shape[1], 'h': base.shape[0], 'm': [m for m in mats if m not in ('base', 'ref', '-', 'intro')]}
+        if old_pb:   # 같은 물질 부분 자리(물질 고르기 깜빡임) — 그림을 바꿨으면 자리가 맞는지 다시 봄
+            idx[k]['pb'] = old_pb; print('  ', k, 'pb(부분 자리) 그대로 둠 — 새 그림에 맞는지 확인')
         if 'intro' in mats: idx[k]['intro'] = 1
         if a.dash: idx[k]['dash'] = 1
     build_hit(idx, set(keys)); save_idx(idx)
