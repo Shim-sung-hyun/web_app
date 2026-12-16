@@ -130,6 +130,7 @@ def scene_objects():
         try: src = open(os.path.join(ROOT, fn), encoding='utf-8').read()
         except OSError: continue
         for m in re.finditer(r"\{id:'([\w-]+)',(?:src:[^,]*,)?t:'([^']*)'.*?,o:\[", src):
+            SCN[m.group(1)] = m.group(2)
             i, depth, k, start = m.end(), 1, 0, None
             while i < len(src) and depth:
                 ch = src[i]
@@ -143,6 +144,7 @@ def scene_objects():
                 elif ch == ']': depth -= 1
                 i += 1
     return out
+SCN = {}   # 010 사진(장면) id → 제목
 OBJ = scene_objects()
 for fn in sorted(os.listdir(os.path.join(M, 'materials/parts'))) if os.path.isdir(os.path.join(M, 'materials/parts')) else []:
     mm = re.match(r'(.+?-\d+)(?:-(intro|[a-z]+))?\.(jpg|png|webp)$', fn)
@@ -192,6 +194,35 @@ items = sorted((e for e in cat.values() if e['path'].startswith(('code:', 'voice
                key=lambda e: e['path'])   # 차림표에만 있고 파일이 없는 것(옛 무대의 받지 못한 소품 등)은 뺌
 for e in items:
     e['names'] = [n for n in e['names'] if n and n.strip()]
+
+# 한글 이름이 없는 파일에 이름 붙이기(2026-12-16 선생님: 영어로 된 것도 한글로 찾게, 저절로)
+#  ① 사진 모음 id(photos.json 제목) ② 010 물체·장면(SCENES) ③ synonyms.json "auto"(tools/name-fill.py가 Cloudflare AI로 채움)
+PHT = {p['id']: p.get('title', '') for p in (J('photos/photos.json', {}) or {}).get('photos', [])}
+AUTO = syn.get('auto', {})
+HAN = re.compile('[가-힣]')
+for e in items:
+    if e['group'] in ('voice', 'code') or e['kind'] == '소리' or any(HAN.search(n) for n in e['names']): continue
+    stem = os.path.splitext(os.path.basename(e['path']))[0].lower()
+    add = []
+    m = re.search(r'photos/([a-z0-9-]+)/', e['path'])
+    if m and PHT.get(m.group(1)): add.append(PHT[m.group(1)])
+    base = stem
+    while True:   # 날짜·old 꼬리를 떼고, 끝 조각을 하나씩 떼며 010 물체 → 장면 → 사진 모음 순으로 찾음
+        b2 = re.sub(r'-(old\d*|\d{8}[a-z]?|intro)$', '', base)
+        if b2 == base: break
+        base = b2
+    parts = base.split('-')
+    for n in range(len(parts), 0, -1):
+        k = '-'.join(parts[:n])
+        if k in OBJ: add += [OBJ[k][0], OBJ[k][1]]; break
+        if k in SCN or 'w-' + k in SCN: add.append(SCN.get(k) or SCN['w-' + k]); break
+        if k in PHT and PHT[k]: add.append(PHT[k]); break
+    for k in (stem, base, (e['names'] or [''])[0]):
+        v = AUTO.get(k)
+        if v: add += v if isinstance(v, list) else [v]
+    for p in parts:
+        if p in MAT_KO: add.append(MAT_KO[p])
+    e['names'] += [n for n in dict.fromkeys(add) if n and n not in e['names']]
 
 
 def write():
