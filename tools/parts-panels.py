@@ -182,41 +182,58 @@ def build_hit(idx, keys=None, C=40):
 
 
 def fit_alpha(idx, keys=None):
-    """투명한 곳을 원래 그림(색 그림)의 바깥 모양에 맞춤(2026-12-16 선생님): 점선 그림도 물체 안쪽은 흰색으로 남기고 바깥만 투명.
-    흰 바탕을 지울 때 점선 틈으로 새어 들어가 줄 자리 안까지 투명해진 것을 메움. 막힌 바탕(허리띠 고리 안쪽·책상 다리 사이)은
-    index.json holes:[[x,y]…](0~1, 그 자리의 흰 덩어리)로, 바닥 그림자는 shadow:[[x,y]…]로 투명하게 — 묶음 그림을 다시 넣은 뒤 꼭 다시 돌림(--alpha)"""
+    """바탕 투명(2026-12-16 선생님 "그림을 겹쳐서 지우는 방식"): 원래 그림과 물질 칸 그림(점선)을 모두 겹쳐,
+    어느 그림에서나 흰 곳이면서 바깥에서 이어지는 곳만 바탕으로 지움 — 점선이 울타리라 흰 물체(세면대 테두리)는 안 지워짐.
+    그림의 색은 그대로 두고 투명도만 바꿈(webp exact — 다시 돌려도 같음). index.json에서
+      holes:[[x,y]…]   막힌 흰 바탕(허리띠 고리 안·책상 다리 사이) 자리
+      shadow:[[x,y]…]  바닥 그림자 덩어리 자리(옅기 shadowMin, 기본 222)
+      cut:1            점선 테두리 밖 옅은 회색 그림자를 사진 바탕 지우개(rembg)로 찾아 지움
+      erase:[[x0,y0,x1,y1]…] 그 네모 안을 모두 지움(바탕에 남은 글자 등)
+      keep:1           손대지 않음(바퀴처럼 둘레에 점선 배경 그림이 있을 때 — 지금 투명 그대로)
+    묶음 그림을 다시 넣으면 저절로 돌고, --alpha로 따로 돌림"""
     for k, v in idx.items():
-        if keys and k not in keys: continue
-        base = np.asarray(Image.open(P + k + '.webp').convert('RGBA')); A = (base[..., 3] > 128).astype(np.uint8); H, W = A.shape
-        cs, _ = cv2.findContours(A, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE); sil = np.zeros_like(A); cv2.drawContours(sil, cs, -1, 1, -1)
-        sil = cv2.erode(sil, np.ones((3, 3), np.uint8)) > 0
-        hole = np.zeros((H, W), bool)
-        if v.get('holes'):
-            wh = cv2.morphologyEx(((base[..., :3].min(2) > 243) & (A > 0)).astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
-            n, lab = cv2.connectedComponents(wh, connectivity=4)
-            for x, y in v['holes']:
-                px, py = int(x * W), int(y * H); i = lab[py, px]
-                if not i:
-                    if A[min(py, H - 1), min(px, W - 1)]: print('  ', k, '막힌 곳 자리', x, y, '에 흰 덩어리가 없음 — 다시 보기')
-                    continue
-                hole |= lab == i
-            hole = cv2.dilate(hole.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
-        if v.get('shadow'):   # 바닥 그림자(옅은 회색 덩어리) — shadow:[[x,y]…] 자리의 옅은 덩어리를 투명하게(색 있는 곳은 남김)
-            lt = ((base[..., :3].min(2) > 222) & (np.ptp(base[..., :3], 2) < 14) & (A > 0)).astype(np.uint8)
-            n, lab = cv2.connectedComponents(lt, connectivity=8); sh = np.zeros((H, W), bool)
-            for x, y in v['shadow']:
+        if keys and k not in keys or v.get('keep'): continue   # keep:1 — 손대지 않음(바퀴: 둘레 점선 배경 그림이 있어 선생님이 지운 그대로)
+        fs = [P + k + suf + '.webp' for suf in [''] + ['-' + m for m in v['m']] + (['-intro'] if v.get('intro') else [])]
+        fs = [f for f in fs if os.path.exists(f)]
+        ims = [np.asarray(Image.open(f).convert('RGBA')) for f in fs]
+        rgb = ims[0][..., :3].astype(np.int16); H, W = rgb.shape[:2]
+        white = np.ones((H, W), bool); line = np.zeros((H, W), np.uint8)
+        for im in ims:
+            mn = im[..., :3].min(2); white &= mn > 235; line |= (mn < 200).astype(np.uint8)
+        k5 = np.ones((5, 5), np.uint8)
+        free = white & ~(cv2.dilate(line, k5) > 0)
+        n, lab = cv2.connectedComponents(free.astype(np.uint8), connectivity=4)
+        edge = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) - {0}
+        bg = np.isin(lab, list(edge))
+        bg |= (cv2.dilate(bg.astype(np.uint8), k5) > 0) & white   # 울타리 두께만큼 남은 흰 테두리
+        def seed_comp(mask, pts, what):
+            n, lab = cv2.connectedComponents(mask.astype(np.uint8), connectivity=8); out = np.zeros((H, W), bool)
+            for x, y in pts:
                 px, py = min(int(x * W), W - 1), min(int(y * H), H - 1); i = lab[py, px]
-                if not i:
-                    if A[py, px]: print('  ', k, '그림자 자리', x, y, '에 옅은 덩어리가 없음 — 다시 보기')
-                    continue
-                sh |= lab == i
-            hole |= (cv2.dilate(sh.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0) & (lt > 0)
-        for suf in [''] + ['-' + m for m in v['m']] + (['-intro'] if v.get('intro') else []):
-            f = P + k + suf + '.webp'
-            if not os.path.exists(f): continue
-            im = np.asarray(Image.open(f).convert('RGBA')).astype(np.float32); a = im[..., 3:4] / 255.
-            out = im.copy(); out[sil, :3] = (im[..., :3] * a + 255 * (1 - a))[sil]; out[sil, 3] = 255; out[hole, 3] = 0
-            Image.fromarray(out.astype(np.uint8)).save(f, 'WEBP', quality=90, method=6)
+                if i: out |= lab == i
+                elif not bg[py, px]: print('  ', k, what, x, y, '자리에 덩어리가 없음 — 다시 보기')
+            return out
+        if v.get('holes'): bg |= cv2.dilate(seed_comp(cv2.morphologyEx(white.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)) > 0, v['holes'], '막힌 곳').astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
+        light = (rgb.min(2) > 140) & (np.ptp(rgb, 2) < 25)
+        C = cv2.morphologyEx(line, cv2.MORPH_CLOSE, np.ones((7, 7), np.uint8)); cs, _ = cv2.findContours(C, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+        M = np.zeros((H, W), np.uint8); cv2.drawContours(M, cs, -1, 1, -1); M = M > 0   # 점선 그림을 겹친 물체 테두리 안 — 그림자는 이 밖에서만 지움
+        if v.get('shadow'): bg |= seed_comp((rgb.min(2) > v.get('shadowMin', 222)) & (np.ptp(rgb, 2) < 14) & ~bg & ~M, v['shadow'], '그림자')
+        if v.get('cut'):
+            from rembg import remove, new_session
+            global _RB
+            if '_RB' not in globals(): _RB = new_session('isnet-general-use')
+            ra = np.asarray(remove(Image.fromarray(rgb.astype(np.uint8)), session=_RB))[..., 3]
+            rm = (ra < 128) & light & ~M & ~bg
+            n, lab = cv2.connectedComponents(rm.astype(np.uint8), connectivity=8)
+            touch = set(np.unique(lab[(cv2.dilate(bg.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0) & rm])) - {0}
+            bg |= np.isin(lab, list(touch))
+        for x0, y0, x1, y1 in v.get('erase', []): bg[int(y0 * H):int(y1 * H), int(x0 * W):int(x1 * W)] = True
+        if bg.any():   # 지운 자리에 붙어 남은 옅은 줄
+            bg |= (cv2.dilate(bg.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0) & light & (rgb.min(2) > 215)
+        al = cv2.GaussianBlur((~bg).astype(np.float32) * 255, (3, 3), 0).astype(np.uint8)
+        for f, im in zip(fs, ims):
+            out = im.copy(); out[..., 3] = al
+            Image.fromarray(out).save(f, 'WEBP', quality=90, method=6, exact=True)
 
 
 def save_idx(idx): json.dump(idx, open(P + 'index.json', 'w'), ensure_ascii=False, separators=(',', ':'))
@@ -298,13 +315,13 @@ def main():
     keys = a.key.split(',')
     for k in keys:
         for suf, img in out.items(): save_part(P + k + suf + '.webp', img)
-        old_pb = (idx.get(k) or {}).get('pb'); old_ha = (idx.get(k) or {}).get('hitadd'); old_sh = (idx.get(k) or {}).get('shown'); old_ho = (idx.get(k) or {}).get('holes'); old_sw = (idx.get(k) or {}).get('shadow')
+        old_pb = (idx.get(k) or {}).get('pb'); old_ha = (idx.get(k) or {}).get('hitadd'); old_sh = (idx.get(k) or {}).get('shown'); old_ho = (idx.get(k) or {}).get('holes'); old_sw = {f: (idx.get(k) or {}).get(f) for f in ('shadow', 'shadowMin', 'cut', 'erase') if (idx.get(k) or {}).get(f) is not None}
         idx[k] = {'w': base.shape[1], 'h': base.shape[0], 'm': [m for m in mats if m not in ('base', 'ref', '-', 'intro')]}
         if old_pb:   # 같은 물질 부분 자리(물질 고르기 깜빡임) — 그림을 바꿨으면 자리가 맞는지 다시 봄
             idx[k]['pb'] = old_pb; print('  ', k, 'pb(부분 자리) 그대로 둠 — 새 그림에 맞는지 확인')
         if old_sh: idx[k]['shown'] = old_sh
         if old_ho: idx[k]['holes'] = old_ho
-        if old_sw: idx[k]['shadow'] = old_sw
+        idx[k].update(old_sw)
         if old_ha:
             idx[k]['hitadd'] = old_ha; print('  ', k, 'hitadd(손으로 정한 칸) 그대로 둠 — 새 그림에 맞는지 확인')
         if 'intro' in mats: idx[k]['intro'] = 1
