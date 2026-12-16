@@ -12,7 +12,13 @@ header p{margin:2px 0;color:var(--sub);font-size:15px}
 .bar button{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:5px 14px;cursor:pointer}
 .bar button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 ol{list-style:none;margin:10px auto 40px;padding:0 16px;max-width:1180px;counter-reset:n}
-li{border-top:1px solid var(--line);padding:16px 0;display:grid;grid-template-columns:210px 1fr;gap:14px;counter-increment:n}
+li{border-top:1px solid var(--line);padding:16px 0;display:grid;grid-template-columns:170px 190px 1fr;gap:14px;counter-increment:n}
+.mats{display:flex;flex-direction:column;gap:6px}
+.mat{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+.mat b{font-size:16px}
+.mat span{display:block;font-size:13px;color:var(--sub)}
+.mat.in{border-style:dashed}
+.mat.in b::after{content:' (안쪽)';font-weight:400;font-size:12px;color:var(--sub)}
 li::before{content:none}
 .nm b{display:block;font-size:18px}
 .nm .k{font-size:12px;color:var(--sub);word-break:break-all}
@@ -29,7 +35,7 @@ figcaption{font-size:12px;color:var(--sub);max-width:260px}
 #big img{max-width:100%;max-height:calc(100vh - 70px);background:#fff;border-radius:6px}
 #big.real img{max-width:none;max-height:none}
 #big p{color:#eee;margin:0;font-size:14px;text-align:center}
-@media (max-width:680px){li{grid-template-columns:1fr}figure img{height:140px;max-width:42vw}}
+@media (max-width:760px){li{grid-template-columns:1fr}figure img{height:140px;max-width:42vw}}
 </style></head><body>
 <header>
 <h1>묶음 그림 원본 목록</h1>
@@ -43,6 +49,8 @@ figcaption{font-size:12px;color:var(--sub);max-width:260px}
 const MATL={wood:'나무',metal:'쇠',plastic:'플라스틱',paper:'종이',cloth:'천',rubber:'고무',glass:'유리',ceramic:'도기',stone:'돌',leather:'가죽',intro:'처음 그림'};
 const NAME={'hallway-0':'복도 전등','bus-wheel-0':'버스 바퀴','computer-desk-3':'모니터','wall-clock-0':'벽시계','car-wheel-0':'자동차 바퀴','shoe-rack-2':'체중계','computer-desk-5':'책상','w-maetdol-0':'맷돌','laptop-0':'노트북','belt-2-0':'허리띠','toilet-0':'좌변기','sink-cabinet-0':'싱크대','recycle-bins-0':'분리수거함','computer-desk-4':'컴퓨터 본체','wall-clock-2-0':'나무 벽시계','parking-sign-0':'주차 금지 표지판','ukulele-0':'우쿨렐레','bottles-1':'물병','water-purifier-0':'정수기','water-purifier-1':'소화기','shoe-rack-1':'소화기','board-0':'전자칠판','door-0':'교실 문','desks-1':'의자','school-bus-0':'학교 버스','shoe-rack-0':'신발장','washbasin-0':'세면대'};
 const SHOW=470;
+/* 물체마다 부분과 물질(앱 「무엇으로 만들었을까」의 물체 자료에서 옮김) */
+const PARTS={"belt-2-0": {"t": "허리띠", "p": [["줄", "leather"], ["고리", "metal"]]}, "water-purifier-0": {"t": "정수기", "p": [["몸", "plastic"], ["안쪽", "metal"], ["안쪽", "plastic"], ["필터", "cloth"]]}, "computer-desk-4": {"t": "컴퓨터", "p": [["앞면", "plastic"], ["옆면", "metal"], ["안쪽", "metal"], ["안쪽", "plastic"]]}, "parking-sign-0": {"t": "표지판", "p": [["몸", "plastic"], ["나사", "metal"]]}, "laptop-0": {"t": "노트북", "p": [["화면", "glass"], ["몸", "metal"], ["자판", "plastic"], ["안쪽", "metal"], ["안쪽", "plastic"]]}, "sink-cabinet-0": {"t": "싱크대", "p": [["문", "wood"], ["개수대", "metal"], ["손잡이", "metal"], ["안쪽", "plastic"]]}, "ukulele-0": {"t": "우쿨렐레", "p": [["몸", "wood"], ["줄감개", "metal"], ["줄", "plastic"]]}, "washbasin-0": {"t": "세면대", "p": [["그릇", "ceramic"], ["수도꼭지", "metal"], ["안쪽", "plastic"]]}, "computer-desk-3": {"t": "모니터", "p": [["화면", "glass"], ["받침", "metal"], ["테두리", "plastic"], ["안쪽", "plastic"], ["안쪽", "metal"]]}, "school-bus-0": {"t": "버스", "p": [["몸", "metal"], ["앞유리", "glass"], ["창", "glass"], ["타이어", "rubber"], ["사이드 미러", "plastic"], ["정지 표지판", "plastic"], ["안쪽", "metal"], ["안쪽", "plastic"], ["안쪽", "rubber"], ["의자", "cloth"]]}, "desks-1": {"t": "의자", "p": [["앉는 곳", "plastic"], ["다리", "metal"]]}, "shoe-rack-1": {"t": "소화기", "p": [["통", "metal"], ["손잡이", "metal"], ["호스", "plastic"]]}, "water-purifier-1": {"t": "소화기", "p": [["통", "metal"], ["손잡이", "plastic"]]}, "car-wheel-0": {"t": "바퀴", "p": [["타이어", "rubber"], ["휠", "metal"], ["안쪽", "metal"]]}, "board-0": {"t": "전자칠판", "p": [["화면", "glass"], ["테두리", "plastic"], ["아래 띠", "plastic"], ["안쪽", "metal"]]}, "door-0": {"t": "문", "p": [["문짝", "wood"], ["손잡이", "metal"], ["창", "glass"]]}, "bus-wheel-0": {"t": "바퀴", "p": [["타이어", "rubber"], ["휠", "metal"], ["안쪽", "metal"]]}, "shoe-rack-0": {"t": "신발장", "p": [["신발장", "wood"], ["안쪽", "metal"]]}, "shoe-rack-2": {"t": "체중계", "p": [["발판", "glass"], ["기둥", "metal"]]}, "hallway-0": {"t": "전등", "p": [["덮개", "plastic"], ["테두리", "metal"], ["안쪽", "plastic"], ["안쪽", "metal"]]}, "computer-desk-5": {"t": "책상", "p": [["상판", "wood"], ["다리", "metal"]]}, "wall-clock-2-0": {"t": "벽시계", "p": [["테두리", "wood"], ["유리", "glass"], ["바늘", "metal"], ["걸이", "metal"], ["안쪽", "metal"]]}, "toilet-0": {"t": "좌변기", "p": [["변기", "ceramic"], ["뚜껑", "plastic"], ["안쪽", "metal"]]}, "recycle-bins-0": {"t": "분리수거함", "p": [["문", "wood"], ["옆판", "wood"], ["투입구", "metal"]]}, "wall-clock-0": {"t": "벽시계", "p": [["테두리", "plastic"], ["유리", "glass"], ["바늘", "metal"], ["안쪽", "metal"], ["안쪽", "plastic"]]}, "w-maetdol-0": {"t": "맷돌", "p": [["몸통", "stone"], ["손잡이", "wood"]]}, "bottles-1": {"t": "물병", "p": [["뚜껑", "plastic"], ["몸", "metal"], ["안쪽", "rubber"]]}};
 let F='all',items=[];
 const big=document.getElementById('big'),bi=big.querySelector('img'),bp=big.querySelector('p');
 function open(src,cap){bi.src=src;bp.textContent=cap+' — 한 번 더 누르면 실제 크기';big.classList.remove('real');big.style.display='flex'}
@@ -53,14 +61,19 @@ function draw(){const ol=document.getElementById('list');ol.innerHTML='';
  items.filter(it=>F==='all'||(F==='small'&&it.small)||(F==='sheet'&&it.sheets.length)).forEach((it,n)=>{
   const li=document.createElement('li'),nm=document.createElement('div');nm.className='nm';
   const sz=document.createElement('span');sz.className='sz '+(it.small?'small':it.v.h>=760?'good':'');sz.textContent=`${it.v.w}×${it.v.h}점`+(it.small?' · 작음':it.v.h>=760?' · 넉넉함':'');
-  nm.innerHTML=`<b>${n+1}. ${NAME[it.k]||it.k}</b><span class="k">${it.k}</span>`;nm.append(document.createElement('br'),sz);
-  const mt=document.createElement('div');mt.className='mt';mt.textContent=it.v.m.map(m=>MATL[m]||m).join(' · ');nm.append(mt);
+  nm.innerHTML=`<b>${n+1}. ${NAME[it.k]||(PARTS[it.k]&&PARTS[it.k].t)||it.k}</b><span class="k">${it.k}</span>`;nm.append(document.createElement('br'),sz);
+  
+  const ms=document.createElement('div');ms.className='mats';const pi=PARTS[it.k];
+  if(pi){const g={},inner={};pi.p.forEach(([n,m])=>{if(n==='안쪽'){inner[m]=1;return}(g[m]=g[m]||[]).push(n)});
+   Object.keys(g).forEach(m=>{const d=document.createElement('div');d.className='mat';d.innerHTML=`<b>${MATL[m]||m}</b><span>${g[m].join(' · ')}</span>`;ms.append(d)});
+   Object.keys(inner).filter(m=>!g[m]).forEach(m=>{const d=document.createElement('div');d.className='mat in';d.innerHTML=`<b>${MATL[m]||m}</b><span>보이지 않는 속 부품</span>`;ms.append(d)});
+   Object.keys(inner).filter(m=>g[m]).forEach(m=>{const d=[...ms.children].find(x=>x.querySelector('b').textContent===(MATL[m]||m));if(d)d.querySelector('span').textContent+=' · 속 부품'})}
   const pics=document.createElement('div');pics.className='pics';
   pics.append(fig(it.k+'.webp','원래 그림'));
   it.v.m.forEach(m=>pics.append(fig(it.k+'-'+m+'.webp',MATL[m]||m)));
   if(it.sheets.length)it.sheets.forEach(s=>pics.append(fig('sheets/'+s.file,'그림판 원본 '+s.date+(s.why&&s.why.includes('다른 판')?' (다른 판)':''),'sheet')));
   else{const d=document.createElement('div');d.className='none';d.textContent='보관된 그림판 없음';pics.append(d)}
-  li.append(nm,pics);ol.append(li)})}
+  li.append(nm,ms,pics);ol.append(li)})}
 document.querySelectorAll('.bar button').forEach(b=>b.onclick=()=>{F=b.dataset.f;document.querySelectorAll('.bar button').forEach(x=>x.classList.toggle('on',x===b));draw()});
 Promise.all([fetch('index.json',{cache:'no-store'}).then(r=>r.json()),fetch('sheets/list.json',{cache:'no-store'}).then(r=>r.json()).catch(()=>[])]).then(([ix,sh])=>{
  items=Object.entries(ix).map(([k,v])=>({k,v,small:v.h<SHOW*0.95||v.w<240,sheets:sh.filter(s=>s.keys.includes(k)&&/\.(png|webp|jpe?g)$/i.test(s.file)&&!/붙인/.test(s.why||''))}));
