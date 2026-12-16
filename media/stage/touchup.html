@@ -172,24 +172,27 @@ $('#stageWrap').addEventListener('wheel',e=>{if(!(e.ctrlKey||e.metaKey)||!cur)re
 $$('.mode').forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.mode;$$('.mode').forEach(x=>x.classList.toggle('on',x===b))}));
 $('#brush').oninput=e=>$('#brushVal').value=e.target.value;$('#tol').oninput=e=>$('#tolVal').value=e.target.value;
 const NEU=52;   // 색 범위(install.html 기본 32+20)
-const isWhite=(d,k,thr)=>d[k+3]>8&&(d[k]+d[k+1]+d[k+2])/3>=thr&&Math.max(d[k],d[k+1],d[k+2])-Math.min(d[k],d[k+1],d[k+2])<=NEU;
+const isWhite=(d,k,thr,c=d)=>d[k+3]>8&&(c[k]+c[k+1]+c[k+2])/3>=thr&&Math.max(c[k],c[k+1],c[k+2])-Math.min(c[k],c[k+1],c[k+2])<=NEU;
+/* 묶음 그림: 지금 보고 있는 그림(쇠·천 등)의 색으로 흰색을 가리고, 흰 곳은 반투명이 아니라 아예 투명하게(저장할 때 색은 원본에서 다시 가져옴) */
+const seeC=d=>place===PARTS&&cur.view&&cur.origs[cur.view]?cur.origs[cur.view].data:d;
+const wipe=(d,k)=>{if(place===PARTS)d[k+3]=0;else unmix(d,k)};
 function unmix(d,k){/* 흰색과 섞인 만큼만 투명하게(테두리 계단 없이) — install.html과 같음 */const r=d[k],g=d[k+1],b=d[k+2],a=1-Math.min(r,g,b)/255;if(a<.12){d[k+3]=0;return}
  d[k]=Math.max(0,Math.min(255,(r-255*(1-a))/a));d[k+1]=Math.max(0,Math.min(255,(g-255*(1-a))/a));d[k+2]=Math.max(0,Math.min(255,(b-255*(1-a))/a));d[k+3]=Math.min(d[k+3],Math.round(a*255))}
 function pushUndo(){cur.undo.push(new Uint8ClampedArray(cur.img.data));if(cur.undo.length>40)cur.undo.shift()}
 function xy(e){const r=cv.getBoundingClientRect();return [Math.floor((e.clientX-r.left)*cv.width/r.width),Math.floor((e.clientY-r.top)*cv.height/r.height)]}
-function dab(x,y){const d=cur.img.data,s=cur.src.data,W=cv.width,H=cv.height,rad=Math.max(1,$('#brush').value/2),thr=+$('#tol').value;
+function dab(x,y){const d=cur.img.data,C=seeC(d),s=cur.src.data,W=cv.width,H=cv.height,rad=Math.max(1,$('#brush').value/2),thr=+$('#tol').value;
  for(let yy=Math.max(0,Math.floor(y-rad));yy<Math.min(H,Math.ceil(y+rad));yy++)for(let xx=Math.max(0,Math.floor(x-rad));xx<Math.min(W,Math.ceil(x+rad));xx++){
   if((xx-x)**2+(yy-y)**2>rad*rad)continue;const k=(yy*W+xx)*4;
-  if(mode==='restore'){d[k]=s[k];d[k+1]=s[k+1];d[k+2]=s[k+2];d[k+3]=s[k+3]}else if(mode==='white'){if(isWhite(d,k,thr))unmix(d,k)}
+  if(mode==='restore'){d[k]=s[k];d[k+1]=s[k+1];d[k+2]=s[k+2];d[k+3]=s[k+3]}else if(mode==='white'){if(isWhite(d,k,thr,C))wipe(d,k)}
   else if(mode==='orig'){const o=cur.orig.data;d[k]=o[k];d[k+1]=o[k+1];d[k+2]=o[k+2];d[k+3]=255}
   else if(mode==='fill'){if(d[k+3]<250)holeAt(d,W,H,xx,yy,k)}else d[k+3]=0}}
 /* 구멍 메우기: 둘레(4점 안, 없으면 9점 안)의 칠해진 점 색을 거리로 섞어 채움 — 여러 번 문지르면 안쪽까지 */
 function holeAt(d,W,H,x,y,k){for(const R of [4,9]){let r=0,g=0,b=0,w=0;for(let j=-R;j<=R;j++){const yy=y+j;if(yy<0||yy>=H)continue;for(let i=-R;i<=R;i++){const xx=x+i;if(xx<0||xx>=W||i*i+j*j>R*R)continue;const q=(yy*W+xx)*4;if(d[q+3]<250)continue;const ww=1/(1+i*i+j*j);r+=d[q]*ww;g+=d[q+1]*ww;b+=d[q+2]*ww;w+=ww}}
   if(w>0){d[k]=r/w;d[k+1]=g/w;d[k+2]=b/w;d[k+3]=255;return}}}
-function fillHole(x,y){const {width:W,height:H,data:d}=cur.img,thr=+$('#tol').value;if(x<0||y<0||x>=W||y>=H||!isWhite(d,(y*W+x)*4,thr))return 0;
+function fillHole(x,y){const {width:W,height:H,data:d}=cur.img,C=seeC(d),thr=+$('#tol').value;if(x<0||y<0||x>=W||y>=H||!isWhite(d,(y*W+x)*4,thr,C))return 0;
  const seen=new Uint8Array(W*H),q=new Int32Array(W*H);let h=0,t=0;seen[y*W+x]=1;q[t++]=y*W+x;
- while(h<t){const k=q[h++],xx=k%W,yy=(k/W)|0;for(const n of [xx?k-1:-1,xx<W-1?k+1:-1,yy?k-W:-1,yy<H-1?k+W:-1])if(n>=0&&!seen[n]&&isWhite(d,n*4,thr)){seen[n]=1;q[t++]=n}}
- for(let i=0;i<t;i++)unmix(d,q[i]*4);return t}
+ while(h<t){const k=q[h++],xx=k%W,yy=(k/W)|0;for(const n of [xx?k-1:-1,xx<W-1?k+1:-1,yy?k-W:-1,yy<H-1?k+W:-1])if(n>=0&&!seen[n]&&isWhite(d,n*4,thr,C)){seen[n]=1;q[t++]=n}}
+ for(let i=0;i<t;i++)wipe(d,q[i]*4);return t}
 let painting=false,last=null;
 cv.addEventListener('pointerdown',e=>{if(!cur)return;cv.setPointerCapture(e.pointerId);const [x,y]=xy(e);pushUndo();
  if(mode==='hole'){if(fillHole(x,y)){touched();draw()}else cur.undo.pop();return}
