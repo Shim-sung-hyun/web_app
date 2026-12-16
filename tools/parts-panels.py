@@ -152,6 +152,7 @@ def main():
     ap.add_argument('--dash', action='store_true')   # 점선 방식(다른 물질은 회색 점선만): 그림 손대지 않고, 칸 지도에서 가는 선은 뺌
     ap.add_argument('--inset', type=int)   # --card에서 빈 카드 점선 대신 테두리 안쪽 몇 px로(물체가 카드를 꽉 채울 때 — 버스)
     ap.add_argument('--wipe')   # 칸마다 흰색으로 지울 곳 x0,y0,x1,y1(칸 이름표가 그림에 걸칠 때)
+    ap.add_argument('--pad', type=int, default=12)   # 자를 때 둘레 여유(옅은 점선이 잘릴 때 늘림)
     ap.add_argument('--gray', action='store_true')   # 점선을 모두 옅은 회색 하나로(빨갛게 물든 점선 등)
     ap.add_argument('--card', action='store_true')   # 칸이 둥근 카드 모양: 카드를 찾아 빈 카드(-)의 점선 네모 안쪽으로 자름
     a = ap.parse_args()
@@ -203,7 +204,7 @@ def main():
             q = np.asarray(p.convert('L')) < 240; q[:, :6] = False; q[:, -6:] = False; q[:4] = False; q[-4:] = False; u |= q
         yy, xx = np.where(u)
     else: yy, xx = np.where(np.asarray(cells[bi].convert('L')) < 240)
-    pad = 12
+    pad = a.pad
     box = (max(0, xx.min() - pad), max(0, yy.min() - pad), min(w, xx.max() + pad), min(h, yy.max() + pad))
     cv = {m: cv2.cvtColor(np.asarray(p.crop(box)), cv2.COLOR_RGB2BGR) for p, m in zip(cells, mats) if m != '-'}
     ref = cv.get('ref', cv['base'])
