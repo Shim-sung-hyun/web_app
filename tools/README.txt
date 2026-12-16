@@ -29,6 +29,7 @@
                    GitHub Actions .github/workflows/photo-cartoon.yml이 4시간마다·photos.json이 바뀔 때 저절로(Cloudflare FLUX.2 klein, 비밀 칸 CF_ACCOUNT_ID·CF_API_TOKEN).
                    사용량이 차면 다음 차례에 이어서, 세 번 실패하면 건너뜀(media/photos/cartoon-log.json) · 손으로: Actions → photo-cartoon → Run workflow(장 수·id·redo)
   cartoon-text.py  만화풍 그림(cartoon.webp)의 뭉개진 글자 고치기(2026-12-07) — 자리를 둘레 색으로 덮고 나눔휴먼 Bold로 바른 글자. --box 또는 --circle · --fill · --emboss(새긴 글자) · --check 미리보기 · --nofill 글자만(덮지 않음, 010 수영모)
+  white-bg.py      흰 바탕을 투명하게, 그 자리에서(2026-12-16) — 가장자리에서 이어진 흰색만 지우고 크기·자리는 그대로(장면 1·2·3 안 어긋남). webp·png만. --check 어두운 바탕 미리보기
   name-fill.py     목록 당번의 이름 짓기(2026-12-16) — 한글 이름 없는 그림을 Cloudflare AI로 이름 지어 media/synonyms.json "auto"에(--list 보기만). GitHub Actions media-index.yml이 media/가 바뀌면 media-index.py와 함께 저절로 돌림
   cartoon-take.py  선생님이 그린 그림을 만화풍 그림으로 넣기(2026-12-07) — 흰 배경 빼고 512. --id 사진id 파일 · --inbox ../charum-inbox(share-review '그림 올리기'로 올린 것, 넣고 지움)
   gemini-logo.py   Gemini 그림 오른쪽 아래 흰 반짝이 로고 지우기(2026-11-22) — 덮어 그린 투명도를 거꾸로 셈해 원래 색으로(결·선이 그대로).
