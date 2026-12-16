@@ -153,17 +153,30 @@ def build_hit(idx, keys=None, C=40):
                 for i in order:
                     if cov[i, r, c] > 0.3: best[r, c] = i; break
         keep = mx > 0.12
-        if v.get('hitadd'):   # 손으로 정한 자리(흰 시트·가는 줄처럼 칸 지도에 잘 안 잡히는 물질, 2026-12-16) — 물체가 있는 칸이면 그 물질로
-            al = np.asarray(Image.open(P + k + '.webp').convert('RGBA').split()[-1].resize((C, rows), Image.BOX)) / 255.
-            for m, boxes in v['hitadd'].items():
-                if m not in v['m']: continue
-                for bx in boxes:   # 상자 [x0,y0,x1,y1] 또는 다각형 {p:[[x,y]…]} (0~1)
-                    poly = np.float32(bx['p']) if isinstance(bx, dict) else None
-                    for r in range(rows):
-                        for c in range(C):
-                            x, y = (c + .5) / C, (r + .5) / rows
-                            inside = cv2.pointPolygonTest(poly, (x, y), True) > -0.6 / C if poly is not None else bx[0] <= x < bx[2] and bx[1] <= y < bx[3]
-                            if inside and al[r, c] > 0.3:
+        if v.get('hitadd'):   # 손으로 정한 자리(2026-12-16): 흰 부분·가는 줄처럼 칸 지도에 잘 안 잡히는 물질
+            # 항목: [x0,y0,x1,y1] 상자 · {p:[[x,y]…]} 다각형(0~1) → 그 자리를 그 물질로(물체가 있는 칸)
+            #       {soft:1} 물체 윤곽 안의 빈 칸을 모두 그 물질로 · {soft:1, b:[…]} 또는 {soft:1, p:[…]} 그 자리 안의 빈 칸만
+            A = np.asarray(Image.open(P + k + '.webp').convert('RGBA').split()[-1])
+            al = np.asarray(Image.fromarray(A).resize((C, rows), Image.BOX)) / 255.
+            sil = cv2.morphologyEx((A > 128).astype(np.uint8), cv2.MORPH_CLOSE, np.ones((15, 15), np.uint8))   # 투명 작업에 먹힌 틈까지 메운 윤곽
+            cs, _ = cv2.findContours(sil, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE); cv2.drawContours(sil, cs, -1, 1, -1)
+            sil = np.asarray(Image.fromarray(sil * 255).resize((C, rows), Image.BOX)) / 255.
+            def where(e, r, c):
+                x, y = (c + .5) / C, (r + .5) / rows
+                if isinstance(e, list): return e[0] <= x < e[2] and e[1] <= y < e[3]
+                if 'p' in e: return cv2.pointPolygonTest(np.float32(e['p']), (x, y), True) > -0.6 / C
+                if 'b' in e: return e['b'][0] <= x < e['b'][2] and e['b'][1] <= y < e['b'][3]
+                return True
+            for soft in (False, True):   # 정한 자리 먼저, 빈 칸 채우기는 나중에
+                for m, ents in v['hitadd'].items():
+                    if m not in v['m']: continue
+                    for e in ents:
+                        if bool(isinstance(e, dict) and e.get('soft')) != soft: continue
+                        for r in range(rows):
+                            for c in range(C):
+                                if not where(e, r, c): continue
+                                if soft and (keep[r, c] or sil[r, c] < 0.4): continue
+                                if not soft and al[r, c] <= 0.3: continue
                                 best[r, c] = v['m'].index(m); keep[r, c] = True
         v['hit'] = [''.join(str(best[r, c]) if keep[r, c] else '.' for c in range(C)) for r in range(rows)]
 

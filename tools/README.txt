@@ -23,7 +23,7 @@
                    비슷한 말·파일 이름 한글은 media/synonyms.json. 그림·소리를 넣거나 옮긴 뒤 돌림
   hooks/media-guard.py  Claude Code hook(.claude/settings.json) — 세션 시작·프롬프트 글 쓸 때 위 둘을 저절로 돌려 알려 줌(사람이 돌릴 일 없음)
  [그림 자르기 — 받은 jpg에서 투명 webp로]
-  parts-panels.py  010 물질 묶음 그림(2026-12-14): 제미나이 칸 그림 한 장 → 칸 나누기·글자 줄 자르기·흐림 6%(--zero 물질은 0%)로 맞춤. 점선 그림은 --dash, 둥근 카드 칸은 --card(--inset·--wipe), 원래 물체 칸이 없으면 물질 칸을 겹쳐 만듦, --gray 점선 회색 통일, 칸 이름 intro = 처음 보여 줄 색 그림, --pad N 자를 때 둘레 여백(기본 12), index.json의 hitadd(물질→상자)로 흰 시트·가는 줄처럼 칸 지도에 안 잡히는 자리를 손으로 정함(--hit 때 반영)
+  parts-panels.py  010 물질 묶음 그림(2026-12-14): 제미나이 칸 그림 한 장 → 칸 나누기·글자 줄 자르기·흐림 6%(--zero 물질은 0%)로 맞춤. 점선 그림은 --dash, 둥근 카드 칸은 --card(--inset·--wipe), 원래 물체 칸이 없으면 물질 칸을 겹쳐 만듦, --gray 점선 회색 통일, 칸 이름 intro = 처음 보여 줄 색 그림, --pad N 자를 때 둘레 여백(기본 12), index.json의 hitadd(물질→상자·{p:다각형}, {soft:1}은 물체 윤곽 안 빈 칸 채우기)로 흰 부분·가는 줄처럼 칸 지도에 안 잡히는 자리를 손으로 정함(--hit 때 반영)
                    → media/materials/parts/<키>.jpg·-<물질>.jpg + index.json(칸 지도 hit 포함) · --hit 칸 지도만 다시
   photo-cartoon.py 그림 당번(2026-12-07): 사진 모음 → 만화풍 그림 media/photos/<id>/cartoon.webp(바탕 투명). 그림체 본보기 tools/photo-cartoon-style.jpg(데이지·달팽이·통나무·벌).
                    GitHub Actions .github/workflows/photo-cartoon.yml이 4시간마다·photos.json이 바뀔 때 저절로(Cloudflare FLUX.2 klein, 비밀 칸 CF_ACCOUNT_ID·CF_API_TOKEN).
