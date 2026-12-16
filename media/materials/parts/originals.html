@@ -1,5 +1,5 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>묶음 그림 원본 목록</title>
+<title>그림판 원본 목록</title>
 <style>
 :root{--bg:#f6f4ef;--ink:#2b2a27;--sub:#77736a;--line:#e3dfd5;--card:#fff;--tag:#efe9dc;--warn:#b5532a;--ok:#4f7a4a;--pick:#d0cae4}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#22211f;--ink:#ece8df;--sub:#a8a397;--line:#3a3834;--card:#2c2b28;--tag:#3a3631;--warn:#e08a5f;--ok:#8fbf86;--pick:#4a4560}}
@@ -12,7 +12,7 @@ header p{margin:2px 0;color:var(--sub);font-size:15px}
 .bar button{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:5px 14px;cursor:pointer}
 .bar button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 ol{list-style:none;margin:10px auto 40px;padding:0 16px;max-width:1180px;counter-reset:n}
-li{border-top:1px solid var(--line);padding:16px 0;display:grid;grid-template-columns:170px 190px 1fr;gap:14px;counter-increment:n}
+li{border-top:1px solid var(--line);padding:16px 0;display:grid;grid-template-columns:170px 180px 1fr;gap:14px;counter-increment:n}
 .mats{display:flex;flex-direction:column;gap:6px}
 .mat{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
 .mat b{font-size:16px}
@@ -27,9 +27,9 @@ li::before{content:none}
 .nm .mt{font-size:13px;color:var(--sub);margin-top:4px}
 .pics{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start}
 figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px;display:flex;flex-direction:column;gap:4px}
-figure img{height:190px;width:auto;max-width:260px;object-fit:contain;display:block;cursor:zoom-in;background:var(--pick);border-radius:4px}
+figure img{height:260px;width:auto;max-width:100%;object-fit:contain;display:block;cursor:zoom-in;background:var(--pick);border-radius:4px}
 figure.sheet img{background:#fff}
-figcaption{font-size:12px;color:var(--sub);max-width:260px}
+figcaption{font-size:12px;color:var(--sub)}
 .none{font-size:13px;color:var(--sub);align-self:center}
 #big{position:fixed;inset:0;background:rgba(20,19,17,.82);display:none;align-items:center;justify-content:center;flex-direction:column;gap:10px;z-index:9;cursor:zoom-out;padding:16px;box-sizing:border-box}
 #big img{max-width:100%;max-height:calc(100vh - 70px);background:#fff;border-radius:6px}
@@ -38,10 +38,10 @@ figcaption{font-size:12px;color:var(--sub);max-width:260px}
 @media (max-width:760px){li{grid-template-columns:1fr}figure img{height:140px;max-width:42vw}}
 </style></head><body>
 <header>
-<h1>묶음 그림 원본 목록</h1>
-<p>「무엇으로 만들었을까」에 들어간 물체 그림을 작은 것부터 늘어놓았습니다. 노트북 화면에서 물체는 높이 약 470점으로 보이므로, 그보다 작은 그림은 늘여서 보여 흐릿합니다.</p>
-<p>그림을 누르면 크게, 한 번 더 누르면 실제 크기로 봅니다. 보관된 그림판(처음 받은 그림)이 있으면 오른쪽에 함께 나옵니다.</p>
-<div class="bar"><button data-f="all" class="on">모두</button><button data-f="small">작은 것만</button><button data-f="sheet">그림판 원본 있는 것</button></div>
+<h1>그림판 원본 목록</h1>
+<p>「무엇으로 만들었을까」의 물체마다, 제미나이에서 만들어 보내 주신 그림판(물체와 물질이 한 장에 다 있는 것)입니다. 앱에 들어간 그림이 작은 것부터 늘어놓았습니다.</p>
+<p>그림판을 누르면 크게, 한 번 더 누르면 실제 크기로 봅니다.</p>
+<div class="bar"><button data-f="all" class="on">모두</button><button data-f="small">앱 그림이 작은 것만</button></div>
 </header>
 <ol id="list"></ol>
 <div id="big"><img alt=""><p></p></div>
@@ -58,9 +58,9 @@ big.onclick=()=>{if(!big.classList.contains('real')){big.classList.add('real');b
 document.addEventListener('keydown',e=>{if(e.key==='Escape')big.style.display='none'});
 function fig(src,cap,cls){const f=document.createElement('figure');if(cls)f.className=cls;const i=new Image();i.loading='lazy';i.src=src;i.alt=cap;i.onclick=()=>open(src,cap);const c=document.createElement('figcaption');c.textContent=cap;f.append(i,c);return f}
 function draw(){const ol=document.getElementById('list');ol.innerHTML='';
- items.filter(it=>F==='all'||(F==='small'&&it.small)||(F==='sheet'&&it.sheets.length)).forEach((it,n)=>{
+ items.filter(it=>F==='all'||(F==='small'&&it.small)).forEach((it,n)=>{
   const li=document.createElement('li'),nm=document.createElement('div');nm.className='nm';
-  const sz=document.createElement('span');sz.className='sz '+(it.small?'small':it.v.h>=760?'good':'');sz.textContent=`${it.v.w}×${it.v.h}점`+(it.small?' · 작음':it.v.h>=760?' · 넉넉함':'');
+  const sz=document.createElement('span');sz.className='sz '+(it.small?'small':it.v.h>=760?'good':'');sz.textContent='앱 그림 '+`${it.v.w}×${it.v.h}점`+(it.small?' · 작음':it.v.h>=760?' · 넉넉함':'');
   nm.innerHTML=`<b>${n+1}. ${NAME[it.k]||(PARTS[it.k]&&PARTS[it.k].t)||it.k}</b><span class="k">${it.k}</span>`;nm.append(document.createElement('br'),sz);
   
   const ms=document.createElement('div');ms.className='mats';const pi=PARTS[it.k];
@@ -69,14 +69,13 @@ function draw(){const ol=document.getElementById('list');ol.innerHTML='';
    Object.keys(inner).filter(m=>!g[m]).forEach(m=>{const d=document.createElement('div');d.className='mat in';d.innerHTML=`<b>${MATL[m]||m}</b><span>보이지 않는 속 부품</span>`;ms.append(d)});
    Object.keys(inner).filter(m=>g[m]).forEach(m=>{const d=[...ms.children].find(x=>x.querySelector('b').textContent===(MATL[m]||m));if(d)d.querySelector('span').textContent+=' · 속 부품'})}
   const pics=document.createElement('div');pics.className='pics';
-  pics.append(fig(it.k+'.webp','원래 그림'));
-  it.v.m.forEach(m=>pics.append(fig(it.k+'-'+m+'.webp',MATL[m]||m)));
-  if(it.sheets.length)it.sheets.forEach(s=>pics.append(fig('sheets/'+s.file,'그림판 원본 '+s.date+(s.why&&s.why.includes('다른 판')?' (다른 판)':''),'sheet')));
-  else{const d=document.createElement('div');d.className='none';d.textContent='보관된 그림판 없음';pics.append(d)}
+  (MAIN[it.k]||[]).forEach((f,i,a)=>pics.append(fig('sheets/'+f,a.length>1?'그림판 '+(i+1):'그림판','sheet')));
+  if(!(MAIN[it.k]||[]).length){const d=document.createElement('div');d.className='none';d.textContent='그림판 원본 없음';pics.append(d)}
   li.append(nm,ms,pics);ol.append(li)})}
 document.querySelectorAll('.bar button').forEach(b=>b.onclick=()=>{F=b.dataset.f;document.querySelectorAll('.bar button').forEach(x=>x.classList.toggle('on',x===b));draw()});
-Promise.all([fetch('index.json',{cache:'no-store'}).then(r=>r.json()),fetch('sheets/list.json',{cache:'no-store'}).then(r=>r.json()).catch(()=>[])]).then(([ix,sh])=>{
- items=Object.entries(ix).map(([k,v])=>({k,v,small:v.h<SHOW*0.95||v.w<240,sheets:sh.filter(s=>s.keys.includes(k)&&/\.(png|webp|jpe?g)$/i.test(s.file)&&!/붙인/.test(s.why||''))}));
+let MAIN={};
+Promise.all([fetch('index.json',{cache:'no-store'}).then(r=>r.json()),fetch('sheets/main.json',{cache:'no-store'}).then(r=>r.json()).catch(()=>({}))]).then(([ix,mn])=>{MAIN=mn;
+ items=Object.entries(ix).map(([k,v])=>({k,v,small:v.h<SHOW*0.95||v.w<240}));
  items.sort((a,b)=>a.v.w*a.v.h-b.v.w*b.v.h);draw()});
 </script>
 </body></html>
