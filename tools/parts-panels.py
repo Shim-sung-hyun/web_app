@@ -157,10 +157,13 @@ def build_hit(idx, keys=None, C=40):
             al = np.asarray(Image.open(P + k + '.webp').convert('RGBA').split()[-1].resize((C, rows), Image.BOX)) / 255.
             for m, boxes in v['hitadd'].items():
                 if m not in v['m']: continue
-                for bx in boxes:
+                for bx in boxes:   # 상자 [x0,y0,x1,y1] 또는 다각형 {p:[[x,y]…]} (0~1)
+                    poly = np.float32(bx['p']) if isinstance(bx, dict) else None
                     for r in range(rows):
                         for c in range(C):
-                            if bx[0] <= (c + .5) / C < bx[2] and bx[1] <= (r + .5) / rows < bx[3] and al[r, c] > 0.5:
+                            x, y = (c + .5) / C, (r + .5) / rows
+                            inside = cv2.pointPolygonTest(poly, (x, y), True) > -0.6 / C if poly is not None else bx[0] <= x < bx[2] and bx[1] <= y < bx[3]
+                            if inside and al[r, c] > 0.3:
                                 best[r, c] = v['m'].index(m); keep[r, c] = True
         v['hit'] = [''.join(str(best[r, c]) if keep[r, c] else '.' for c in range(C)) for r in range(rows)]
 
