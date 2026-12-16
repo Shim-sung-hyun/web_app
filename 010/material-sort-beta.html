@@ -2108,7 +2108,7 @@ function finishBundle(){
 function startEnd(){
   RUN.token++; const tok=RUN.token; clearTimers(); stopVoice(); clearStage(); renderProg();
   const play=()=>({rub:playRub,factory:playFactory,tap:playTap}[RUN.gk]||playRub)(tok);
-  if(!RUN.gameDone){ if((RUN.introSeen=RUN.introSeen||{}).game) play(); else stageIntro('game',tok,()=>{ RUN.introSeen.game=1; play(); }); }   /* 놀이 알림은 늘(008과 같게) */
+  if(!RUN.gameDone){ if((RUN.introSeen=RUN.introSeen||{}).game) play(); else stageIntro('game',tok,()=>{ RUN.introSeen.game=1; clearStage(); play(); }); }   /* 놀이 알림은 늘(008과 같게) — 시작을 누르면 알림을 치우고 놀이만(2026-12-16) */
   else drawEnd(tok);
 }
 /* 단계 알림(2026-11-21 선생님 — 008처럼): 단계마다 시작 전에 한 장 — 단계 표(마친 ✓·지금 보라) · 큰 제목 · 그 단계를 보여 주는 작은 그림 · 시작.
@@ -2378,7 +2378,10 @@ function stepSame(q,tok){
 function hitAt(set,fx,fy,want){ const H=set.hit; if(!H) return null; const R=H.length, Cn=H[0].length, r=Math.floor(fy*R), c=Math.floor(fx*Cn);
   const at=(rr,cc)=>rr>=0&&rr<R&&cc>=0&&cc<Cn&&H[rr][cc]!=='.'?set.m[+H[rr][cc]]:null;
   for(let dr=-1;dr<=1;dr++) for(let dc=-1;dc<=1;dc++) if(want&&at(r+dr,c+dc)===want) return want;
-  return at(r,c); }
+  const g=at(r,c); if(g||want) return g;
+  /* 두드려 보기(찾는 물질 없음): 물체 가장자리를 누르면 바로 옆 칸의 물질로, 빈 바탕이면 없음(2026-12-16) */
+  const n={}; for(let dr=-1;dr<=1;dr++) for(let dc=-1;dc<=1;dc++){ const x=at(r+dr,c+dc); if(x) n[x]=(n[x]||0)+1; }
+  return Object.keys(n).sort((a,b)=>n[b]-n[a])[0]||null; }
 /* 물체 늘어놓기(2026-12-14 선생님): 묶음 그림이 있는 물체가 하나라도 있으면 사진 대신 물체 그림을 나란히 — 묶음이 없는 물체는 사진에서 잘라 보여 줌 */
 const anyPart=(sid,objs)=>!!objs&&objs.some(o=>partKey(sid,o));
 function objRow(sid,objs,maxWAll,maxHAll){
@@ -2388,13 +2391,20 @@ function objRow(sid,objs,maxWAll,maxHAll){
   const views=objs.map(o=>{ const key=partKey(sid,o), V=key?partView(key,PARTS[key],maxW,maxH):objView(SC[sid],o,maxW,maxH);
     V.set=key?PARTS[key]:null; V.o=o; V.d.dataset.a=o.a; V.d.style.cursor='pointer'; V.d.style.transition='opacity .4s'; row.appendChild(V.d); return V; });
   return {row,views}; }
+function nearVis(set,fx,fy,vis){ const H=set.hit, R=H.length, Cn=H[0].length, r=Math.floor(fy*R), c=Math.floor(fx*Cn);
+  for(let d=1;d<=8;d++){ const n={}; for(let dr=-d;dr<=d;dr++) for(let dc=-d;dc<=d;dc++){ if(Math.max(Math.abs(dr),Math.abs(dc))!==d) continue; const rr=r+dr, cc=c+dc;
+      if(rr<0||rr>=R||cc<0||cc>=Cn||H[rr][cc]==='.') continue; const m=set.m[+H[rr][cc]]; if(vis.includes(m)) n[m]=(n[m]||0)+1; }
+    const k=Object.keys(n).sort((a,b)=>n[b]-n[a])[0]; if(k) return k; }
+  return null; }
 /* 누른 곳의 물질: 묶음 그림이면 칸 지도로, 사진 조각이면 찾는 물질이 있으면 그것(없으면 첫 물질) */
 function viewMat(V,e,want){ const vis=V.o.parts.filter(pt=>pt.box).map(pt=>pt.m);
   if(V.set){ const r=V.d.getBoundingClientRect(), got=hitAt(V.set,(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height,want);
     if(!got||vis.includes(got)) return got;
     /* 칸 지도에는 속 물질(꺼내 그린 칸)이 겉 물질 자리를 덮은 곳이 있음 — 하얀 정수기 몸통이 '쇠'로 잡혀 플라스틱을 찾을 때 틀렸음(2026-12-16).
        학생에게는 겉모습만 보이므로: 찾는 물질이 속에 있으면 못 본 척(틀림 아님), 아니면 겉 물질로 봄 */
-    return got===want?null:want&&vis.includes(want)?want:vis[0]||null; }
+    /* 속 물질 칸이면 가까운 겉 물질로(물병 아래 고무 → 몸의 쇠, 2026-12-16). 가까이 겉 물질이 없으면 전처럼 */
+    if(got===want) return null; const nv=nearVis(V.set,(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height,vis);
+    return nv||(want&&vis.includes(want)?want:vis[0]||null); }
   return want&&vis.includes(want)?want:vis[0]||null; }
 const litMat=(V,m)=>V.lit(m?(V.set?{m,box:1}:V.o.parts.find(pt=>pt.box&&pt.m===m)):null);
 function stepSamePV(q,tok,objs,bub,mcS){
@@ -2449,7 +2459,7 @@ function playTap(tok){
   const st=$('stage'), A=area(), bd=RUN.bd; let cards;
   if(bd.photo&&anyPart(bd.sid,bd.objs)){   /* 묶음 그림: 물체 그림을 늘어놓고, 누른 곳의 물질 소리 + 그 물질만 잠깐 보임 */
     const {row,views}=objRow(bd.sid,bd.objs,A.w,A.h-40); row.style.marginTop='0'; st.appendChild(row); cards=views.map(V=>V.d);
-    views.forEach(V=>V.d.addEventListener('pointerdown',e=>{ const m=viewMat(V,e)||V.o.ms[0]; V.d.dataset.m=m; litMat(V,m); clearTimeout(V._t); V._t=setTimeout(()=>litMat(V,null),1400); }));
+    views.forEach(V=>V.d.addEventListener('pointerdown',e=>{ const m=viewMat(V,e); V.d.dataset.m=m||''; if(!m) return; litMat(V,m); clearTimeout(V._t); V._t=setTimeout(()=>litMat(V,null),1400); }));   /* 빈 바탕을 누르면 소리 없음(전엔 첫 물질 소리가 났음, 2026-12-16) */
     views.forEach(V=>{ V.d.dataset.m=V.o.ms[0]; }); }
   else if(bd.photo){ const V=sceneEl(SC[bd.sid],A.w,A.h-10); st.appendChild(V.d); cards=bd.items.map(x=>frame(V,x,'soft')); }
   else { const its=bd.items.slice(0,8), n=its.length, gap=Math.max(14,A.w*0.02), cols=portrait()?2:Math.min(n,4), rows=Math.ceil(n/cols);
@@ -2457,7 +2467,7 @@ function playTap(tok){
     its.forEach(x=>{ const c=objCard(x,cs); c.dataset.m=x.m; g.appendChild(c); }); st.appendChild(g); cards=[...g.children]; }
   const hit=new Set(); let finished=false;
   const finish=ms=>{ if(finished) return; finished=true; later(()=>{ if(!alive(tok)) return; RUN.gameDone=true; startEnd(); },ms); };
-  cards.forEach((c,i)=>tapper(c,()=>{ if(!alive(tok)) return; matSound(c.dataset.m);
+  cards.forEach((c,i)=>tapper(c,()=>{ if(!alive(tok)||!c.dataset.m) return; matSound(c.dataset.m);
     c.classList.remove('wig'); void c.offsetWidth; c.classList.add('wig');
     let b=c.querySelector('.badge'); if(!b){ b=document.createElement('span'); b.className='badge'; c.appendChild(b); } b.textContent=MAT[c.dataset.m].label; b.classList.add('on');
     clearTimeout(b._t); b._t=setTimeout(()=>b.classList.remove('on'),1400);
