@@ -181,6 +181,44 @@ def build_hit(idx, keys=None, C=40):
         v['hit'] = [''.join(str(best[r, c]) if keep[r, c] else '.' for c in range(C)) for r in range(rows)]
 
 
+def fit_alpha(idx, keys=None):
+    """투명한 곳을 원래 그림(색 그림)의 바깥 모양에 맞춤(2026-12-16 선생님): 점선 그림도 물체 안쪽은 흰색으로 남기고 바깥만 투명.
+    흰 바탕을 지울 때 점선 틈으로 새어 들어가 줄 자리 안까지 투명해진 것을 메움. 막힌 바탕(허리띠 고리 안쪽·책상 다리 사이)은
+    index.json holes:[[x,y]…](0~1, 그 자리의 흰 덩어리)로, 바닥 그림자는 shadow:[[x,y]…]로 투명하게 — 묶음 그림을 다시 넣은 뒤 꼭 다시 돌림(--alpha)"""
+    for k, v in idx.items():
+        if keys and k not in keys: continue
+        base = np.asarray(Image.open(P + k + '.webp').convert('RGBA')); A = (base[..., 3] > 128).astype(np.uint8); H, W = A.shape
+        cs, _ = cv2.findContours(A, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE); sil = np.zeros_like(A); cv2.drawContours(sil, cs, -1, 1, -1)
+        sil = cv2.erode(sil, np.ones((3, 3), np.uint8)) > 0
+        hole = np.zeros((H, W), bool)
+        if v.get('holes'):
+            wh = cv2.morphologyEx(((base[..., :3].min(2) > 243) & (A > 0)).astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+            n, lab = cv2.connectedComponents(wh, connectivity=4)
+            for x, y in v['holes']:
+                px, py = int(x * W), int(y * H); i = lab[py, px]
+                if not i:
+                    if A[min(py, H - 1), min(px, W - 1)]: print('  ', k, '막힌 곳 자리', x, y, '에 흰 덩어리가 없음 — 다시 보기')
+                    continue
+                hole |= lab == i
+            hole = cv2.dilate(hole.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
+        if v.get('shadow'):   # 바닥 그림자(옅은 회색 덩어리) — shadow:[[x,y]…] 자리의 옅은 덩어리를 투명하게(색 있는 곳은 남김)
+            lt = ((base[..., :3].min(2) > 222) & (np.ptp(base[..., :3], 2) < 14) & (A > 0)).astype(np.uint8)
+            n, lab = cv2.connectedComponents(lt, connectivity=8); sh = np.zeros((H, W), bool)
+            for x, y in v['shadow']:
+                px, py = min(int(x * W), W - 1), min(int(y * H), H - 1); i = lab[py, px]
+                if not i:
+                    if A[py, px]: print('  ', k, '그림자 자리', x, y, '에 옅은 덩어리가 없음 — 다시 보기')
+                    continue
+                sh |= lab == i
+            hole |= (cv2.dilate(sh.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0) & (lt > 0)
+        for suf in [''] + ['-' + m for m in v['m']] + (['-intro'] if v.get('intro') else []):
+            f = P + k + suf + '.webp'
+            if not os.path.exists(f): continue
+            im = np.asarray(Image.open(f).convert('RGBA')).astype(np.float32); a = im[..., 3:4] / 255.
+            out = im.copy(); out[sil, :3] = (im[..., :3] * a + 255 * (1 - a))[sil]; out[sil, 3] = 255; out[hole, 3] = 0
+            Image.fromarray(out.astype(np.uint8)).save(f, 'WEBP', quality=90, method=6)
+
+
 def save_idx(idx): json.dump(idx, open(P + 'index.json', 'w'), ensure_ascii=False, separators=(',', ':'))
 
 
@@ -189,6 +227,7 @@ def main():
     ap.add_argument('image', nargs='?'); ap.add_argument('--key'); ap.add_argument('--grid', default='1x3')
     ap.add_argument('--mats'); ap.add_argument('--zero', default=''); ap.add_argument('--fade', type=float, default=0.06)
     ap.add_argument('--top', type=int); ap.add_argument('--hit', action='store_true')
+    ap.add_argument('--alpha', action='store_true')   # 투명한 곳을 원래 그림 바깥 모양에 맞춤(점선 안쪽 흰색, 막힌 곳 holes) — --key로 몇 개만
     ap.add_argument('--dash', action='store_true')   # 점선 방식(다른 물질은 회색 점선만): 그림 손대지 않고, 칸 지도에서 가는 선은 뺌
     ap.add_argument('--inset', type=int)   # --card에서 빈 카드 점선 대신 테두리 안쪽 몇 px로(물체가 카드를 꽉 채울 때 — 버스)
     ap.add_argument('--wipe')   # 칸마다 흰색으로 지울 곳 x0,y0,x1,y1(칸 이름표가 그림에 걸칠 때)
@@ -197,6 +236,8 @@ def main():
     ap.add_argument('--card', action='store_true')   # 칸이 둥근 카드 모양: 카드를 찾아 빈 카드(-)의 점선 네모 안쪽으로 자름
     a = ap.parse_args()
     idx = json.load(open(P + 'index.json'))
+    if a.alpha and not a.image:
+        fit_alpha(idx, a.key.split(',') if a.key else None); print('투명 맞춤', a.key or '모두'); return
     if a.hit and not a.image:
         build_hit(idx); save_idx(idx); print('칸 지도', len(idx), '개'); return
     if not (a.image and a.key and a.mats): ap.error('그림, --key, --mats 가 필요합니다')
@@ -257,16 +298,18 @@ def main():
     keys = a.key.split(',')
     for k in keys:
         for suf, img in out.items(): save_part(P + k + suf + '.webp', img)
-        old_pb = (idx.get(k) or {}).get('pb'); old_ha = (idx.get(k) or {}).get('hitadd'); old_sh = (idx.get(k) or {}).get('shown')
+        old_pb = (idx.get(k) or {}).get('pb'); old_ha = (idx.get(k) or {}).get('hitadd'); old_sh = (idx.get(k) or {}).get('shown'); old_ho = (idx.get(k) or {}).get('holes'); old_sw = (idx.get(k) or {}).get('shadow')
         idx[k] = {'w': base.shape[1], 'h': base.shape[0], 'm': [m for m in mats if m not in ('base', 'ref', '-', 'intro')]}
         if old_pb:   # 같은 물질 부분 자리(물질 고르기 깜빡임) — 그림을 바꿨으면 자리가 맞는지 다시 봄
             idx[k]['pb'] = old_pb; print('  ', k, 'pb(부분 자리) 그대로 둠 — 새 그림에 맞는지 확인')
-        if old_sh: idx[k]['shown'] = old_sh   # 장면에선 안쪽이지만 그림에 드러난 물질
+        if old_sh: idx[k]['shown'] = old_sh
+        if old_ho: idx[k]['holes'] = old_ho
+        if old_sw: idx[k]['shadow'] = old_sw
         if old_ha:
             idx[k]['hitadd'] = old_ha; print('  ', k, 'hitadd(손으로 정한 칸) 그대로 둠 — 새 그림에 맞는지 확인')
         if 'intro' in mats: idx[k]['intro'] = 1
         if a.dash: idx[k]['dash'] = 1
-    build_hit(idx, set(keys)); save_idx(idx)
+    fit_alpha(idx, set(keys)); build_hit(idx, set(keys)); save_idx(idx)
     print('넣음', keys, idx[keys[0]]['m'], '칸', xs, ys, '글자 아래', t)
 
 
