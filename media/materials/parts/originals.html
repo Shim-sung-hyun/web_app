@@ -1,0 +1,69 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>묶음 그림 원본 목록</title>
+<style>
+:root{--bg:#f6f4ef;--ink:#2b2a27;--sub:#77736a;--line:#e3dfd5;--card:#fff;--tag:#efe9dc;--warn:#b5532a;--ok:#4f7a4a;--pick:#d0cae4}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#22211f;--ink:#ece8df;--sub:#a8a397;--line:#3a3834;--card:#2c2b28;--tag:#3a3631;--warn:#e08a5f;--ok:#8fbf86;--pick:#4a4560}}
+:root[data-theme="dark"]{--bg:#22211f;--ink:#ece8df;--sub:#a8a397;--line:#3a3834;--card:#2c2b28;--tag:#3a3631;--warn:#e08a5f;--ok:#8fbf86;--pick:#4a4560}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;line-height:1.5}
+header{max-width:1180px;margin:0 auto;padding:26px 16px 6px}
+h1{font-size:22px;margin:0 0 4px}
+header p{margin:2px 0;color:var(--sub);font-size:15px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.bar button{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:5px 14px;cursor:pointer}
+.bar button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+ol{list-style:none;margin:10px auto 40px;padding:0 16px;max-width:1180px;counter-reset:n}
+li{border-top:1px solid var(--line);padding:16px 0;display:grid;grid-template-columns:210px 1fr;gap:14px;counter-increment:n}
+li::before{content:none}
+.nm b{display:block;font-size:18px}
+.nm .k{font-size:12px;color:var(--sub);word-break:break-all}
+.sz{display:inline-block;margin-top:6px;font-size:13px;padding:1px 9px;border-radius:6px;background:var(--tag)}
+.sz.small{color:var(--warn);font-weight:600}.sz.good{color:var(--ok);font-weight:600}
+.nm .mt{font-size:13px;color:var(--sub);margin-top:4px}
+.pics{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start}
+figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px;display:flex;flex-direction:column;gap:4px}
+figure img{height:190px;width:auto;max-width:260px;object-fit:contain;display:block;cursor:zoom-in;background:var(--pick);border-radius:4px}
+figure.sheet img{background:#fff}
+figcaption{font-size:12px;color:var(--sub);max-width:260px}
+.none{font-size:13px;color:var(--sub);align-self:center}
+#big{position:fixed;inset:0;background:rgba(20,19,17,.82);display:none;align-items:center;justify-content:center;flex-direction:column;gap:10px;z-index:9;cursor:zoom-out;padding:16px;box-sizing:border-box}
+#big img{max-width:100%;max-height:calc(100vh - 70px);background:#fff;border-radius:6px}
+#big.real img{max-width:none;max-height:none}
+#big p{color:#eee;margin:0;font-size:14px;text-align:center}
+@media (max-width:680px){li{grid-template-columns:1fr}figure img{height:140px;max-width:42vw}}
+</style></head><body>
+<header>
+<h1>묶음 그림 원본 목록</h1>
+<p>「무엇으로 만들었을까」에 들어간 물체 그림을 작은 것부터 늘어놓았습니다. 노트북 화면에서 물체는 높이 약 470점으로 보이므로, 그보다 작은 그림은 늘여서 보여 흐릿합니다.</p>
+<p>그림을 누르면 크게, 한 번 더 누르면 실제 크기로 봅니다. 보관된 그림판(처음 받은 그림)이 있으면 오른쪽에 함께 나옵니다.</p>
+<div class="bar"><button data-f="all" class="on">모두</button><button data-f="small">작은 것만</button><button data-f="sheet">그림판 원본 있는 것</button></div>
+</header>
+<ol id="list"></ol>
+<div id="big"><img alt=""><p></p></div>
+<script>
+const MATL={wood:'나무',metal:'쇠',plastic:'플라스틱',paper:'종이',cloth:'천',rubber:'고무',glass:'유리',ceramic:'도기',stone:'돌',leather:'가죽',intro:'처음 그림'};
+const NAME={'hallway-0':'복도 전등','bus-wheel-0':'버스 바퀴','computer-desk-3':'모니터','wall-clock-0':'벽시계','car-wheel-0':'자동차 바퀴','shoe-rack-2':'체중계','computer-desk-5':'책상','w-maetdol-0':'맷돌','laptop-0':'노트북','belt-2-0':'허리띠','toilet-0':'좌변기','sink-cabinet-0':'싱크대','recycle-bins-0':'분리수거함','computer-desk-4':'컴퓨터 본체','wall-clock-2-0':'나무 벽시계','parking-sign-0':'주차 금지 표지판','ukulele-0':'우쿨렐레','bottles-1':'물병','water-purifier-0':'정수기','water-purifier-1':'소화기','shoe-rack-1':'소화기','board-0':'전자칠판','door-0':'교실 문','desks-1':'의자','school-bus-0':'학교 버스','shoe-rack-0':'신발장','washbasin-0':'세면대'};
+const SHOW=470;
+let F='all',items=[];
+const big=document.getElementById('big'),bi=big.querySelector('img'),bp=big.querySelector('p');
+function open(src,cap){bi.src=src;bp.textContent=cap+' — 한 번 더 누르면 실제 크기';big.classList.remove('real');big.style.display='flex'}
+big.onclick=()=>{if(!big.classList.contains('real')){big.classList.add('real');bp.textContent=bp.textContent.replace(' — 한 번 더 누르면 실제 크기',' (실제 크기) — 누르면 닫힘');big.style.overflow='auto'}else{big.style.display='none'}};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')big.style.display='none'});
+function fig(src,cap,cls){const f=document.createElement('figure');if(cls)f.className=cls;const i=new Image();i.loading='lazy';i.src=src;i.alt=cap;i.onclick=()=>open(src,cap);const c=document.createElement('figcaption');c.textContent=cap;f.append(i,c);return f}
+function draw(){const ol=document.getElementById('list');ol.innerHTML='';
+ items.filter(it=>F==='all'||(F==='small'&&it.small)||(F==='sheet'&&it.sheets.length)).forEach((it,n)=>{
+  const li=document.createElement('li'),nm=document.createElement('div');nm.className='nm';
+  const sz=document.createElement('span');sz.className='sz '+(it.small?'small':it.v.h>=760?'good':'');sz.textContent=`${it.v.w}×${it.v.h}점`+(it.small?' · 작음':it.v.h>=760?' · 넉넉함':'');
+  nm.innerHTML=`<b>${n+1}. ${NAME[it.k]||it.k}</b><span class="k">${it.k}</span>`;nm.append(document.createElement('br'),sz);
+  const mt=document.createElement('div');mt.className='mt';mt.textContent=it.v.m.map(m=>MATL[m]||m).join(' · ');nm.append(mt);
+  const pics=document.createElement('div');pics.className='pics';
+  pics.append(fig(it.k+'.webp','원래 그림'));
+  it.v.m.forEach(m=>pics.append(fig(it.k+'-'+m+'.webp',MATL[m]||m)));
+  if(it.sheets.length)it.sheets.forEach(s=>pics.append(fig('sheets/'+s.file,'그림판 원본 '+s.date+(s.why&&s.why.includes('다른 판')?' (다른 판)':''),'sheet')));
+  else{const d=document.createElement('div');d.className='none';d.textContent='보관된 그림판 없음';pics.append(d)}
+  li.append(nm,pics);ol.append(li)})}
+document.querySelectorAll('.bar button').forEach(b=>b.onclick=()=>{F=b.dataset.f;document.querySelectorAll('.bar button').forEach(x=>x.classList.toggle('on',x===b));draw()});
+Promise.all([fetch('index.json',{cache:'no-store'}).then(r=>r.json()),fetch('sheets/list.json',{cache:'no-store'}).then(r=>r.json()).catch(()=>[])]).then(([ix,sh])=>{
+ items=Object.entries(ix).map(([k,v])=>({k,v,small:v.h<SHOW*0.95||v.w<240,sheets:sh.filter(s=>s.keys.includes(k)&&/\.(png|webp|jpe?g)$/i.test(s.file)&&!/붙인/.test(s.why||''))}));
+ items.sort((a,b)=>a.v.w*a.v.h-b.v.w*b.v.h);draw()});
+</script>
+</body></html>
