@@ -5,7 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>소품 손질</title>
 <!-- 무대 설치도구 3단계(소품 손질)만 떼어 낸 것(2026-11-15 선생님: 남은 흰 점을 직접 손보고 바로 저장 — 모든 장면을 고를 수 있게).
-     장면(stage)을 고르면 소품이 나오고, 붓으로 손질한 뒤 저장소 폴더에 바로 덮어쓰거나 파일로 받음. 손질 방법은 install.html 3단계와 같음. -->
+     장면(stage)을 고르면 소품이 나오고, 붓으로 손질한 뒤 저장소 폴더에 바로 덮어쓰거나 파일로 받음. 손질 방법은 install.html 3단계와 같음.
+     장면 칸의 '010 물질 묶음 그림'(?parts, 2026-12-16 선생님): 원래 그림 한 장을 손질하면 저장할 때 같은 투명 모양을 그 묶음의 점선 그림들에도 씌움.
+     색은 원본 media/materials/parts/src/이름.jpg에서, 투명 지도는 hand/<키>.png로 남김(tools/parts-panels.py가 다시 자를 때 그대로 씀). -->
 <style>
 :root{color-scheme:light;--ink:#24352c;--muted:#607067;--line:#d5dfd8;--paper:#f4f7f3;--green:#315c48;--pale:#e7f0e9;--orange:#a44c28}
 *{box-sizing:border-box}
@@ -52,7 +54,7 @@ aside input[type=range]{width:100%}
 </header>
 <main>
  <div id="list" aria-label="소품 목록"></div>
- <div id="stageWrap" class="checker"><canvas id="cv" aria-label="고른 소품 손질"></canvas></div>
+ <div id="stageWrap" class="checker"><div id="views" class="row" style="position:sticky;top:0;left:0;z-index:2;margin:6px;display:none"></div><canvas id="cv" aria-label="고른 소품 손질"></canvas></div>
  <aside>
   <strong id="name">소품을 골라 주세요</strong>
   <div class="status" id="size"></div>
@@ -83,8 +85,9 @@ aside input[type=range]{width:100%}
 </main>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-const BETA='../stage/';
-let dirRoot=null;          // 연결한 폴더(media/stage 를 가리키게 맞춤)
+const BETA='../stage/',PB='../materials/parts/',PARTS='@parts';
+const MATL={wood:'나무',metal:'쇠',plastic:'플라스틱',paper:'종이',cloth:'천',rubber:'고무',glass:'유리',ceramic:'도기',stone:'돌',leather:'가죽',intro:'처음 그림'};
+let dirRoot=null,dirParts=null,pix=null;   // pix: 묶음 그림 목록(index.json)          // 연결한 폴더(media/stage 를 가리키게 맞춤)
 let place='',stage=null,groundRGB=[200,160,90];
 let cur=null;              // {id,name,img(ImageData),src(ImageData 처음),orig(ImageData 받은 원본 — 있을 때만),undo:[]}
 const edited=new Set();    // 'place/id' 저장 안 한 손질
@@ -93,21 +96,29 @@ const cv=$('#cv'),cx=cv.getContext('2d',{willReadFrequently:true});
 
 /* 장면 목록 */
 async function loadIndex(){const ix=await (await fetch(BETA+'index.json',{cache:'no-store'})).json();
- $('#place').innerHTML=Object.entries(ix).map(([k,v])=>`<option value="${k}">${v.name||k}</option>`).join('');
- const last=localStore('touchup-place');if(last&&ix[last])$('#place').value=last;else if(ix['nature/grassland'])$('#place').value='nature/grassland';
+ $('#place').innerHTML=Object.entries(ix).map(([k,v])=>`<option value="${k}">${v.name||k}</option>`).join('')+`<option value="${PARTS}">010 물질 묶음 그림</option>`;
+ const last=new URLSearchParams(location.search).has('parts')?PARTS:localStore('touchup-place');if(last&&(ix[last]||last===PARTS))$('#place').value=last;else if(ix['nature/grassland'])$('#place').value='nature/grassland';
  await loadPlace($('#place').value)}
 function localStore(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
 
 /* 파일 읽기: 폴더를 연결했으면 내 컴퓨터의 최신 파일, 아니면 웹 */
 async function dirFor(path){let d=dirRoot;for(const part of path.split('/').filter(Boolean))d=await d.getDirectoryHandle(part);return d}
-async function readBlob(rel){if(dirRoot){try{const parts=rel.split('/'),fn=parts.pop(),d=await dirFor(parts.join('/'));return await (await d.getFileHandle(fn)).getFile()}catch(e){}}
+async function readBlob(rel){if(place===PARTS)return partBlob(rel);if(dirRoot){try{const parts=rel.split('/'),fn=parts.pop(),d=await dirFor(parts.join('/'));return await (await d.getFileHandle(fn)).getFile()}catch(e){}}
  const r=await fetch(BETA+rel,{cache:'no-store'});if(!r.ok)throw new Error(rel);return await r.blob()}
+async function partBlob(rel){if(dirParts){try{const parts=rel.split('/'),fn=parts.pop();let d=dirParts;for(const x of parts)d=await d.getDirectoryHandle(x);return await (await d.getFileHandle(fn)).getFile()}catch(e){}}
+ const r=await fetch(PB+rel,{cache:'no-store'});if(!r.ok)throw new Error(rel);return await r.blob()}
+async function imgData(b,W,H){const o=await blobImage(b),c=document.createElement('canvas');c.width=W||o.naturalWidth;c.height=H||o.naturalHeight;const x=c.getContext('2d');x.drawImage(o,0,0);return x.getImageData(0,0,c.width,c.height)}
 async function readJSON(rel){return JSON.parse(await (await readBlob(rel)).text())}
 function blobImage(b){return new Promise((ok,no)=>{const u=URL.createObjectURL(b),i=new Image();i.onload=()=>{ok(i)};i.onerror=no;i.src=u})}
 
 async function loadPlace(p){
  if(cur&&edited.size&&!confirm('저장하지 않은 손질이 있어요. 그래도 장면을 바꿀까요?')){$('#place').value=place;return}
  place=p;localStore('touchup-place',p);cur=null;edited.clear();$('#save').disabled=true;$('#name').textContent='소품을 골라 주세요';$('#size').textContent='';cx.clearRect(0,0,cv.width,cv.height);
+ $('#views').style.display='none';
+ if(p===PARTS){pix=await readJSON('index.json');groundRGB=[244,241,236];setBg(bgMode);
+  $('#list').innerHTML=Object.keys(pix).map(k=>`<button class="item" data-id="${k}" type="button"><img loading="lazy" alt="" data-src="${k}.webp"><span>${k}<small>${pix[k].m.map(m=>MATL[m]||m).join('·')}</small></span><span class="dot"></span></button>`).join('');
+  for(const im of $$('#list img'))readBlob(im.dataset.src).then(b=>{im.src=URL.createObjectURL(b)}).catch(()=>{});
+  $$('#list .item').forEach(b=>b.addEventListener('click',()=>open(b.dataset.id)));return}
  stage=await readJSON(p+'/stage.json');
  try{const bg=await blobImage(await readBlob(p+'/bg.jpg')),c=document.createElement('canvas');c.width=64;c.height=48;const x=c.getContext('2d');x.drawImage(bg,0,0,64,48);
   const d=x.getImageData(19,41,26,7).data,a=[[],[],[]];for(let i=0;i<d.length;i+=4){a[0].push(d[i]);a[1].push(d[i+1]);a[2].push(d[i+2])}
@@ -123,6 +134,7 @@ $('#place').addEventListener('change',e=>loadPlace(e.target.value));
 async function open(id){
  if(cur&&edited.has(place+'/'+cur.id)&&cur.id!==id&&!confirm(`'${cur.name}' 손질을 저장하지 않았어요. 버리고 다른 소품을 열까요?`))return;
  if(cur)edited.delete(place+'/'+cur.id),mark(cur.id,false);
+ if(place===PARTS)return openPart(id);
  const im=await blobImage(await readBlob(`${place}/items/${id}.webp`));cv.width=im.naturalWidth;cv.height=im.naturalHeight;cx.clearRect(0,0,cv.width,cv.height);cx.drawImage(im,0,0);
  const data=cx.getImageData(0,0,cv.width,cv.height);
  cur={id,name:(stage.items[id]||{}).name||id,img:data,src:new ImageData(new Uint8ClampedArray(data.data),data.width,data.height),orig:null,undo:[]};
@@ -130,9 +142,20 @@ async function open(id){
  $('#origBtn').disabled=!cur.orig;$('#origBtn').title=cur.orig?'':'이 소품은 받은 원본이 저장소에 없어요';if(!cur.orig&&mode==='orig'){mode='fill';$$('.mode').forEach(x=>x.classList.toggle('on',x.dataset.mode==='fill'))}
  $('#name').textContent=cur.name;$('#size').textContent=`${id} · ${cv.width}×${cv.height}점`;$('#save').disabled=false;$('#saveMsg').textContent='';
  $$('#list .item').forEach(b=>b.classList.toggle('sel',b.dataset.id===id));fit();draw()}
+/* 010 묶음 그림: 원래 그림을 손질(투명 모양 하나) — 보는 그림만 바꿔 볼 수 있음(점선 그림에 맞춰 보기) */
+async function openPart(id){const v=pix[id],files=[id,...v.m.map(m=>id+'-'+m),...(v.intro?[id+'-intro']:[])];
+ const base=await imgData(await readBlob(id+'.webp'));cv.width=base.width;cv.height=base.height;
+ const origs=[];for(const f of files){try{origs.push(await imgData(await readBlob('src/'+f+'.jpg'),cv.width,cv.height))}catch(e){origs.push(null)}}
+ cur={id,name:id,img:base,src:new ImageData(new Uint8ClampedArray(base.data),base.width,base.height),orig:origs[0],files,origs,view:0,undo:[]};
+ $('#origBtn').disabled=!cur.orig;$('#origBtn').textContent='원본 색 붓 — 지워진 곳을 원래 그림으로 되살림';
+ $('#views').innerHTML=files.map((f,i)=>`<button class="btn vw${i?'':' primary'}" data-i="${i}" type="button">${i?MATL[f.slice(id.length+1)]||f:'원래 그림'}</button>`).join('');$('#views').style.display='flex';
+ $$('#views .vw').forEach(b=>b.onclick=()=>{cur.view=+b.dataset.i;$$('#views .vw').forEach(x=>x.classList.toggle('primary',x===b));draw()});
+ $('#name').textContent=id+' (원래 그림을 손질하면 점선 그림에도 같이)';$('#size').textContent=`${files.length}장 · ${cv.width}×${cv.height}점`;$('#save').disabled=false;$('#saveMsg').textContent='';
+ $$('#list .item').forEach(b=>b.classList.toggle('sel',b.dataset.id===id));fit();draw()}
+function viewData(){if(place!==PARTS||!cur.view)return cur.img;const o=cur.origs[cur.view];if(!o)return cur.img;const d=new ImageData(new Uint8ClampedArray(o.data),o.width,o.height),a=cur.img.data;for(let k=3;k<a.length;k+=4)d.data[k]=a[k];return d}
 function mark(id,on){const b=$(`#list .item[data-id="${id}"] .dot`);if(b)b.textContent=on?'●':''}
 function touched(){edited.add(place+'/'+cur.id);mark(cur.id,true)}
-function draw(){cx.putImageData(cur.img,0,0)}
+function draw(){cx.putImageData(viewData(),0,0)}
 
 /* 바탕 */
 function setBg(m){bgMode=m;const w=$('#stageWrap');w.classList.toggle('checker',m==='checker');w.style.backgroundColor=m==='ground'?`rgb(${groundRGB})`:m==='dark'?'#3d352e':'';$$('.bgb').forEach(b=>b.classList.toggle('primary',b.dataset.bg===m))}
@@ -184,12 +207,22 @@ addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()===
 
 /* 폴더 연결: media/stage(또는 그 위 web_app·media)를 골라도 stage를 찾아 맞춤 */
 async function findBeta(h){for(const path of ['', 'stage','media/stage']){try{let d=h;for(const p of path.split('/').filter(Boolean))d=await d.getDirectoryHandle(p);await d.getFileHandle('index.json');await d.getDirectoryHandle('nature');return d}catch(e){}}return null}
+async function findParts(h){for(const path of ['','parts','materials/parts','media/materials/parts']){try{let d=h;for(const p of path.split('/').filter(Boolean))d=await d.getDirectoryHandle(p);await d.getFileHandle('index.json');await d.getDirectoryHandle('src');return d}catch(e){}}return null}
 $('#connect').onclick=async()=>{if(!window.showDirectoryPicker){alert('이 브라우저는 폴더 바로 저장을 못 해요. 크롬에서 열어 주세요. (저장하면 파일로 받아요.)');return}
- try{const h=await window.showDirectoryPicker({mode:'readwrite'}),b=await findBeta(h);if(!b){alert('media/stage 폴더를 찾지 못했어요. 저장소(web_app) 폴더나 media/stage 폴더를 골라 주세요.');return}
+ try{const h=await window.showDirectoryPicker({mode:'readwrite'}),b=await findBeta(h);dirParts=await findParts(h);if(!b&&dirParts){dirRoot=null;$('#folder').textContent='연결됨: '+h.name+' — 저장하면 그 파일을 덮어써요';$('#connect').textContent='폴더 다시 연결';await loadPlace(place);return}if(!b){alert('media/stage 폴더를 찾지 못했어요. 저장소(web_app) 폴더나 media/stage 폴더를 골라 주세요.');return}
   dirRoot=b;$('#folder').textContent='연결됨: '+h.name+' — 저장하면 그 파일을 덮어써요';$('#connect').textContent='폴더 다시 연결';await loadPlace(place)}catch(e){if(e.name!=='AbortError')alert('폴더를 열지 못했어요: '+e.message)}};
 
 /* 저장 */
-$('#save').onclick=async()=>{if(!cur)return;draw();
+async function savePart(){const W=cv.width,H=cv.height,a=cur.img.data,out=[];
+ const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+ for(let i=0;i<cur.files.length;i++){const o=cur.origs[i];if(!o)continue;const d=new ImageData(new Uint8ClampedArray(o.data),W,H);for(let k=3;k<a.length;k+=4)d.data[k]=a[k];x.putImageData(d,0,0);out.push([cur.files[i]+'.webp',await new Promise(ok=>c.toBlob(ok,'image/webp',.92))])}
+ const m=new ImageData(W,H);for(let k=0;k<a.length;k+=4){m.data[k]=m.data[k+1]=m.data[k+2]=a[k+3];m.data[k+3]=255}x.putImageData(m,0,0);out.push(['hand/'+cur.id+'.png',await new Promise(ok=>c.toBlob(ok,'image/png'))]);
+ if(dirParts){for(const [fn,b] of out){const parts=fn.split('/'),name=parts.pop();let d=dirParts;for(const p of parts)d=await d.getDirectoryHandle(p,{create:true});const w=await (await d.getFileHandle(name,{create:true})).createWritable();await w.write(b);await w.close()}
+  $('#saveMsg').textContent=`저장했습니다: media/materials/parts/ 의 그림 ${out.length-1}장과 손질 지도(hand/${cur.id}.png). Claude에게 “손질한 것 올려 줘”라고 하면 누르는 칸 지도까지 맞춰 올립니다.`}
+ else{for(const [fn,b] of out){const l=document.createElement('a');l.href=URL.createObjectURL(b);l.download=fn.replace('/','_');l.click();await new Promise(r=>setTimeout(r,300))}
+  $('#saveMsg').textContent=`파일 ${out.length}개를 받았습니다. 폴더를 연결하면 저장소에 바로 들어갑니다(크롬).`}
+ edited.delete(place+'/'+cur.id);mark(cur.id,false);cur.src=new ImageData(new Uint8ClampedArray(a),W,H);cur.undo=[];const t=$(`#list .item[data-id="${cur.id}"] img`);if(t)t.src=URL.createObjectURL(out[0][1])}
+$('#save').onclick=async()=>{if(!cur)return;if(place===PARTS){try{await savePart()}catch(e){$('#saveMsg').textContent='저장하지 못했어요: '+e.message}return}draw();
  const blob=await new Promise(ok=>cv.toBlob(ok,'image/webp',.95));const fn=cur.id+'.webp';
  try{if(dirRoot){const d=await dirFor(place+'/items'),fh=await d.getFileHandle(fn,{create:true}),w=await fh.createWritable();await w.write(blob);await w.close();
    $('#saveMsg').textContent=`저장했어요: media/stage/${place}/items/${fn}`}

@@ -23,7 +23,7 @@
                    비슷한 말·파일 이름 한글은 media/synonyms.json. 그림·소리를 넣거나 옮긴 뒤 돌림
   hooks/media-guard.py  Claude Code hook(.claude/settings.json) — 세션 시작·프롬프트 글 쓸 때 위 둘을 저절로 돌려 알려 줌(사람이 돌릴 일 없음)
  [그림 자르기 — 받은 jpg에서 투명 webp로]
-  parts-panels.py  010 물질 묶음 그림(2026-12-14): 제미나이 칸 그림 한 장 → 칸 나누기·글자 줄 자르기·흐림 6%(--zero 물질은 0%)로 맞춤. 점선 그림은 --dash, 둥근 카드 칸은 --card(--inset·--wipe), 원래 물체 칸이 없으면 물질 칸을 겹쳐 만듦, --gray 점선 회색 통일, 칸 이름 intro = 처음 보여 줄 색 그림, --pad N 자를 때 둘레 여백(기본 12), index.json의 hitadd(물질→상자·{p:다각형}, {soft:1}은 물체 윤곽 안 빈 칸 채우기)로 흰 부분·가는 줄처럼 칸 지도에 안 잡히는 자리를 손으로 정함(--hit 때 반영). --alpha: 원래 그림과 점선 그림을 겹쳐 어느 그림에서나 흰 바깥만 투명하게(흰 물체는 안 먹힘), holes 막힌 바탕·shadow/cut 점선 테두리 밖 그림자·erase 네모·keep 손대지 않음(넣을 때 저절로, --key로 몇 개만)
+  parts-panels.py  010 물질 묶음 그림(2026-12-14): 제미나이 칸 그림 한 장 → 칸 나누기·글자 줄 자르기·흐림 6%(--zero 물질은 0%)로 맞춤. 점선 그림은 --dash, 둥근 카드 칸은 --card(--inset·--wipe), 원래 물체 칸이 없으면 물질 칸을 겹쳐 만듦, --gray 점선 회색 통일, 칸 이름 intro = 처음 보여 줄 색 그림, --pad N 자를 때 둘레 여백(기본 12), index.json의 hitadd(물질→상자·{p:다각형}, {soft:1}은 물체 윤곽 안 빈 칸 채우기)로 흰 부분·가는 줄처럼 칸 지도에 안 잡히는 자리를 손으로 정함(--hit 때 반영). --alpha: 원래 그림과 점선 그림을 겹쳐 어느 그림에서나 흰 바깥만 투명하게(흰 물체는 안 먹힘), holes 막힌 바탕·shadow/cut 점선 테두리 밖 그림자·erase 네모·keep 손대지 않음, 색은 src/ 원본에서·hand/<키>.png(손질 화면에서 저장)가 있으면 그것(넣을 때 저절로, --key로 몇 개만)
                    → media/materials/parts/<키>.jpg·-<물질>.jpg + index.json(칸 지도 hit 포함) · --hit 칸 지도만 다시
   photo-cartoon.py 그림 당번(2026-12-07): 사진 모음 → 만화풍 그림 media/photos/<id>/cartoon.webp(바탕 투명). 그림체 본보기 tools/photo-cartoon-style.jpg(데이지·달팽이·통나무·벌).
                    GitHub Actions .github/workflows/photo-cartoon.yml이 4시간마다·photos.json이 바뀔 때 저절로(Cloudflare FLUX.2 klein, 비밀 칸 CF_ACCOUNT_ID·CF_API_TOKEN).
@@ -77,7 +77,7 @@
   charum.org/charum-api/share-review.php  사진 나눔 승인(관리자 로그인, 원본 server/charum-api/share-review.php) — 2026-12-10부터 기증·휴대폰 사진의 마지막 승인(대기함 charum-inbox pending/ → 사진+그림 / 그림만(photosArtOnly) / 빼기 → 서버가 web_app에 바로 넣음). 공통 함수 photo-flow-lib.php. 절차 media/photos/REVIEW.md
   charum.org/charum-api/donate-admin.php  기증 자료(그림·소리) 확인(관리자 로그인) — 기증 사진은 2026-12-10부터 받자마자 charum-inbox로 저절로 감(여기는 못 보낸 것만 다시 보냄)
   media/photos/collect.html         사진 모으기 · snap.html 사진 넣기 · review.html 사진 검토(절차 media/photos/REVIEW.md)
-  media/stage/install.html          무대 설치(장소 고르기부터 — AI로 채우기: 제미나이 키·Gemini 3.5 Flash Lite, 그림풍·AI 고르기, 내 저장소 그림 열기 — GitHub 공개 저장소 주소를 넣어 누구나) · arrange.html 배치 고치기 · touchup.html 소품 손질(짝 src-align.py)
+  media/stage/install.html          무대 설치(장소 고르기부터 — AI로 채우기: 제미나이 키·Gemini 3.5 Flash Lite, 그림풍·AI 고르기, 내 저장소 그림 열기 — GitHub 공개 저장소 주소를 넣어 누구나) · arrange.html 배치 고치기 · touchup.html 소품 손질(짝 src-align.py) · touchup.html?parts 010 물질 묶음 그림 손질(원래 그림 한 장을 손질하면 점선 그림에도, 원본 media/materials/parts/src/·손질 지도 hand/<키>.png — parts-panels.py가 그대로 씀, 2026-12-16)
   media/stage/prop-room.html        소품실 보기(짝 prop-room.py) · test.html 무대 보기 · hide-test.html 숨기기 시험(?place=) · hide-judge.html 숨기기 평가
   charum.org/charum-api/voice-admin.php  말길 소리 첨가(옛 이름 학생 목소리 부탁, 2026-12-09 이름 바꿈, 관리자 로그인, 원본 server/charum-api/voice-admin.php, 2026-12-04) — 014 내 말판 등록한 말 → 확인·만들기 → 기기가 받아 감
   charum.org/charum-api/usage-admin.php  앱 사용 횟수(관리자 로그인, 원본 server/charum-api/usage-admin.php, 2026-11-23)

@@ -39,6 +39,7 @@ def rd_gray(path):
 def save_part(path, bgr):
     """흰 바탕을 투명하게 webp로(앱은 .webp를 부름, 선생님 2026-12-16: 그림 바탕은 모두 투명)"""
     im = Image.fromarray(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)); out = WB.clear(im) or im.convert('RGBA')
+    os.makedirs(P + 'src', exist_ok=True); im.convert('RGB').save(P + 'src/' + os.path.basename(path)[:-5] + '.jpg', quality=92)   # 원본(손질·다시 자르기용)
     out.save(path, 'WEBP', quality=90, method=6)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -190,12 +191,25 @@ def fit_alpha(idx, keys=None):
       cut:1            점선 테두리 밖 옅은 회색 그림자를 사진 바탕 지우개(rembg)로 찾아 지움
       erase:[[x0,y0,x1,y1]…] 그 네모 안을 모두 지움(바탕에 남은 글자 등)
       keep:1           손대지 않음(바퀴처럼 둘레에 점선 배경 그림이 있을 때 — 지금 투명 그대로)
+    색은 src/이름.jpg(투명하게 하기 전 원본)에서. 선생님이 손질한 투명 지도 hand/<키>.png가 있으면 그것을 씀.
     묶음 그림을 다시 넣으면 저절로 돌고, --alpha로 따로 돌림"""
     for k, v in idx.items():
         if keys and k not in keys or v.get('keep'): continue   # keep:1 — 손대지 않음(바퀴: 둘레 점선 배경 그림이 있어 선생님이 지운 그대로)
         fs = [P + k + suf + '.webp' for suf in [''] + ['-' + m for m in v['m']] + (['-intro'] if v.get('intro') else [])]
         fs = [f for f in fs if os.path.exists(f)]
-        ims = [np.asarray(Image.open(f).convert('RGBA')) for f in fs]
+        def rgba(f):   # 색은 원본(src/이름.jpg)에서 — 지운 자리 밑의 색이 뭉개지지 않게
+            im = np.asarray(Image.open(f).convert('RGBA')).copy(); sf = P + 'src/' + os.path.basename(f)[:-5] + '.jpg'
+            if os.path.exists(sf):
+                o = np.asarray(Image.open(sf).convert('RGB'))
+                if o.shape[:2] == im.shape[:2]: im[..., :3] = o
+            return im
+        ims = [rgba(f) for f in fs]
+        hand = P + 'hand/' + k + '.png'   # 선생님이 소품 손질 화면(media/stage/touchup.html)에서 손질해 저장한 투명 지도 — 있으면 그대로 씀
+        if os.path.exists(hand):
+            al = np.asarray(Image.open(hand).convert('L'))
+            for f, im in zip(fs, ims):
+                out = im.copy(); out[..., 3] = al; Image.fromarray(out).save(f, 'WEBP', quality=90, method=6, exact=True)
+            continue
         rgb = ims[0][..., :3].astype(np.int16); H, W = rgb.shape[:2]
         white = np.ones((H, W), bool); line = np.zeros((H, W), np.uint8)
         for im in ims:
@@ -322,6 +336,7 @@ def main():
         if old_sh: idx[k]['shown'] = old_sh
         if old_ho: idx[k]['holes'] = old_ho
         idx[k].update(old_sw)
+        if os.path.exists(P + 'hand/' + k + '.png'): os.remove(P + 'hand/' + k + '.png'); print('  ', k, '그림이 바뀌어 손질한 투명 지도(hand)는 지움')
         if old_ha:
             idx[k]['hitadd'] = old_ha; print('  ', k, 'hitadd(손으로 정한 칸) 그대로 둠 — 새 그림에 맞는지 확인')
         if 'intro' in mats: idx[k]['intro'] = 1
