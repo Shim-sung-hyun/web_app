@@ -14,6 +14,8 @@
   python3 tools/parts-panels.py 그림.png --key board-0 --grid 2x2 --mats base,glass,metal,plastic
   python3 tools/parts-panels.py --hit            칸 지도만 다시(그림을 손으로 고친 뒤)
   --dash      점선 방식 그림(2026-12-15~): 흐림 고르기 안 함, 칸 지도에서 점선 뺌
+  --card      칸이 둥근 카드(제목 태그) 모양일 때 — 빈 카드(-) 하나가 있어야 함
+  base가 없으면(물질 칸만 있으면) 물질 칸을 모아 원래 물체 그림을 만듦(점선 방식)
   --top 180   글자 줄 아래 자를 자리(px)를 손으로 — 물체 머리가 잘릴 때(우쿨렐레)
   --key를 여럿(쉼표) 주면 같은 그림을 여러 물체에 씀(소화기 둘)
 넣은 뒤: python3 tools/media-index.py, 앱에서 사진 수업으로 확인. 앱이 그 물체의 보이는 부분 물질이 묶음에 다 있을 때만 씀.
@@ -21,7 +23,7 @@
 """
 import argparse, json, os, sys
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 import cv2
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -39,6 +41,43 @@ def dividers(a, n, axis):
         prof = ((sl < 235) & (sl > 150)).mean(0 if axis == 1 else 1)
         cuts.append(lo + int(np.argmax(prof)))
     cuts.append(L); return cuts
+
+
+def find_cards(im, n):
+    """카드 모양 칸(둥근 테두리) n개를 찾아 읽는 차례(위→아래, 왼→오른)로"""
+    g = np.asarray(im.convert('L')); m = ((g < 235).astype(np.uint8)) * 255
+    m = cv2.dilate(m, np.ones((5, 5), np.uint8))
+    cs, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    bx = sorted([cv2.boundingRect(c) for c in cs], key=lambda b: -b[2] * b[3])[:n]
+    if len(bx) < n: raise SystemExit('카드를 %d개만 찾음' % len(bx))
+    H = g.shape[0]; return sorted(bx, key=lambda b: (round(b[1] / (H * 0.1)), b[0]))
+
+
+def card_inset(cell):
+    """빈 카드 안의 점선 네모까지 거리(왼·위·오른·아래) — 가운데서 바깥으로 처음 만나는 줄"""
+    g = np.asarray(cell.convert('L')) < 225; H, W = g.shape
+    col = g[int(H * .2):int(H * .8)].mean(0); row = g[:, int(W * .2):int(W * .8)].mean(1)
+    def first(prof, rng):
+        for i in rng:
+            if prof[i] > 0.25: return i
+        return None
+    l = first(col, range(W // 2, -1, -1)); r = first(col, range(W // 2, W)); t = first(row, range(H // 2, -1, -1)); b = first(row, range(H // 2, H))
+    return (l or 0) + 6, (t or 0) + 6, W - (r or W) + 6, H - (b or H) + 6
+
+
+def compose(cells, mats):
+    """원래 물체 칸이 없을 때: 물질 칸을 겹쳐 한 장으로. 자리마다 가장 진한(색이 짙은) 칸의 색을 씀 —
+    옅은 회색 가는 점선은 빼고(시곗바늘처럼 가늘어도 진하면 남김), 유리 뒤 글자판도 살아남게"""
+    h, w = np.asarray(cells[0]).shape[:2]; best = np.zeros((h, w), np.float32); out = np.full((h, w, 3), 255, np.uint8)
+    for p, m in zip(cells, mats):
+        if m in ('-', 'ref', 'base'): continue
+        a = np.asarray(p); hsv = cv2.cvtColor(a, cv2.COLOR_RGB2HSV); g = cv2.cvtColor(a, cv2.COLOR_RGB2GRAY).astype(np.float32); sat = hsv[..., 1].astype(np.float32)
+        raw = (((g < 246) | (sat > 25)).astype(np.uint8)) * 255
+        op = cv2.morphologyEx(raw, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))) > 0
+        keep = op | ((raw > 0) & ((g < 130) | (sat > 45)))
+        ink = np.where(keep, (255 - g) + sat * 0.5 + 1, 0)
+        sel = ink > best; best[sel] = ink[sel]; out[sel] = a[sel]
+    return Image.fromarray(out)
 
 
 def content_top(p):
@@ -100,6 +139,9 @@ def main():
     ap.add_argument('--mats'); ap.add_argument('--zero', default=''); ap.add_argument('--fade', type=float, default=0.06)
     ap.add_argument('--top', type=int); ap.add_argument('--hit', action='store_true')
     ap.add_argument('--dash', action='store_true')   # 점선 방식(다른 물질은 회색 점선만): 그림 손대지 않고, 칸 지도에서 가는 선은 뺌
+    ap.add_argument('--inset', type=int)   # --card에서 빈 카드 점선 대신 테두리 안쪽 몇 px로(물체가 카드를 꽉 채울 때 — 버스)
+    ap.add_argument('--wipe')   # 칸마다 흰색으로 지울 곳 x0,y0,x1,y1(칸 이름표가 그림에 걸칠 때)
+    ap.add_argument('--card', action='store_true')   # 칸이 둥근 카드 모양: 카드를 찾아 빈 카드(-)의 점선 네모 안쪽으로 자름
     a = ap.parse_args()
     idx = json.load(open(P + 'index.json'))
     if a.hit and not a.image:
@@ -108,11 +150,20 @@ def main():
     R, Cn = map(int, a.grid.lower().split('x')); mats = a.mats.split(','); zero = set(filter(None, a.zero.split(',')))
     if len(mats) != R * Cn: ap.error('--mats 개수가 칸 수(%d)와 다릅니다' % (R * Cn))
     im = Image.open(a.image).convert('RGB'); g = np.asarray(im.convert('L'))
-    xs = dividers(g, Cn, 1); ys = dividers(g, R, 0) if R > 1 else [0, g.shape[0]]
-    cells = [im.crop((xs[c] + 4, ys[r] + 4, xs[c + 1] - 4, ys[r + 1] - 4)) for r in range(R) for c in range(Cn)]
+    if a.card:
+        bx = find_cards(im, R * Cn); xs = [b[0] for b in bx]; ys = [b[1] for b in bx]
+        emp = mats.index('-'); x, y, bw, bh = bx[emp]
+        il, it, ir, ib = (a.inset,) * 4 if a.inset is not None else card_inset(im.crop((x, y, x + bw, y + bh)))
+        cells = [im.crop((x + il, y + it, x + bw - ir, y + bh - ib)) for x, y, bw, bh in bx]
+    else:
+        xs = dividers(g, Cn, 1); ys = dividers(g, R, 0) if R > 1 else [0, g.shape[0]]
+        cells = [im.crop((xs[c] + 4, ys[r] + 4, xs[c + 1] - 4, ys[r + 1] - 4)) for r in range(R) for c in range(Cn)]
+    if a.wipe:
+        x0, y0, x1, y1 = map(int, a.wipe.split(','))
+        for p in cells: ImageDraw.Draw(p).rectangle([x0, y0, x1, y1], fill='white')
     # 글자 줄은 줄마다 따로 잘라 냄(맨 윗줄만 큰 제목이 있음), 크기는 흰색으로 채워 맞춤
     ts = []
-    for r in range(R):
+    for r in range(0 if a.card else R):
         row = cells[r * Cn:(r + 1) * Cn]
         tr = a.top if (a.top is not None and r == 0) else max(content_top(p) for p in row) + 6
         ts.append(tr)
@@ -121,6 +172,8 @@ def main():
     w = max(p.size[0] for p in cells); h = max(p.size[1] for p in cells)
     def padw(p): q = Image.new('RGB', (w, h), 'white'); q.paste(p, (0, 0)); return q
     cells = [padw(p) for p in cells]
+    if 'base' not in mats:   # 원래 물체 칸이 없는 그림(2026-12-16): 물질 칸을 모아 만듦
+        cells.append(compose(cells, mats)); mats = mats + ['base']; a.dash = True
     bi = mats.index('base')
     # 칸마다 물체 자리가 조금씩 다름(아래 줄 칸 이름이 두 줄 등) → 원래 물체 칸에 맞춰 옮김
     bc = cv2.cvtColor(np.asarray(cells[bi]), cv2.COLOR_RGB2BGR); bd = cv2.GaussianBlur(dark(bc), (0, 0), 3)
@@ -133,7 +186,7 @@ def main():
             cells[i] = Image.fromarray(cv2.cvtColor(c, cv2.COLOR_BGR2RGB))
     if a.dash:   # 칸마다 튀어나온 것(꺼내 그린 고무 링 등)까지 — 칸 가장자리의 나눔 선은 뺌
         u = np.zeros((h, w), bool)
-        for p in cells: q = np.asarray(p.convert('L')) < 240; q[:, :6] = False; q[:, -6:] = False; u |= q
+        for p in cells: q = np.asarray(p.convert('L')) < 240; q[:, :6] = False; q[:, -6:] = False; q[:4] = False; q[-4:] = False; u |= q
         yy, xx = np.where(u)
     else: yy, xx = np.where(np.asarray(cells[bi].convert('L')) < 240)
     pad = 12
