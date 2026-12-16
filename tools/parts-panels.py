@@ -253,6 +253,35 @@ def fit_alpha(idx, keys=None):
 def save_idx(idx): json.dump(idx, open(P + 'index.json', 'w'), ensure_ascii=False, separators=(',', ':'))
 
 
+SHEETS = P + 'sheets/'
+KEEP_DAYS = 183   # 뭉치그림(그림판) 원본은 6개월 보관(선생님 2026-12-16), 쓸데 없어지면 --sheets로 보고 지움
+
+
+def keep_sheet(src, keys, why='넣을 때 쓴 원본'):
+    """넣는 데 쓴 뭉치그림 원본을 sheets/에 보관하고 list.json에 적음(같은 그림이면 다시 넣지 않음)"""
+    import hashlib, datetime, shutil
+    os.makedirs(SHEETS, exist_ok=True); L = json.load(open(SHEETS + 'list.json')) if os.path.exists(SHEETS + 'list.json') else []
+    sha = hashlib.sha1(open(src, 'rb').read()).hexdigest()[:12]
+    for e in L:
+        if e['sha'] == sha:
+            for k in keys:
+                if k not in e['keys']: e['keys'].append(k)
+            break
+    else:
+        d = datetime.date.today(); ext = os.path.splitext(src)[1].lower() or '.png'
+        name = keys[0] + '-' + d.strftime('%Y%m%d') + '-' + sha[:6] + ext; shutil.copyfile(src, SHEETS + name)
+        L.append({'file': name, 'keys': list(keys), 'date': d.isoformat(), 'until': (d + datetime.timedelta(days=KEEP_DAYS)).isoformat(), 'why': why, 'sha': sha})
+        print('  원본 보관', 'sheets/' + name)
+    json.dump(L, open(SHEETS + 'list.json', 'w'), ensure_ascii=False, indent=1)
+
+
+def list_sheets():
+    import datetime
+    L = json.load(open(SHEETS + 'list.json')) if os.path.exists(SHEETS + 'list.json') else []; t = datetime.date.today().isoformat()
+    for e in L: print(('지울 때 됨 ' if e['until'] <= t else '보관 ') + e['until'], e['file'], ','.join(e['keys']), e.get('why', ''))
+    print(len(L), '장 — 지울 때가 된 것도 아직 쓸 데가 있으면 until을 늘림, 쓸데 없으면 파일과 줄을 지움')
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('image', nargs='?'); ap.add_argument('--key'); ap.add_argument('--grid', default='1x3')
@@ -265,7 +294,12 @@ def main():
     ap.add_argument('--pad', type=int, default=12)   # 자를 때 둘레 여유(옅은 점선이 잘릴 때 늘림)
     ap.add_argument('--gray', action='store_true')   # 점선을 모두 옅은 회색 하나로(빨갛게 물든 점선 등)
     ap.add_argument('--card', action='store_true')   # 칸이 둥근 카드 모양: 카드를 찾아 빈 카드(-)의 점선 네모 안쪽으로 자름
+    ap.add_argument('--sheets', action='store_true')   # 보관한 뭉치그림 원본 목록(6개월 지났는지)
+    ap.add_argument('--keep')   # 뭉치그림 원본만 보관: --keep 그림 --key 이름[,이름] [--why 까닭]
+    ap.add_argument('--why', default='넣을 때 쓴 원본')
     a = ap.parse_args()
+    if a.sheets: list_sheets(); return
+    if a.keep: keep_sheet(a.keep, a.key.split(','), a.why); return
     idx = json.load(open(P + 'index.json'))
     if a.alpha and not a.image:
         fit_alpha(idx, a.key.split(',') if a.key else None); print('투명 맞춤', a.key or '모두'); return
@@ -295,6 +329,10 @@ def main():
         for c in range(Cn): cells[r * Cn + c] = row[c].crop((0, tr, row[c].size[0], row[c].size[1]))
     t = ts
     w = max(p.size[0] for p in cells); h = max(p.size[1] for p in cells)
+    for i, p in enumerate(cells):   # 물체가 칸 가장자리에 닿으면 잘렸을 수 있음(허리띠 고리 끝 2026-12-16)
+        if mats[i] == '-': continue
+        q = np.asarray(p.convert('L')) < 200; sides = [n for n, e in (('왼쪽', q[:, :3]), ('오른쪽', q[:, -3:]), ('아래', q[-3:])) if e.sum() > 4]
+        if sides: print('  주의:', mats[i], '칸 그림이', '·'.join(sides), '가장자리에 닿음 — 잘렸으면 --inset을 줄이거나 --wipe로 이름표만 지움')
     def padw(p): q = Image.new('RGB', (w, h), 'white'); q.paste(p, (0, 0)); return q
     cells = [padw(p) for p in cells]
     if 'base' not in mats:   # 원래 물체 칸이 없는 그림(2026-12-16): 물질 칸을 모아 만듦
@@ -342,6 +380,7 @@ def main():
         if 'intro' in mats: idx[k]['intro'] = 1
         if a.dash: idx[k]['dash'] = 1
     fit_alpha(idx, set(keys)); build_hit(idx, set(keys)); save_idx(idx)
+    keep_sheet(a.image, keys, a.why)
     print('넣음', keys, idx[keys[0]]['m'], '칸', xs, ys, '글자 아래', t)
 
 
