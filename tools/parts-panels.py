@@ -257,10 +257,11 @@ def main():
     keys = a.key.split(',')
     for k in keys:
         for suf, img in out.items(): save_part(P + k + suf + '.webp', img)
-        old_pb = (idx.get(k) or {}).get('pb'); old_ha = (idx.get(k) or {}).get('hitadd')
+        old_pb = (idx.get(k) or {}).get('pb'); old_ha = (idx.get(k) or {}).get('hitadd'); old_sh = (idx.get(k) or {}).get('shown')
         idx[k] = {'w': base.shape[1], 'h': base.shape[0], 'm': [m for m in mats if m not in ('base', 'ref', '-', 'intro')]}
         if old_pb:   # 같은 물질 부분 자리(물질 고르기 깜빡임) — 그림을 바꿨으면 자리가 맞는지 다시 봄
             idx[k]['pb'] = old_pb; print('  ', k, 'pb(부분 자리) 그대로 둠 — 새 그림에 맞는지 확인')
+        if old_sh: idx[k]['shown'] = old_sh   # 장면에선 안쪽이지만 그림에 드러난 물질
         if old_ha:
             idx[k]['hitadd'] = old_ha; print('  ', k, 'hitadd(손으로 정한 칸) 그대로 둠 — 새 그림에 맞는지 확인')
         if 'intro' in mats: idx[k]['intro'] = 1
