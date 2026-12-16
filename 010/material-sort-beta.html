@@ -2165,9 +2165,15 @@ function pvMask(src){ return PV_MASK[src]||(PV_MASK[src]=new Promise((res,rej)=>
   const W=im.naturalWidth, H=im.naturalHeight, c=document.createElement('canvas'); c.width=W; c.height=H; const x=c.getContext('2d'); x.drawImage(im,0,0); const d=x.getImageData(0,0,W,H).data;
   const box=(a,r)=>{ const I=new Int32Array((W+1)*(H+1)); for(let y=0;y<H;y++){ let s=0; for(let xx=0;xx<W;xx++){ s+=a[y*W+xx]; I[(y+1)*(W+1)+xx+1]=I[y*(W+1)+xx+1]+s; } }
     return (xx,y)=>{ const x0=Math.max(0,xx-r), y0=Math.max(0,y-r), x1=Math.min(W,xx+r+1), y1=Math.min(H,y+r+1); return [I[y1*(W+1)+x1]-I[y0*(W+1)+x1]-I[y1*(W+1)+x0]+I[y0*(W+1)+x0],(x1-x0)*(y1-y0)]; }; };
-  const nw=new Uint8Array(W*H); for(let i=0;i<W*H;i++){ const r=d[4*i], g=d[4*i+1], b=d[4*i+2], mx=Math.max(r,g,b), mn=Math.min(r,g,b); nw[i]=(mn<232||mx-mn>30)?1:0; }
+  const nw=new Uint8Array(W*H); for(let i=0;i<W*H;i++){ const r=d[4*i], g=d[4*i+1], b=d[4*i+2], mx=Math.max(r,g,b), mn=Math.min(r,g,b); nw[i]=(mn<246||mx-mn>14)?1:0; }
   const A=box(nw,3), core=new Uint8Array(W*H); for(let y=0;y<H;y++) for(let xx=0;xx<W;xx++){ const [n,t]=A(xx,y); core[y*W+xx]=n>=t*0.8?1:0; }
   const B=box(core,3), mask=new Uint8Array(W*H); for(let y=0;y<H;y++) for(let xx=0;xx<W;xx++){ const i=y*W+xx; mask[i]=nw[i]&&B(xx,y)[0]>0?1:0; }
+  /* 작은 티(점선 글자 조각)는 빼고, 덩어리 안 작은 구멍(옅은 유리 빛)은 메움 — 큰 구멍(테두리 안)은 그대로 */
+  const lab=(want,keep)=>{ const seen=new Uint8Array(W*H), st=[]; for(let i0=0;i0<W*H;i0++){ if(seen[i0]||mask[i0]!==want) continue; const comp=[]; let edge=false; st.push(i0); seen[i0]=1;
+      while(st.length){ const i=st.pop(); comp.push(i); const x=i%W, y=(i-x)/W; if(x===0||y===0||x===W-1||y===H-1) edge=true;
+        for(const j of [x>0?i-1:-1,x<W-1?i+1:-1,y>0?i-W:-1,y<H-1?i+W:-1]) if(j>=0&&!seen[j]&&mask[j]===want){ seen[j]=1; st.push(j); } }
+      if(!keep(comp.length,edge)) comp.forEach(i=>mask[i]=1-want); } };
+  lab(1,n=>n>=W*H*0.004); lab(0,(n,edge)=>edge||n>=W*H*0.04);
   res({W,H,d,mask}); }catch(e){ rej(e); } }; im.src=src; })); }
 /* 제미나이로 그린 물질 묶음 그림이 있으면 자료실 사진·만화풍 그림보다 먼저 씀(2026-12-14 선생님) */
 function partKey(scid,o){ const k=String(scid).replace(/~a$/,'')+'-'+o.oi; return o.oi!=null&&PARTS&&PARTS[k]&&o.parts.every(pt=>!pt.box||PARTS[k].m.includes(pt.m))?k:null; }
