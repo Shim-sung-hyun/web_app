@@ -1186,7 +1186,7 @@ const SCENES=[   /* 2026-11-22 선생님 물질 체크표대로(보이는 물질
  {id:'hallway',t:'복도',w:576,h:1280,o:[['전등',[['덮개','plastic',[235,80,715,390]],['테두리','metal',[215,70,735,400]],['안쪽','plastic',null],['안쪽','metal',null]],[215,70,735,400]]]},
  {id:'door',t:'교실 문',w:576,h:1280,o:[['문',[['문짝','wood',[150,60,880,880]],['손잡이','metal',[200,525,330,570]],['창','glass',[300,200,790,420]]],[150,60,880,880]]]},
  {id:'mug-monitor',t:'머그컵과 유리컵',w:576,h:1280,o:[['머그컵','ceramic',[87,590,462,762]],['컵','glass',[628,534,1000,773]],['키보드',[['키보드','plastic',[0,490,860,650]],['안쪽','metal',null],['안쪽','plastic',null]],[0,490,860,650]]]},
- {id:'water-purifier',t:'정수기 옆',w:576,h:1280,o:[['정수기',[['몸','plastic',[400,80,880,950]],['안쪽','metal',null],['안쪽','plastic',null]],[400,80,880,950]],
+ {id:'water-purifier',t:'정수기 옆',w:576,h:1280,o:[['정수기',[['몸','plastic',[400,80,880,950]],['안쪽','metal',null],['안쪽','plastic',null],['필터','cloth',null]],[400,80,880,950]],   /* 필터 = 천(2026-12-16 선생님, 묶음 그림 천 칸) */
    ['소화기',[['통','metal',[30,495,200,700]],['손잡이','plastic',[55,495,150,535]]],[30,495,200,700]],['물통','plastic',[320,535,420,720]],['매트','plastic',[100,770,960,1000]]]},
  {id:'recycle-bins',t:'분리수거함',w:1280,h:576,o:[['분리수거함',[['문','wood',[150,40,720,1000]],['옆판','wood',[720,0,1000,1000]],['투입구','metal',[215,170,680,445]]],[150,0,1000,1000]]]},   /* 문은 칠한 나무, 쇠는 투입구(2026-12-15 선생님 그림) */
  {id:'bottles',t:'물병과 컵',w:576,h:1280,o:[['컵','metal',[640,700,965,880]],['물병',[['뚜껑','plastic',[20,365,400,455]],['몸','metal',[20,445,430,730]],['안쪽','rubber',null]],[15,360,435,735]]]},
@@ -2818,7 +2818,7 @@ function rvFillCol(c){ const L=RV.L, m=RV.m, pool=RV.pool, old=RV.cols[c]; if(ol
   const used=new Set(RV.cols.filter(Boolean).flatMap(x=>x.objs.map(o=>o.a+(o.it.sc||''))));
   const right=shuffle(pool.filter(o=>rvHas(o,m))), w0=shuffle(pool.filter(o=>!o.fill&&rvNot(o,m))), wrong=w0.length>=3?w0:[...w0,...shuffle(pool.filter(o=>o.fill&&rvNot(o,m)))];   /* 한 가지 물질 사진은 틀린 돌이 모자랄 때만 */
   const pick=[], take=(L2,n)=>{ for(const o of L2){ if(pick.length>=n) break; if(!used.has(o.a+(o.it.sc||''))&&!pick.includes(o)) pick.push(o); } for(const o of L2){ if(pick.length>=n) break; if(!pick.includes(o)) pick.push(o); } };
-  const nR=L.per>=4?2:1; take(right,nR); take(wrong,L.per); const objs=shuffle(pick.slice(0,L.per));
+  const nR=L.per>=4&&right.length>=3?2:1; take(right,nR);   /* 맞는 물체가 둘뿐이면(스페셜 천·도자기) 한 칸에 하나만 — 칸마다 같은 둘이 다 나오지 않게 */ take(wrong,L.per); const objs=shuffle(pick.slice(0,L.per));
   /* 한 칸의 물체끼리 겹치지 않게(2026-12-16): 겹치면 위 물체 아래쪽을 눌러도 아래 물체가 눌려 빠졌음. 크기는 칸 사이 10px을 남기고, 한 칸은 함께 출렁임 */
   const x=rvColX(c), band=RV.H-RV.waterY, s=Math.floor(Math.min(RV.gap*0.62,band/objs.length-10,120)), bob=(-Math.random()*3).toFixed(2)+'s', els=[];
   objs.forEach((o,i)=>{ const e=document.createElement('div'); e.className='rvObj'; e.style.width=e.style.height=s+'px';
@@ -2857,7 +2857,7 @@ async function rvTap(c,o,e){ if(!RV||RV.over||RV.busy||S.admin||c!==RV.col+1) re
   RV.busy=false; }
 function rvFishHappy(){ const f=RV.box.querySelector('.rvFishPic'); const src=rvImg('fish-happy'); f.innerHTML=src?'<img src="'+src+'" alt="">':FISH_SVG(true); f.classList.remove('hop'); void f.offsetWidth; f.classList.add('hop');
   setTimeout(()=>{ if(!RV) return; const s2=rvImg('fish-talk'); f.innerHTML=s2?'<img src="'+s2+'" alt="">':FISH_SVG(false); },900); }
-function rvInside(o,e){ const src=insideSrc(o.a); if(!src) return; const d=document.createElement('div'); d.className='rvInside'; d.innerHTML='<img src="'+src+'" alt=""><span>속에 '+MAT[RV.m].label+'</span>'; RV.box.appendChild(d); setTimeout(()=>d.remove(),2200); }
+function rvInside(o,e){ const so=o.it.sc&&SC[o.it.sc]&&SC[o.it.sc].objs.find(x=>x.oi===o.it.oi), k=so&&partKey(o.it.sc,so), src=k&&PARTS[k].m.includes(RV.m)?PARTB+k+'-'+RV.m+'.jpg':insideSrc(o.a); if(!src) return;   /* 묶음 그림에 그 물질 칸이 있으면 그것(정수기 필터 = 천처럼 속 그림에 없는 물질도) */ const d=document.createElement('div'); d.className='rvInside'; d.innerHTML='<img src="'+src+'" alt=""><span>속에 '+MAT[RV.m].label+'</span>'; RV.box.appendChild(d); setTimeout(()=>d.remove(),2200); }
 async function rvWin(){ const me0=RV; RV.over=true; bgmStop(); cancelAnimationFrame(RV.raf); const me=rvMe(), m=RV.m, used=RV.L.sec-RV.left, lv=RV.lv;
   me.castle[m]=(me.castle[m]||0)+1; const best=me.best[lv]; const rec=!best||used<best; if(rec) me.best[lv]=Math.round(used); rvSave();   /* castle = 물질마다 다 지은 횟수 */
   RV.box.querySelector('.rvGoal').classList.add('done'); rvSound('win'); await speak(RV_WIN); if(RV!==me0) return;
