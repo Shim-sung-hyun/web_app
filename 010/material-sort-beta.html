@@ -2476,14 +2476,15 @@ function renderPhotoPick(A){
     return; }
   if(S.form==='choose'){
     if(artLv()) S.csel=S.csel.filter(id=>ART_IDS.has(id));
-    note('사진을 4장까지 고르세요.');
+    const PM=lv==2?5:4;   /* 고를 수 있는 사진: 수준 2는 5장, 나머지 4장(2026-12-16 선생님) */ if(S.csel.length>PM) S.csel=S.csel.slice(0,PM);
+    note('사진을 '+PM+'장까지 고르세요.');
     const g=document.createElement('div'); g.className='scPick'; A.appendChild(g); const w=note('',true);
     S.csel=S.csel.filter(id=>sceneUnit(SC[id],lv));
     const L=libScenes(lv), main=Object.keys(MIX[lv]).sort((x,y)=>MIX[lv][y]-MIX[lv][x])[0]; L.sort((x,y)=>lvObjs(y,lv).filter(o=>catOf(o,lv)===main).length-lvObjs(x,lv).filter(o=>catOf(o,lv)===main).length);   /* 그 수준의 주된 물체가 많은 사진 먼저 */ L.sort((x,y)=>{ const i=S.csel.indexOf(x.id), j=S.csel.indexOf(y.id); return (i<0?99:i)-(j<0?99:j); });   /* 고른 사진은 고른 차례대로 맨 위에(2026-12-16 선생님: 넣고 빼기 쉽게) */   /* 수준 3: 물질이 많은 사진 먼저 */
     L.forEach(sc=>{ const k=S.csel.indexOf(sc.id), u=sceneUnit(sc,lv);
       mkBtn(g,k>=0?'on':'','<img src="'+viewOf(sc).src+'" alt="">'+(k>=0?'<span class="ord">'+(k+1)+'</span>':'')+'<b>'+esc(sc.t)+'</b><span class="ms">'+u.objs.map(o=>esc(o.a)+(o.ms.length>1?'('+o.ms.map(m=>MAT[m].label).join('·')+(o.parts.some(p=>!p.box)?' · 속':'')+')':'')).join(' · ')+'</span>',()=>{
-        if(k>=0) S.csel.splice(k,1); else if(S.csel.length>=4){ w.textContent='4장까지예요. 먼저 고른 것을 눌러 빼고 고르세요.'; return; } else S.csel.push(sc.id);
-        const full=k<0&&S.csel.length>=4; saveS(); renderSetup(); if(full) flash('c3'); }); });
+        if(k>=0) S.csel.splice(k,1); else if(S.csel.length>=PM){ w.textContent=PM+'장까지예요. 먼저 고른 것을 눌러 빼고 고르세요.'; return; } else S.csel.push(sc.id);
+        const full=k<0&&S.csel.length>=PM; saveS(); renderSetup(); if(full) flash('c3'); }); });
     return; }
   /* 사진 받기 */
   /* 사진 받기는 선생님 개인 Gemini API 키가 있어야 함(2026-11-21 선생님) — 늘 위에 알리고 받는 법을 자세히 */
