@@ -1144,17 +1144,17 @@ const isThisCup=a=>nm(a)==='컵';
 const PIC_TODO=new Set();   /* 2026-12-12 새 묶음 그림 7장(털모자·수영모·캔·유리병·우유갑·구두·지갑) 넣음 */
 /* 수준과 묶음: '물질:물체,물체|…'. 한 화면의 물질 카드는 2~4장(수준 3 묶음도 물질은 4가지까지) */
 const LV={
- 1:{name:'수준 1',desc:'물질 한 가지 · 그림',pdesc:'나무 · 쇠',opts:2,bundles:[
+ 1:{name:'수준 1',desc:'한 가지 물질만 · 그림',pdesc:'나무 · 쇠',opts:2,bundles:[
   'wood:의자,사다리|metal:숟가락,냄비','wood:바구니,의자|metal:포크,열쇠','wood:사다리,바구니|metal:쟁반,젓가락']},
- 2:{name:'수준 2',desc:'한 가지 30 : 두 가지 70 · 그림',pdesc:'나무 · 쇠 · 플라스틱',opts:3,bundles:[
+ 2:{name:'수준 2',desc:'한 가지 물질 30%, 두 가지 물질 70% · 그림',pdesc:'나무 · 쇠 · 플라스틱',opts:3,bundles:[
   'wood:의자|metal:숟가락,열쇠|plastic:페트병,칫솔','wood:사다리|metal:냄비,포크|plastic:물통,빨대','wood:바구니|metal:쟁반,젓가락|plastic:안전모,칫솔']},
- 3:{name:'수준 3',desc:'두 가지 50 : 세 가지 이상 50 · 실물 사진',pdesc:'여섯 가지 물질',opts:3,bundles:[
+ 3:{name:'수준 3',desc:'두 가지 물질 50% : 세 가지 이상 물질 50% · 실물 사진',pdesc:'여섯 가지 물질',opts:3,bundles:[
   'paper:상자,종이컵|cloth:양말,모자|rubber:장화,풍선','wood:의자|paper:쇼핑백,상자|cloth:장갑|rubber:풍선','metal:숟가락|plastic:페트병|paper:종이컵|cloth:양말',
   'plastic:물통,빨대|rubber:장화|metal:냄비|cloth:모자','wood:사다리|metal:열쇠|paper:쇼핑백|rubber:풍선,장화',
   'paper:종이컵,상자|glass:유리컵|ceramic:도자기컵|metal:쇠컵,숟가락',
   /* 2026-12-12 교과서 맞춤(기본 초5 1단원): 같은 물건 다른 물질(11차시) · 분리배출(9차시) · 가죽. '이름#'은 선생님 화면에 붙는 묶음 이름. 새 묶음은 늘 맨 끝에 */
   '같은 모자#cloth:털모자,양말|rubber:수영모,장화|plastic:안전모,칫솔','분리배출#metal:캔|glass:유리병|paper:우유갑,상자|plastic:페트병','가죽#leather:구두,지갑|cloth:양말,모자|rubber:장화|metal:열쇠']},
- 4:{name:'수준 4',desc:'여러 물질 30 : 속 물질까지 70 · 실물 사진',pdesc:'수준 3과 같음',opts:3,bundles:null}   /* 2026-11-22 선생님 다시 만듦 */   /* 컵 묶음: 컵 넷 + 물체 찾기에서 함께 낼 다른 물체 */   /* 수준 4는 없앰(2026-11-22 선생님) */
+ 4:{name:'수준 4',desc:'여러 물질 30% : 속 물질까지 70% · 실물 사진',pdesc:'수준 3과 같음',opts:3,bundles:null}   /* 2026-11-22 선생님 다시 만듦 */   /* 컵 묶음: 컵 넷 + 물체 찾기에서 함께 낼 다른 물체 */   /* 수준 4는 없앰(2026-11-22 선생님) */
 };
 /* 생김새가 닮아 한 화면에 보기로 함께 내지 않는 짝 */
 const PAIRS=[['물통','페트병'],['숟가락','포크'],['숟가락','젓가락']];   /* 젓가락 그림에 숟가락도 함께 있음(2026-12-12 선생님이 고른 한 벌 그림) */
@@ -1632,7 +1632,7 @@ function renderSetup(){
   }
   /* ② 수준 · 고르는 방식 */
   const lr=$('lvRow'); lr.innerHTML='';
-  Object.keys(LV).forEach(l=>mkBtn(lr,'chip lv'+(S.level==l?' on':''),'<b>'+LV[l].name+'</b><span>'+(S.form==='pic'?LV[l].pdesc:LV[l].desc)+'</span>',()=>{ if(S.level!=l){ S.level=+l; S.bsel=[0]; S.msel=MATS[l].slice(0,2); S.mpick=[]; } saveS(); renderSetup(); flash('c3'); }));
+  Object.keys(LV).forEach(l=>mkBtn(lr,'chip lv'+(S.level==l?' on':''),'<b>'+LV[l].name+'</b><span>'+(S.form==='pic'?LV[l].pdesc:LV[l].desc)+'</span>',()=>{ if(S.level!=l){ S.level=+l; S.bsel=[0]; S.msel=MATS[l].slice(0,2); S.mpick=[]; } saveS(); renderSetup(); if(S.form==='auto') flash('c3'); }));   /* 고를 것이 있으면 내려가지 않음 — 다 고르면 내려감(2026-12-16 선생님) */
   renderPick();
   /* ③ 오늘 할 것 */
   const plan=makePlan(), ok=planOk(plan);
@@ -1685,7 +1685,7 @@ function renderPick(){
         if(k>=0){ if(S.bsel.length>1) S.bsel.splice(k,1); }
         else if(S.bsel.length>=lim){ w.textContent='묶음은 '+lim+'개까지예요. 먼저 고른 것을 눌러 빼고 고르세요.'; return; }
         else S.bsel.push(i);
-        saveS(); renderSetup(); flash('c3'); });
+        const full=k<0&&S.bsel.length>=lim; saveS(); renderSetup(); if(full) flash('c3'); });
     });
     const w=note('',true);
     if(S.who!=='alone'&&S.bsel.length>MAXB){ S.bsel=S.bsel.slice(0,MAXB); saveS(); }
@@ -1695,7 +1695,7 @@ function renderPick(){
     MATS[lv].forEach(m=>{ const on=S.msel.includes(m), n=POOL[lv].filter(x=>x.m===m).length;
       mkBtn(g,on?'on':'','<i style="background-image:'+TEX[m].replace(/"/g,"'")+'"></i>'+MAT[m].label+'<span>물체 '+n+'개</span>',()=>{
         if(on) S.msel=S.msel.filter(x=>x!==m); else { if(S.msel.filter(x=>MATS[lv].includes(x)).length>=MAXM){ w.textContent='한 번에 '+MAXM+'가지까지예요.'; return; } S.msel.push(m); }
-        S.mpick=[]; saveS(); renderSetup(); flash('c3'); }); });
+        const full=!on&&S.msel.filter(x=>MATS[lv].includes(x)).length>=MAXM; S.mpick=[]; saveS(); renderSetup(); if(full) flash('c3'); }); });
     const r=document.createElement('div'); r.className='opt'; r.innerHTML='<span>물체 수</span>'; const rr=document.createElement('div'); rr.className='row'; r.appendChild(rr); A.appendChild(r);
     [4,6,8,99].forEach(v=>mkBtn(rr,'chip sm'+(S.mn===v?' on':''),v===99?'모두':v+'개',()=>{ S.mn=v; S.mpick=[]; saveS(); renderSetup(); }));
     mkBtn(rr,'chip sm','🔀 다른 물체로',()=>{ pickByMat(); saveS(); renderSetup(); flash('c3'); });
@@ -2467,7 +2467,7 @@ function playFactory(tok){
 /* ================= 사진 고르기(설정 ②) ================= */
 function renderPhotoPick(A){
   const lv=S.level, note=(t,warn)=>{ const d=document.createElement('div'); d.className=warn?'pickWarn':'pickNote'; d.textContent=t; A.appendChild(d); return d; };
-  if(S.form==='auto'||S.form==='choose') note(artLv()?'수준 1·2는 그림(일상 그림)으로 해요.':'수준 3·4는 실물 사진으로 해요.');
+  if(S.form==='auto'||S.form==='choose') note((artLv()?'수준 1·2는 그림(일상 그림)으로 해요':'수준 3·4는 실물 사진으로 해요')+(S.form==='choose'?'(이 수준의 물질이 있는 사진만 보여요).':'.'));
   if(S.form==='auto'){
     note('수준에 맞는 물체가 있는 자료실 자료를 앱이 골라요. 수준에 맞게 물체를 섞어요.');
     const r=document.createElement('div'); r.className='opt'; r.innerHTML='<span>자료 수</span>'; const rr=document.createElement('div'); rr.className='row'; r.appendChild(rr); A.appendChild(r);
@@ -2476,14 +2476,14 @@ function renderPhotoPick(A){
     return; }
   if(S.form==='choose'){
     if(artLv()) S.csel=S.csel.filter(id=>ART_IDS.has(id));
-    note('사진을 4장까지 고르세요. 고른 차례대로 합니다(이 수준의 물질이 있는 사진만 보여요).');
+    note('사진을 4장까지 고르세요.');
     const g=document.createElement('div'); g.className='scPick'; A.appendChild(g); const w=note('',true);
     S.csel=S.csel.filter(id=>sceneUnit(SC[id],lv));
     const L=libScenes(lv), main=Object.keys(MIX[lv]).sort((x,y)=>MIX[lv][y]-MIX[lv][x])[0]; L.sort((x,y)=>lvObjs(y,lv).filter(o=>catOf(o,lv)===main).length-lvObjs(x,lv).filter(o=>catOf(o,lv)===main).length);   /* 그 수준의 주된 물체가 많은 사진 먼저 */ L.sort((x,y)=>{ const i=S.csel.indexOf(x.id), j=S.csel.indexOf(y.id); return (i<0?99:i)-(j<0?99:j); });   /* 고른 사진은 고른 차례대로 맨 위에(2026-12-16 선생님: 넣고 빼기 쉽게) */   /* 수준 3: 물질이 많은 사진 먼저 */
     L.forEach(sc=>{ const k=S.csel.indexOf(sc.id), u=sceneUnit(sc,lv);
       mkBtn(g,k>=0?'on':'','<img src="'+viewOf(sc).src+'" alt="">'+(k>=0?'<span class="ord">'+(k+1)+'</span>':'')+'<b>'+esc(sc.t)+'</b><span class="ms">'+u.objs.map(o=>esc(o.a)+(o.ms.length>1?'('+o.ms.map(m=>MAT[m].label).join('·')+(o.parts.some(p=>!p.box)?' · 속':'')+')':'')).join(' · ')+'</span>',()=>{
         if(k>=0) S.csel.splice(k,1); else if(S.csel.length>=4){ w.textContent='4장까지예요. 먼저 고른 것을 눌러 빼고 고르세요.'; return; } else S.csel.push(sc.id);
-        saveS(); renderSetup(); flash('c3'); }); });
+        const full=k<0&&S.csel.length>=4; saveS(); renderSetup(); if(full) flash('c3'); }); });
     return; }
   /* 사진 받기 */
   /* 사진 받기는 선생님 개인 Gemini API 키가 있어야 함(2026-11-21 선생님) — 늘 위에 알리고 받는 법을 자세히 */
@@ -2511,7 +2511,7 @@ function renderPhotoPick(A){
     const wrap=document.createElement('div'); wrap.className='rcWrap'; g.appendChild(wrap);
     const b=mkBtn(wrap,k>=0?'on':'','<img src="'+rc.src+'" alt="">'+(k>=0?'<span class="ord">'+(k+1)+'</span>':'')+'<b>'+esc(rc.t)+'</b><span class="ms">'+(rc.ok?'✓ 확인함 · '+rc.o.map(o=>esc(o[0])).join(' · '):'<em>'+stT+'</em>')+'</span>',()=>{
       if(!rc.ok){ openCheck(rc); return; }
-      if(k>=0) S.rsel.splice(k,1); else if(S.rsel.length<4) S.rsel.push(rc.id); saveS(); renderSetup(); flash('c3'); });
+      if(k>=0) S.rsel.splice(k,1); else if(S.rsel.length<4) S.rsel.push(rc.id); const full=k<0&&S.rsel.length>=4; saveS(); renderSetup(); if(full) flash('c3'); });
     const t=document.createElement('div'); t.className='rcTools';
     mkBtn(t,'chip sm',rc.ok?'고치기':'확인하기',e=>{ e.stopPropagation(); openCheck(rc); });
     if(rc.st==='nokey'||rc.st==='fail') mkBtn(t,'chip sm','다시 분석',e=>{ e.stopPropagation(); runGem(rc); });
