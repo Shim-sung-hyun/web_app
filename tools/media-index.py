@@ -120,6 +120,38 @@ STYLE = {  # 폴더마다 그림풍(목록이 없는 곳)
 for e in (J('contrib/list.json', []) or []):
     ex = {k: e[k] for k in ('by', 'made', 'tool', 'say', 'added') if e.get(k)}
     put('contrib/' + e['file'], e.get('names', []), e.get('kind', '그림'), e.get('style', ''), 'contrib', ex)
+# 010 물질 묶음 그림(materials/parts/<사진id>-<물체 차례>[-<물질>].jpg) — 물체 이름은 010 SCENES에서(2026-12-16 선생님: 체중계가 자료실에 안 보임)
+MAT_KO = {'metal': '쇠', 'glass': '유리', 'plastic': '플라스틱', 'wood': '나무', 'leather': '가죽', 'rubber': '고무',
+          'paper': '종이', 'cloth': '천', 'stone': '돌', 'ceramic': '도자기', 'fabric': '천'}
+def scene_objects():
+    """010/material-sort(-beta).html 의 SCENES → {'shoe-rack-2': ('체중계', '신발장')}"""
+    out = {}
+    for fn in ('010/material-sort.html', '010/material-sort-beta.html'):
+        try: src = open(os.path.join(ROOT, fn), encoding='utf-8').read()
+        except OSError: continue
+        for m in re.finditer(r"\{id:'([\w-]+)',(?:src:[^,]*,)?t:'([^']*)'.*?,o:\[", src):
+            SCN[m.group(1)] = m.group(2)
+            i, depth, k, start = m.end(), 1, 0, None
+            while i < len(src) and depth:
+                ch = src[i]
+                if ch == "'":
+                    j = src.index("'", i + 1)
+                    if depth == 2 and start is not None: out[f'{m.group(1)}-{k}'] = (src[i + 1:j], m.group(2)); k += 1; start = None
+                    i = j
+                elif ch == '[':
+                    depth += 1
+                    if depth == 2: start = i
+                elif ch == ']': depth -= 1
+                i += 1
+    return out
+SCN = {}   # 010 사진(장면) id → 제목
+OBJ = scene_objects()
+for fn in sorted(os.listdir(os.path.join(M, 'materials/parts'))) if os.path.isdir(os.path.join(M, 'materials/parts')) else []:
+    mm = re.match(r'(.+?-\d+)(?:-(intro|[a-z]+))?\.(jpg|png|webp)$', fn)
+    if not mm or mm.group(1) not in OBJ: continue
+    obj, photo = OBJ[mm.group(1)]
+    nm = [obj, photo, '물질'] + ([MAT_KO[mm.group(2)]] if mm.group(2) in MAT_KO else [])
+    put('materials/parts/' + fn, nm, '그림', '물질 묶음 그림(010)', 'materials', {'part': mm.group(2) or ''})
 # 남은 파일 — 폴더 그림풍 + 파일 이름
 for r, ds, fs in os.walk(M):
     rel_r = os.path.relpath(r, M).replace(os.sep, '/')
@@ -162,6 +194,35 @@ items = sorted((e for e in cat.values() if e['path'].startswith(('code:', 'voice
                key=lambda e: e['path'])   # 차림표에만 있고 파일이 없는 것(옛 무대의 받지 못한 소품 등)은 뺌
 for e in items:
     e['names'] = [n for n in e['names'] if n and n.strip()]
+
+# 한글 이름이 없는 파일에 이름 붙이기(2026-12-16 선생님: 영어로 된 것도 한글로 찾게, 저절로)
+#  ① 사진 모음 id(photos.json 제목) ② 010 물체·장면(SCENES) ③ synonyms.json "auto"(tools/name-fill.py가 Cloudflare AI로 채움)
+PHT = {p['id']: p.get('title', '') for p in (J('photos/photos.json', {}) or {}).get('photos', [])}
+AUTO = syn.get('auto', {})
+HAN = re.compile('[가-힣]')
+for e in items:
+    if e['group'] in ('voice', 'code') or e['kind'] == '소리' or any(HAN.search(n) for n in e['names']): continue
+    stem = os.path.splitext(os.path.basename(e['path']))[0].lower()
+    add = []
+    m = re.search(r'photos/([a-z0-9-]+)/', e['path'])
+    if m and PHT.get(m.group(1)): add.append(PHT[m.group(1)])
+    base = stem
+    while True:   # 날짜·old 꼬리를 떼고, 끝 조각을 하나씩 떼며 010 물체 → 장면 → 사진 모음 순으로 찾음
+        b2 = re.sub(r'-(old\d*|\d{8}[a-z]?|intro)$', '', base)
+        if b2 == base: break
+        base = b2
+    parts = base.split('-')
+    for n in range(len(parts), 0, -1):
+        k = '-'.join(parts[:n])
+        if k in OBJ: add += [OBJ[k][0], OBJ[k][1]]; break
+        if k in SCN or 'w-' + k in SCN: add.append(SCN.get(k) or SCN['w-' + k]); break
+        if k in PHT and PHT[k]: add.append(PHT[k]); break
+    for k in (stem, base, (e['names'] or [''])[0]):
+        v = AUTO.get(k)
+        if v: add += v if isinstance(v, list) else [v]
+    for p in parts:
+        if p in MAT_KO: add.append(MAT_KO[p])
+    e['names'] += [n for n in dict.fromkeys(add) if n and n not in e['names']]
 
 
 def write():
