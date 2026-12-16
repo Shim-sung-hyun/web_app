@@ -1910,13 +1910,15 @@ function geminiPic(it){ if(!it||!it.sc||it.oi==null||!it.box||typeof SC==='undef
   return PARTB+k+(!whole&&PARTS[k].m.includes(it.m)?'-'+it.m:'')+'.webp'; }
 function objCard(it,s,cls){ if(typeof it==='string') it={a:it}; const c=document.createElement('div'); c.className='oc'+(cls?' '+cls:''); c.dataset.a=it.a; c.style.width=c.style.height=s+'px'; c.innerHTML=thumbHTML(it,s-22); return c; }
 function matCard(m,s,cls){ const c=document.createElement('div'); c.className='mc'+(cls?' '+cls:''); c.dataset.m=m; c.style.width=s+'px'; c.innerHTML='<div class="tex" style="background-image:'+texOf(m).replace(/"/g,"'")+'"></div><div class="lab" style="font-size:'+Math.max(14,Math.min(s*(MAT[m].label.length>2?0.15:0.19),36))+'px">'+MAT[m].label+'</div>'; return c; }
-/* 보기 카드 줄: 세로 화면이고 3장 넘으면 두 줄 */
+/* 보기 카드 줄: 세로 화면이고 3장 넘으면 여러 줄 — 카드가 가장 크게 되는 줄 수로(늘 두 줄이면 다섯 장이 세 줄이 되어 카드가 아주 작았음, 2026-12-16) */
+function optCols(n,cs,gap){ if(!(portrait()&&n>3)) return n; const W=area().w; for(let r=1;r<=n;r++){ const c=Math.ceil(n/r); if(c*cs+(c-1)*gap+8<=W+0.5) return c; } return 1; }
 function optRow(n,cs,gap){ const row=document.createElement('div'); row.className='opts'; row.style.columnGap=gap+'px';
-  if(portrait()&&n>3){ row.style.flexWrap='wrap'; row.style.maxWidth=(cs*2+gap+8)+'px'; row.style.rowGap=gap+'px'; } return row; }
+  const c=optCols(n,cs,gap); if(c<n){ row.style.flexWrap='wrap'; row.style.maxWidth=(cs*c+gap*(c-1)+8)+'px'; row.style.rowGap=gap+'px'; } return row; }
 /* 보기 카드 줄 전체 높이(세로 화면에서 두 줄이 되면 두 줄 높이) — 그림 높이를 정할 때 빼서 아래가 잘리지 않게 */
-function optH(n,cs,gap,lab){ const cols=(portrait()&&n>3)?2:n, rows=Math.ceil(n/cols); return rows*(cs+(lab?58:0))+(rows-1)*gap; }
-function optSize(n,availW,availH,gap,lab){ const cols=(portrait()&&n>3)?2:n, rows=Math.ceil(n/cols);
-  return Math.max(70,Math.min((availW-gap*(cols-1))/cols-8, (availH-gap*(rows-1))/rows-(lab?58:0), lab?230:250)); }
+function optH(n,cs,gap,lab){ const cols=optCols(n,cs,gap), rows=Math.ceil(n/cols); return rows*(cs+(lab?58:0))+(rows-1)*gap; }
+function optSize(n,availW,availH,gap,lab){ const fit=cols=>{ const rows=Math.ceil(n/cols); return Math.min((availW-gap*(cols-1))/cols-8, (availH-gap*(rows-1))/rows-(lab?58:0), lab?230:250); };
+  let best=fit(n); if(portrait()&&n>3) for(let r=2;r<=n;r++) best=Math.max(best,fit(Math.ceil(n/r)));
+  return Math.max(70,best); }
 
 /* ---- 1. 보기: 물체 → "의자예요." → 물질 카드가 옆에 이어지며 "나무로 만들었어요." ---- */
 async function stepShow(it,tok){

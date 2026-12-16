@@ -152,7 +152,17 @@ def build_hit(idx, keys=None, C=40):
             for c in range(C):
                 for i in order:
                     if cov[i, r, c] > 0.3: best[r, c] = i; break
-        v['hit'] = [''.join(str(best[r, c]) if mx[r, c] > 0.12 else '.' for c in range(C)) for r in range(rows)]
+        keep = mx > 0.12
+        if v.get('hitadd'):   # 손으로 정한 자리(흰 시트·가는 줄처럼 칸 지도에 잘 안 잡히는 물질, 2026-12-16) — 물체가 있는 칸이면 그 물질로
+            al = np.asarray(Image.open(P + k + '.webp').convert('RGBA').split()[-1].resize((C, rows), Image.BOX)) / 255.
+            for m, boxes in v['hitadd'].items():
+                if m not in v['m']: continue
+                for bx in boxes:
+                    for r in range(rows):
+                        for c in range(C):
+                            if bx[0] <= (c + .5) / C < bx[2] and bx[1] <= (r + .5) / rows < bx[3] and al[r, c] > 0.5:
+                                best[r, c] = v['m'].index(m); keep[r, c] = True
+        v['hit'] = [''.join(str(best[r, c]) if keep[r, c] else '.' for c in range(C)) for r in range(rows)]
 
 
 def save_idx(idx): json.dump(idx, open(P + 'index.json', 'w'), ensure_ascii=False, separators=(',', ':'))
@@ -231,10 +241,12 @@ def main():
     keys = a.key.split(',')
     for k in keys:
         for suf, img in out.items(): save_part(P + k + suf + '.webp', img)
-        old_pb = (idx.get(k) or {}).get('pb')
+        old_pb = (idx.get(k) or {}).get('pb'); old_ha = (idx.get(k) or {}).get('hitadd')
         idx[k] = {'w': base.shape[1], 'h': base.shape[0], 'm': [m for m in mats if m not in ('base', 'ref', '-', 'intro')]}
         if old_pb:   # 같은 물질 부분 자리(물질 고르기 깜빡임) — 그림을 바꿨으면 자리가 맞는지 다시 봄
             idx[k]['pb'] = old_pb; print('  ', k, 'pb(부분 자리) 그대로 둠 — 새 그림에 맞는지 확인')
+        if old_ha:
+            idx[k]['hitadd'] = old_ha; print('  ', k, 'hitadd(손으로 정한 칸) 그대로 둠 — 새 그림에 맞는지 확인')
         if 'intro' in mats: idx[k]['intro'] = 1
         if a.dash: idx[k]['dash'] = 1
     build_hit(idx, set(keys)); save_idx(idx)
