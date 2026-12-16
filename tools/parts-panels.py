@@ -5,7 +5,7 @@
 이 도구가 하는 일:
   1. 칸을 나누고(가로 줄 수×세로 줄 수) 글자 줄을 잘라 냄, 모든 칸을 원래 물체 자리로 똑같이 자름
   2. 흐린 정도를 고르게: 원래 칸과 견줘 흐리게 된 곳만 골라 원래 진하기의 6%(--fade)로, --zero 물질은 0%(흰색)
-  3. media/materials/parts/<키>.jpg, <키>-<물질>.jpg 로 넣고 index.json(w·h·m)과 칸 지도(hit, '같은 물질 찾기'에서 누른 곳의 물질)를 고침
+  3. media/materials/parts/<키>.webp, <키>-<물질>.webp(흰 바탕은 투명, 2026-12-16) 로 넣고 index.json(w·h·m)과 칸 지도(hit, '같은 물질 찾기'에서 누른 곳의 물질)를 고침
 키 = <사진 id>-<물체 차례 oi> (예: washbasin-0). 물질은 칸 차례대로, 원래 물체 칸은 base, 안 쓰는 칸은 -
   (바퀴처럼 칸 1이 차 전체이고 칸 2가 쓸 그림이면 'ref,base,rubber,metal' — ref 칸은 흐림을 견줄 때만 씀)
 
@@ -13,7 +13,7 @@
   python3 tools/parts-panels.py 그림.png --key washbasin-0 --grid 1x3 --mats base,ceramic,metal --zero ceramic,metal
   python3 tools/parts-panels.py 그림.png --key board-0 --grid 2x2 --mats base,glass,metal,plastic
   python3 tools/parts-panels.py --hit            칸 지도만 다시(그림을 손으로 고친 뒤)
-  --gray      점선을 모두 옅은 회색 하나로 · 칸 이름 intro = 처음 보여 줄 색 그림(<키>-intro.jpg)
+  --gray      점선을 모두 옅은 회색 하나로 · 칸 이름 intro = 처음 보여 줄 색 그림(<키>-intro.webp)
   --dash      점선 방식 그림(2026-12-15~): 흐림 고르기 안 함, 칸 지도에서 점선 뺌
   --card      칸이 둥근 카드(제목 태그) 모양일 때 — 빈 카드(-) 하나가 있어야 함
   base가 없으면(물질 칸만 있으면) 물질 칸을 모아 원래 물체 그림을 만듦(점선 방식)
@@ -26,6 +26,20 @@ import argparse, json, os, sys
 import numpy as np
 from PIL import Image, ImageDraw
 import cv2
+import importlib.util as _u
+_s = _u.spec_from_file_location('white_bg', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'white-bg.py')); WB = _u.module_from_spec(_s); _s.loader.exec_module(WB)
+
+
+def rd_gray(path):
+    """묶음 그림(투명 바탕 webp, 2026-12-16)을 흰 바탕에 얹은 회색조로"""
+    im = Image.open(path).convert('RGBA'); bg = Image.new('RGBA', im.size, (255, 255, 255, 255)); bg.alpha_composite(im)
+    return np.asarray(bg.convert('L'))
+
+
+def save_part(path, bgr):
+    """흰 바탕을 투명하게 webp로(앱은 .webp를 부름, 선생님 2026-12-16: 그림 바탕은 모두 투명)"""
+    im = Image.fromarray(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)); out = WB.clear(im) or im.convert('RGBA')
+    out.save(path, 'WEBP', quality=90, method=6)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 P = os.path.join(ROOT, 'media/materials/parts/')
@@ -125,10 +139,10 @@ def build_hit(idx, keys=None, C=40):
     for k, v in idx.items():
         if keys and k not in keys: continue
         rows = max(1, round(C * v['h'] / v['w']))
-        db = cv2.dilate(255 - cv2.imread(P + k + '.jpg', 0).astype(np.float32), np.ones((7, 7)))
+        db = cv2.dilate(255 - rd_gray(P + k + '.webp').astype(np.float32), np.ones((7, 7)))
         cov = []
         for m in v['m']:
-            a = 255 - cv2.imread(P + k + '-' + m + '.jpg', 0).astype(np.float32)
+            a = 255 - rd_gray(P + k + '-' + m + '.webp').astype(np.float32)
             real = ((a > 22) & (a > 0.5 * db)).astype(np.uint8) * 255
             if v.get('dash'): real = cv2.morphologyEx(real, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))   # 점선 빼기
             cov.append(np.asarray(Image.fromarray(real).resize((C, rows), Image.BOX)) / 255.)
@@ -216,7 +230,7 @@ def main():
         out['-' + m] = cv[m] if a.dash else fade(cv[m], ref, 0 if m in zero else a.fade)
     keys = a.key.split(',')
     for k in keys:
-        for suf, img in out.items(): cv2.imwrite(P + k + suf + '.jpg', img, [cv2.IMWRITE_JPEG_QUALITY, 88])
+        for suf, img in out.items(): save_part(P + k + suf + '.webp', img)
         old_pb = (idx.get(k) or {}).get('pb')
         idx[k] = {'w': base.shape[1], 'h': base.shape[0], 'm': [m for m in mats if m not in ('base', 'ref', '-', 'intro')]}
         if old_pb:   # 같은 물질 부분 자리(물질 고르기 깜빡임) — 그림을 바꿨으면 자리가 맞는지 다시 봄
