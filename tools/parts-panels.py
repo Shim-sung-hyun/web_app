@@ -13,6 +13,7 @@
   python3 tools/parts-panels.py 그림.png --key washbasin-0 --grid 1x3 --mats base,ceramic,metal --zero ceramic,metal
   python3 tools/parts-panels.py 그림.png --key board-0 --grid 2x2 --mats base,glass,metal,plastic
   python3 tools/parts-panels.py --hit            칸 지도만 다시(그림을 손으로 고친 뒤)
+  --gray      점선을 모두 옅은 회색 하나로 · 칸 이름 intro = 처음 보여 줄 색 그림(<키>-intro.jpg)
   --dash      점선 방식 그림(2026-12-15~): 흐림 고르기 안 함, 칸 지도에서 점선 뺌
   --card      칸이 둥근 카드(제목 태그) 모양일 때 — 빈 카드(-) 하나가 있어야 함
   base가 없으면(물질 칸만 있으면) 물질 칸을 모아 원래 물체 그림을 만듦(점선 방식)
@@ -70,7 +71,7 @@ def compose(cells, mats):
     옅은 회색 가는 점선은 빼고(시곗바늘처럼 가늘어도 진하면 남김), 유리 뒤 글자판도 살아남게"""
     h, w = np.asarray(cells[0]).shape[:2]; best = np.zeros((h, w), np.float32); out = np.full((h, w, 3), 255, np.uint8)
     for p, m in zip(cells, mats):
-        if m in ('-', 'ref', 'base'): continue
+        if m in ('-', 'ref', 'base', 'intro'): continue
         a = np.asarray(p); hsv = cv2.cvtColor(a, cv2.COLOR_RGB2HSV); g = cv2.cvtColor(a, cv2.COLOR_RGB2GRAY).astype(np.float32); sat = hsv[..., 1].astype(np.float32)
         raw = (((g < 246) | (sat > 25)).astype(np.uint8)) * 255
         op = cv2.morphologyEx(raw, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))) > 0
@@ -78,6 +79,16 @@ def compose(cells, mats):
         ink = np.where(keep, (255 - g) + sat * 0.5 + 1, 0)
         sel = ink > best; best[sel] = ink[sel]; out[sel] = a[sel]
     return Image.fromarray(out)
+
+
+def gray_dash(c):
+    """점선(가는 선)만 옅은 회색 하나로 — 물질 덩어리는 그대로 둠"""
+    hsv = cv2.cvtColor(c, cv2.COLOR_BGR2HSV); g = cv2.cvtColor(c, cv2.COLOR_BGR2GRAY).astype(np.float32)
+    nw = ((g < 240) | (hsv[..., 1] > 30)).astype(np.uint8)
+    blob = cv2.dilate(cv2.morphologyEx(nw, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))), np.ones((5, 5), np.uint8)) > 0
+    d = (nw > 0) & ~blob
+    al = np.clip((250 - g) / 70, 0, 1)[..., None]; o = c.astype(np.float32); t = 255 * (1 - al) + 180 * al
+    o[d] = t[d]; return o.astype(np.uint8)
 
 
 def content_top(p):
@@ -141,6 +152,7 @@ def main():
     ap.add_argument('--dash', action='store_true')   # 점선 방식(다른 물질은 회색 점선만): 그림 손대지 않고, 칸 지도에서 가는 선은 뺌
     ap.add_argument('--inset', type=int)   # --card에서 빈 카드 점선 대신 테두리 안쪽 몇 px로(물체가 카드를 꽉 채울 때 — 버스)
     ap.add_argument('--wipe')   # 칸마다 흰색으로 지울 곳 x0,y0,x1,y1(칸 이름표가 그림에 걸칠 때)
+    ap.add_argument('--gray', action='store_true')   # 점선을 모두 옅은 회색 하나로(빨갛게 물든 점선 등)
     ap.add_argument('--card', action='store_true')   # 칸이 둥근 카드 모양: 카드를 찾아 빈 카드(-)의 점선 네모 안쪽으로 자름
     a = ap.parse_args()
     idx = json.load(open(P + 'index.json'))
@@ -186,7 +198,9 @@ def main():
             cells[i] = Image.fromarray(cv2.cvtColor(c, cv2.COLOR_BGR2RGB))
     if a.dash:   # 칸마다 튀어나온 것(꺼내 그린 고무 링 등)까지 — 칸 가장자리의 나눔 선은 뺌
         u = np.zeros((h, w), bool)
-        for p in cells: q = np.asarray(p.convert('L')) < 240; q[:, :6] = False; q[:, -6:] = False; q[:4] = False; q[-4:] = False; u |= q
+        for p, m in zip(cells, mats):
+            if m == 'intro': continue   # 처음 보여 줄 색 그림은 칸을 꽉 채움 — 자르는 틀은 나머지 칸으로
+            q = np.asarray(p.convert('L')) < 240; q[:, :6] = False; q[:, -6:] = False; q[:4] = False; q[-4:] = False; u |= q
         yy, xx = np.where(u)
     else: yy, xx = np.where(np.asarray(cells[bi].convert('L')) < 240)
     pad = 12
@@ -194,14 +208,16 @@ def main():
     cv = {m: cv2.cvtColor(np.asarray(p.crop(box)), cv2.COLOR_RGB2BGR) for p, m in zip(cells, mats) if m != '-'}
     ref = cv.get('ref', cv['base'])
     base = fade(cv['base'], ref, a.fade) if 'ref' in cv else cv['base']
-    out = {'': base}
+    out = {'': gray_dash(base) if a.gray else base}
     for m in mats:
         if m in ('base', 'ref', '-'): continue
+        if a.gray and m != 'intro': cv[m] = gray_dash(cv[m])
         out['-' + m] = cv[m] if a.dash else fade(cv[m], ref, 0 if m in zero else a.fade)
     keys = a.key.split(',')
     for k in keys:
         for suf, img in out.items(): cv2.imwrite(P + k + suf + '.jpg', img, [cv2.IMWRITE_JPEG_QUALITY, 88])
-        idx[k] = {'w': base.shape[1], 'h': base.shape[0], 'm': [m for m in mats if m not in ('base', 'ref', '-')]}
+        idx[k] = {'w': base.shape[1], 'h': base.shape[0], 'm': [m for m in mats if m not in ('base', 'ref', '-', 'intro')]}
+        if 'intro' in mats: idx[k]['intro'] = 1
         if a.dash: idx[k]['dash'] = 1
     build_hit(idx, set(keys)); save_idx(idx)
     print('넣음', keys, idx[keys[0]]['m'], '칸', xs, ys, '글자 아래', t)

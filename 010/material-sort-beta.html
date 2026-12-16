@@ -151,7 +151,7 @@ body.admin #stage{pointer-events:none}
 .objv .c{-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-size:100% 100%;mask-size:100% 100%}
 .objv.pv{background:#FFF}
 .objv.pv img{inset:0;width:100%;height:100%;object-fit:contain;transition:opacity .5s}
-.objv.pv .pm{opacity:0}.objv.pv .pm.on{opacity:1}
+.objv.pv .pm{opacity:0}.objv.pv .pm.on{opacity:1}.objv.pv .pi{transition:opacity .8s}.objv.pv .pi.off{opacity:0}
 .objv.glow,.objv.right{border:0!important}.objv.glow{box-shadow:0 0 0 5px #E8B84A,0 0 22px rgba(232,184,74,.9)!important}.objv.right{box-shadow:0 2px 10px rgba(40,30,60,.12)!important}
 .objv .spot{position:absolute;border-radius:12px;box-shadow:0 0 0 9999px rgba(24,18,34,.5);outline:3px solid rgba(255,255,255,.9);transition:all .5s ease;pointer-events:none;opacity:0}
 .scene .spot{position:absolute;border-radius:12px;box-shadow:0 0 0 9999px rgba(24,18,34,.58);outline:3px solid rgba(255,255,255,.9);transition:all .6s ease;pointer-events:none;z-index:5}
@@ -2004,7 +2004,7 @@ function stepPhoto(it,tok,kind){
   const st=$('stage'), A=area(), opts=matOptions(it), n=opts.length, gap=Math.max(16,A.w*0.03);
   const cs0=optSize(n,A.w,A.h*0.36,gap,true);
   const bub=document.createElement('div'); bub.className='bubble'; bub.style.padding='8px';
-  let pb; if(it.obj){ const ov=objView(SC[it.sc],it.obj,Math.min(A.w*0.8,900),A.h-optH(n,cs0,gap,true)-80); pb=ov.d; ov.lit(it); if(kind==='mat') (async()=>{ for(let i=0;i<2;i++){ await wait(1000); if(!alive(tok)) return; ov.lit(null); await wait(700); if(!alive(tok)) return; ov.lit(it); } })(); }   /* 물질 고르기: 그 부분을 두 번 깜빡여 어디인지 알림(2026-12-16 선생님) */ else pb=photoBox(it.ph,Math.min(A.w*0.8,900),A.h-optH(n,cs0,gap,true)-80); bub.appendChild(pb);
+  let pb; if(it.obj){ const ov=objView(SC[it.sc],it.obj,Math.min(A.w*0.8,900),A.h-optH(n,cs0,gap,true)-80); pb=ov.d; ov.lit(it); if(kind==='mat') (async()=>{ for(let i=0;i<2;i++){ await wait(i===0&&ov.intro?2400:1000); if(!alive(tok)) return; ov.lit(null); await wait(700); if(!alive(tok)) return; ov.lit(it); } })(); }   /* 물질 고르기: 그 부분을 두 번 깜빡여 어디인지 알림(2026-12-16 선생님) */ else pb=photoBox(it.ph,Math.min(A.w*0.8,900),A.h-optH(n,cs0,gap,true)-80); bub.appendChild(pb);
   const row=optRow(n,cs0,gap); opts.forEach(m=>row.appendChild(matCard(m,cs0,'fadeIn')));
   st.appendChild(bub); st.appendChild(row);
   const cards=[...row.children];
@@ -2146,9 +2146,10 @@ var PARTB=GH+'media/materials/parts/'; var PARTS={};
 fetch(PARTB+'index.json',{cache:'no-cache'}).then(r=>r.ok?r.json():{}).then(a=>{ PARTS=a||{}; if(!RUN) try{ renderSetup(); }catch(e){} }).catch(()=>{});
 function partView(key,set,maxW,maxH){ const k=Math.min(maxW/set.w,maxH/set.h), w=set.w*k, h=set.h*k;
   const d=document.createElement('div'); d.className='objv pv'; d.style.width=w+'px'; d.style.height=h+'px';
-  d.innerHTML='<img class="pb on" src="'+PARTB+key+'.jpg" alt="" draggable="false">'+set.m.map(m=>'<img class="pm" data-m="'+m+'" src="'+PARTB+key+'-'+m+'.jpg" alt="" draggable="false">').join('');
+  d.innerHTML='<img class="pb on" src="'+PARTB+key+'.jpg" alt="" draggable="false">'+set.m.map(m=>'<img class="pm" data-m="'+m+'" src="'+PARTB+key+'-'+m+'.jpg" alt="" draggable="false">').join('')+(set.intro?'<img class="pi" src="'+PARTB+key+'-intro.jpg" alt="" draggable="false">':'');
+  if(set.intro){ const pi=d.querySelector('.pi'); setTimeout(()=>{ pi.classList.add('off'); setTimeout(()=>pi.remove(),900); },1500); }   /* 처음엔 색 있는 물체(빨간 자동차 등)를 잠깐 보여 준 뒤 점선 그림으로(2026-12-16 선생님) */
   const lit=pt=>{ const m=pt&&pt.box&&set.m.includes(pt.m)?pt.m:null; d.querySelectorAll('.pm').forEach(x=>x.classList.toggle('on',x.dataset.m===m)); };
-  return {d,lit}; }
+  return {d,lit,intro:!!set.intro}; }
 /* 제미나이로 그린 물질 묶음 그림이 있으면 자료실 사진·만화풍 그림보다 먼저 씀(2026-12-14 선생님) */
 function partKey(scid,o){ const k=String(scid).replace(/~a$/,'')+'-'+o.oi; return o.oi!=null&&PARTS&&PARTS[k]&&o.parts.every(pt=>!pt.box||PARTS[k].m.includes(pt.m))?k:null; }
 function objView(sc,o,maxW,maxH){ const pkey=partKey(sc.id,o); if(pkey) return partView(pkey,PARTS[pkey],maxW,maxH);
