@@ -201,7 +201,8 @@ def fit_alpha(idx, keys=None):
             im = np.asarray(Image.open(f).convert('RGBA')).copy(); sf = P + 'src/' + os.path.basename(f)[:-5] + '.jpg'
             if os.path.exists(sf):
                 o = np.asarray(Image.open(sf).convert('RGB'))
-                if o.shape[:2] == im.shape[:2]: im[..., :3] = o
+                if o.shape[:2] != im.shape[:2]: im = np.dstack([o, np.full(o.shape[:2], 255, np.uint8)])   # 원본 크기가 바뀜(잘린 곳 이어 붙임) — 원본으로 새로
+                else: im[..., :3] = o
             return im
         ims = [rgba(f) for f in fs]
         hand = P + 'hand/' + k + '.png'   # 선생님이 소품 손질 화면(media/stage/touchup.html)에서 손질해 저장한 투명 지도 — 있으면 그대로 씀
