@@ -2151,12 +2151,14 @@ function partView(key,set,maxW,maxH){ const k=Math.min(maxW/set.w,maxH/set.h), w
   const lit=pt=>{ d.querySelectorAll('.pc').forEach(x=>x.remove()); const m=pt&&pt.box&&set.m.includes(pt.m)?pt.m:null; d.querySelectorAll('.pm').forEach(x=>x.classList.toggle('on',x.dataset.m===m)); };
   /* 모두 찾기(2026-12-16 선생님): 찾은 물질을 하나씩 쌓아 올림 — 앞에 찾은 물질은 그대로, 새 물질 부분만 덧칠해 마지막엔 온전한 물체 */
   const got=[]; let cv=null;
-  const add=async m=>{ if(!set.m.includes(m)||got.includes(m)) return; got.push(m);
+  let chain=Promise.resolve(); const add=m=>chain=chain.then(()=>addNow(m));   /* 빨리 잇달아 눌러도 차례대로 */
+  const addNow=async m=>{ if(!set.m.includes(m)||got.includes(m)) return; got.push(m);
     if(got.length===1){ lit({m,box:1}); }
     try{ const L=await pvMask(PARTB+key+'-'+m+'.jpg'); if(!cv){ const F=got.length>1?await pvMask(PARTB+key+'-'+got[0]+'.jpg'):L; cv=new ImageData(new Uint8ClampedArray(F.d),F.W,F.H); }
-      if(got.length>1){ const Bs=await pvMask(PARTB+key+'.jpg'), S=Bs.W===L.W&&Bs.H===L.H?Bs.d:L.d, o=cv.data; for(let i=0;i<L.W*L.H;i++) if(L.mask[i]){ o[4*i]=S[4*i]; o[4*i+1]=S[4*i+1]; o[4*i+2]=S[4*i+2]; } }   /* 덧칠은 원래 물체 그림에서(유리 뒤 글자판도 그대로 보이게) */
-      const c=document.createElement('canvas'); c.className='pc'; c.width=cv.width; c.height=cv.height; c.getContext('2d').putImageData(cv,0,0); d.appendChild(c);
-      requestAnimationFrame(()=>requestAnimationFrame(()=>{ c.classList.add('on'); setTimeout(()=>{ [...d.querySelectorAll('.pc')].filter(x=>x!==c).forEach(x=>x.remove()); },600); }));
+      if(got.length>1){ const Bs=await pvMask(PARTB+key+'.jpg'), S=Bs.W===L.W&&Bs.H===L.H?Bs.d:L.d, o=cv.data, all=set.m.every(x=>got.includes(x))&&S===Bs.d;   /* 마지막 물질이면 어떤 차례로 눌러도 온전한 물체로 */
+      for(let i=0;i<L.W*L.H;i++) if(all||L.mask[i]){ o[4*i]=S[4*i]; o[4*i+1]=S[4*i+1]; o[4*i+2]=S[4*i+2]; } }   /* 덧칠은 원래 물체 그림에서(유리 뒤 글자판도 그대로 보이게) */
+      const olds=[...d.querySelectorAll('.pc')], c=document.createElement('canvas'); c.className='pc'; c.width=cv.width; c.height=cv.height; c.getContext('2d').putImageData(cv,0,0); d.appendChild(c);
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{ c.classList.add('on'); setTimeout(()=>olds.forEach(x=>x.remove()),600); }));
     }catch(e){ lit({m,box:1}); } };
   return {d,lit,add,intro:!!set.intro}; }
 /* 물질 칸 그림에서 그 물질 부분만 고르기: 흰 바탕과 가는 점선은 빼고 덩어리만 */
