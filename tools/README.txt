@@ -24,6 +24,7 @@
   hooks/media-guard.py  Claude Code hook(.claude/settings.json) — 세션 시작·프롬프트 글 쓸 때 위 둘을 저절로 돌려 알려 줌(사람이 돌릴 일 없음)
  [그림 자르기 — 받은 jpg에서 투명 webp로]
   media/materials/parts/originals.html  010 그림판 원본 목록 — 충분히 된 것 · 모자란 것 · 새로 분해할 것(제안) · 자료실 사진 전체(물체마다 그림판·물질별로 떼어 그린 그림판·앱 조각·앱 그림·자료실 사진, sheets/main.json·scenes-010.json — 앱 SCENES를 옮긴 것이라 자료실을 바꾸면 다시 만듦, 2026-12-17)
+  media/materials/parts/small-pics.html  010 혼자 크게 나오는 그림 — 장면에서 잘라 크게 보이는 물체 중 깨질 염려 큼·조금 흐림·괜찮음(앱에서 보이는 모습 + 장면). 자료는 페이지 안에 넣어 둠 — 앱 장면을 바꾸면 다시 뽑음(앱에서 libScenes·lvObjs·partKey로)
   parts-extend.py  010 묶음 그림의 잘린 위·아래 끝을 sheets/ 원본에서 이어 붙임(2026-12-16, 우쿨렐레·주차 표지판·학교 버스·벽시계2)
   parts-split.py  010 물질별로 떼어 그린 그림판(sheets/, why에 '떼어')에서 물질 조각을 오려 split/<키>-<물질>.webp로(칸 자리 split/boxes.json, 흰 바탕·카드 선·그림자 지움) → index.json split(앱 정리하기·속 보기가 씀, 2026-12-17)
   parts-panels.py  010 물질 묶음 그림(2026-12-14): 제미나이 칸 그림 한 장 → 칸 나누기·글자 줄 자르기·흐림 6%(--zero 물질은 0%)로 맞춤. 점선 그림은 --dash, 둥근 카드 칸은 --card(--inset·--wipe), 원래 물체 칸이 없으면 물질 칸을 겹쳐 만듦, --gray 점선 회색 통일, 칸 이름 intro = 처음 보여 줄 색 그림, --pad N 자를 때 둘레 여백(기본 12), index.json의 hitadd(물질→상자·{p:다각형}, {soft:1}은 물체 윤곽 안 빈 칸 채우기)로 흰 부분·가는 줄처럼 칸 지도에 안 잡히는 자리를 손으로 정함(--hit 때 반영). --alpha: 원래 그림과 점선 그림을 겹쳐 어느 그림에서나 흰 바깥만 투명하게(흰 물체는 안 먹힘), holes 막힌 바탕·shadow/cut 점선 테두리 밖 그림자·erase 네모·keep 손대지 않음, 색은 src/ 원본에서·hand/<키>.png(손질 화면에서 저장)가 있으면 그것(넣을 때 저절로, --key로 몇 개만). 넣는 데 쓴 뭉치그림 원본은 sheets/에 저절로 보관(6개월, list.json until — 따로 넣기 --keep 그림 --key 이름 --why, 목록 --sheets), 칸 그림이 칸 가장자리에 닿으면 '주의'를 띄움(잘렸을 수 있음)

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """물질별로 떼어 그린 그림판(sheets/<키>-YYYYMMDD-*.png, why에 '떼어')에서 물질 조각을 오려 split/<키>-<물질>.webp로.
-칸 자리는 split/boxes.json: {키: [[물질, x0, y0, x1, y1], ...]} (그림판 점 좌표, 칸 제목·이름표는 빼고).
+칸 자리는 split/boxes.json: {키: [[물질, x0, y0, x1, y1(, 그림판 파일)], ...]} (그림판 점 좌표, 칸 제목·이름표는 빼고).
 흰 바탕(바깥과 이어진 흰색)·카드 테두리 선·바닥 그림자(rembg)를 지우고, 막힌 큰 흰 구멍(테 안쪽)도 비움.
 쓰는 법: python3 tools/parts-split.py [키 ...]   (키를 안 주면 모두) → 그다음 index.json의 split은 앱이 쓰도록 이 도구가 고침.
 2026-12-17 정리하기 물질별 나눠 옮기기에서 만듦."""
@@ -9,6 +9,7 @@ from PIL import Image,ImageFilter
 from scipy import ndimage as nd
 from rembg import remove,new_session
 RB=new_session('isnet-general-use')
+GRAYCARD={'shoe-rack-1','water-purifier-1','parking-sign-0'}
 NORB=set();RBONLY={'water-purifier-0-plastic'}   # 흰 물체가 흰 바탕에 붙은 것은 사진 바탕 지우개만
 R=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','media','materials','parts')+'/'
 S=R+'sheets/'
@@ -21,13 +22,16 @@ for k,cols in C.items():
   L=json.load(open(S+'list.json')); fs=[S+x['file'] for x in L if k in x['keys'] and '떼어' in x.get('why','')]
   if not fs: print('그림판 없음',k); continue
   f=fs[-1]; im=np.asarray(Image.open(f).convert('RGB')).astype(int)
-  for m,x0,y0,x1,y1 in cols:
+  im0=im
+  for e in cols:
+    m,x0,y0,x1,y1=e[:5]; im=np.asarray(Image.open(S+e[5]).convert('RGB')).astype(int) if len(e)>5 else im0   # 6번째 = 다른 그림판 파일(묶음 그림의 칸에서)
     a=im[y0:y1,x0:x1]; mn=a.min(2); pt=a.max(2)-mn; H,W=mn.shape
-    white=(mn>240)&(pt<12)
+    wt=226 if k in GRAYCARD else 240   # 회색빛 흰 카드(2026-12-17 새 그림판)
+    white=(mn>wt)&(pt<14)
     lab,n=nd.label(white)
     edge=set(np.unique(np.r_[lab[0],lab[-1],lab[:,0],lab[:,-1]]))-{0}
     bg=np.isin(lab,list(edge))
-    for _ in range(3): bg=bg|(nd.binary_dilation(bg)&(mn>215)&(pt<18))
+    for _ in range(3): bg=bg|(nd.binary_dilation(bg)&(mn>min(215,wt-12))&(pt<18))
     fg=~bg
     # thin lines (card borders, dividers) touching the box edge
     l2,n2=nd.label(fg,structure=np.ones((3,3)))
