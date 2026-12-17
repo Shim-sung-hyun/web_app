@@ -142,6 +142,12 @@ body.admin #stage{pointer-events:none}
 .bin .body img.new{animation:drop .7s ease-out}
 @keyframes drop{from{transform:translateY(-60%) scale(1.3);opacity:0}to{transform:none;opacity:1}}
 .tray{display:flex;justify-content:center;align-items:center}
+/* 정리하기 물질별 나눠 옮기기(2026-12-17 선생님): 물질 상자에 그 물질 조각만 꽉 차게, 아래 칸엔 남은 조각 */
+.bin .body.pc{position:relative;padding:0}
+.bin .body img.piece{position:absolute;left:8px;top:8px;width:calc(100% - 16px);height:calc(100% - 16px);object-fit:contain}
+.gtray{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;border:3px dashed #C9BCE0;border-radius:18px;background:rgba(255,255,255,.55);touch-action:none;cursor:grab}
+.gtray img{max-width:100%;max-height:100%;object-fit:contain;min-width:0;transition:opacity .35s}
+.flyP{position:fixed;z-index:50;pointer-events:none;object-fit:contain;transition:left .8s cubic-bezier(.4,.1,.25,1),top .8s cubic-bezier(.4,.1,.25,1),width .8s cubic-bezier(.4,.1,.25,1),height .8s cubic-bezier(.4,.1,.25,1),opacity .4s}
 /* 사진 수업 */
 .scene{position:relative;border-radius:16px;overflow:hidden;background:#EEE;flex:0 0 auto;box-shadow:0 2px 10px rgba(40,30,60,.12);touch-action:none}
 .scene>img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;user-select:none}
@@ -1815,7 +1821,7 @@ function buildRun(lv,plan,idx){
       else if(k==='in') items=lv>=4?bd.objs.filter(o=>o.parts.some(p=>!p.box)).slice(0,3):[];
       else if(k==='all') items=shuffle(bd.objs.filter(o=>o.ms.length>1)).slice(0,3);
       else if(k==='same') items=sameQs(bd);
-      else items=shuffleNoRepeat(bd.items).slice(0,6); }
+      else items=sortItemsP(bd); }
     else if(k==='all'||k==='in') return;
     else if(k==='show') items=[...bd.items];
     else if(k==='photo') items=photosFor(bd).map(p=>({a:p.a,m:p.m,ph:p}));
@@ -1874,7 +1880,7 @@ function runStep(){
   RUN.token++; clearTimers(); stopVoice(); clearStage(); renderProg(); saveSpot();
   const ph=RUN.phases[RUN.pi], it=ph.items[RUN.ii];
   if(S.intro&&RUN.ii===0&&!(RUN.introSeen=RUN.introSeen||{})[ph.k]){ stageIntro(ph.k,RUN.token,()=>{ RUN.introSeen[ph.k]=1; runStep(); }); return; }   /* 단계 알림(2026-11-21, 008과 같은 꼴) */
-  const P=RUN.bd.photo; ({show:P?stepPShow:stepShow,obj:P?stepPObj:stepObj,mat:P?stepPMat:stepMat,in:stepIn,all:stepAll,same:stepSame,sort:stepSort,photo:stepPhoto})[ph.k](it,RUN.token);
+  const P=RUN.bd.photo; ({show:P?stepPShow:stepShow,obj:P?stepPObj:stepObj,mat:P?stepPMat:stepMat,in:stepIn,all:stepAll,same:stepSame,sort:it&&it.g?stepSortG:stepSort,photo:stepPhoto})[ph.k](it,RUN.token);
 }
 let TIMERS=[]; function later(fn,ms){ TIMERS.push(setTimeout(fn,ms)); } function clearTimers(){ TIMERS.forEach(clearTimeout); TIMERS=[]; }
 const alive=tok=>RUN&&RUN.token===tok&&!S.admin;
@@ -2094,6 +2100,65 @@ function stepSort(it,tok){
   ac.addEventListener('pointerup',endDrag); ac.addEventListener('pointercancel',endDrag);
 }
 
+/* ---- 정리하기 · 물질별 나눠 옮기기(2026-12-17 선생님): 물질마다 떼어 그린 조각(media/materials/parts/split/<키>-<물질>.webp, index.json의 split)이 있는 물체는
+   통째로 아래 칸에 두고 부분마다 묻기 → 맞는 상자를 누르거나 끌면 그 물질 조각만 상자로 날아가 꽉 차게, 아래 칸엔 남은 조각 → 다 옮기면 조각이 모여 다시 물체 "허리띠는 쇠, 가죽으로 만들었어요." ---- */
+function sortItemsP(bd){ const groups=[], used=new Set();
+  (bd.objs||[]).forEach(o=>{ const k=partKey(o.sc,o), sp=k&&PARTS[k].split; if(!sp||groups.length>=3) return;
+    const its=bd.items.filter(x=>x.sc===o.sc&&x.oi===o.oi), ms=[...new Set(its.map(x=>x.m))];
+    if(ms.length<2||!ms.every(m=>sp.includes(m))) return;
+    groups.push({g:1,a:o.a,m:ms[0],sc:o.sc,oi:o.oi,box:o.box,key:k,ms,parts:ms.map(m=>its.find(x=>x.m===m))}); its.forEach(x=>used.add(x)); });
+  const rest=shuffleNoRepeat(bd.items.filter(x=>!used.has(x))).slice(0,Math.max(0,6-groups.reduce((n,g)=>n+g.ms.length,0)));
+  const out=shuffle([...groups,...rest]); return out.length?out:shuffleNoRepeat(bd.items).slice(0,6); }
+function stepSortG(g,tok){
+  const st=$('stage'), A=area(), mats=RUN.bd.mats, set=PARTS[g.key];
+  const th=Math.min(A.h*0.36,300), row=binRow(mats,A,A.h-th-40);
+  const tray=document.createElement('div'); tray.className='gtray'; const tw=Math.min(A.w*0.7,th*1.6); tray.style.width=tw+'px'; tray.style.height=th+'px'; tray.style.padding=(th*0.06)+'px';
+  st.appendChild(row); st.appendChild(tray); tray.style.marginTop='20px';
+  const bins=[...row.children], left=[...g.ms], src=m=>SPLITB+g.key+'-'+m+'.webp', whole=PARTB+g.key+'.webp';
+  const AR={}; g.ms.forEach(m=>{ const i=new Image(); i.onload=()=>{ AR[m]=i.naturalWidth/i.naturalHeight; }; i.src=src(m); });
+  /* 남은 조각: 가로로 긴 조각(버스 몸통·창)은 위아래로, 아니면 두 줄까지 — 칸을 고르게 나눠 작아지지 않게 */
+  const showTray=list=>{ if(!list){ tray.style.display='flex'; tray.innerHTML='<img class="w" src="'+whole+'" alt="" draggable="false">'; return; }
+    const n=list.length, wide=list.reduce((a,m)=>a+(AR[m]||1),0)/Math.max(1,n)>tw/th*0.9, cols=n<2?1:wide?1:Math.min(n,n>3?2:n), rows=Math.ceil(n/cols);
+    tray.style.display='grid'; tray.style.gridTemplateColumns='repeat('+cols+',1fr)'; tray.style.gridTemplateRows='repeat('+rows+',1fr)'; tray.style.placeItems='center';
+    tray.innerHTML=list.map(m=>'<img src="'+src(m)+'" data-m="'+m+'" alt="" draggable="false" style="max-height:'+((th*0.88)/rows-4)+'px">').join(''); };
+  showTray(null);
+  let k=0, wrong=null, helped=false, busy=false, drag=null, done=false;
+  const ask=()=>{ const it=g.parts[k]; return sortAsk(it.a,it.of); };
+  const nag=()=>{ clearTimers(); const kk=k; later(()=>{ if(alive(tok)&&!busy&&k===kk){ if(drag) return nag(); speak(ask()); } },8000);
+    later(()=>{ if(alive(tok)&&!busy&&k===kk){ helped=true; bins.filter(b=>b.dataset.m===g.parts[kk].m).forEach(b=>b.classList.add('glow')); } },16000); };
+  const rect=el=>{ const r=el.getBoundingClientRect(); return {l:r.left,t:r.top,w:r.width,h:r.height}; };
+  const fly=(s,a,b)=>new Promise(res=>{ const f=document.createElement('img'); f.className='flyP'; f.src=s; Object.assign(f.style,{left:a.l+'px',top:a.t+'px',width:a.w+'px',height:a.h+'px'}); document.body.appendChild(f);
+    requestAnimationFrame(()=>requestAnimationFrame(()=>Object.assign(f.style,{left:b.l+'px',top:b.t+'px',width:b.w+'px',height:b.h+'px'}))); setTimeout(()=>{ res(); f.remove(); },850); });
+  speak(ask()).then(()=>{ if(alive(tok)) nag(); });
+  const tryPlace=async b=>{
+    if(busy||done||!alive(tok)) return; const it=g.parts[k];
+    if(b.dataset.m!==it.m){ if(!wrong) wrong=b.dataset.m; return; }   /* 틀리면 반응 없음(정리하기와 같게) */
+    busy=true; clearTimers(); stopVoice(); b.classList.remove('glow'); chime(); logRow('sort',it,wrong,helped||!!wrong); wrong=null; helped=false;
+    const from=tray.querySelector('img.w')||tray.querySelector('img[data-m="'+it.m+'"]')||tray, a=rect(from), body=b.querySelector('.body');
+    body.innerHTML=''; body.classList.add('pc'); const bb=rect(body), to={l:bb.l+8,t:bb.t+8,w:bb.w-16,h:bb.h-16};
+    left.splice(left.indexOf(it.m),1); from.style.opacity=0; if(from.classList.contains('w')) setTimeout(()=>showTray(left),250); else setTimeout(()=>{ if(left.length) showTray(left); else tray.innerHTML=''; },250);
+    await fly(src(it.m),from.classList.contains('w')?{l:a.l+a.w*0.15,t:a.t+a.h*0.15,w:a.w*0.7,h:a.h*0.7}:a,to); if(!alive(tok)) return;
+    body.innerHTML='<img class="piece new" src="'+src(it.m)+'" alt="" draggable="false">';
+    await speak(praise()+' '+sortDone(it.a,it.m,it.of)); if(!alive(tok)) return;
+    k++; if(k<g.parts.length){ busy=false; await wait(400); if(!alive(tok)) return; speak(ask()).then(()=>{ if(alive(tok)) nag(); }); return; }
+    done=true; await wait(700); if(!alive(tok)) return;
+    /* 조각이 모여 다시 물체로 */
+    const tr=rect(tray), tgt={l:tr.l+tr.w*0.2,t:tr.t+tr.h*0.08,w:tr.w*0.6,h:tr.h*0.84};
+    await Promise.all(bins.filter(x=>g.ms.includes(x.dataset.m)).map(x=>{ const im=x.querySelector('img.piece'); if(!im) return; const r=rect(im); im.style.visibility='hidden'; return fly(im.src,r,tgt); }));
+    if(!alive(tok)) return; showTray(null); bins.forEach(x=>{ const bd=x.querySelector('.body'); if(bd.querySelector('img.piece')){ bd.innerHTML=''; bd.classList.remove('pc'); } });
+    g.parts.forEach(it=>(RUN.placed[it.m]=RUN.placed[it.m]||[]).push({a:it.a,sc:it.sc,box:it.box,oi:it.oi,m:it.m}));
+    await speak(allLine(g.a,g.ms)); if(!alive(tok)) return; await wait(1100); if(alive(tok)) nextItem();
+  };
+  bins.forEach(b=>b.addEventListener('pointerdown',()=>{ if(!drag) tryPlace(b); }));
+  tray.addEventListener('pointerdown',e=>{ if(busy||done) return; e.preventDefault(); try{ tray.setPointerCapture(e.pointerId); }catch(_){} drag={x:e.clientX,y:e.clientY,on:false,g:null}; });
+  tray.addEventListener('pointermove',e=>{ if(!drag) return;
+    if(!drag.on&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>10){ drag.on=true; const d=document.createElement('img'); d.className='drag'; d.src=tray.querySelector('img.w')?whole:src(g.parts[k].m); const s=Math.min(th*0.8,220); d.style.width=d.style.height=s+'px'; d.style.objectFit='contain'; document.body.appendChild(d); drag.g=d; tray.style.opacity=.4; }
+    if(drag.on){ drag.g.style.left=e.clientX+'px'; drag.g.style.top=e.clientY+'px'; } });
+  const endDrag=e=>{ if(!drag) return; const d=drag; drag=null; if(d.g) d.g.remove(); tray.style.opacity=1;
+    if(d.on){ const el=document.elementFromPoint(e.clientX,e.clientY); const b=el&&el.closest('.bin'); if(b) tryPlace(b); } };
+  tray.addEventListener('pointerup',endDrag); tray.addEventListener('pointercancel',endDrag);
+}
+
 /* ---- 끝: 마친 묶음 기록 → (문질러 찾기) → 끝 장면. 놀이·끝 장면은 학습 뒤 보상이라 기록하지 않음 ---- */
 function finishBundle(){
   const who=S.stu||'_';
@@ -2172,7 +2237,7 @@ function sceneEl(sc,maxW,maxH){ const k=Math.min(maxW/sc.w,maxH/sc.h), w=sc.w*k,
 const MASKB=GH+'media/materials/masks/'; let MASKS=new Set();
 fetch(MASKB+'index.json',{cache:'no-cache'}).then(r=>r.ok?r.json():[]).then(a=>{ MASKS=new Set(a); }).catch(()=>{});
 /* 물질별 그림 묶음(2026-12-14 선생님, 제미나이로 만듦): media/materials/parts/<사진id>-<물체 차례>.jpg = 흰 바탕 물체, <…>-<물질>.jpg = 그 물질만 원래 색(나머지는 아주 옅게, 가리는 부분은 지움). 있으면 부분 모양보다 먼저 씀 */
-var PARTB=GH+'media/materials/parts/'; var PARTS={};
+var PARTB=GH+'media/materials/parts/'; var PARTS={}; var SPLITB=PARTB+'split/';
 fetch(PARTB+'index.json',{cache:'no-cache'}).then(r=>r.ok?r.json():{}).then(a=>{ PARTS=a||{}; if(!RUN) try{ renderSetup(); }catch(e){} }).catch(()=>{});
 function partView(key,set,maxW,maxH){ const k=Math.min(maxW/set.w,maxH/set.h), w=set.w*k, h=set.h*k;
   const d=document.createElement('div'); d.className='objv pv'; d.style.width=w+'px'; d.style.height=h+'px';
@@ -2323,7 +2388,7 @@ async function stepIn(o,tok){
   const avoid=nearMs(o.sc,o); avoid.delete(hp.m);   /* 속에 함께 있는 다른 물질(정수기 안쪽 플라스틱 등)은 틀린 보기로 내지 않음(2026-12-16) */
   const opts=matOptions({m:hp.m},avoid), n=opts.length, gap=Math.max(16,A.w*0.03), cs=Math.min(optSize(n,A.w,A.h*0.3,gap,true),180), topH=A.h-optH(n,cs,gap,true)-120;
   const top=document.createElement('div'); top.className='inRow';
-  const pk=partKey(o.sc,o), V=pk?partView(pk,PARTS[pk],A.w*0.5,topH):sceneEl(sc,A.w*0.5,topH); if(!src&&pk&&PARTS[pk].m.includes(hp.m)) src=PARTB+pk+'-'+hp.m+'.webp';   /* 속 그림이 없으면 묶음 그림의 그 물질 칸 */ const pan=document.createElement('div'); pan.className='inPan'; pan.style.width=pan.style.height=Math.min(topH,A.w*0.4)+'px';
+  const pk=partKey(o.sc,o), V=pk?partView(pk,PARTS[pk],A.w*0.5,topH):sceneEl(sc,A.w*0.5,topH); if(!src&&pk&&(PARTS[pk].split||[]).includes(hp.m)) src=SPLITB+pk+'-'+hp.m+'.webp';   /* 물질별로 떼어 그린 조각이 있으면 그것(2026-12-17 선생님) */ if(!src&&pk&&PARTS[pk].m.includes(hp.m)) src=PARTB+pk+'-'+hp.m+'.webp';   /* 속 그림이 없으면 묶음 그림의 그 물질 칸 */ const pan=document.createElement('div'); pan.className='inPan'; pan.style.width=pan.style.height=Math.min(topH,A.w*0.4)+'px';
   pan.innerHTML=src?'<img src="'+src+'" alt="" draggable="false">':'<div class="inCap">속</div>';
   top.appendChild(V.d); top.appendChild(pan);
   const go=document.createElement('button'); go.type='button'; go.className='gGo inGo'; go.textContent='열어 보기';
@@ -2535,7 +2600,7 @@ function renderPhotoPick(A){
     note('사진을 '+PM+'장까지 고르세요.');
     const g=document.createElement('div'); g.className='scPick'; A.appendChild(g); const w=note('',true);
     S.csel=S.csel.filter(id=>sceneUnit(SC[id],lv));
-    const L=libScenes(lv), main=Object.keys(MIX[lv]).sort((x,y)=>MIX[lv][y]-MIX[lv][x])[0]; L.sort((x,y)=>lvObjs(y,lv).filter(o=>catOf(o,lv)===main).length-lvObjs(x,lv).filter(o=>catOf(o,lv)===main).length);   /* 그 수준의 주된 물체가 많은 사진 먼저 */ L.sort((x,y)=>{ const i=S.csel.indexOf(x.id), j=S.csel.indexOf(y.id); return (i<0?99:i)-(j<0?99:j); });   /* 고른 사진은 고른 차례대로 맨 위에(2026-12-16 선생님: 넣고 빼기 쉽게) */   /* 수준 3: 물질이 많은 사진 먼저 */
+    const L=libScenes(lv), main=Object.keys(MIX[lv]).sort((x,y)=>MIX[lv][y]-MIX[lv][x])[0]; L.sort((x,y)=>String(x.t||'').localeCompare(String(y.t||''),'ko'));   /* 가나다순(2026-12-17 선생님) */ L.sort((x,y)=>{ const i=S.csel.indexOf(x.id), j=S.csel.indexOf(y.id); return (i<0?99:i)-(j<0?99:j); });   /* 고른 사진은 고른 차례대로 맨 위에(2026-12-16 선생님: 넣고 빼기 쉽게) */   /* 수준 3: 물질이 많은 사진 먼저 */
     L.forEach(sc=>{ const k=S.csel.indexOf(sc.id), u=sceneUnit(sc,lv);
       mkBtn(g,k>=0?'on':'','<img src="'+viewOf(sc).src+'" alt="">'+(k>=0?'<span class="ord">'+(k+1)+'</span>':'')+'<b>'+esc(sc.t)+'</b><span class="ms">'+u.objs.map(o=>esc(o.a)+(o.ms.length>1?'('+o.ms.map(m=>MAT[m].label).join('·')+(o.parts.some(p=>!p.box)?' · 속':'')+')':'')).join(' · ')+'</span>',()=>{
         if(k>=0) S.csel.splice(k,1); else if(S.csel.length>=PM){ w.textContent=PM+'장까지예요. 먼저 고른 것을 눌러 빼고 고르세요.'; return; } else S.csel.push(sc.id);
