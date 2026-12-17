@@ -2819,17 +2819,26 @@ function rubSound(m){ if(!S.sound) return; const c=getCtx(); if(!c) return; if(c
   const s=c.createBufferSource(); s.buffer=b; const f=c.createBiquadFilter(), P=RUBF[m]||['bandpass',2000,1]; f.type=P[0]; f.frequency.value=P[1]*(0.92+Math.random()*0.16); f.Q.value=P[2];
   const e=c.createGain(); e.gain.setValueAtTime(0,t); e.gain.linearRampToValueAtTime(0.1,t+0.02); e.gain.exponentialRampToValueAtTime(0.0005,t+d);
   s.connect(f); f.connect(e); e.connect(c.destination); s.start(t); s.stop(t+d+0.02); }
-/* 크게 키울 때 빈 바탕이 아니라 물건이 있는 곳을 보이게: 그림을 작게 그려 색이 있는 점 하나를 골라 그곳을 기준으로 키움 */
-function zoomAim(z){ const img=z&&z.querySelector('img'); if(!img) return;
-  const go=()=>{ try{ const N=64, c=document.createElement('canvas'); c.width=c.height=N; const x=c.getContext('2d'), w=img.naturalWidth, h=img.naturalHeight; if(!w||!h) return;
-    const k=Math.min(N/w,N/h), dw=w*k, dh=h*k; x.drawImage(img,(N-dw)/2,(N-dh)/2,dw,dh); const d=x.getImageData(0,0,N,N).data, L=[];
-    for(let yy=10;yy<N-10;yy++) for(let xx=10;xx<N-10;xx++){ const i=(yy*N+xx)*4; if(d[i+3]>200&&d[i]+d[i+1]+d[i+2]<700) L.push([xx,yy]); }
-    if(!L.length) return; const q=L[Math.floor(Math.random()*L.length)]; z.style.transformOrigin=(q[0]/N*100)+'% '+(q[1]/N*100)+'%'; }catch(e){} };
-  if(img.complete&&img.naturalWidth) go(); else img.addEventListener('load',go,{once:true}); }
+/* 크게 키울 때 어디를 보일지: 그림을 작게 그려 놓고, 키웠을 때 보이는 칸마다 밝기가 얼마나 고르지 않은지(무늬·테두리)를 셈 →
+   한 가지 색만 보이는 곳은 빼고, 고르지 않은 곳 가운데 하나를 고름(2026-12-17 선생님 '단색만 보이는 경우는 없도록') */
+function zoomAim(z,Z){ const el=z&&z.firstElementChild; if(!el) return; const N=96, R=1+2*0.15/0.7;   /* 판은 그림 칸보다 사방 0.15/0.7 더 넓음 */
+  const go=src=>{ try{ const c=document.createElement('canvas'); c.width=c.height=N; const x=c.getContext('2d');
+      const bw=el.clientWidth||1, k=N/bw;
+      if(el.tagName==='IMG'){ const w=src.naturalWidth, h=src.naturalHeight, f=Math.min(N/w,N/h); x.drawImage(src,(N-w*f)/2,(N-h*f)/2,w*f,h*f); }
+      else { const cs=getComputedStyle(el), sz=cs.backgroundSize.split(' ').map(parseFloat), ps=cs.backgroundPosition.split(' ').map(parseFloat); x.drawImage(src,ps[0]*k,ps[1]*k,sz[0]*k,sz[1]*k); }
+      const d=x.getImageData(0,0,N,N).data, Lm=(px,py)=>{ if(px<0||py<0||px>=N||py>=N) return [255,0]; const i=(py*N+px)*4, a=d[i+3]/255; return [(0.3*d[i]+0.59*d[i+1]+0.11*d[i+2])*a+255*(1-a),a]; };
+      const C=[]; for(let gy=1;gy<15;gy++) for(let gx=1;gx<15;gx++){ const ox=gx/15, oy=gy/15;
+        const x0=ox+(-(R-1)/2-ox)/Z, x1=ox+(1+(R-1)/2-ox)/Z, y0=oy+(-(R-1)/2-oy)/Z, y1=oy+(1+(R-1)/2-oy)/Z;
+        let n=0, sm=0, sq=0, wh=0, op=0; for(let j=0;j<8;j++) for(let i=0;i<8;i++){ const [v,a]=Lm(Math.floor((x0+(x1-x0)*(i+.5)/8)*N),Math.floor((y0+(y1-y0)*(j+.5)/8)*N)); n++; sm+=v; sq+=v*v; if(v>247) wh++; if(a>0.8&&v<=247) op++; }
+        const sd=Math.sqrt(Math.max(0,sq/n-(sm/n)**2)); C.push([sd*(op/n)*(op/n>=0.45&&wh/n<=0.6?3:1),ox,oy,op/n]); }   /* 칠한 부분(불투명)이 넉넉하고 무늬가 있는 곳 — 점선만 있는 곳(속이 투명)은 뺌 */
+      C.sort((a,b)=>b[0]-a[0]); if(!C.length||C[0][0]<=0) return;   /* 칠한 부분이 작은 그림(압력계 등)도 가장 나은 곳으로 */ const top=C.filter(q=>q[0]>=Math.max(8,C[0][0]*0.6)); const L=top.length?top:C.slice(0,3), q=L[Math.floor(Math.random()*L.length)];
+      z.style.transformOrigin=(q[1]*100)+'% '+(q[2]*100)+'%'; }catch(e){} };
+  if(el.tagName==='IMG'){ if(el.complete&&el.naturalWidth) go(el); else el.addEventListener('load',()=>go(el),{once:true}); }
+  else { const u=(getComputedStyle(el).backgroundImage.match(/url\("?(.*?)"?\)/)||[])[1]; if(!u) return; const im=new Image(); im.onload=()=>go(im); im.src=u; } }
 function playRub(tok){
   /* 가려진 물건 맞히기(2026-12-17 선생님 '활동성·재미가 별로'): 물질 판 밑에 그 물질로 만든 물건 하나. 문지르면 사각사각·반짝이,
      조금 보이면 "무엇일까요?" — 아래 그림 셋 가운데 고름(틀린 그림은 흐려지고, 두 번 틀리면 맞는 그림이 빛남). 맞히면 판이 다 열리고 "○○는 ○로 만들었어요." */
-  const st=$('stage'), A=area(), bd=RUN.bd, mats=bd.mats, n=mats.length, gap=Math.max(14,A.w*0.02);
+  const st=$('stage'), A=area(), bd=RUN.bd, mats=bd.mats.filter(m=>bd.items.some(x=>x.m===m)), n=mats.length, gap=Math.max(14,A.w*0.02);   /* 물건이 없는 물질(속 물질 등)은 판을 만들지 않음 */
   const chH=Math.min(A.h*0.24,170), H=A.h-chH-gap;
   const cols=portrait()?Math.min(n,2):n, rows=Math.ceil(n/cols);
   const s=Math.min((A.w-gap*(cols-1))/cols-6,(H-gap*(rows-1))/rows-6,340);
@@ -2843,9 +2852,9 @@ function playRub(tok){
     const its=bd.items.filter(x=>x.m===m), it=its[Math.floor(Math.random()*its.length)];
     const p=document.createElement('div'); p.className='sp'; p.style.width=p.style.height=s+'px';
     /* 수준이 높을수록 크게 키워 일부분만 보이게(2026-12-17 선생님 — 추측하기 쉽지 않게). 맞히면 줄어들며 전체가 보임 */
-    const Z={1:1,2:3,3:5,4:10}[S.level]||1, ox=40+Math.random()*20, oy=40+Math.random()*20;   /* 2026-12-17 선생님: 1 그대로·2 3배·3 5배·4 10배 */
+    const Z={1:1,2:2.5,3:4,4:7}[S.level]||1, ox=40+Math.random()*20, oy=40+Math.random()*20;   /* 2026-12-17 선생님: 1 그대로·2 2.5배·3 4배·4 7배 */
     p.innerHTML='<div class="under"><div class="zm" style="transform:scale('+Z+');transform-origin:'+ox+'% '+oy+'%">'+thumbHTML(it,s*0.7,1)+'</div></div><span class="nm">'+MAT[m].label+'</span>';
-    if(Z>1) zoomAim(p.querySelector('.zm'));
+    if(Z>1) requestAnimationFrame(()=>zoomAim(p.querySelector('.zm'),Z));
     const cv=document.createElement('canvas'), dpr=Math.min(2,window.devicePixelRatio||1); cv.width=Math.round(s*dpr); cv.height=Math.round(s*dpr); p.appendChild(cv); g.appendChild(p);
     const cx=cv.getContext('2d'), im=new Image();
     im.crossOrigin='anonymous'; im.onload=()=>{ if(!P.open) cx.drawImage(im,0,0,cv.width,cv.height); }; im.src=lidTex(m).slice(5,-2);
