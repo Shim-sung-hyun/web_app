@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>정리하기 견본 — 허리띠</title>
+<style>
+:root{--sci:#6A4C9C;--sci-d:#4E3478;--sci-l:#EEE8F6;--sci-m:#C9BCE0;--bg:#F6F4F8;--card:#fff;--ink:#2B2838;--muted:#6B6777;--line:#E2DCEB;--bubble:#EAF3FC;--bubble-b:#BCD6EF;--ok:#3E8E63}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font-family:"Noto Sans KR","Apple SD Gothic Neo",sans-serif;display:flex;flex-direction:column;align-items:center}
+.wrap{width:100%;max-width:980px;padding:14px 16px 20px;display:flex;flex-direction:column;gap:14px;min-height:100%}
+.note{font-size:13px;color:var(--muted)}
+.q{background:var(--bubble);border:2px solid var(--bubble-b);border-radius:16px;padding:12px 18px;font-size:clamp(20px,3.2vw,28px);font-weight:700;text-align:center;min-height:62px;display:flex;align-items:center;justify-content:center;gap:10px}
+.q button{border:0;background:none;font-size:24px;cursor:pointer;padding:0 4px}
+.mats{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.mat{background:var(--card);border:3px solid var(--line);border-radius:18px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;height:clamp(210px,32vh,300px);position:relative;transition:border-color .2s}
+.mat:hover{border-color:var(--sci-m)}
+.mat .head{display:flex;align-items:center;gap:10px}
+.mat .head img{width:54px;height:54px;border-radius:12px;object-fit:cover}
+.mat .head b{font-size:28px}
+.mat .slot{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center}
+.mat .slot img{max-width:92%;max-height:100%;object-fit:contain}
+.mat.done{border-color:var(--ok);cursor:default}
+.mat.shake{animation:sh .45s}
+@keyframes sh{20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+.stage{background:var(--card);border:3px dashed var(--sci-m);border-radius:18px;flex:1;min-height:clamp(220px,34vh,340px);display:flex;align-items:center;justify-content:center;position:relative}
+.stage img{max-width:70%;max-height:clamp(190px,30vh,310px);object-fit:contain;transition:opacity .35s}
+.fly{position:fixed;z-index:5;pointer-events:none;transition:all .8s cubic-bezier(.4,.1,.25,1);object-fit:contain}
+.end{display:none;justify-content:center}
+.end button{font:inherit;font-size:24px;font-weight:700;background:var(--sci);color:#fff;border:0;border-radius:16px;padding:12px 34px;cursor:pointer}
+.again{font:inherit;font-size:14px;background:none;border:1px solid var(--line);border-radius:10px;padding:6px 12px;cursor:pointer;color:var(--muted)}
+.row{display:flex;justify-content:space-between;align-items:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="row"><span class="note">정리하기 견본 (허리띠 하나만)</span><button class="again" onclick="start()">처음부터</button></div>
+  <div class="q" id="q"></div>
+  <div class="mats">
+    <div class="mat" id="m-metal" data-m="metal"><div class="head"><img src="../media/materials/metal-s1.webp" alt=""><b>쇠</b></div><div class="slot"></div></div>
+    <div class="mat" id="m-leather" data-m="leather"><div class="head"><img src="../media/materials/leather-s1.webp" alt=""><b>가죽</b></div><div class="slot"></div></div>
+  </div>
+  <div class="stage" id="stage"><img id="obj" alt="허리띠"></div>
+  <div class="end" id="end"><button onclick="finish()">다 했어요</button></div>
+</div>
+<script>
+const P='../media/materials/parts/';
+const IMG={whole:P+'belt-2-0.webp',metal:P+'split/belt-2-0-metal.webp',leather:P+'split/belt-2-0-leather.webp'};
+const STEPS=[{m:'metal',ask:'허리띠의 고리는 어떤 물질로 만들었을까요?',left:IMG.leather},
+             {m:'leather',ask:'허리띠의 줄은 어떤 물질로 만들었을까요?',left:''}];
+let step=0,busy=false;
+const $=id=>document.getElementById(id);
+Object.values(IMG).forEach(s=>{const i=new Image();i.src=s});
+
+function say(t){$('q').innerHTML='<span>'+t+'</span><button aria-label="다시 듣기" onclick="speak(\''+t+'\')">🔊</button>';speak(t)}
+function speak(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';u.rate=.9;speechSynthesis.speak(u)}catch(e){}}
+
+function start(){
+  step=0;busy=false;
+  document.querySelectorAll('.fly').forEach(e=>e.remove());
+  document.querySelectorAll('.mat').forEach(m=>{m.classList.remove('done');m.querySelector('.slot').innerHTML=''});
+  $('obj').src=IMG.whole;$('obj').style.opacity=1;$('end').style.display='none';
+  say(STEPS[0].ask);
+}
+function box(el){const r=el.getBoundingClientRect();return{l:r.left,t:r.top,w:r.width,h:r.height}}
+function fly(src,from,to,cb){
+  const f=document.createElement('img');f.className='fly';f.src=src;
+  Object.assign(f.style,{left:from.l+'px',top:from.t+'px',width:from.w+'px',height:from.h+'px'});
+  document.body.appendChild(f);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>Object.assign(f.style,{left:to.l+'px',top:to.t+'px',width:to.w+'px',height:to.h+'px'})));
+  setTimeout(()=>{cb&&cb();f.remove()},850);
+}
+function slotBox(m){const s=$('m-'+m).querySelector('.slot');const r=box(s);const h=Math.min(r.h,innerHeight*.24,230);return{l:r.l+r.w*.04,t:r.t+(r.h-h)/2,w:r.w*.92,h}}
+
+document.querySelectorAll('.mat').forEach(el=>el.onclick=()=>{
+  if(busy||step>=STEPS.length)return;
+  const s=STEPS[step],m=el.dataset.m;
+  if(m!==s.m){el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');speak('다시 생각해 볼까요?');return}
+  busy=true;
+  const from=box($('obj'));
+  $('obj').style.opacity=0;
+  setTimeout(()=>{if(s.left){$('obj').src=s.left;$('obj').style.opacity=1}},300);
+  fly(IMG[m],from,slotBox(m),()=>{
+    el.querySelector('.slot').innerHTML='<img src="'+IMG[m]+'" alt="">';el.classList.add('done');
+    speak(m==='metal'?'쇠':'가죽');
+    step++;busy=false;
+    if(step<STEPS.length)setTimeout(()=>say(STEPS[step].ask),700);
+    else setTimeout(combine,1100);
+  });
+});
+
+function combine(){
+  busy=true;
+  const st=box($('stage')),tw=st.w*.5,th=st.h*.8,to={l:st.l+(st.w-tw)/2,t:st.t+(st.h-th)/2,w:tw,h:th};
+  ['metal','leather'].forEach(m=>{
+    const s=$('m-'+m).querySelector('.slot'),im=s.querySelector('img');const fr=box(im);im.style.visibility='hidden';
+    fly(IMG[m],fr,to);
+  });
+  setTimeout(()=>{
+    $('obj').src=IMG.whole;$('obj').style.opacity=1;
+    document.querySelectorAll('.slot img').forEach(i=>i.style.visibility='');
+    say('쇠와 가죽으로 허리띠를 만들었어요.');
+    $('end').style.display='flex';busy=false;
+  },900);
+}
+function finish(){say('잘했어요!')}
+start();
+</script>
+</body>
+</html>
