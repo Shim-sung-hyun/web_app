@@ -184,10 +184,14 @@ body.admin #stage{pointer-events:none}
 .badge.on{opacity:1;transform:translate(-50%,0)}
 .fac{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3vh;width:100%;height:100%}
 .facTop{display:flex;align-items:center;justify-content:center;gap:24px}
-.mach svg{width:100%;height:100%;overflow:visible}
-.mach.run svg{animation:shake .19s linear infinite}
-.mach .gear{transform-origin:84px 114px}
-.mach.run .gear{animation:spin .9s linear infinite}
+.mach{position:relative}
+.mach .mbody{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.mach.run{animation:shake .19s linear infinite}.mach.no{animation:rvShake .18s linear 3}
+.mach .hop{position:absolute;left:17%;top:0;width:40%;height:20%}
+.mach .gear{position:absolute;left:31.1%;top:55.7%;width:31.5%;transform:translate(-50%,-50%);pointer-events:none}
+.mach.run .gear{animation:gspin .9s linear infinite}@keyframes gspin{to{transform:translate(-50%,-50%) rotate(360deg)}}
+.mach .lamp{position:absolute;width:6.5%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(#fff 15%,rgba(255,255,255,.7) 45%,rgba(255,255,255,0) 72%);opacity:0;pointer-events:none}
+.mach.run .lamp{animation:blink2 .38s steps(2) infinite}.mach.run .lamp.b{animation-delay:.19s}@keyframes blink2{50%{opacity:.9}}
 .mach.run .lamp{animation:blink .38s steps(2) infinite}.mach.run .lamp.b{animation-delay:.19s}
 @keyframes shake{0%,100%{transform:translate(0,0)}25%{transform:translate(-2px,1px)}75%{transform:translate(2px,-1px)}}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -215,14 +219,13 @@ body.admin #stage{pointer-events:none}
 .order::before{content:'';position:absolute;top:-12px;left:50%;width:34px;height:20px;margin-left:-17px;background:#E6C76A;border-radius:6px;opacity:.85}
 .order.pop .ordIn{animation:pop .5s cubic-bezier(.3,1.6,.6,1)}
 .order.done{opacity:.4}
-.mach.no svg{animation:rvShake .18s linear 3}
 .facMats{display:flex;gap:14px;justify-content:center;align-items:flex-end}
 .facCol{display:flex;flex-direction:column;align-items:center;gap:8px}
 .fbin{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:8px;padding:6px 0;border:3px dashed #D8D3CC;border-bottom:none;border-radius:16px 16px 0 0;box-sizing:border-box;transition:background .3s}
 .fbin.got{background:var(--sci-l)}
 .mc.fly{position:fixed;z-index:80;margin:0;pointer-events:none;transition:transform .6s ease-in,opacity .6s ease-in}
-.miniMach{display:inline-block;width:clamp(80px,11vw,140px);aspect-ratio:230/200}
-.miniMach svg{width:100%;height:100%}
+.miniMach{display:inline-block;width:clamp(70px,9vw,120px);aspect-ratio:600/654}
+.miniMach img{width:100%;height:100%;object-fit:contain}
 .gPics .an.crop{width:clamp(64px,9vw,120px)!important;height:clamp(64px,9vw,120px)!important;border:3px solid #fff;border-radius:14px;box-shadow:0 2px 8px rgba(0,0,0,.12);background-size:cover}
 .matCol{display:flex;gap:14px;align-items:center;justify-content:center}
 .hidTag{position:absolute;right:8px;top:8px;background:rgba(40,30,60,.75);color:#fff;font-size:13px;border-radius:8px;padding:1px 8px}
@@ -2237,7 +2240,7 @@ function stageIntro(k,tok,go){
     :k==='same'?mt(it0.m)+arrow+(scImg||bd.items.filter(x=>x.m===it0.m).slice(0,3).map(x=>an(x)).join(''))
     :k==='sort'?objs.map(x=>an(x)).join('')+arrow+ms.map(m=>mt(m)).join('')
     :k==='photo'?(ph?'<img class="ph" src="'+PH_URL(ph)+'" alt="">':'')+arrow+ms.map(m=>mt(m)).join('')
-    :RUN.gk==='factory'?ms.map(m=>mt(m)).join('')+arrow+'<span class="miniMach">'+MACH_SVG+'</span>'
+    :RUN.gk==='factory'?ms.map(m=>mt(m)).join('')+arrow+'<span class="miniMach">'+MACH_IMG+'</span>'
     :RUN.gk==='tap'?(scImg||objs.map(x=>an(x)).join(''))+'<span class="gArrow">♪</span>'
     :ms.map(m=>mt(m,1)).join('');
   const keys=stepKeys().filter(x=>x!=='end'), cur=keys.indexOf(k);
@@ -2600,21 +2603,17 @@ function playTap(tok){
 }
 
 /* ================= 놀이 3. 물질 공장: 물질 카드를 기계에 넣으면 덜컹덜컹 → 그 물질로 만든 물건이 하나씩 나옴. 지는 것 없음 ================= */
-const MACH_SVG='<svg viewBox="0 0 230 200" aria-hidden="true"><g stroke="#5E4E3C" stroke-width="3" stroke-linejoin="round">'
-  +'<path class="hop" d="M58 8 L142 8 L124 46 L76 46 Z" fill="#CDBB9E"/><rect x="70" y="44" width="60" height="14" fill="#B9A688"/>'
-  +'<rect x="18" y="56" width="164" height="118" rx="16" fill="#E6D8C1"/><path d="M182 132 L222 150 L222 172 L182 160 Z" fill="#CDBB9E"/>'
-  +'<circle cx="84" cy="114" r="34" fill="#F7F1E6"/><g class="gear"><path d="M84 88 l6 0 2 8 7 3 7-5 4 4-5 7 3 7 8 2 0 6-8 2-3 7 5 7-4 4-7-5-7 3-2 8-6 0-2-8-7-3-7 5-4-4 5-7-3-7-8-2 0-6 8-2 3-7-5-7 4-4 7 5 7-3 z" fill="#B3A07F" stroke-width="2"/><circle cx="84" cy="114" r="7" fill="#F7F1E6" stroke-width="2"/></g>'
-  +'<circle cx="146" cy="84" r="7" fill="#9C86C4" class="lamp"/><circle cx="164" cy="84" r="7" fill="#E6C76A" class="lamp b"/>'
-  +'<rect x="132" y="104" width="38" height="10" rx="5" fill="#CDBB9E"/><rect x="132" y="124" width="38" height="10" rx="5" fill="#CDBB9E"/>'
-  +'<rect x="30" y="172" width="22" height="18" fill="#B9A688"/><rect x="148" y="172" width="22" height="18" fill="#B9A688"/></g></svg>';
+/* 기계 그림(2026-12-17 선생님 제미나이 그림, media/play/factory/) — 창 안 톱니바퀴는 따로 겹쳐 돌림. 자리는 그림 크기에 대한 비율 */
+const FACB=GH+'media/play/factory/', MACH_IMG='<img class="mbody" src="'+FACB+'machine.webp" alt="" draggable="false">',
+  MACH_HTML=MACH_IMG+'<div class="hop"></div><img class="gear" src="'+FACB+'gear.webp" alt="" draggable="false"><i class="lamp" style="left:63.3%;top:36.1%"></i><i class="lamp b" style="left:63.3%;top:46.7%"></i>';
 function playFactory(tok){
   /* 주문 받기(2026-12-17 선생님 '밋밋함'): 주문표에 물건이 뜨고 "○○는 무엇으로 만들었을까요?" → 그 물질 카드를 기계에 넣으면 그 물건이 만들어져 그 물질 칸(카드 위)에 쌓임.
      다른 물질을 넣으면 기계가 도리질하며 카드를 돌려줌(지는 것 없음), 두 번 틀리면 맞는 카드가 빛남 */
   const st=$('stage'), A=area(), bd=RUN.bd, mats=bd.mats, n=mats.length, KEEP=2, por=portrait();
-  const colW=Math.min((A.w-24)/n-14,190), mh=Math.min(A.h*0.32,250,(A.w-40)/2.05), mw=mh*1.15, oz=Math.min(mh*0.9,200);   /* 주문표+기계가 한 줄에 들어가게 */
+  const colW=Math.min((A.w-24)/n-14,190), mh=Math.min(A.h*0.34,270,(A.w-40)/1.85), mw=mh*0.917, oz=Math.min(mh*0.9,200);   /* 주문표+기계가 한 줄에 들어가게 */
   const cs=Math.min(colW,A.h*0.17,150), pz=Math.max(56,Math.min(colW-10,(A.h-mh-cs-80)/KEEP-8,130));
   const box=document.createElement('div'); box.className='fac';
-  box.innerHTML='<div class="facTop"><div class="order" style="width:'+oz+'px;height:'+oz+'px"></div><div class="mach" style="width:'+mw+'px;height:'+mh+'px">'+MACH_SVG+'</div></div><div class="facMats"></div>';
+  box.innerHTML='<div class="facTop"><div class="order" style="width:'+oz+'px;height:'+oz+'px"></div><div class="mach" style="width:'+mw+'px;height:'+mh+'px">'+MACH_HTML+'</div></div><div class="facMats"></div>';
   st.appendChild(box);
   const mach=box.querySelector('.mach'), mrow=box.querySelector('.facMats'), ord=box.querySelector('.order');
   const seen=new Set(), orders=shuffle(bd.items.filter(x=>mats.includes(x.m)&&!seen.has(x.a)&&seen.add(x.a))).slice(0,Math.min(6,Math.max(4,n*2)));
@@ -2643,7 +2642,7 @@ function playFactory(tok){
       mach.classList.add('run'); clunk(); setTimeout(clunk,380); setTimeout(clunk,760); await wait(1150); mach.classList.remove('run'); if(!alive(tok)) return;
       const it=cur; cur=null; ord.innerHTML='';
       const out=document.createElement('div'); out.className='made'; out.style.width=out.style.height=pz+'px'; out.innerHTML=thumbHTML(it,pz-14,1);
-      const mr=mach.getBoundingClientRect(); out.style.position='fixed'; out.style.zIndex=60; out.style.left=(mr.left+mr.width*0.92-pz/2)+'px'; out.style.top=(mr.top+mr.height*0.78-pz/2)+'px'; out.style.transition='left .7s cubic-bezier(.4,.1,.25,1),top .7s cubic-bezier(.4,.1,.25,1)';
+      const mr=mach.getBoundingClientRect(); out.style.position='fixed'; out.style.zIndex=60; out.style.left=(mr.left+mr.width*0.92-pz/2)+'px'; out.style.top=(mr.top+mr.height*0.83-pz/2)+'px'; out.style.transition='left .7s cubic-bezier(.4,.1,.25,1),top .7s cubic-bezier(.4,.1,.25,1)';
       document.body.appendChild(out); chime();
       const bin=binOf[m], br=bin.getBoundingClientRect(); await wait(450); if(!alive(tok)){ out.remove(); return; }
       out.style.left=(br.left+br.width/2-pz/2)+'px'; out.style.top=(br.top+6)+'px'; await wait(720); if(!alive(tok)){ out.remove(); return; }
