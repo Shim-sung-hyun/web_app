@@ -1360,7 +1360,7 @@ const ro=w=>w+(batchim(w)&&!rieul(w)?'으로':'로');
 const isLine=a=>{ a=nm(a); return a+(batchim(a)?'이에요.':'예요.'); };
 const thisLine=a=>'이것은 '+isLine(a);   /* 물질 고르기에서 부분을 묻기 전에 물체 소개 */
 const madeLine=m=>ro(MAT[m].label)+' 만들었어요.';
-/* 물질의 성질 한 마디(2026-12-12 선생님 — 교과서 4·5·8차시 '꼭 기억해요'): 보기 단계에서 그 묶음에 처음 나온 물질마다 한 번. 글자로도 카드 아래에 */
+/* 물질의 성질 한 마디(2026-12-12 선생님 — 교과서 4·5·8차시 '꼭 기억해요'): 보기 단계에서 그 물질이 나올 때마다(2026-12-17 선생님, 전엔 묶음에 처음 한 번). 글자로도 카드 아래에 */
 const PROP={wood:'나무는 무늬가 있어요.',metal:'쇠는 반짝이고 단단해요.',plastic:'플라스틱은 가볍고 색이 여러 가지예요.',paper:'종이는 잘 접히고 찢어져요.',cloth:'천은 부드럽고 따뜻해요.',
   rubber:'고무는 말랑하고 잘 늘어나요.',glass:'유리는 투명하고 잘 깨져요.',ceramic:'도자기는 매끈하고 단단해요.',stone:'돌은 무겁고 단단해요.',leather:'가죽은 부드럽고 질겨요.'};
 /* 같은 물건을 다른 물질로 만든 까닭(교과서 11차시): 그 물체를 볼 때는 성질 대신 이 말. 같은 무리를 다 보면 FAM_END */
@@ -1956,9 +1956,9 @@ async function stepShow(it,tok){
   link.classList.add('on'); await wait(350); R.classList.add('on'); await wait(700); if(!alive(tok)) return;
   await speak(madeLine(it.m)); if(!alive(tok)) return;
   await showFlat(mc,it.m,tok); if(!alive(tok)) return;
-  /* 성질 한 마디(그 묶음에 처음 나온 물질만) 또는 같은 물건의 까닭 — 내장 목소리에 있을 때만 말함, 글자는 늘 */
+  /* 성질 한 마디(그 물질이 나올 때마다) 또는 같은 물건의 까닭 — 내장 목소리에 있을 때만 말함, 글자는 늘 */
   const seen=RUN.propSeen=RUN.propSeen||{}, use=USE[it.a], f=fam(it.a);
-  const extra=use||(!seen[it.m]?PROP[it.m]:''); seen[it.m]=1;
+  const extra=use||PROP[it.m]; seen[it.m]=1;   /* 그 물질이 나올 때마다(2026-12-17 선생님 — 간격 둔 되풀이·여러 물체로 일반화) */
   if(extra){ const tx=document.createElement('div'); tx.className='propTx'; tx.textContent=extra; R.classList.add('propBox'); R.appendChild(tx);
     await wait(300); if(!alive(tok)) return; tx.classList.add('on'); await sayIfHave(extra); if(!alive(tok)) return;
     if(use&&FAM_END[f]){ const fs=RUN.famSeen=RUN.famSeen||{}; (fs[f]=fs[f]||new Set()).add(it.a);
