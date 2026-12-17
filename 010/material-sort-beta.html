@@ -121,6 +121,8 @@ body.admin #stage{pointer-events:none}
 .nameTag{font-family:var(--f-display);font-size:clamp(24px,3.4vw,42px);color:var(--ink);text-align:center;margin-top:8px}
 .slideIn{opacity:0;transform:translateX(24px);transition:opacity .7s ease,transform .7s ease}
 .slideIn.on{opacity:1;transform:none}
+.pair .propBox{position:relative}
+.pair .propBox .propTx{position:absolute;top:100%;left:50%;transform:translateX(-50%);width:max-content;margin-top:10px}   /* 성질 글자는 카드 아래 떠 있게 — 나와도 카드가 위·옆으로 밀리지 않음(2026-12-17 선생님) */
 .propTx{font-family:var(--f-display);font-size:clamp(18px,2.4vw,28px);color:var(--ink);text-align:center;margin-top:10px;max-width:min(420px,40vw);margin-left:auto;margin-right:auto;line-height:1.35;opacity:0;transition:opacity .6s;word-break:keep-all}
 .propTx.on{opacity:1}
 
@@ -1957,7 +1959,7 @@ async function stepShow(it,tok){
   /* 성질 한 마디(그 묶음에 처음 나온 물질만) 또는 같은 물건의 까닭 — 내장 목소리에 있을 때만 말함, 글자는 늘 */
   const seen=RUN.propSeen=RUN.propSeen||{}, use=USE[it.a], f=fam(it.a);
   const extra=use||(!seen[it.m]?PROP[it.m]:''); seen[it.m]=1;
-  if(extra){ const tx=document.createElement('div'); tx.className='propTx'; tx.textContent=extra; R.appendChild(tx);
+  if(extra){ const tx=document.createElement('div'); tx.className='propTx'; tx.textContent=extra; R.classList.add('propBox'); R.appendChild(tx);
     await wait(300); if(!alive(tok)) return; tx.classList.add('on'); await sayIfHave(extra); if(!alive(tok)) return;
     if(use&&FAM_END[f]){ const fs=RUN.famSeen=RUN.famSeen||{}; (fs[f]=fs[f]||new Set()).add(it.a);
       const all=RUN.bd.items.filter(x=>USE[x.a]&&fam(x.a)===f).map(x=>x.a);
