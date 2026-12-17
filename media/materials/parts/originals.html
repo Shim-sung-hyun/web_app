@@ -71,8 +71,6 @@ const MATL={wood:'나무',metal:'쇠',plastic:'플라스틱',paper:'종이',clot
 const NAME={'hallway-0':'복도 전등','bus-wheel-0':'버스 바퀴','computer-desk-3':'모니터','wall-clock-0':'벽시계','car-wheel-0':'자동차 바퀴','shoe-rack-2':'체중계','computer-desk-5':'책상','w-maetdol-0':'맷돌','laptop-0':'노트북','belt-2-0':'허리띠','toilet-0':'좌변기','sink-cabinet-0':'싱크대','recycle-bins-0':'분리수거함','computer-desk-4':'컴퓨터 본체','wall-clock-2-0':'나무 벽시계','parking-sign-0':'주차 금지 표지판','ukulele-0':'우쿨렐레','bottles-1':'물병','water-purifier-0':'정수기','water-purifier-1':'소화기','shoe-rack-1':'소화기','board-0':'전자칠판','door-0':'교실 문','desks-1':'의자','school-bus-0':'학교 버스','shoe-rack-0':'신발장','washbasin-0':'세면대'};
 /* 선생님이 따로 말씀하신 것 */
 const MEMO={'shoe-rack-1':'아래까지 빨간 소화기 그림을 찾지 못해 아직 못 바꿈 — 새로 그리기','water-purifier-1':'아래까지 빨간 소화기 그림을 찾지 못해 아직 못 바꿈 — 새로 그리기','parking-sign-0':'지금 그림이 마음에 들지 않음 — 새로 그리기'};
-/* 새로 분해하면 좋을 것(앱의 자료실 물체 가운데 아직 그림판이 없는 것, 묶음 자료의 낱말 그림 가운데 실제로는 여러 물질인 것) */
-const WORDS=[['구두','gudu','가죽(겉) · 고무(밑창) · 천(끈)'],['페트병','peteubyeong','플라스틱(병·뚜껑) · 종이(상표)'],['쇼핑백','jongibongtu','종이(봉투) · 천(끈)'],['안전모','anjeonmo','플라스틱(모자) · 천(끈)'],['냄비','naembi','쇠(몸통) · 플라스틱(손잡이 꼭지)']];
 const SHOW=470, GH='../../../';
 const big=document.getElementById('big'),bi=big.querySelector('img'),bp=big.querySelector('p');
 function open(src,cap){bi.src=src;bp.textContent=cap+' — 한 번 더 누르면 실제 크기';big.classList.remove('real');big.style.display='flex'}
@@ -96,8 +94,8 @@ Promise.all(['index.json','sheets/main.json','sheets/list.json','scenes-010.json
  const rows=Object.entries(ix).map(([k,v])=>{const small=v.h<SHOW*0.95||v.w<240,sp=v.split||[],info=obj[k],vis=info?[...new Set(info.o.p.filter(p=>p[2]).map(p=>p[1]))]:v.m;
    const lackSplit=!sp.length||!vis.every(m=>sp.includes(m)),tags=[];
    if(lackSplit)tags.push(['물질별 그림판 없음','w']);else tags.push(['물질별 조각 있음','o']);
-   if(small)tags.push([`앱 그림 ${v.w}×${v.h}점 · 작음`,'w']);else tags.push([`앱 그림 ${v.w}×${v.h}점`,'o']);
-   return {k,v,info,sp,small,lackSplit,tags,ok:!lackSplit&&!small&&!MEMO[k]}});
+   tags.push([`앱 그림 ${v.w}×${v.h}점`+(small?' · 작은 편(이대로 씀)':''),small?'':'o']);
+   return {k,v,info,sp,small,lackSplit,tags,ok:!lackSplit&&!MEMO[k]}});
  rows.sort((a,b)=>a.v.w*a.v.h-b.v.w*b.v.h);
  function row(r){const li=el('li','row'),nm=el('div','nm');nm.innerHTML=`<b>${NAME[r.k]||(r.info&&r.info.o.a)||r.k}</b><span class="k">${r.k}</span>`;
    const tg=el('div','tags');r.tags.forEach(([t,c])=>tg.append(el('span','tg '+c,t)));nm.append(tg);if(MEMO[r.k])nm.append(el('div','note',MEMO[r.k]));
@@ -109,16 +107,14 @@ Promise.all(['index.json','sheets/main.json','sheets/list.json','scenes-010.json
    li.append(nm,r.info?matsOf(r.info.o.p):el('div'),pics);return li}
  const sec=(id,title,lead,list)=>{const s=document.getElementById(id);s.append(el('h2','',`${title}<small>${list.length}개</small>`),el('p','lead',lead));const ol=el('ol');list.forEach(x=>ol.append(x));s.append(ol);return list.length};
  const okL=rows.filter(r=>r.ok),lackL=rows.filter(r=>!r.ok).sort((a,b)=>(b.lackSplit-a.lackSplit)||(!!MEMO[b.k]-!!MEMO[a.k])||(a.v.w*a.v.h-b.v.w*b.v.h));
- const n1=sec('s-ok','충분히 된 것','물질별 조각이 다 있고 앱 그림도 넉넉한 크기입니다. 정리하기에서 물질마다 나눠 옮기기를 합니다.',okL.map(row));
- const n2=sec('s-lack','모자란 것','물질별 그림판이 없거나(정리하기가 예전처럼 부분 하나씩), 앱 그림이 작아 크게 보이면 흐린 것입니다. 물질별 그림판이 없는 것을 먼저, 그다음 작은 순서로 놓았습니다. 작은 것은 세면대처럼 큰 그림을 한 장씩 주시면 다시 넣습니다.',lackL.map(row));
+ const n1=sec('s-ok','충분히 된 것','물질별 조각이 다 있어 정리하기에서 물질마다 나눠 옮기기를 합니다. 앱 그림이 작은 편인 것도 지금은 이대로 씁니다.',okL.map(row));
+ const n2=sec('s-lack','모자란 것','물질별 그림판이 없거나 새로 그리기로 한 것입니다. 이것들은 정리하기를 예전처럼 부분 하나씩 합니다.',lackL.map(row));
  /* 새로 분해할 것 */
  const newL=[];
  SCN.forEach(sc=>sc.o.forEach(o=>{const k=sc.id+'-'+o.oi,ms=[...new Set(o.p.map(p=>p[1]))];if(ix[k]||ms.length<2)return;
    const li=el('li','row'),nm=el('div','nm');nm.innerHTML=`<b>${o.a}</b><span class="k">${k} · 자료실 「${sc.t}」</span>`;const tg=el('div','tags');tg.append(el('span','tg n','그림판 새로 — 자료실 물체'));nm.append(tg);
    const pics=el('div','pics');pics.append(crop(sc,o.box,'자료실 사진'));if(sc.art2)pics.append(crop(sc,o.box,'일상 그림',sc.art2));li.append(nm,matsOf(o.p),pics);newL.push(li)}));
- WORDS.forEach(([a,f,ms])=>{const li=el('li','row'),nm=el('div','nm');nm.innerHTML=`<b>${a}</b><span class="k">묶음 자료 낱말 그림</span>`;const tg=el('div','tags');tg.append(el('span','tg n','제안 — 실물 사진 자료로'));nm.append(tg);
-   const m=el('div','mats');m.append(el('div','mat',`<b>여러 물질</b><span>${ms}</span>`));const pics=el('div','pics');pics.append(fig(GH+'media/words/'+f+'.webp','지금 묶음 자료 그림(한 가지 물질로 배움)'));li.append(nm,m,pics);newL.push(li)});
- const n3=sec('s-new','새로 분해해서 만들 것','자료실 물체 가운데 여러 물질인데 아직 그림판이 없는 것, 그리고 제안입니다. 묶음 자료의 낱말 그림은 한 가지 물질로 배우는 그림이라 그대로 두고, 같은 물체를 실물 사진 자료로 새로 만들 때 나눠 그리면 좋겠다는 제안입니다.',newL);
+ const n3=sec('s-new','새로 분해해서 만들 것','자료실 물체 가운데 여러 물질인데 아직 그림판이 없는 것입니다.',newL);
  /* 자료실 사진 전체 */
  const s=document.getElementById('s-all');s.append(el('h2','',`자료실 사진 전체<small>${SCN.length}장</small>`),el('p','lead','앱 자료실에 있는 사진(왼쪽)과 일상 그림(오른쪽, 수준 1·2용)입니다. 물체 옆 표시: 조각 있음 · 그림판만 · 새로(여러 물질인데 그림판 없음) · 한 가지(한 가지 물질이라 나눌 것 없음).'));
  const g=el('div','grid');[...SCN].sort((a,b)=>a.t.localeCompare(b.t,'ko')).forEach(sc=>{const c=el('div','sc'),ph=el('div','ph');ph.append(img(loc(sc.src),sc.t+' 사진'));if(sc.art2)ph.append(img(loc(sc.art2),sc.t+' 일상 그림'));
