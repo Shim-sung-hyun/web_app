@@ -2819,6 +2819,13 @@ function rubSound(m){ if(!S.sound) return; const c=getCtx(); if(!c) return; if(c
   const s=c.createBufferSource(); s.buffer=b; const f=c.createBiquadFilter(), P=RUBF[m]||['bandpass',2000,1]; f.type=P[0]; f.frequency.value=P[1]*(0.92+Math.random()*0.16); f.Q.value=P[2];
   const e=c.createGain(); e.gain.setValueAtTime(0,t); e.gain.linearRampToValueAtTime(0.1,t+0.02); e.gain.exponentialRampToValueAtTime(0.0005,t+d);
   s.connect(f); f.connect(e); e.connect(c.destination); s.start(t); s.stop(t+d+0.02); }
+/* 크게 키울 때 빈 바탕이 아니라 물건이 있는 곳을 보이게: 그림을 작게 그려 색이 있는 점 하나를 골라 그곳을 기준으로 키움 */
+function zoomAim(z){ const img=z&&z.querySelector('img'); if(!img) return;
+  const go=()=>{ try{ const N=64, c=document.createElement('canvas'); c.width=c.height=N; const x=c.getContext('2d'), w=img.naturalWidth, h=img.naturalHeight; if(!w||!h) return;
+    const k=Math.min(N/w,N/h), dw=w*k, dh=h*k; x.drawImage(img,(N-dw)/2,(N-dh)/2,dw,dh); const d=x.getImageData(0,0,N,N).data, L=[];
+    for(let yy=10;yy<N-10;yy++) for(let xx=10;xx<N-10;xx++){ const i=(yy*N+xx)*4; if(d[i+3]>200&&d[i]+d[i+1]+d[i+2]<700) L.push([xx,yy]); }
+    if(!L.length) return; const q=L[Math.floor(Math.random()*L.length)]; z.style.transformOrigin=(q[0]/N*100)+'% '+(q[1]/N*100)+'%'; }catch(e){} };
+  if(img.complete&&img.naturalWidth) go(); else img.addEventListener('load',go,{once:true}); }
 function playRub(tok){
   /* 가려진 물건 맞히기(2026-12-17 선생님 '활동성·재미가 별로'): 물질 판 밑에 그 물질로 만든 물건 하나. 문지르면 사각사각·반짝이,
      조금 보이면 "무엇일까요?" — 아래 그림 셋 가운데 고름(틀린 그림은 흐려지고, 두 번 틀리면 맞는 그림이 빛남). 맞히면 판이 다 열리고 "○○는 ○로 만들었어요." */
@@ -2836,8 +2843,9 @@ function playRub(tok){
     const its=bd.items.filter(x=>x.m===m), it=its[Math.floor(Math.random()*its.length)];
     const p=document.createElement('div'); p.className='sp'; p.style.width=p.style.height=s+'px';
     /* 수준이 높을수록 크게 키워 일부분만 보이게(2026-12-17 선생님 — 추측하기 쉽지 않게). 맞히면 줄어들며 전체가 보임 */
-    const Z={1:1,2:1.7,3:2.4,4:3}[S.level]||1, ox=25+Math.random()*50, oy=25+Math.random()*50;
+    const Z={1:1,2:3,3:5,4:10}[S.level]||1, ox=40+Math.random()*20, oy=40+Math.random()*20;   /* 2026-12-17 선생님: 1 그대로·2 3배·3 5배·4 10배 */
     p.innerHTML='<div class="under"><div class="zm" style="transform:scale('+Z+');transform-origin:'+ox+'% '+oy+'%">'+thumbHTML(it,s*0.7,1)+'</div></div><span class="nm">'+MAT[m].label+'</span>';
+    if(Z>1) zoomAim(p.querySelector('.zm'));
     const cv=document.createElement('canvas'), dpr=Math.min(2,window.devicePixelRatio||1); cv.width=Math.round(s*dpr); cv.height=Math.round(s*dpr); p.appendChild(cv); g.appendChild(p);
     const cx=cv.getContext('2d'), im=new Image();
     im.crossOrigin='anonymous'; im.onload=()=>{ if(!P.open) cx.drawImage(im,0,0,cv.width,cv.height); }; im.src=lidTex(m).slice(5,-2);
