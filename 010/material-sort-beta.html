@@ -139,8 +139,9 @@ body.admin #stage{pointer-events:none}
 .bins{display:flex;justify-content:center;align-items:flex-end}
 .bin{position:relative;cursor:pointer;touch-action:none;border-radius:16px 16px 20px 20px;background:#fff;border:3px solid #D8D3CC;overflow:hidden;transition:border-color .5s,box-shadow .5s;display:flex;flex-direction:column}
 .bin .lid{position:relative;background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;border-bottom:3px solid rgba(0,0,0,.12)}
-.bin .lid.pc{background-color:#E9E8E5;background-size:auto 96%;background-repeat:no-repeat;background-position:6% center;justify-content:flex-end;padding-right:9%}
+.bin .lid.pc{background-color:#E9E8E5;background-size:auto 96%;background-repeat:no-repeat;background-position:center 30%;background-size:auto 78%}
 .bin .lid b{font-family:var(--f-display);font-weight:400;background:rgba(255,255,255,.93);border-radius:12px;padding:2px 16px;color:var(--ink);line-height:1.2}
+.bin .blab{font-family:var(--f-display);text-align:center;line-height:1.35;padding:2px 0;color:var(--ink);background:#fff;border-bottom:1px solid #EEE9F3}
 .bin .slot{position:absolute;left:50%;bottom:8%;transform:translateX(-50%);width:46%;height:9%;min-height:6px;border-radius:99px;background:rgba(30,24,40,.55);box-shadow:inset 0 2px 3px rgba(0,0,0,.5)}
 .bin .body{flex:1;display:flex;flex-wrap:wrap;align-content:flex-end;justify-content:center;gap:2px;padding:6px;background:linear-gradient(#FBFAF8,#F1EEF4)}
 .bin .body img{object-fit:contain;filter:drop-shadow(0 1px 1px rgba(0,0,0,.15))}
@@ -217,8 +218,8 @@ body.admin #stage{pointer-events:none}
 .mach.no svg{animation:rvShake .18s linear 3}
 .facMats{display:flex;gap:14px;justify-content:center;align-items:flex-end}
 .facCol{display:flex;flex-direction:column;align-items:center;gap:8px}
-.bin{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:8px;padding:6px 0;border:3px dashed #D8D3CC;border-bottom:none;border-radius:16px 16px 0 0;box-sizing:border-box;transition:background .3s}
-.bin.got{background:var(--sci-l)}
+.fbin{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:8px;padding:6px 0;border:3px dashed #D8D3CC;border-bottom:none;border-radius:16px 16px 0 0;box-sizing:border-box;transition:background .3s}
+.fbin.got{background:var(--sci-l)}
 .mc.fly{position:fixed;z-index:80;margin:0;pointer-events:none;transition:transform .6s ease-in,opacity .6s ease-in}
 .miniMach{display:inline-block;width:clamp(80px,11vw,140px);aspect-ratio:230/200}
 .miniMach svg{width:100%;height:100%}
@@ -341,6 +342,7 @@ body.admin #stage{pointer-events:none}
 .sp{position:relative;border-radius:20px;overflow:hidden;background:#fff;border:3px solid #D8D3CC;touch-action:none}
 .sp .under{position:absolute;inset:0;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:4%;padding:8%}
 .sp .under img{object-fit:contain;pointer-events:none}
+.sp .zm{transition:transform 1s ease;display:flex;align-items:center;justify-content:center}
 .sp canvas{position:absolute;inset:0;width:100%;height:100%;transition:opacity 1s}
 .sp .nm{position:absolute;left:10px;top:8px;background:rgba(255,255,255,.93);border-radius:10px;padding:1px 12px;font-family:var(--f-display);font-size:clamp(18px,2.4vw,28px);z-index:2;pointer-events:none}
 
@@ -2086,13 +2088,14 @@ function stepPhoto(it,tok,kind){
 /* ---- 4. 정리하기: 물질 상자를 늘 같은 자리에 두고, 물체를 하나씩 맞는 상자에(끌거나 상자를 누름). 틀리면 반응 없음 ---- */
 function binEl(m,w,h){
   const b=document.createElement('div'); b.className='bin'; b.dataset.m=m; b.style.width=w+'px'; b.style.height=h+'px';
-  const lh=Math.max(46,h*0.3);
+  const lh=Math.max(46,h*0.26);
   const pc=!MATTX[m]&&MATPC[m];   /* 결 사진이 없는 물질: 조각을 통째로 작게(잘린 조각은 알아보기 어려움) */
-  b.innerHTML='<div class="lid'+(pc?' pc':'')+'" style="height:'+lh+'px;background-image:'+lidTex(m).replace(/"/g,"'")+'"><b style="font-size:'+Math.max(18,Math.min(lh*0.42,34))+'px">'+MAT[m].label+'</b><span class="slot"></span></div><div class="body"></div>';
+  const fs=Math.max(18,Math.min(lh*0.42,34));   /* 물질 이름은 그림 위가 아니라 그림 아래 줄에(2026-12-17 선생님) */
+  b.innerHTML='<div class="lid'+(pc?' pc':'')+'" style="height:'+lh+'px;background-image:'+lidTex(m).replace(/"/g,"'")+'"><span class="slot"></span></div><div class="blab" style="font-size:'+fs+'px">'+MAT[m].label+'</div><div class="body"></div>';
   return b;
 }
 function fillBin(b,list,newA){ const body=b.querySelector('.body'), w=b.clientWidth; body.innerHTML='';
-  const s=Math.max(28,Math.min(w/3.3,(b.clientHeight-b.querySelector('.lid').offsetHeight)/2.3));
+  const s=Math.max(28,Math.min(w/3.3,(b.clientHeight-b.querySelector('.lid').offsetHeight-b.querySelector('.blab').offsetHeight)/2.3));
   list.forEach(x=>{ const it=typeof x==='string'?{a:x}:x, isNew=newA&&it.a===(newA.a||newA)&&it.sc===newA.sc;
     if(it.box){ const sp=document.createElement('span'); sp.innerHTML=thumbHTML(it,s); const c=sp.firstChild; if(isNew) c.classList.add('new'); body.appendChild(c); return; }
     const im=document.createElement('img'); im.src=pic(it.a); im.alt=it.a; im.style.width=im.style.height=s+'px'; if(isNew) im.className='new'; body.appendChild(im); }); }
@@ -2594,7 +2597,6 @@ function playTap(tok){
     hit.add(i); if(hit.size===cards.length) later(startQuiz,1800); }));
   speak(TAP_LINE);
   later(()=>{ if(alive(tok)&&!quiz) startQuiz(); },25000);
-  later(()=>{ if(alive(tok)){ if(quiz&&quiz.box) quiz.box.remove(); finish(0); } },120000);   /* 2분이 지나면 끝 장면으로 */
 }
 
 /* ================= 놀이 3. 물질 공장: 물질 카드를 기계에 넣으면 덜컹덜컹 → 그 물질로 만든 물건이 하나씩 나옴. 지는 것 없음 ================= */
@@ -2625,7 +2627,7 @@ function playFactory(tok){
     ord.innerHTML='<div class="ordIn">'+thumbHTML(cur,oz-30,1)+'</div>'; ord.classList.remove('pop'); void ord.offsetWidth; ord.classList.add('pop');
     busy=false; const me=cur; ask(); later(()=>{ if(alive(tok)&&cur===me&&!busy) ask(); },12000); };
   mats.forEach(m=>{ const col=document.createElement('div'); col.className='facCol'; col.style.width=colW+'px';
-    const bin=document.createElement('div'); bin.className='bin'; bin.style.height=(pz*KEEP+8*(KEEP-1)+12)+'px'; bin.style.width=Math.min(colW,pz+14)+'px';
+    const bin=document.createElement('div'); bin.className='fbin'; bin.style.height=(pz*KEEP+8*(KEEP-1)+12)+'px'; bin.style.width=Math.min(colW,pz+14)+'px';
     const c=matCard(m,cs); col.appendChild(bin); col.appendChild(c); mrow.appendChild(col); cardOf[m]=c; binOf[m]=bin;
     tapper(c,async()=>{ if(busy||finished||!alive(tok)||!cur) return; busy=true; unlockAudio();
       const r=c.getBoundingClientRect(), h=mach.querySelector('.hop').getBoundingClientRect(), fly=c.cloneNode(true); fly.classList.remove('glow');
@@ -2651,7 +2653,6 @@ function playFactory(tok){
       await speak(fullLine(it.a,it.m)); if(!alive(tok)) return;
       later(nextOrder,500); }); });
   speak(FACT_LINE).then(()=>{ if(alive(tok)) nextOrder(); });
-  later(()=>{ if(alive(tok)) finish(); },150000);
 }
 
 /* ================= 사진 고르기(설정 ②) ================= */
@@ -2834,7 +2835,9 @@ function playRub(tok){
   const panels=mats.map(m=>{
     const its=bd.items.filter(x=>x.m===m), it=its[Math.floor(Math.random()*its.length)];
     const p=document.createElement('div'); p.className='sp'; p.style.width=p.style.height=s+'px';
-    p.innerHTML='<div class="under">'+thumbHTML(it,s*0.7,1)+'</div><span class="nm">'+MAT[m].label+'</span>';
+    /* 수준이 높을수록 크게 키워 일부분만 보이게(2026-12-17 선생님 — 추측하기 쉽지 않게). 맞히면 줄어들며 전체가 보임 */
+    const Z={1:1,2:1.7,3:2.4,4:3}[S.level]||1, ox=25+Math.random()*50, oy=25+Math.random()*50;
+    p.innerHTML='<div class="under"><div class="zm" style="transform:scale('+Z+');transform-origin:'+ox+'% '+oy+'%">'+thumbHTML(it,s*0.7,1)+'</div></div><span class="nm">'+MAT[m].label+'</span>';
     const cv=document.createElement('canvas'), dpr=Math.min(2,window.devicePixelRatio||1); cv.width=Math.round(s*dpr); cv.height=Math.round(s*dpr); p.appendChild(cv); g.appendChild(p);
     const cx=cv.getContext('2d'), im=new Image();
     im.crossOrigin='anonymous'; im.onload=()=>{ if(!P.open) cx.drawImage(im,0,0,cv.width,cv.height); }; im.src=lidTex(m).slice(5,-2);
@@ -2855,7 +2858,7 @@ function playRub(tok){
     const up=()=>{ if(!down) return; down=false; last=null; if(!P.asked&&ratio()>0.22){ P.asked=true; queue.push(P); nextAsk(); } };
     p.addEventListener('pointerup',up); p.addEventListener('pointercancel',up);
     return P; });
-  const openP=P=>{ P.open=true; P.cv.style.opacity=0; P.p.classList.remove('asking'); };
+  const openP=P=>{ P.open=true; P.cv.style.opacity=0; P.p.classList.remove('asking'); const z=P.p.querySelector('.zm'); if(z) z.style.transform='none'; };
   function nextAsk(){ if(asking||!queue.length||!alive(tok)) return; const P=asking=queue.shift(); P.p.classList.add('asking');
     const others=shuffle([...uniq.values()].filter(x=>x.a!==P.it.a)).slice(0,2), opts=shuffle([P.it,...others]); let miss=0, done=false;
     const cs=chH-12; crow.innerHTML='';
@@ -2866,7 +2869,7 @@ function playRub(tok){
         else { c.classList.add('dim'); miss++; if(miss>=2) [...crow.children].forEach((y,j)=>{ if(opts[j].a===P.it.a) y.classList.add('glow'); }); } }); });
     speak(RUB_ASK); }
   speak(RUB_LINE);
-  later(()=>{ if(!alive(tok)||finished) return; panels.forEach(openP); crow.innerHTML=''; finish(); },120000);   /* 2분이 지나면 남은 판도 저절로 열림 */
+   /* 시간이 지나도 저절로 끝나지 않음(2026-12-17 선생님) — 넘어가려면 선생님이 위 단계 줄에서 */
 }
 
 /* ---- 학생 혼자: 묶음을 펼쳐 놓고 고름(마친 것 ✓). 숫자·글 없이 물체 그림만 ---- */
