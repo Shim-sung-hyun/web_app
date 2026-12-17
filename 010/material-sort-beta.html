@@ -75,12 +75,15 @@ body:not(.setup) #setupView{display:none}
 .today .col .ans img{width:38px;height:38px;object-fit:contain}
 .steps{font-size:14px;color:var(--muted);line-height:1.7}
 .resume{margin-top:12px;padding:10px 12px;border-radius:12px;background:#FFF8E6;border:1px solid #EBD9A6;font-size:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-details.more{margin:0 0 16px}
-details.more summary{cursor:pointer;color:var(--muted);font-size:14px;padding:6px 4px}
+details.more{margin:0 0 16px;position:relative;z-index:6}
+details.more summary{cursor:pointer;color:var(--ink);font-size:15px;padding:8px 16px;display:inline-block;border:1px solid #D9D2E6;border-radius:999px;background:#fff}
+details.more summary:hover{background:#F4F0FA}
+details.more summary::-webkit-details-marker{display:none}details.more summary::before{content:'▶';color:var(--sci-m);font-size:.75em;margin-right:8px;display:inline-block;transition:transform .2s}details.more[open] summary::before{transform:rotate(90deg)}
 details.more .card{margin-top:8px;font-size:14px}
 .opt{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0}
 .opt>span{min-width:120px;color:var(--muted)}
 .sm{min-height:34px;padding:4px 12px;font-size:14px;border-radius:10px}
+.startBar{pointer-events:none}.startBar button{pointer-events:auto}   /* 떠 있는 시작 줄의 빈 곳이 '더 정하기'를 가려 눌리지 않던 것(2026-12-17 선생님) */
 .startBar{position:sticky;bottom:0;padding:14px 0 18px;background:linear-gradient(to top,var(--bg) 70%,rgba(246,244,248,0));display:flex;justify-content:center;gap:12px;z-index:5}
 #startBtn{min-width:260px;height:62px;border-radius:18px;border:0;background:var(--sci);color:#fff;font-family:var(--f-display);font-size:28px;cursor:pointer;box-shadow:0 4px 12px rgba(78,52,120,.25)}
 #rosterBox{--rs-line:var(--line)}
@@ -1363,6 +1366,11 @@ const madeLine=m=>ro(MAT[m].label)+' 만들었어요.';
 /* 물질의 성질 한 마디(2026-12-12 선생님 — 교과서 4·5·8차시 '꼭 기억해요'): 보기 단계에서 그 물질이 나올 때마다(2026-12-17 선생님, 전엔 묶음에 처음 한 번). 글자로도 카드 아래에 */
 const PROP={wood:'나무는 무늬가 있어요.',metal:'쇠는 반짝이고 단단해요.',plastic:'플라스틱은 가볍고 색이 여러 가지예요.',paper:'종이는 잘 접히고 찢어져요.',cloth:'천은 부드럽고 따뜻해요.',
   rubber:'고무는 말랑하고 잘 늘어나요.',glass:'유리는 투명하고 잘 깨져요.',ceramic:'도자기는 매끈하고 단단해요.',stone:'돌은 무겁고 단단해요.',leather:'가죽은 부드럽고 질겨요.'};
+/* 다듬은 성질(2026-12-17 선생님 — 매번 나오므로 그 물질의 모든 물체에 맞게: 칠한 쇠·화면 유리·타이어처럼 눈에 안 맞던 것을 뺌).
+   녹음이 들어오면 이것을 씀, 없으면 위 PROP(내장 목소리가 빠지지 않게 — 녹음 목록 media/prompts/VOICE-010-prop2.txt) */
+const PROP2={wood:'나무는 단단하고 물에 떠요.',metal:'쇠는 단단하고 만지면 차가워요.',plastic:'플라스틱은 가볍고 여러 모양으로 만들 수 있어요.',paper:'종이는 가볍고 잘 찢어져요.',cloth:'천은 부드럽고 잘 구겨져요.',
+  rubber:'고무는 잘 미끄러지지 않아요.',glass:'유리는 매끈하고 잘 깨져요.',ceramic:'도자기는 단단하지만 떨어뜨리면 깨져요.',stone:'돌은 무겁고 단단해요.',leather:'가죽은 질기고 튼튼해요.'};
+const propOf=async m=>{ const t=PROP2[m]; if(t&&t!==PROP[m]){ try{ await voiceReady; if(VSET&&VSET.has(await sha16(t))) return t; }catch(e){} } return PROP[m]; };
 /* 같은 물건을 다른 물질로 만든 까닭(교과서 11차시): 그 물체를 볼 때는 성질 대신 이 말. 같은 무리를 다 보면 FAM_END */
 const USE={'종이컵':'종이컵은 가벼워서 들고 다니기 좋아요.','유리컵':'유리로 만든 컵은 안이 잘 보여요.','도자기컵':'도자기로 만든 컵은 뜨거운 차를 담기 좋아요.','쇠컵':'쇠로 만든 컵은 떨어뜨려도 깨지지 않아요.',
   '털모자':'털모자는 따뜻해요.','수영모':'고무로 만든 수영모는 물에 젖지 않아요.','안전모':'플라스틱으로 만든 안전모는 단단해서 머리를 지켜 줘요.'};
@@ -1958,7 +1966,7 @@ async function stepShow(it,tok){
   await showFlat(mc,it.m,tok); if(!alive(tok)) return;
   /* 성질 한 마디(그 물질이 나올 때마다) 또는 같은 물건의 까닭 — 내장 목소리에 있을 때만 말함, 글자는 늘 */
   const seen=RUN.propSeen=RUN.propSeen||{}, use=USE[it.a], f=fam(it.a);
-  const extra=use||PROP[it.m]; seen[it.m]=1;   /* 그 물질이 나올 때마다(2026-12-17 선생님 — 간격 둔 되풀이·여러 물체로 일반화) */
+  const extra=use||await propOf(it.m); if(!alive(tok)) return; seen[it.m]=1;   /* 그 물질이 나올 때마다(2026-12-17 선생님 — 간격 둔 되풀이·여러 물체로 일반화) */
   if(extra){ const tx=document.createElement('div'); tx.className='propTx'; tx.textContent=extra; R.classList.add('propBox'); R.appendChild(tx);
     await wait(300); if(!alive(tok)) return; tx.classList.add('on'); await sayIfHave(extra); if(!alive(tok)) return;
     if(use&&FAM_END[f]){ const fs=RUN.famSeen=RUN.famSeen||{}; (fs[f]=fs[f]||new Set()).add(it.a);
