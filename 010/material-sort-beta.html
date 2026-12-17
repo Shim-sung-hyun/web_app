@@ -465,6 +465,7 @@ body.admin .dock{display:block}
     <div class="card">
       <div class="opt"><span>할 단계</span><div class="row" id="stepRow"></div></div>
       <div class="opt"><span>단계 알림</span><div class="row" id="introRow"></div></div>
+      <div class="opt"><span>묶음 끝 놀이</span><div class="row" id="gameRow"></div></div>
       <div class="opt"><span>소리</span><div class="row" id="sndRow"></div></div>
       <div class="opt"><span>목소리</span><div class="row" id="voiceRow"></div></div>
       <div class="opt"><span>기록</span><button class="chip sm" id="recOpen">학생 기록 보기</button><button class="chip sm" id="exOpen">예시 보기 (홍길동)</button></div>
@@ -1413,7 +1414,7 @@ const GAME_TITLE={rub:'문질러 찾기',factory:'물질 공장',tap:'두드려 
 const S={
   stu:store.get('stu')||'', who:store.get('who')||'together', level:+(store.get('level')||1),
   steps:jget('steps',{show:1,obj:1,mat:1,sort:1,photo:1}), intro:store.get('intro')!=='0',
-  game:0,   /* 수업 속 놀이는 없앰(2026-11-22 선생님) — 놀이는 수업 뒤 '물질 징검다리'로 따로 */ sound:store.get('sound')!=='0', engine:store.get('engine')||'builtin',
+  game:+(store.get('game')??4),   /* 묶음 끝 놀이(문질러 찾기·물질 공장·두드려 보기·돌아가며) — 다시 켬(2026-12-17 선생님), 처음엔 돌아가며. 수업을 다 마친 뒤 '물질 징검다리'는 그대로 */ sound:store.get('sound')!=='0', engine:store.get('engine')||'builtin',
   admin:false, engineNow:'', voiceNote:'',
   form:store.get('form')||'pic', view:store.get('view')||'photo', pn:+(store.get('pn')||3), apick:jget('apick',[]), csel:jget('csel',[]), rsel:jget('rsel',[]),
   mode:store.get('mode')||'bundle', bsel:jget('bsel',[0]), msel:jget('msel',[]), mn:+(store.get('mn')||6), mpick:jget('mpick',[])
@@ -1656,7 +1657,7 @@ function renderSetup(){
       +'<div class="ans">'+bd.items.filter(it=>it.m===m).map(it=>'<span class="tIt">'+(geminiPic(it)?'<img src="'+geminiPic(it)+'" alt="" style="width:38px;height:38px;object-fit:contain;background:#FFF">':it.box?'<span class="crop" style="width:38px;height:38px;'+cropStyle(it,38)+'"></span>':'<img src="'+pic(it.a)+'" alt="'+esc(it.a)+'">')+'<small>'+esc(it.a)+(it.box?' 📷':'')+'</small></span>').join('')+'</div></div>').join('')+'</div></div>').join('')
     +'<div class="steps">'+LV[S.level].name+' · '+(S.mode==='bundle'?plan.map(b=>b.label).join(', '):'물질 고르기')+' · 물체 '+plan.reduce((n,b)=>n+b.items.length,0)+'개'
     +' · '+(S.who==='alone'?'학생 혼자(묶음을 펼쳐 놓고 골라요)':'선생님과 함께')
-    +'<br>단계: '+(steps.join(' → ')||'(없음)')+(S.game?' → 문질러 찾기':'')+' → 끝 장면'
+    +'<br>단계: '+(steps.join(' → ')||'(없음)')+(S.game?' → '+GAMES.find(g=>g[1]===S.game)[0]:'')+' → 끝 장면'
     +(plan.length>1&&S.who!=='alone'?'<br>묶음 하나를 마치면 끝 장면을 5초 보여 주고 다음 묶음으로 넘어갑니다.':'')
     +(S.steps.photo?'<br>사진에서: 그 묶음의 물질로 된 실제 사진 속 물건(종·맨홀 뚜껑·신발장·우유갑·휴지 등)이 있으면 2장까지 나옵니다.':'')
     +'<br>'+(S.stu?'기록: '+esc(nameOf(S.stu)):'연습 — 기록하지 않아요')+'</div>'
@@ -1666,6 +1667,8 @@ function renderSetup(){
   PHASES.forEach(([k,n])=>mkBtn(st,'chip sm'+(S.steps[k]?' on':''),n,()=>{ S.steps[k]=S.steps[k]?0:1; if(!PHASES.some(p=>S.steps[p[0]])) S.steps[k]=1; saveS(); renderSetup(); }));
   const ir=$('introRow'); ir.innerHTML='';
   [['보여 주기',1],['보여 주지 않기',0]].forEach(([n,v])=>mkBtn(ir,'chip sm'+((S.intro?1:0)===v?' on':''),n,()=>{ S.intro=!!v; saveS(); renderSetup(); }));
+  const gr=$('gameRow'); gr.innerHTML='';
+  GAMES.forEach(([n,v])=>mkBtn(gr,'chip sm'+(S.game===v?' on':''),n,()=>{ S.game=v; saveS(); renderSetup(); }));
   const sn=$('sndRow'); sn.innerHTML='';
   [['켬',1],['끔',0]].forEach(([n,v])=>mkBtn(sn,'chip sm'+((S.sound?1:0)===v?' on':''),n,()=>{ S.sound=!!v; saveS(); renderSetup(); }));
   renderVoiceRow();
