@@ -1187,7 +1187,7 @@ const SCENES=[   /* 2026-11-22 선생님 물질 체크표대로(보이는 물질
    ['모니터',[['화면','glass',[470,135,780,545]],['받침','metal',[545,560,690,700]],['테두리','plastic',[460,120,790,560]],['안쪽','plastic',null],['안쪽','metal',null]],[455,110,795,705]],
    ['컴퓨터',[['앞면','plastic',[165,190,250,650]],['옆면','metal',[250,195,345,650]],['안쪽','metal',null],['안쪽','plastic',null]],[160,185,350,655]],
    ['책상',[['상판','wood',[130,560,730,800]],['다리','metal',[225,700,300,1000]]],[130,555,965,1000]]]},
- {id:'desks',t:'책상과 의자',w:1280,h:576,o:[['방석','cloth',[515,410,625,540]],['의자',[['앉는 곳','plastic',[150,470,400,720]],['다리','metal',[170,720,300,1000]]],[140,190,405,1000]]]},
+ {id:'desks',t:'책상과 의자',w:1280,h:576,o:[['방석','cloth',[515,410,625,540]],['의자',[['앉는 곳','plastic',[150,470,400,720]],['다리','metal',[170,720,300,1000]]],[140,190,405,1000]]],abx:{0:[440,400,625,545]}},
  {id:'bookshelf',t:'책장',w:1280,h:576,o:[['책장','wood',[145,0,800,900]],['바구니','plastic',[175,700,300,840]],['수납함','plastic',[55,270,170,860]]]},
  {id:'board',t:'전자칠판',w:1280,h:576,o:[['전자칠판',[['화면','glass',[275,30,780,820]],['테두리','plastic',[262,0,790,900]],['아래 띠','plastic',[265,790,785,895]],['안쪽','metal',null]],[262,0,790,900]]]},
  {id:'hallway',t:'복도',w:576,h:1280,o:[['전등',[['덮개','plastic',[235,80,715,390]],['테두리','metal',[215,70,735,400]],['안쪽','plastic',null],['안쪽','metal',null]],[215,70,735,400]]]},
@@ -1768,6 +1768,7 @@ function mixCount(units,lv){ const c={}; units.forEach(u=>u.objs.forEach(o=>{ c[
 const ART_IDS=new Set(['laptop','shampoo-bottles','washbasin','towel','ukulele','wall-clock-2','toilet','toothbrushes','basket-plant','potted-tree','street-cat','bell','board','bookshelf','bottles','bus-wheel','car-wheel','computer-desk','cup-drawings','desks','door','hallway','manhole','milk-basket','mug-monitor','parking-sign','recycle-bins','school-bus','shoe-rack','sink-cabinet','tissue','wall-clock','water-purifier']);
 SCENES.forEach(sc=>{ if(sc.asrc) ART_IDS.add(sc.id); if(!ART_IDS.has(sc.id)) return;
   const A=SC[sc.id+'~a']=Object.assign({},sc,{id:sc.id+'~a',src:sc.asrc||PHO+sc.id+'/art.jpg',art:true});
+  if(sc.abx) A.objs=sc.objs.map(o=>sc.abx[o.oi]?Object.assign({},o,{box:sc.abx[o.oi],parts:o.parts.map(p=>p.box?Object.assign({},p,{box:sc.abx[o.oi]}):p)}):o);   /* 그림이 사진과 조금 다르게 놓인 물체의 그림 속 자리(책상 방석 2026-12-17) */
   if(sc.abox){ A.w=sc.aw; A.h=sc.ah; A.objs=sc.objs.map(o=>Object.assign({},o,{box:sc.abox,parts:o.parts.map(p=>Object.assign({},p,{box:sc.abox}))})); } });   /* abox = 만화풍 그림(cartoon.webp, 물체만 오린 그림)의 물체 자리(2026-12-14) */   /* asrc = 자료실 밖 사진의 그림(2026-12-13) */
 /* 2026-11-22 선생님: 수준 1·2는 그림(일상 그림), 수준 3·4는 실물 사진 */
 const artLv=()=>S.level<=2;
@@ -1893,7 +1894,7 @@ function cropRect(sc,b){ const W=sc.w, H=sc.h, bw=(b[2]-b[0])*W/1000, bh=(b[3]-b
 function cropStyle(it,s){ const sc=SC[it.sc]; if(!sc) return ''; const W=sc.w, H=sc.h, {x:cx,y:cy,side}=cropRect(sc,it.box), k=s/side;
   return "background-image:url('"+sc.src+"');background-size:"+(W*k).toFixed(1)+'px '+(H*k).toFixed(1)+'px;background-position:'+(-cx*k).toFixed(1)+'px '+(-cy*k).toFixed(1)+'px;background-repeat:no-repeat;background-color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact'; }
 function thumbHTML(it,s,sized){ if(typeof it==='string') it={a:it};
-  const gp=geminiPic(it); if(gp) return '<img class="gp" src="'+gp+'" alt="" draggable="false" style="width:'+s+'px;height:'+s+'px;object-fit:contain">';   /* 묶음 그림은 바탕이 투명 — 흰 카드 없이(2026-12-16 선생님) */
+  const gp=geminiPic(it)||soloPic(it); if(gp) return '<img class="gp" src="'+gp+'" alt="" draggable="false" style="width:'+s+'px;height:'+s+'px;object-fit:contain">';   /* 묶음 그림은 바탕이 투명 — 흰 카드 없이(2026-12-16 선생님) */
   return it.box?'<span class="crop" style="width:'+s+'px;height:'+s+'px;'+cropStyle(it,s)+'"></span>':'<img src="'+pic(it.a)+'" alt="" draggable="false"'+(sized?' style="width:'+s+'px;height:'+s+'px"':'')+'>'; }
 /* 그림에 함께 보이는 물질(2026-12-16): 답은 아니지만 그림에 보이는 물질 — 틀린 보기·놀이의 틀린 돌로 쓰지 않음(구두 끈 = 천, 공책 스프링 = 쇠처럼).
    낱말 그림은 이름으로, 사진·그림판 조각은 '<사진 id>-<물체 차례>'로. 사진 조각에 옆 물체가 함께 보이는 것은 cropSee가 셈(책장의 책·바구니 속 인형처럼 자료에 없는 것만 여기에) */
@@ -1912,6 +1913,10 @@ function cropSee(sc,o,box){ const r=cropRect(sc,box), W=sc.w, H=sc.h, out=new Se
 function seeMs(it){ if(!it.sc) return new Set(SEE[it.a]||[]); const sc=SC[it.sc], o=sc&&(sc.objs.find(x=>x.oi===it.oi)||sc.objs.find(x=>x.box&&it.box&&x.box.join()===it.box.join())); if(!o) return new Set(SEE[it.a]||[]);   /* 묶음 자료의 실물 사진(realPhoto)은 oi 없이 자리만 */
   const out=nearMs(it.sc,o); if(!geminiPic(it)){ cropSee(sc,o,it.box).forEach(m=>out.add(m)); (SEE[String(it.sc).replace(/~a$/,'')+'-'+o.oi]||[]).forEach(m=>out.add(m)); } return out; }
 /* 사진 조각 대신 제미나이 묶음 그림(2026-12-14 선생님): 물체 전체면 원래 그림, 부분이면 그 물질만 보이는 그림 */
+/* 물체 하나만 크게 그린 그림(2026-12-17 선생님): 그림 수준(1·2)에서 장면 그림을 잘라 키우면 깨지는 물체 — media/materials/solo/<사진 id>-<물체 차례>.webp(바탕 투명) [가로, 세로] */
+const SOLOB=GH+'media/materials/solo/', SOLO={'bookshelf-2':[744,1297],'bottles-0':[612,751],'computer-desk-0':[640,1066],'desks-0':[903,521],'mug-monitor-0':[854,851],'mug-monitor-1':[644,857],'potted-tree-0':[873,789],'toothbrushes-1':[326,381],'water-purifier-2':[500,914],'water-purifier-3':[953,617]};
+function soloKey(sc,o){ if(!sc||!sc.art||!o||o.oi==null||sc.abox) return null; const k=String(sc.id).replace(/~a$/,'')+'-'+o.oi; return SOLO[k]&&o.parts.filter(p=>p.box).length<2?k:null; }
+function soloPic(it){ if(!it||!it.sc||it.oi==null||!it.box||typeof SC==='undefined') return null; const sc=SC[it.sc], o=sc&&sc.objs.find(x=>x.oi===it.oi), k=soloKey(sc,o); return k?SOLOB+k+'.webp':null; }
 function geminiPic(it){ if(!it||!it.sc||it.oi==null||!it.box||typeof SC==='undefined') return null; const sc=SC[it.sc], o=sc&&sc.objs.find(x=>x.oi===it.oi); if(!o) return null;
   const k=partKey(it.sc,o); if(!k) return null; const whole=it.box.join()===o.box.join()||o.parts.filter(p=>p.box).length<2;
   return PARTB+k+(!whole&&PARTS[k].m.includes(it.m)?'-'+it.m:'')+'.webp'; }
@@ -2282,6 +2287,8 @@ function pvMask(src,fine){ const ck=src+(fine?'#f':''); return PV_MASK[ck]||(PV_
 /* 제미나이로 그린 물질 묶음 그림이 있으면 자료실 사진·만화풍 그림보다 먼저 씀(2026-12-14 선생님) */
 function partKey(scid,o){ const k=String(scid).replace(/~a$/,'')+'-'+o.oi; return o.oi!=null&&PARTS&&PARTS[k]&&o.parts.every(pt=>!pt.box||PARTS[k].m.includes(pt.m))?k:null; }
 function objView(sc,o,maxW,maxH){ const pkey=partKey(sc.id,o); if(pkey) return partView(pkey,PARTS[pkey],maxW,maxH);
+  const sk=soloKey(sc,o); if(sk){ const [sw,sh]=SOLO[sk], k=Math.min(maxW/sw,maxH/sh), d=document.createElement('div'); d.className='objv pv'; d.style.width=sw*k+'px'; d.style.height=sh*k+'px';
+    d.innerHTML='<img class="pb on" src="'+SOLOB+sk+'.webp" alt="" draggable="false">'; return {d,lit:()=>{},off:v=>d.classList.toggle('off',!!v)}; }   /* 그림 수준: 물체 하나만 크게 그린 그림 */
   const W=sc.w, H=sc.h, b=[o.box[0]*W/1000,o.box[1]*H/1000,o.box[2]*W/1000,o.box[3]*H/1000], pad=Math.max(b[2]-b[0],b[3]-b[1])*0.1;
   let x0=Math.max(0,b[0]-pad), y0=Math.max(0,b[1]-pad), x1=Math.min(W,b[2]+pad), y1=Math.min(H,b[3]+pad);
   const cw0=x1-x0, ch0=y1-y0;
