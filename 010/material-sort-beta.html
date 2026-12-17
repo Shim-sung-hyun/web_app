@@ -182,8 +182,18 @@ body.admin #stage{pointer-events:none}
 @keyframes wig{0%,100%{transform:rotate(0)}25%{transform:rotate(-4deg) scale(1.03)}60%{transform:rotate(3deg)}}
 .badge{position:absolute;left:50%;bottom:6px;transform:translate(-50%,6px);background:rgba(255,255,255,.95);border-radius:10px;padding:1px 12px;font-family:var(--f-display);font-size:clamp(16px,2vw,24px);color:var(--ink);opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;white-space:nowrap}
 .badge.on{opacity:1;transform:translate(-50%,0)}
-.fac{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3vh;width:100%;height:100%}
-.facTop{display:flex;align-items:center;justify-content:center;gap:24px}
+.fac{display:flex;align-items:center;justify-content:center;width:100%;height:100%}
+.fac.wide{flex-direction:row;gap:10px}.fac.phone{flex-direction:column;gap:2.2vh}
+.facTop{display:flex;align-items:center;justify-content:center;gap:6px}
+.facMid{display:flex;flex-direction:column;align-items:center;gap:14px}
+.facArr{width:30px;height:30px;color:#C9BFD9;flex:none}.facArr svg{width:100%;height:100%}
+.shelves{display:flex;flex-direction:column;gap:10px}
+.shelf2{display:flex;align-items:center;gap:10px;padding:0 8px;border-bottom:6px solid #D9CBB4;border-radius:4px;background:linear-gradient(transparent 70%,rgba(217,203,180,.25));box-sizing:border-box;transition:background .3s}
+.shelf2.got{background:var(--sci-l)}
+.shHead{flex:none;display:flex;flex-direction:column;align-items:center;gap:4px}
+.shTex{display:block;border-radius:10px;background-size:cover;background-position:center;border:2px solid #fff;box-shadow:0 1px 4px rgba(40,30,60,.18)}
+.shHead b{font-family:var(--f-display);font-weight:400;color:var(--ink);line-height:1.1}
+.shItems{display:flex;gap:8px;align-items:flex-end;overflow:hidden;padding-bottom:4px}
 .mach{position:relative}
 .mach .mbody{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
 .mach.run{animation:shake .19s linear infinite}.mach.no{animation:rvShake .18s linear 3}
@@ -219,10 +229,7 @@ body.admin #stage{pointer-events:none}
 .order::before{content:'';position:absolute;top:-12px;left:50%;width:34px;height:20px;margin-left:-17px;background:#E6C76A;border-radius:6px;opacity:.85}
 .order.pop .ordIn{animation:pop .5s cubic-bezier(.3,1.6,.6,1)}
 .order.done{opacity:.4}
-.facMats{display:flex;gap:14px;justify-content:center;align-items:flex-end}
-.facCol{display:flex;flex-direction:column;align-items:center;gap:8px}
-.fbin{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:8px;padding:6px 0;border:3px dashed #D8D3CC;border-bottom:none;border-radius:16px 16px 0 0;box-sizing:border-box;transition:background .3s}
-.fbin.got{background:var(--sci-l)}
+.facMats{display:flex;gap:12px;justify-content:center;align-items:flex-end}
 .mc.fly{position:fixed;z-index:80;margin:0;pointer-events:none;transition:transform .6s ease-in,opacity .6s ease-in}
 .miniMach{display:inline-block;width:clamp(70px,9vw,120px);aspect-ratio:600/654}
 .miniMach img{width:100%;height:100%;object-fit:contain}
@@ -2607,15 +2614,25 @@ function playTap(tok){
 const FACB=GH+'media/play/factory/', MACH_IMG='<img class="mbody" src="'+FACB+'machine.webp" alt="" draggable="false">',
   MACH_HTML=MACH_IMG+'<div class="hop"></div><img class="gear" src="'+FACB+'gear.webp" alt="" draggable="false"><i class="lamp" style="left:63.3%;top:36.1%"></i><i class="lamp b" style="left:63.3%;top:46.7%"></i>';
 function playFactory(tok){
-  /* 주문 받기(2026-12-17 선생님 '밋밋함'): 주문표에 물건이 뜨고 "○○는 무엇으로 만들었을까요?" → 그 물질 카드를 기계에 넣으면 그 물건이 만들어져 그 물질 칸(카드 위)에 쌓임.
-     다른 물질을 넣으면 기계가 도리질하며 카드를 돌려줌(지는 것 없음), 두 번 틀리면 맞는 카드가 빛남 */
-  const st=$('stage'), A=area(), bd=RUN.bd, mats=bd.mats, n=mats.length, KEEP=2, por=portrait();
-  const colW=Math.min((A.w-24)/n-14,190), mh=Math.min(A.h*0.34,270,(A.w-40)/1.85), mw=mh*0.917, oz=Math.min(mh*0.9,200);   /* 주문표+기계가 한 줄에 들어가게 */
-  const cs=Math.min(colW,A.h*0.17,150), pz=Math.max(56,Math.min(colW-10,(A.h-mh-cs-80)/KEEP-8,130));
-  const box=document.createElement('div'); box.className='fac';
-  box.innerHTML='<div class="facTop"><div class="order" style="width:'+oz+'px;height:'+oz+'px"></div><div class="mach" style="width:'+mw+'px;height:'+mh+'px">'+MACH_HTML+'</div></div><div class="facMats"></div>';
+  /* 주문 받기(2026-12-17 선생님 '밋밋함'): 주문표에 물건이 뜨고 "○○는 무엇으로 만들었을까요?" → 그 물질 카드를 기계에 넣으면 그 물건이 만들어짐.
+     다른 물질을 넣으면 기계가 도리질하며 카드를 돌려줌(지는 것 없음), 두 번 틀리면 맞는 카드가 빛남.
+     가로 배치(2026-12-17 선생님): 왼쪽 주문표 → 가운데 기계(위에 물질 카드) → 오른쪽 물질별 선반(선반 머리에 그 물질 그림·이름, 만든 물건이 가로로 놓임).
+     휴대폰(좁은 세로 화면)만 위에서부터 물질 카드 → 주문표·기계 → 선반 */
+  const st=$('stage'), A=area(), bd=RUN.bd, mats=bd.mats.filter(m=>bd.items.some(x=>x.m===m)), n=mats.length, phone=portrait()&&A.w<600;
+  let cs,mh,mw,oz,shW,sh,cr=n;   /* cr: 물질 카드 한 줄에 몇 장(좁으면 두 줄) */
+  if(!phone){ cs=Math.min(A.h*0.17,120); mh=Math.min(A.h*0.55,320);
+    for(;;){ mw=mh*0.917; oz=Math.min(mh*0.7,180); cr=n*(cs+12)>mw*1.35?Math.ceil(n/2):n; const colW=Math.max(mw,cr*(cs+12)); shW=A.w-oz-colW-2*40-30; if(shW>=280||mh<=140) break; mh-=10; cs=Math.max(70,Math.min(cs,mh*0.45)); }
+    mh=Math.min(mh,A.h-(cr<n?2:1)*(cs+40)-40); mw=mh*0.917; shW=Math.min(shW,640); sh=Math.min((A.h*0.9-10*(n-1))/n,150); }
+  else { cs=Math.min((A.w-20)/n-12,A.h*0.13,100); mh=Math.min(A.h*0.27,(A.w-40)/1.7); mw=mh*0.917; oz=Math.min(mh*0.75,150); shW=A.w-10; sh=Math.min((A.h-cs-mh-70-8*(n-1))/n,110); }
+  const hw=Math.min(sh*0.85,100), pz=Math.max(40,Math.min(sh-16,(shW-hw-24)/2-8)), K=Math.max(1,Math.floor((shW-hw-24)/(pz+8)));   /* 선반마다 둘은 놓이게 */
+  sh=Math.min(sh,pz+22);
+  const box=document.createElement('div'); box.className='fac'+(phone?' phone':' wide');
+  const arrow='<span class="facArr" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h12M12 6l6 6-6 6" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
+  const ordH='<div class="order" style="width:'+oz+'px;height:'+oz+'px"></div>', machH='<div class="mach" style="width:'+mw+'px;height:'+mh+'px">'+MACH_HTML+'</div>';
+  box.innerHTML=phone?'<div class="facMats"></div><div class="facTop">'+ordH+arrow+machH+'</div><div class="shelves"></div>'
+    :ordH+arrow+'<div class="facMid"><div class="facMats"></div>'+machH+'</div>'+arrow+'<div class="shelves"></div>';
   st.appendChild(box);
-  const mach=box.querySelector('.mach'), mrow=box.querySelector('.facMats'), ord=box.querySelector('.order');
+  const mach=box.querySelector('.mach'), mrow=box.querySelector('.facMats'), ord=box.querySelector('.order'), shv=box.querySelector('.shelves');
   const seen=new Set(), orders=shuffle(bd.items.filter(x=>mats.includes(x.m)&&!seen.has(x.a)&&seen.add(x.a))).slice(0,Math.min(6,Math.max(4,n*2)));
   let busy=true, k=0, miss=0, finished=false, cur=null; const cardOf={}, binOf={};
   const finish=()=>{ if(finished) return; finished=true; later(()=>{ if(!alive(tok)) return; RUN.gameDone=true; startEnd(); },2600); };
@@ -2625,9 +2642,11 @@ function playFactory(tok){
     cur=orders[k++]; miss=0; mats.forEach(m=>cardOf[m].classList.remove('glow'));
     ord.innerHTML='<div class="ordIn">'+thumbHTML(cur,oz-30,1)+'</div>'; ord.classList.remove('pop'); void ord.offsetWidth; ord.classList.add('pop');
     busy=false; const me=cur; ask(); later(()=>{ if(alive(tok)&&cur===me&&!busy) ask(); },12000); };
-  mats.forEach(m=>{ const col=document.createElement('div'); col.className='facCol'; col.style.width=colW+'px';
-    const bin=document.createElement('div'); bin.className='fbin'; bin.style.height=(pz*KEEP+8*(KEEP-1)+12)+'px'; bin.style.width=Math.min(colW,pz+14)+'px';
-    const c=matCard(m,cs); col.appendChild(bin); col.appendChild(c); mrow.appendChild(col); cardOf[m]=c; binOf[m]=bin;
+  if(cr<n) mrow.style.cssText='flex-wrap:wrap;row-gap:10px;max-width:'+(cr*(cs+12)+4)+'px';
+  mats.forEach(m=>{ const c=matCard(m,cs); mrow.appendChild(c); cardOf[m]=c;
+    const sf=document.createElement('div'); sf.className='shelf2'; sf.style.width=shW+'px'; sf.style.height=sh+'px';
+    sf.innerHTML='<div class="shHead" style="width:'+hw+'px"><span class="shTex" style="width:'+hw*0.62+'px;height:'+hw*0.62+'px;background-image:'+texOf(m).replace(/"/g,"'")+'"></span><b style="font-size:'+Math.max(14,Math.min(hw*0.22,22))+'px">'+MAT[m].label+'</b></div><div class="shItems"></div>';
+    shv.appendChild(sf); binOf[m]=sf.querySelector('.shItems');
     tapper(c,async()=>{ if(busy||finished||!alive(tok)||!cur) return; busy=true; unlockAudio();
       const r=c.getBoundingClientRect(), h=mach.querySelector('.hop').getBoundingClientRect(), fly=c.cloneNode(true); fly.classList.remove('glow');
       fly.classList.add('fly'); fly.style.left=r.left+'px'; fly.style.top=r.top+'px'; document.body.appendChild(fly);
@@ -2641,14 +2660,15 @@ function playFactory(tok){
       fly.remove(); cardOf[m].classList.remove('glow');
       mach.classList.add('run'); clunk(); setTimeout(clunk,380); setTimeout(clunk,760); await wait(1150); mach.classList.remove('run'); if(!alive(tok)) return;
       const it=cur; cur=null; ord.innerHTML='';
-      const out=document.createElement('div'); out.className='made'; out.style.width=out.style.height=pz+'px'; out.innerHTML=thumbHTML(it,pz-14,1);
+      /* 선반 자리를 먼저 잡고(보이지 않게), 기계 입에서 그 자리로 날아감. 선반이 차면 가장 먼저 놓인 것이 빠짐 */
+      const bin=binOf[m]; while(bin.children.length>=K) bin.firstChild.remove();
+      const slot=document.createElement('div'); slot.className='made'; slot.style.width=slot.style.height=pz+'px'; slot.style.animation='none'; slot.style.visibility='hidden'; slot.innerHTML=thumbHTML(it,pz-14,1); bin.appendChild(slot);
+      const out=slot.cloneNode(true); out.style.visibility='visible';
       const mr=mach.getBoundingClientRect(); out.style.position='fixed'; out.style.zIndex=60; out.style.left=(mr.left+mr.width*0.92-pz/2)+'px'; out.style.top=(mr.top+mr.height*0.83-pz/2)+'px'; out.style.transition='left .7s cubic-bezier(.4,.1,.25,1),top .7s cubic-bezier(.4,.1,.25,1)';
       document.body.appendChild(out); chime();
-      const bin=binOf[m], br=bin.getBoundingClientRect(); await wait(450); if(!alive(tok)){ out.remove(); return; }
-      out.style.left=(br.left+br.width/2-pz/2)+'px'; out.style.top=(br.top+6)+'px'; await wait(720); if(!alive(tok)){ out.remove(); return; }
-      out.removeAttribute('style'); out.style.width=out.style.height=pz+'px'; out.style.animation='none';
-      bin.prepend(out); while(bin.querySelectorAll('.made').length>KEEP) bin.lastChild.remove();
-      bin.classList.add('got'); setTimeout(()=>bin.classList.remove('got'),600);
+      await wait(450); if(!alive(tok)){ out.remove(); return; }
+      const br=slot.getBoundingClientRect(); out.style.left=br.left+'px'; out.style.top=br.top+'px'; await wait(720); out.remove(); if(!alive(tok)) return;
+      slot.style.visibility='visible'; const sf=bin.parentNode; sf.classList.add('got'); setTimeout(()=>sf.classList.remove('got'),600);
       await speak(fullLine(it.a,it.m)); if(!alive(tok)) return;
       later(nextOrder,500); }); });
   speak(FACT_LINE).then(()=>{ if(alive(tok)) nextOrder(); });
