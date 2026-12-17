@@ -195,6 +195,26 @@ body.admin #stage{pointer-events:none}
 .made img{object-fit:contain}
 .oc:has(>img.gp),.made:has(>img.gp){background:transparent}   /* 묶음 그림(바탕 투명)은 흰 카드 없이 테두리만 */
 @keyframes pop{from{transform:translateX(-50px) scale(.3);opacity:0}to{transform:none;opacity:1}}
+/* 두드려 보기 움직임·물결, 소리 상자, 문질러 찾기 반짝이·고르기, 물질 공장 주문표(2026-12-17) */
+.tvB{animation:tvB .7s cubic-bezier(.3,.6,.5,1)}@keyframes tvB{20%{transform:translateY(-14%)}45%{transform:translateY(0) scale(1.04,.95)}62%{transform:translateY(-6%)}80%{transform:none}}
+.tvR{animation:tvR .6s linear}@keyframes tvR{0%,100%{transform:none}10%,30%,50%,70%{transform:translateX(-3px) rotate(-.6deg)}20%,40%,60%,80%{transform:translateX(3px) rotate(.6deg)}}
+.tvF{animation:tvF .9s ease-in-out}@keyframes tvF{25%{transform:rotate(-3deg) skewX(-3deg)}60%{transform:rotate(2deg) skewX(2deg)}}
+.tvT{animation:tvT .35s ease-out}@keyframes tvT{35%{transform:scale(1.05,.92)}}
+.tRip{position:fixed;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;border:4px solid #9C86C4;pointer-events:none;z-index:70;animation:tRip .8s ease-out forwards}
+.tRip.tvR{border-color:#E8B84A}.tRip.tvB{border-color:#E07A5F}.tRip.tvF{border-color:#7FB7A6}
+@keyframes tRip{to{transform:scale(7);opacity:0}}
+.sbox{position:absolute;left:16px;top:8px;width:84px;height:84px;border-radius:50%;background:#fff;border:4px solid #CFC4E3;display:flex;align-items:center;justify-content:center;z-index:5;cursor:pointer;box-shadow:0 3px 10px rgba(40,30,60,.12)}
+.sbox svg{width:56%;height:56%}.sbox.on{animation:sbox .8s ease-out}@keyframes sbox{0%{box-shadow:0 0 0 0 rgba(156,134,196,.6)}100%{box-shadow:0 0 0 26px rgba(156,134,196,0)}}
+.spk{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:radial-gradient(#fff 20%,#FFE08A 55%,rgba(255,224,138,0) 72%);pointer-events:none;z-index:3;animation:spk .6s ease-out forwards}
+@keyframes spk{to{transform:translate(var(--dx),var(--dy)) scale(.3);opacity:0}}
+.sp.asking{border-color:#E8B84A;box-shadow:0 0 0 5px rgba(232,184,74,.35)}
+.rubCh{display:flex;gap:18px;justify-content:center;align-items:center}
+.rubCh .oc{transition:opacity .3s}.rubCh .oc.dim{opacity:.3}
+.order{position:relative;background:#fff;border:3px solid #D8D3CC;border-radius:16px;display:flex;align-items:center;justify-content:center}
+.order::before{content:'';position:absolute;top:-12px;left:50%;width:34px;height:20px;margin-left:-17px;background:#E6C76A;border-radius:6px;opacity:.85}
+.order.pop .ordIn{animation:pop .5s cubic-bezier(.3,1.6,.6,1)}
+.order.done{opacity:.4}
+.mach.no svg{animation:rvShake .18s linear 3}
 .facMats{display:flex;gap:14px;justify-content:center;align-items:flex-end}
 .facCol{display:flex;flex-direction:column;align-items:center;gap:8px}
 .bin{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:8px;padding:6px 0;border:3px dashed #D8D3CC;border-bottom:none;border-radius:16px 16px 0 0;box-sizing:border-box;transition:background .3s}
@@ -2538,25 +2558,43 @@ function matSound(m){ if(!S.sound) return; const c=getCtx(); if(!c) return; if(c
     cloth:()=>{ noise(0.2,0.3,'lowpass',480,0.7,0.02); },
     rubber:()=>{ tone(190,0.24,0.32,'sine',125); },
     stone:()=>{ tone(150,0.11,0.32,'sine',105); noise(0.09,0.26,'lowpass',650,1); }})[m]?.(); }
+/* 두드리면 물질마다 다르게 움직임(고무 통통 · 쇠·유리·도자기 부르르 · 종이·천·가죽 살랑 · 나무·돌·플라스틱 꿍) + 누른 자리에 물결(2026-12-17 선생님 '밋밋함') */
+const TAPMV={rubber:'tvB',metal:'tvR',glass:'tvR',ceramic:'tvR',paper:'tvF',cloth:'tvF',leather:'tvF',wood:'tvT',stone:'tvT',plastic:'tvT'};
+function tapFx(c,m,e){ const k=TAPMV[m]||'tvT'; ['tvB','tvR','tvF','tvT','wig'].forEach(x=>c.classList.remove(x)); void c.offsetWidth; c.classList.add(k);
+  if(e&&e.clientX!=null){ const r=document.createElement('span'); r.className='tRip '+k; r.style.left=e.clientX+'px'; r.style.top=e.clientY+'px'; document.body.appendChild(r); setTimeout(()=>r.remove(),900); } }
 function playTap(tok){
-  const st=$('stage'), A=area(), bd=RUN.bd; let cards;
+  const st=$('stage'), A=area(), bd=RUN.bd; let cards, cmats, VS=null;
   if(bd.photo&&anyPart(bd.sid,bd.objs)){   /* 묶음 그림: 물체 그림을 늘어놓고, 누른 곳의 물질 소리 + 그 물질만 잠깐 보임 */
-    const {row,views}=objRow(bd.sid,bd.objs,A.w,A.h-40); row.style.marginTop='0'; st.appendChild(row); cards=views.map(V=>V.d);
-    views.forEach(V=>V.d.addEventListener('pointerdown',e=>{ const m=viewMat(V,e); V.d.dataset.m=m||''; if(!m) return; litMat(V,m); clearTimeout(V._t); V._t=setTimeout(()=>litMat(V,null),1400); }));   /* 빈 바탕을 누르면 소리 없음(전엔 첫 물질 소리가 났음, 2026-12-16) */
+    const {row,views}=objRow(bd.sid,bd.objs,A.w,A.h-40); row.style.marginTop='0'; st.appendChild(row); VS=views; cards=views.map(V=>V.d); cmats=views.map(V=>V.o.ms);
+    views.forEach(V=>V.d.addEventListener('pointerdown',e=>{ const m=viewMat(V,e); V.d.dataset.m=m||''; if(!m) return; litMat(V,m); clearTimeout(V._t); V._t=setTimeout(()=>litMat(V,null),1400); }));   /* 빈 바탕을 누르면 소리 없음 */
     views.forEach(V=>{ V.d.dataset.m=V.o.ms[0]; }); }
-  else if(bd.photo){ const V=sceneEl(SC[bd.sid],A.w,A.h-10); st.appendChild(V.d); cards=bd.items.map(x=>frame(V,x,'soft')); }
+  else if(bd.photo){ const V=sceneEl(SC[bd.sid],A.w,A.h-10); st.appendChild(V.d); cards=bd.items.map(x=>frame(V,x,'soft')); cmats=bd.items.map(x=>[x.m]); }
   else { const its=bd.items.slice(0,8), n=its.length, gap=Math.max(14,A.w*0.02), cols=portrait()?2:Math.min(n,4), rows=Math.ceil(n/cols);
     const cs=Math.min((A.w-gap*(cols-1))/cols-8,(A.h-gap*(rows-1))/rows-8,240), g=document.createElement('div'); g.className='scr'; g.style.gridTemplateColumns='repeat('+cols+','+cs+'px)'; g.style.gap=gap+'px';
-    its.forEach(x=>{ const c=objCard(x,cs); c.dataset.m=x.m; g.appendChild(c); }); st.appendChild(g); cards=[...g.children]; }
-  const hit=new Set(); let finished=false;
+    its.forEach(x=>{ const c=objCard(x,cs); c.dataset.m=x.m; g.appendChild(c); }); st.appendChild(g); cards=[...g.children]; cmats=its.map(x=>[x.m]); }
+  const hit=new Set(); let finished=false, quiz=null;
   const finish=ms=>{ if(finished) return; finished=true; later(()=>{ if(!alive(tok)) return; RUN.gameDone=true; startEnd(); },ms); };
-  cards.forEach((c,i)=>tapper(c,()=>{ if(!alive(tok)||!c.dataset.m) return; matSound(c.dataset.m);
-    c.classList.remove('wig'); void c.offsetWidth; c.classList.add('wig');
-    let b=c.querySelector('.badge'); if(!b){ b=document.createElement('span'); b.className='badge'; c.appendChild(b); } b.textContent=MAT[c.dataset.m].label; b.classList.add('on');
-    clearTimeout(b._t); b._t=setTimeout(()=>b.classList.remove('on'),1400);
-    hit.add(i); if(hit.size===cards.length) finish(5000); }));
+  const badge=(c,m)=>{ let b=c.querySelector('.badge'); if(!b){ b=document.createElement('span'); b.className='badge'; c.appendChild(b); } b.textContent=MAT[m].label; b.classList.add('on'); clearTimeout(b._t); b._t=setTimeout(()=>b.classList.remove('on'),1400); };
+  /* 소리 맞히기: 다 두드려 보면(또는 25초 뒤) 상자에서 소리가 나고, 같은 소리가 나는 물체를 찾음 — 3번. 틀리면 누른 것 소리 → 상자 소리를 한 번 더(비교). 소리를 끄면 하지 않음 */
+  const mset=[...new Set(cmats.flat())];
+  const startQuiz=()=>{ if(quiz||finished||!alive(tok)) return; if(!S.sound||mset.length<2) return finish(4000);
+    const T=shuffle(mset.slice()); while(T.length<3) T.push(mset[Math.floor(Math.random()*mset.length)]);
+    const box=document.createElement('div'); box.className='sbox'; box.innerHTML='<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 18h8l11-9v30l-11-9H8z" fill="#6A4C9C"/><path d="M32 16c3 2.5 3 13.5 0 16M37 11c6 5 6 21 0 26" stroke="#6A4C9C" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>';
+    st.appendChild(box); quiz={T:T.slice(0,3),k:0,miss:0,box,lock:false};
+    const play=()=>{ box.classList.remove('on'); void box.offsetWidth; box.classList.add('on'); matSound(quiz.T[quiz.k]); };
+    quiz.play=play; tapper(box,()=>{ if(alive(tok)&&quiz&&!quiz.lock) play(); });
+    const ask=async()=>{ if(!alive(tok)) return; cards.forEach(c=>c.classList.remove('glow')); quiz.miss=0; await sayIfHave('어느 소리일까요?'); if(!alive(tok)) return; await wait(300); play(); };
+    quiz.next=()=>{ quiz.k++; if(quiz.k>=quiz.T.length){ box.remove(); return finish(2500); } later(ask,900); };
+    ask(); };
+  cards.forEach((c,i)=>tapper(c,e=>{ if(!alive(tok)||!c.dataset.m) return; const m=c.dataset.m; matSound(m); tapFx(c,m,e); badge(c,m);
+    if(quiz){ if(quiz.lock) return; const t=quiz.T[quiz.k];
+      if(m===t){ quiz.lock=true; later(()=>{ chime(); c.classList.add('glow'); later(()=>{ c.classList.remove('glow'); quiz.lock=false; quiz.next(); },1100); },500); }
+      else { quiz.miss++; quiz.lock=true; later(()=>{ quiz.lock=false; quiz.play(); if(quiz.miss>=2) cards.forEach((x,j)=>{ if(!cmats[j].includes(t)) return; x.classList.add('glow'); if(VS){ litMat(VS[j],t); clearTimeout(VS[j]._t); VS[j]._t=setTimeout(()=>litMat(VS[j],null),2500); } });   /* 묶음 그림은 그 물질 자리만 잠깐 보임 */ },1000); }
+      return; }
+    hit.add(i); if(hit.size===cards.length) later(startQuiz,1800); }));
   speak(TAP_LINE);
-  later(()=>{ if(alive(tok)) finish(0); },60000);   /* 1분이 지나면 끝 장면으로 */
+  later(()=>{ if(alive(tok)&&!quiz) startQuiz(); },25000);
+  later(()=>{ if(alive(tok)){ if(quiz&&quiz.box) quiz.box.remove(); finish(0); } },120000);   /* 2분이 지나면 끝 장면으로 */
 }
 
 /* ================= 놀이 3. 물질 공장: 물질 카드를 기계에 넣으면 덜컹덜컹 → 그 물질로 만든 물건이 하나씩 나옴. 지는 것 없음 ================= */
@@ -2567,47 +2605,53 @@ const MACH_SVG='<svg viewBox="0 0 230 200" aria-hidden="true"><g stroke="#5E4E3C
   +'<circle cx="146" cy="84" r="7" fill="#9C86C4" class="lamp"/><circle cx="164" cy="84" r="7" fill="#E6C76A" class="lamp b"/>'
   +'<rect x="132" y="104" width="38" height="10" rx="5" fill="#CDBB9E"/><rect x="132" y="124" width="38" height="10" rx="5" fill="#CDBB9E"/>'
   +'<rect x="30" y="172" width="22" height="18" fill="#B9A688"/><rect x="148" y="172" width="22" height="18" fill="#B9A688"/></g></svg>';
-function factoryPool(m){ const seen=new Set(), L=[];
-  RUN.bd.items.filter(x=>x.m===m).forEach(x=>{ const k=x.a+'|'+(x.sc||''); if(!seen.has(k)){ seen.add(k); L.push(x); } });
-  Object.keys(LV).forEach(l=>BUN[l].forEach(b=>b.items.forEach(x=>{ if(x.m===m&&!PIC_TODO.has(x.a)&&!seen.has(x.a)){ seen.add(x.a); L.push({a:x.a,m}); } })));
-  SCENES.forEach(sc=>sc.objs.forEach(o=>o.parts.forEach(pt=>{ const k=pt.a+'|'+sc.id; if(pt.m===m&&pt.box&&!seen.has(k)&&L.length<14){ seen.add(k); L.push({a:pt.a,m,sc:sc.id,box:pt.box}); } })));
-  return {list:shuffle(L),i:0}; }
 function playFactory(tok){
-  /* 나온 물건은 그 물질 카드 위 칸으로 날아가 쌓임(2026-12-17 선생님 — 순서대로 늘어놓지 않고 물질끼리 모이게) */
-  const st=$('stage'), A=area(), bd=RUN.bd, mats=bd.mats, n=mats.length, KEEP=2;
-  const colW=Math.min((A.w-24)/n-14,190), mh=Math.min(A.h*0.32,250), mw=mh*1.15;
+  /* 주문 받기(2026-12-17 선생님 '밋밋함'): 주문표에 물건이 뜨고 "○○는 무엇으로 만들었을까요?" → 그 물질 카드를 기계에 넣으면 그 물건이 만들어져 그 물질 칸(카드 위)에 쌓임.
+     다른 물질을 넣으면 기계가 도리질하며 카드를 돌려줌(지는 것 없음), 두 번 틀리면 맞는 카드가 빛남 */
+  const st=$('stage'), A=area(), bd=RUN.bd, mats=bd.mats, n=mats.length, KEEP=2, por=portrait();
+  const colW=Math.min((A.w-24)/n-14,190), mh=Math.min(A.h*0.32,250,(A.w-40)/2.05), mw=mh*1.15, oz=Math.min(mh*0.9,200);   /* 주문표+기계가 한 줄에 들어가게 */
   const cs=Math.min(colW,A.h*0.17,150), pz=Math.max(56,Math.min(colW-10,(A.h-mh-cs-80)/KEEP-8,130));
   const box=document.createElement('div'); box.className='fac';
-  box.innerHTML='<div class="mach" style="width:'+mw+'px;height:'+mh+'px">'+MACH_SVG+'</div><div class="facMats"></div>';
+  box.innerHTML='<div class="facTop"><div class="order" style="width:'+oz+'px;height:'+oz+'px"></div><div class="mach" style="width:'+mw+'px;height:'+mh+'px">'+MACH_SVG+'</div></div><div class="facMats"></div>';
   st.appendChild(box);
-  const mach=box.querySelector('.mach'), mrow=box.querySelector('.facMats');
-  const pools={}; mats.forEach(m=>pools[m]=factoryPool(m));
-  let busy=false, made=0, finished=false; const used=new Set();
+  const mach=box.querySelector('.mach'), mrow=box.querySelector('.facMats'), ord=box.querySelector('.order');
+  const seen=new Set(), orders=shuffle(bd.items.filter(x=>mats.includes(x.m)&&!seen.has(x.a)&&seen.add(x.a))).slice(0,Math.min(6,Math.max(4,n*2)));
+  let busy=true, k=0, miss=0, finished=false, cur=null; const cardOf={}, binOf={};
   const finish=()=>{ if(finished) return; finished=true; later(()=>{ if(!alive(tok)) return; RUN.gameDone=true; startEnd(); },2600); };
   const clunk=()=>{ if(!S.sound) return; matSound('wood'); };
+  const ask=()=>{ if(!alive(tok)||!cur) return; speak(askMat(cur.a,cur.of)); };
+  const nextOrder=async()=>{ if(!alive(tok)) return; if(k>=orders.length){ ord.innerHTML=''; ord.classList.add('done'); return finish(); }
+    cur=orders[k++]; miss=0; mats.forEach(m=>cardOf[m].classList.remove('glow'));
+    ord.innerHTML='<div class="ordIn">'+thumbHTML(cur,oz-30,1)+'</div>'; ord.classList.remove('pop'); void ord.offsetWidth; ord.classList.add('pop');
+    busy=false; const me=cur; ask(); later(()=>{ if(alive(tok)&&cur===me&&!busy) ask(); },12000); };
   mats.forEach(m=>{ const col=document.createElement('div'); col.className='facCol'; col.style.width=colW+'px';
     const bin=document.createElement('div'); bin.className='bin'; bin.style.height=(pz*KEEP+8*(KEEP-1)+12)+'px'; bin.style.width=Math.min(colW,pz+14)+'px';
-    const c=matCard(m,cs); col.appendChild(bin); col.appendChild(c); mrow.appendChild(col);
-    tapper(c,async()=>{ if(busy||finished||!alive(tok)) return; busy=true; unlockAudio();
-      const r=c.getBoundingClientRect(), h=mach.querySelector('.hop').getBoundingClientRect(), fly=c.cloneNode(true);
+    const c=matCard(m,cs); col.appendChild(bin); col.appendChild(c); mrow.appendChild(col); cardOf[m]=c; binOf[m]=bin;
+    tapper(c,async()=>{ if(busy||finished||!alive(tok)||!cur) return; busy=true; unlockAudio();
+      const r=c.getBoundingClientRect(), h=mach.querySelector('.hop').getBoundingClientRect(), fly=c.cloneNode(true); fly.classList.remove('glow');
       fly.classList.add('fly'); fly.style.left=r.left+'px'; fly.style.top=r.top+'px'; document.body.appendChild(fly);
-      requestAnimationFrame(()=>requestAnimationFrame(()=>{ fly.style.transform='translate('+(h.left+h.width/2-r.left-r.width/2)+'px,'+(h.top+h.height/2-r.top-r.height/2)+'px) scale(.25)'; fly.style.opacity='.3'; }));
-      await wait(650); fly.remove(); if(!alive(tok)) return;
+      const to=(sc,op)=>{ fly.style.transform='translate('+(h.left+h.width/2-r.left-r.width/2)+'px,'+(h.top+h.height/2-r.top-r.height/2)+'px) scale('+sc+')'; fly.style.opacity=op; };
+      requestAnimationFrame(()=>requestAnimationFrame(()=>to(.25,'.3')));
+      await wait(650); if(!alive(tok)){ fly.remove(); return; }
+      if(m!==cur.m){   /* 다른 물질: 기계가 도리질하고 카드를 돌려줌 */
+        mach.classList.add('no'); matSound('rubber'); await wait(550); mach.classList.remove('no'); fly.style.transform='none'; fly.style.opacity='1'; await wait(600); fly.remove(); if(!alive(tok)) return;
+        c.classList.remove('wig'); void c.offsetWidth; c.classList.add('wig'); miss++; if(miss>=2) cardOf[cur.m].classList.add('glow');
+        busy=false; later(()=>{ if(alive(tok)&&!busy) ask(); },700); return; }
+      fly.remove(); cardOf[m].classList.remove('glow');
       mach.classList.add('run'); clunk(); setTimeout(clunk,380); setTimeout(clunk,760); await wait(1150); mach.classList.remove('run'); if(!alive(tok)) return;
-      const P=pools[m], it=P.list[P.i++%P.list.length]; if(!it){ busy=false; return; }
+      const it=cur; cur=null; ord.innerHTML='';
       const out=document.createElement('div'); out.className='made'; out.style.width=out.style.height=pz+'px'; out.innerHTML=thumbHTML(it,pz-14,1);
-      /* 기계 입에서 나와 그 물질 칸으로 */
       const mr=mach.getBoundingClientRect(); out.style.position='fixed'; out.style.zIndex=60; out.style.left=(mr.left+mr.width*0.92-pz/2)+'px'; out.style.top=(mr.top+mr.height*0.78-pz/2)+'px'; out.style.transition='left .7s cubic-bezier(.4,.1,.25,1),top .7s cubic-bezier(.4,.1,.25,1)';
       document.body.appendChild(out); chime();
-      const br=bin.getBoundingClientRect(); await wait(450); if(!alive(tok)){ out.remove(); return; }
+      const bin=binOf[m], br=bin.getBoundingClientRect(); await wait(450); if(!alive(tok)){ out.remove(); return; }
       out.style.left=(br.left+br.width/2-pz/2)+'px'; out.style.top=(br.top+6)+'px'; await wait(720); if(!alive(tok)){ out.remove(); return; }
       out.removeAttribute('style'); out.style.width=out.style.height=pz+'px'; out.style.animation='none';
       bin.prepend(out); while(bin.querySelectorAll('.made').length>KEEP) bin.lastChild.remove();
       bin.classList.add('got'); setTimeout(()=>bin.classList.remove('got'),600);
-      await speak(it.box?nameLine(it.a):isLine(it.a)); if(!alive(tok)) return;   /* 사진 조각은 이름만(그 말이 내장에 있음) */
-      used.add(m); made++; busy=false; if(used.size===mats.length&&made>=Math.max(4,mats.length*2)) finish(); }); });
-  speak(FACT_LINE);
-  later(()=>{ if(alive(tok)) finish(); },75000);
+      await speak(fullLine(it.a,it.m)); if(!alive(tok)) return;
+      later(nextOrder,500); }); });
+  speak(FACT_LINE).then(()=>{ if(alive(tok)) nextOrder(); });
+  later(()=>{ if(alive(tok)) finish(); },150000);
 }
 
 /* ================= 사진 고르기(설정 ②) ================= */
@@ -2767,37 +2811,62 @@ function openCheck(rc){
     rc.o=use; rc.ok=true; rc.st='ok'; addScene(rc); if(!S.rsel.includes(rc.id)&&S.rsel.length<4) S.rsel.push(rc.id); saveRecv(); saveS(); close(); };
 }
 
+/* 문지르는 소리: 물질마다 다른 사각사각(아주 작게 — 소리에 예민한 학생) */
+const RUBF={paper:['bandpass',3800,0.7],cloth:['lowpass',650,0.7],metal:['bandpass',5200,5],glass:['bandpass',4600,7],ceramic:['bandpass',4000,4],wood:['bandpass',1400,1.2],plastic:['bandpass',2400,2],rubber:['lowpass',380,1],stone:['bandpass',900,0.8],leather:['bandpass',1100,1.5]};
+function rubSound(m){ if(!S.sound) return; const c=getCtx(); if(!c) return; if(c.state==='suspended') c.resume();
+  const t=c.currentTime+0.005, d=0.09, n=Math.floor(c.sampleRate*d), b=c.createBuffer(1,n,c.sampleRate), x=b.getChannelData(0); for(let i=0;i<n;i++) x[i]=Math.random()*2-1;
+  const s=c.createBufferSource(); s.buffer=b; const f=c.createBiquadFilter(), P=RUBF[m]||['bandpass',2000,1]; f.type=P[0]; f.frequency.value=P[1]*(0.92+Math.random()*0.16); f.Q.value=P[2];
+  const e=c.createGain(); e.gain.setValueAtTime(0,t); e.gain.linearRampToValueAtTime(0.1,t+0.02); e.gain.exponentialRampToValueAtTime(0.0005,t+d);
+  s.connect(f); f.connect(e); e.connect(c.destination); s.start(t); s.stop(t+d+0.02); }
 function playRub(tok){
-  const st=$('stage'), A=area(), mats=RUN.bd.mats, n=mats.length, gap=Math.max(14,A.w*0.02);
+  /* 가려진 물건 맞히기(2026-12-17 선생님 '활동성·재미가 별로'): 물질 판 밑에 그 물질로 만든 물건 하나. 문지르면 사각사각·반짝이,
+     조금 보이면 "무엇일까요?" — 아래 그림 셋 가운데 고름(틀린 그림은 흐려지고, 두 번 틀리면 맞는 그림이 빛남). 맞히면 판이 다 열리고 "○○는 ○로 만들었어요." */
+  const st=$('stage'), A=area(), bd=RUN.bd, mats=bd.mats, n=mats.length, gap=Math.max(14,A.w*0.02);
+  const chH=Math.min(A.h*0.24,170), H=A.h-chH-gap;
   const cols=portrait()?Math.min(n,2):n, rows=Math.ceil(n/cols);
-  const s=Math.min((A.w-gap*(cols-1))/cols-6,(A.h-gap*(rows-1))/rows-6,360);
+  const s=Math.min((A.w-gap*(cols-1))/cols-6,(H-gap*(rows-1))/rows-6,340);
   const g=document.createElement('div'); g.className='scr'; g.style.gridTemplateColumns='repeat('+cols+','+s+'px)'; g.style.gap=gap+'px'; st.appendChild(g);
-  let left=n, finished=false;
-  const finish=()=>{ if(finished) return; finished=true; later(()=>{ if(!alive(tok)) return; RUN.gameDone=true; startEnd(); },2200); };
-  mats.forEach(m=>{
+  const crow=document.createElement('div'); crow.className='rubCh'; crow.style.height=chH+'px'; st.appendChild(crow);
+  let left=n, finished=false, asking=null; const queue=[];
+  const finish=()=>{ if(finished) return; finished=true; later(()=>{ if(!alive(tok)) return; RUN.gameDone=true; startEnd(); },2600); };
+  const uniq=new Map(); bd.items.forEach(x=>{ if(!uniq.has(x.a)) uniq.set(x.a,x); });
+  if(uniq.size<3) Object.keys(LV).forEach(l=>BUN[l].forEach(b=>b.items.forEach(x=>{ if(uniq.size<6&&!uniq.has(x.a)&&!PIC_TODO.has(x.a)) uniq.set(x.a,x); })));   /* 고를 그림이 셋 되게 */
+  const panels=mats.map(m=>{
+    const its=bd.items.filter(x=>x.m===m), it=its[Math.floor(Math.random()*its.length)];
     const p=document.createElement('div'); p.className='sp'; p.style.width=p.style.height=s+'px';
-    const objs=RUN.bd.items.filter(x=>x.m===m), is=objs.length>2?s*0.36:s*0.42;
-    p.innerHTML='<div class="under">'+objs.map(x=>thumbHTML(x,is,1)).join('')+'</div><span class="nm">'+MAT[m].label+'</span>';
+    p.innerHTML='<div class="under">'+thumbHTML(it,s*0.7,1)+'</div><span class="nm">'+MAT[m].label+'</span>';
     const cv=document.createElement('canvas'), dpr=Math.min(2,window.devicePixelRatio||1); cv.width=Math.round(s*dpr); cv.height=Math.round(s*dpr); p.appendChild(cv); g.appendChild(p);
     const cx=cv.getContext('2d'), im=new Image();
-    im.crossOrigin='anonymous'; im.onload=()=>{ cx.drawImage(im,0,0,cv.width,cv.height); }; im.src=lidTex(m).slice(5,-2);
+    im.crossOrigin='anonymous'; im.onload=()=>{ if(!P.open) cx.drawImage(im,0,0,cv.width,cv.height); }; im.src=lidTex(m).slice(5,-2);
     cx.fillStyle='#bbb'; cx.fillRect(0,0,cv.width,cv.height);
-    let down=false, last=null, open=false;
-    const R=s*0.11*dpr;
+    const P={m,it,p,cv,open:false,asked:false};
+    let down=false, last=null, lastS=0, lastK=0; const R=s*0.11*dpr;
+    const spark=(e)=>{ const r=p.getBoundingClientRect(), d=document.createElement('span'); d.className='spk'; d.style.left=(e.clientX-r.left)+'px'; d.style.top=(e.clientY-r.top)+'px';
+      d.style.setProperty('--dx',(Math.random()*60-30)+'px'); d.style.setProperty('--dy',(-20-Math.random()*40)+'px'); p.appendChild(d); setTimeout(()=>d.remove(),650); };
     const rub=e=>{ const r=cv.getBoundingClientRect(), x=(e.clientX-r.left)*dpr, y=(e.clientY-r.top)*dpr;
       cx.globalCompositeOperation='destination-out'; cx.lineCap='round'; cx.lineWidth=R*2; cx.beginPath();
       if(last){ cx.moveTo(last[0],last[1]); cx.lineTo(x,y); cx.stroke(); } else { cx.arc(x,y,R,0,Math.PI*2); cx.fill(); }
-      last=[x,y]; cx.globalCompositeOperation='source-over'; };
-    const check=()=>{ if(open) return; try{ const d=cx.getImageData(0,0,cv.width,cv.height).data; let c=0,t=0; const sp=Math.max(1,Math.round(cv.width/48));
-        for(let y=0;y<cv.height;y+=sp) for(let x=0;x<cv.width;x+=sp){ t++; if(d[(y*cv.width+x)*4+3]<40) c++; }
-        if(c/t>0.5){ open=true; cv.style.opacity=0; chime(); left--; if(!left) finish(); } }catch(_){ open=true; cv.style.opacity=0; left--; if(!left) finish(); } };
-    p.addEventListener('pointerdown',e=>{ if(!alive(tok)) return; e.preventDefault(); down=true; last=null; try{ p.setPointerCapture(e.pointerId); }catch(_){} rub(e); });
-    p.addEventListener('pointermove',e=>{ if(down&&alive(tok)) rub(e); });
-    const up=()=>{ if(!down) return; down=false; last=null; check(); };
+      last=[x,y]; cx.globalCompositeOperation='source-over';
+      const now=performance.now(); if(now-lastS>85){ lastS=now; rubSound(m); } if(now-lastK>45){ lastK=now; spark(e); } };
+    const ratio=()=>{ try{ const d=cx.getImageData(0,0,cv.width,cv.height).data; let c=0,t=0; const sp=Math.max(1,Math.round(cv.width/48));
+        for(let y=0;y<cv.height;y+=sp) for(let x=0;x<cv.width;x+=sp){ t++; if(d[(y*cv.width+x)*4+3]<40) c++; } return c/t; }catch(_){ return 1; } };
+    p.addEventListener('pointerdown',e=>{ if(!alive(tok)||P.open) return; e.preventDefault(); down=true; last=null; try{ p.setPointerCapture(e.pointerId); }catch(_){} rub(e); });
+    p.addEventListener('pointermove',e=>{ if(down&&alive(tok)&&!P.open) rub(e); });
+    const up=()=>{ if(!down) return; down=false; last=null; if(!P.asked&&ratio()>0.22){ P.asked=true; queue.push(P); nextAsk(); } };
     p.addEventListener('pointerup',up); p.addEventListener('pointercancel',up);
-  });
+    return P; });
+  const openP=P=>{ P.open=true; P.cv.style.opacity=0; P.p.classList.remove('asking'); };
+  function nextAsk(){ if(asking||!queue.length||!alive(tok)) return; const P=asking=queue.shift(); P.p.classList.add('asking');
+    const others=shuffle([...uniq.values()].filter(x=>x.a!==P.it.a)).slice(0,2), opts=shuffle([P.it,...others]); let miss=0, done=false;
+    const cs=chH-12; crow.innerHTML='';
+    opts.forEach(x=>{ const c=objCard(x,cs); crow.appendChild(c);
+      tapper(c,()=>{ if(done||!alive(tok)||c.classList.contains('dim')) return;
+        if(x.a===P.it.a){ done=true; chime(); c.classList.add('glow'); openP(P);
+          later(async()=>{ if(!alive(tok)) return; crow.innerHTML=''; await speak(fullLine(P.it.a,P.it.m)); if(!alive(tok)) return; asking=null; left--; if(!left) finish(); else nextAsk(); },400); }
+        else { c.classList.add('dim'); miss++; if(miss>=2) [...crow.children].forEach((y,j)=>{ if(opts[j].a===P.it.a) y.classList.add('glow'); }); } }); });
+    sayIfHave('무엇일까요?'); }
   speak(RUB_LINE);
-  later(()=>{ if(!alive(tok)||finished) return; g.querySelectorAll('canvas').forEach(c=>c.style.opacity=0); finish(); },60000);   /* 1분이 지나면 남은 판도 저절로 열림 */
+  later(()=>{ if(!alive(tok)||finished) return; panels.forEach(openP); crow.innerHTML=''; finish(); },120000);   /* 2분이 지나면 남은 판도 저절로 열림 */
 }
 
 /* ---- 학생 혼자: 묶음을 펼쳐 놓고 고름(마친 것 ✓). 숫자·글 없이 물체 그림만 ---- */
