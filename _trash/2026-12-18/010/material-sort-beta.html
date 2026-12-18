@@ -1452,7 +1452,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const jget=(k,d)=>{ try{ const v=JSON.parse(store.get(k)||'null'); return v==null?d:v; }catch(e){ return d; } };
 
 const PHASES=[['show','보기'],['obj','물체 찾기'],['mat','물질 고르기'],['in','속 보기'],['all','모두 찾기'],['same','같은 물질 찾기'],['sort','정리하기'],['photo','사진에서']];   /* 사진 수업에는 '사진에서'가 없음(모두 사진이라) */
-const FORMS=[['pic','묶음 자료','그림으로 개념 익히기'],['auto','자료실 자료 · 자동','수준에 맞는 자료를 앱이 골라요'],['choose','자료실 자료 · 골라서','선생님이 골라요'],['recv','사진 받기','찍은 사진을 AI가 살펴봐요']];   /* 2026-11-22 이름 바꿈 */
+const FORMS=[['pic','묶음 자료','그림으로 개념 익히기'],['auto','자료실 자료 · 자동','수준에 맞는 자료를 앱이 고릅니다'],['choose','자료실 자료 · 골라서','선생님이 고릅니다'],['recv','사진 받기','찍은 사진을 AI가 살펴봅니다']];   /* 2026-11-22 이름 바꿈 */
 const GAMES=[['끔',0],['문질러 찾기',1],['물질 공장',2],['두드려 보기',3],['돌아가며',4]];
 const GAME_TITLE={rub:'문질러 찾기',factory:'물질 공장',tap:'두드려 보기'};
 const S={
@@ -1572,20 +1572,20 @@ async function prepareVoice(plan){
   if(!miss.length){ S.engineNow='builtin'; return; }
   if(vkey.az()&&vkey.reg()) S.engineNow='builtin+az';
   else if(vkey.gg()) S.engineNow='google';
-  else { S.engineNow='device'; S.voiceNote='내장 목소리에 없는 말이 '+miss.length+'마디 있어, 이번 수업은 기기 목소리로 해요(설정 → 목소리에 Azure나 Google 키를 넣으면 그 목소리로).'; return; }
+  else { S.engineNow='device'; S.voiceNote='내장 목소리에 없는 말이 '+miss.length+'마디 있어, 이번 수업은 기기 목소리로 합니다(설정 → 목소리에 Azure나 Google 키를 넣으면 그 목소리로).'; return; }
   const todo=S.engineNow==='google'?parts:miss, kind=kindNow();
   const need=[]; for(const t of todo){ if(!(await vdb.get(kind+':'+await sha16(t)))) need.push(t); }
   if(!need.length) return;
   const st=$('stage'); clearStage(); const box=document.createElement('div'); box.className='vPrep';
-  box.innerHTML='<div class="vpT">목소리를 준비하고 있어요</div><div class="vpBar"><b></b></div><div class="vpN"></div><button type="button" class="chip sm">기기 목소리로 바로 시작</button>';
+  box.innerHTML='<div class="vpT">목소리를 준비하고 있습니다</div><div class="vpBar"><b></b></div><div class="vpN"></div><button type="button" class="chip sm">기기 목소리로 바로 시작</button>';
   st.appendChild(box); let skip=false; box.querySelector('button').onclick=()=>{ skip=true; };
   for(let i=0;i<need.length&&!skip;i++){
     box.querySelector('.vpN').textContent=(i+1)+' / '+need.length+(kind==='az'?' · Azure 선희':' · Google Leda'); box.querySelector('.vpBar b').style.width=Math.round((i+1)/need.length*100)+'%';
     try{ const ab=kind==='gg'?await synthGg(need[i]):await synthAz(need[i]); await vdb.set(kind+':'+await sha16(need[i]),ab); }
     catch(e){ if(e.status===429){ await wait(8000); i--; continue; }   /* 무료 키는 1분에 보낼 수 있는 수가 정해져 있음 — 잠시 쉬고 다시 */
-      S.engineNow='device'; S.voiceNote=(kind==='az'?'Azure':'Google')+' 키로 목소리를 만들지 못해('+(e.status||e.message)+') 이번 수업은 기기 목소리로 해요.'; break; }
+      S.engineNow='device'; S.voiceNote=(kind==='az'?'Azure':'Google')+' 키로 목소리를 만들지 못해('+(e.status||e.message)+') 이번 수업은 기기 목소리로 합니다.'; break; }
     if(kind==='az') await wait(3100);   /* Azure 무료(F0)는 1분에 20마디 */ }
-  if(skip){ S.engineNow='device'; S.voiceNote='선생님이 기기 목소리로 시작했어요.'; }
+  if(skip){ S.engineNow='device'; S.voiceNote='선생님이 기기 목소리로 시작했습니다.'; }
   box.remove();
 }
 const CLIPS=new Map();
@@ -1635,7 +1635,7 @@ function speak(text){ return new Promise(resolve=>{
     for(let i=0;i<parts.length;i++){
       let clip=null; try{ clip=await Promise.race([ps[i],new Promise((_,rj)=>setTimeout(()=>rj(new Error('slow')),8000))]); }catch(e){}
       if(id!==speakSeq) return done();
-      if(!clip){ S.voiceNote=S.engineNow==='builtin'?'내장 목소리를 받지 못해, 이번 수업은 기기 목소리로 바꿨어요.':'목소리를 받지 못해, 이번 수업은 기기 목소리로 바꿨어요.'; S.engineNow='device'; renderDock(); deviceSay(parts.slice(i).join(' '),id,done); return; }
+      if(!clip){ S.voiceNote=S.engineNow==='builtin'?'내장 목소리를 받지 못해, 이번 수업은 기기 목소리로 바꿨습니다.':'목소리를 받지 못해, 이번 수업은 기기 목소리로 바꿨습니다.'; S.engineNow='device'; renderDock(); deviceSay(parts.slice(i).join(' '),id,done); return; }
       if(await playClip(clip)==='cut') return done(id===speakSeq?'cut':''); if(id!==speakSeq) return done();
       if(i<parts.length-1) await wait(/,$/.test(parts[i])?220:320);
     }
@@ -1677,7 +1677,7 @@ function renderSetup(){
       if(e.type==='remove'){ if(S.stu===e.id) S.stu=''; } else S.stu=e.id;
       saveS(); renderSetup(); }}); ROSTER.focus(); renderSetup(); });
   const wr=$('whoRow'); wr.innerHTML='';
-  [['together','선생님과 함께','고른 차례대로'],['alone','학생 혼자','묶음을 펼쳐 놓고 학생이 골라요']].forEach(([v,n,d])=>mkBtn(wr,'chip lv'+(S.who===v?' on':''),'<b>'+n+'</b><span>'+d+'</span>',()=>{ S.who=v; saveS(); renderSetup(); }));
+  [['together','선생님과 함께','고른 차례대로'],['alone','학생 혼자','묶음을 펼쳐 놓고 학생이 고릅니다']].forEach(([v,n,d])=>mkBtn(wr,'chip lv'+(S.who===v?' on':''),'<b>'+n+'</b><span>'+d+'</span>',()=>{ S.who=v; saveS(); renderSetup(); }));
   const rb=$('resumeBox'); rb.innerHTML='';
   const rs=RESUME[S.stu||'_'];
   if(rs&&rs.plan&&LV[rs.lv]&&rs.plan[rs.idx]){
@@ -1694,19 +1694,19 @@ function renderSetup(){
   if(S.form!=='pic') $('today').innerHTML=plan.map(bd=>'<div class="plan"><h4>'+esc(bd.label)+'</h4><div class="phPlan"><img src="'+SC[bd.sid].src+'" alt=""><div>'
       +bd.objs.map(o=>'<span class="phIt">'+thumbHTML(o,46,1)+'<span><b>'+esc(o.a)+'</b> · '+o.ms.map(m=>MAT[m].label).join('·')+(o.parts.some(x=>!x.box)?' <em>(안쪽 포함)</em>':'')+'</span></span>').join('')+'</div></div></div>').join('')
     +'<div class="steps">'+LV[S.level].name+' · '+FORMS.find(f=>f[0]===S.form)[1]+' · 사진 '+plan.length+'장 · 물체 '+plan.reduce((n,b)=>n+b.objs.length,0)+'개 ('+mixCount(plan,S.level)+')'
-    +' · '+(S.who==='alone'?'학생 혼자(사진을 펼쳐 놓고 골라요)':'선생님과 함께')
+    +' · '+(S.who==='alone'?'학생 혼자(사진을 펼쳐 놓고 고릅니다)':'선생님과 함께')
     +'<br>단계: '+(PHASES.filter(p=>S.steps[p[0]]&&p[0]!=='photo'&&(p[0]!=='in'||S.level>=4)).map(p=>p[1]).join(' → ')||'(없음)')+(S.game?' → '+gameStepName():'')+' → 끝 장면'
-    +'<br>'+(S.stu?'기록: '+esc(nameOf(S.stu)):'연습 — 기록하지 않아요')+'</div>'
-    +(ok?'':'<div class="pickWarn">'+(S.form==='recv'?'받은 사진을 확인하고 골라 주세요(확인한 사진만 쓸 수 있어요).':'사진을 골라 주세요.')+'</div>');
+    +'<br>'+(S.stu?'기록: '+esc(nameOf(S.stu)):'연습 — 기록하지 않습니다')+'</div>'
+    +(ok?'':'<div class="pickWarn">'+(S.form==='recv'?'받은 사진을 확인하고 골라 주세요(확인한 사진만 쓸 수 있습니다).':'사진을 골라 주세요.')+'</div>');
   else $('today').innerHTML=plan.map(bd=>'<div class="plan">'+(plan.length>1?'<h4>'+esc(bd.label)+'</h4>':'')+'<div class="cols">'+bd.mats.map(m=>'<div class="col"><div class="lid" style="background-image:'+TEX[m].replace(/"/g,"'")+'"><b>'+MAT[m].label+'</b></div>'
       +'<div class="ans">'+bd.items.filter(it=>it.m===m).map(it=>'<span class="tIt">'+(geminiPic(it)?'<img src="'+geminiPic(it)+'" alt="" style="width:38px;height:38px;object-fit:contain;background:#FFF">':it.box?'<span class="crop" style="width:38px;height:38px;'+cropStyle(it,38)+'"></span>':'<img src="'+pic(it.a)+'" alt="'+esc(it.a)+'">')+'<small>'+esc(it.a)+(it.box?' 📷':'')+'</small></span>').join('')+'</div></div>').join('')+'</div></div>').join('')
     +'<div class="steps">'+LV[S.level].name+' · '+(S.mode==='bundle'?plan.map(b=>b.label).join(', '):'물질 고르기')+' · 물체 '+plan.reduce((n,b)=>n+b.items.length,0)+'개'
-    +' · '+(S.who==='alone'?'학생 혼자(묶음을 펼쳐 놓고 골라요)':'선생님과 함께')
+    +' · '+(S.who==='alone'?'학생 혼자(묶음을 펼쳐 놓고 고릅니다)':'선생님과 함께')
     +'<br>단계: '+(steps.join(' → ')||'(없음)')+(S.game?' → '+gameStepName():'')+' → 끝 장면'
     +(plan.length>1&&S.who!=='alone'?'<br>묶음 하나를 마치면 끝 장면을 5초 보여 주고 다음 묶음으로 넘어갑니다.':'')
     +(S.steps.photo?'<br>사진에서: 그 묶음의 물질로 된 실제 사진 속 물건(종·맨홀 뚜껑·신발장·우유갑·휴지 등)이 있으면 2장까지 나옵니다.':'')
-    +'<br>'+(S.stu?'기록: '+esc(nameOf(S.stu)):'연습 — 기록하지 않아요')+'</div>'
-    +(ok?'':'<div class="pickWarn">물질이 두 가지 이상, 물체가 두 개 이상이어야 시작할 수 있어요(물질은 '+MAXM+'가지까지).</div>');
+    +'<br>'+(S.stu?'기록: '+esc(nameOf(S.stu)):'연습 — 기록하지 않습니다')+'</div>'
+    +(ok?'':'<div class="pickWarn">물질이 두 가지 이상, 물체가 두 개 이상이어야 시작할 수 있습니다(물질은 '+MAXM+'가지까지).</div>');
   /* 더 정하기 */
   const st=$('stepRow'); st.innerHTML='';
   PHASES.forEach(([k,n])=>mkBtn(st,'chip sm'+(S.steps[k]?' on':''),n,()=>{ S.steps[k]=S.steps[k]?0:1; if(!PHASES.some(p=>S.steps[p[0]])) S.steps[k]=1; saveS(); renderSetup(); }));
@@ -1729,7 +1729,7 @@ function renderPick(){
   if(S.form!=='pic'){ renderPhotoPick(A); return; }
   const note=(t,warn)=>{ const d=document.createElement('div'); d.className=warn?'pickWarn':'pickNote'; d.textContent=t; A.appendChild(d); return d; };
   if(S.mode==='bundle'){
-    note(S.who==='alone'?'학생에게 펼쳐 놓을 묶음을 고르세요(고르지 않은 것은 나오지 않아요).':'묶음을 '+MAXB+'개까지 고를 수 있어요. 고른 차례대로 합니다.');
+    note(S.who==='alone'?'학생에게 펼쳐 놓을 묶음을 고르세요(고르지 않은 것은 나오지 않습니다).':'묶음을 '+MAXB+'개까지 고를 수 있습니다. 고른 차례대로 합니다.');
     const g=document.createElement('div'); g.className='bundles'; A.appendChild(g);
     const done=(DONE[S.stu||'_']||{}), lim=S.who==='alone'?BUN[lv].length:MAXB;
     BUN[lv].forEach((bd,i)=>{ const k=S.bsel.indexOf(i), key=lv+'-'+(i+1);
@@ -1739,18 +1739,18 @@ function renderPick(){
         +(bd.items.some(it=>NM[it.a])?'<div class="cupN">'+bd.items.filter(it=>NM[it.a]).map(it=>esc(it.a)).join(' · ')+'</div>':'')
         +(done[key]?'<div class="done">✓ 마침 '+done[key]+'번</div>':''),()=>{
         if(k>=0){ if(S.bsel.length>1) S.bsel.splice(k,1); }
-        else if(S.bsel.length>=lim){ w.textContent='묶음은 '+lim+'개까지예요. 먼저 고른 것을 눌러 빼고 고르세요.'; return; }
+        else if(S.bsel.length>=lim){ w.textContent='묶음은 '+lim+'개까지입니다. 먼저 고른 것을 눌러 빼고 고르세요.'; return; }
         else S.bsel.push(i);
         const full=k<0&&S.bsel.length>=lim; saveS(); renderSetup(); if(full) flash('c3'); });
     });
     const w=note('',true);
     if(S.who!=='alone'&&S.bsel.length>MAXB){ S.bsel=S.bsel.slice(0,MAXB); saveS(); }
   } else {
-    note('물질을 2~'+MAXM+'가지 고르고 물체 수를 정하세요. 물질마다 고르게 뽑아요.');
+    note('물질을 2~'+MAXM+'가지 고르고 물체 수를 정하세요. 물질마다 고르게 뽑습니다.');
     const g=document.createElement('div'); g.className='mpick'; A.appendChild(g);
     MATS[lv].forEach(m=>{ const on=S.msel.includes(m), n=POOL[lv].filter(x=>x.m===m).length;
       mkBtn(g,on?'on':'','<i style="background-image:'+TEX[m].replace(/"/g,"'")+'"></i>'+MAT[m].label+'<span>물체 '+n+'개</span>',()=>{
-        if(on) S.msel=S.msel.filter(x=>x!==m); else { if(S.msel.filter(x=>MATS[lv].includes(x)).length>=MAXM){ w.textContent='한 번에 '+MAXM+'가지까지예요.'; return; } S.msel.push(m); }
+        if(on) S.msel=S.msel.filter(x=>x!==m); else { if(S.msel.filter(x=>MATS[lv].includes(x)).length>=MAXM){ w.textContent='한 번에 '+MAXM+'가지까지입니다.'; return; } S.msel.push(m); }
         const full=!on&&S.msel.filter(x=>MATS[lv].includes(x)).length>=MAXM; S.mpick=[]; saveS(); renderSetup(); if(full) flash('c3'); }); });
     const r=document.createElement('div'); r.className='opt'; r.innerHTML='<span>물체 수</span>'; const rr=document.createElement('div'); rr.className='row'; r.appendChild(rr); A.appendChild(r);
     [4,6,8,99].forEach(v=>mkBtn(rr,'chip sm'+(S.mn===v?' on':''),v===99?'모두':v+'개',()=>{ S.mn=v; S.mpick=[]; saveS(); renderSetup(); }));
@@ -1762,10 +1762,10 @@ function renderVoiceRow(){
   const vr=$('voiceRow'); if(!vr) return; vr.innerHTML='';
   [['내장 목소리 (기본)','builtin'],['기기 목소리','device']].forEach(([n,v])=>mkBtn(vr,'chip sm'+(S.engine===v?' on':''),n,()=>{ S.engine=v; saveS(); renderVoiceRow(); }));
   const box=document.createElement('div'); box.className='vKeys'; vr.appendChild(box);
-  if(S.engine==='device'){ box.textContent='모든 말을 이 기기의 목소리로 읽어요.'; return; }
+  if(S.engine==='device'){ box.textContent='모든 말을 이 기기의 목소리로 읽습니다.'; return; }
   const k=vkey;
-  box.innerHTML='<p>내장 목소리(Azure 선희): '+(VSET?BUILTIN_N[0]+' / '+BUILTIN_N[1]+'마디 준비됨':'확인하는 중…')+'. 내장에 없는 말(받은 사진의 물체 이름 등)이 있으면 '
-    +'<b>선생님 Azure 키</b>(같은 선희 목소리로 채움) → 없으면 <b>Google 음성 키</b>(그 수업 전체를 Google 목소리로) → 둘 다 없으면 <b>기기 목소리</b>로 읽어요. 키는 이 기기에만 남아요.</p>'
+  box.innerHTML='<p>앱에 담긴 목소리로 읽습니다. 받은 사진의 물체 이름처럼 담기지 않은 말이 있으면 아래 <b>Azure 음성 키</b>(같은 목소리로 채움) → <b>Google 음성 키</b>(그 수업을 Google 목소리로) 차례로 쓰고, '
+    +'키가 없으면 <b>기기 목소리</b>로 읽습니다. 키는 이 기기에만 남습니다.</p>'
     +'<div class="vk-box"></div>';
   /* AI 키 칸: 공통 모듈 aiKey(2026-11-25) — webapp.azureKey·webapp.azureRegion·webapp.cloudKey(voice-maker·다른 차름 앱과 같은 칸) */
   AiKey.mount(box.querySelector('.vk-box'),{color:'#6A4C9C',use:[{svc:'azure',what:'내장에 없는 말을 같은 선희 목소리로'},{svc:'gtts',what:'Azure가 없을 때 그 수업을 Google 목소리로'}],onChange:()=>renderVoiceRow()});
@@ -2244,6 +2244,7 @@ function stepSortG(g,tok){
 /* ---- 끝: 마친 묶음 기록 → (문질러 찾기) → 끝 장면. 놀이·끝 장면은 학습 뒤 보상이라 기록하지 않음 ---- */
 function finishBundle(){
   const who=S.stu||'_';
+  if(RUN.b>=0) window.Usage&&Usage.done();   /* 사용 횟수: 다 함 */
   if(RUN.b>=0){ const key=RUN.lv+'-'+(RUN.b+1); DONE[who]=DONE[who]||{}; DONE[who][key]=(DONE[who][key]||0)+1; store.set('done',JSON.stringify(DONE)); }
   if(!ALONE&&RUN.idx<RUN.plan.length-1){ RESUME[who]={lv:RUN.lv,plan:RUN.plan,idx:RUN.idx+1,ph:(RUN.phases[0]||{k:'show'}).k,ii:0,t:Date.now()}; } else delete RESUME[who];
   saveResume();
@@ -2643,7 +2644,7 @@ function playTap(tok){
   /* 넘어가는 신호: 화면 가운데서 큰 물결이 한 번 퍼지고, 물체들이 차례로 살짝 들썩 */
   const wave=()=>{ const w=document.createElement('div'); w.className='tWave'; st.appendChild(w); setTimeout(()=>w.remove(),1600);
     cards.forEach((c,j)=>setTimeout(()=>{ if(!alive(tok)) return; c.classList.remove('tvUp'); void c.offsetWidth; c.classList.add('tvUp'); },150+j*110)); };
-  const heard=new Set(); let nudge=0;
+  const heard=new Set(); let nudge=0, lastM='', rep=0;
   const toQuiz=()=>{ if(quiz||finished||!alive(tok)) return; if(!S.sound||mset.length<2) return finish(4000); wave(); later(startQuiz,1300+cards.length*110); };
   const idle=()=>{ clearTimeout(nudge); nudge=setTimeout(()=>{ if(!alive(tok)||quiz||finished) return;   /* 20초 동안 안 두드리면 아직 안 들어 본 물질의 물체가 빛남 */
     cards.forEach((c,j)=>{ if(cmats[j].some(m=>!heard.has(m))) c.classList.add('glow'); }); },20000); };
@@ -2652,6 +2653,8 @@ function playTap(tok){
       if(m===t){ quiz.lock=true; later(()=>{ chime(); c.classList.add('glow'); later(()=>{ c.classList.remove('glow'); quiz.lock=false; quiz.next(); },1100); },500); }
       else { quiz.miss++; quiz.lock=true; later(()=>{ quiz.lock=false; quiz.play(); if(quiz.miss>=2) cards.forEach((x,j)=>{ if(!cmats[j].includes(t)) return; x.classList.add('glow'); if(VS){ litMat(VS[j],t); clearTimeout(VS[j]._t); VS[j]._t=setTimeout(()=>litMat(VS[j],null),2500); } });   /* 묶음 그림은 그 물질 자리만 잠깐 보임 */ },1000); }
       return; }
+    rep=m===lastM?rep+1:1; lastM=m;   /* 이미 들은 물질만 세 번 이어 두드리면 아직 안 들어 본 물질의 물체가 빛남(2026-12-18 선생님) */
+    if(rep>=3&&heard.has(m)) cards.forEach((x,j)=>{ if(cmats[j].some(q=>!heard.has(q))) x.classList.add('glow'); });
     hit.add(i); heard.add(m); c.classList.remove('glow'); idle(); if(mset.every(x=>heard.has(x))){ clearTimeout(nudge); cards.forEach(x=>x.classList.remove('glow')); later(toQuiz,1500); } }));   /* 물질마다 한 번씩 들어 보면 */
   speak(TAP_INTRO); idle();
 }
@@ -2725,9 +2728,9 @@ function playFactory(tok){
 /* ================= 사진 고르기(설정 ②) ================= */
 function renderPhotoPick(A){
   const lv=S.level, note=(t,warn)=>{ const d=document.createElement('div'); d.className=warn?'pickWarn':'pickNote'; d.textContent=t; A.appendChild(d); return d; };
-  if(S.form==='auto'||S.form==='choose') note((artLv()?'수준 1·2는 그림(일상 그림)으로 해요':'수준 3·4는 실물 사진으로 해요')+(S.form==='choose'?'(이 수준의 물질이 있는 사진만 보여요).':'.'));
+  if(S.form==='auto'||S.form==='choose') note((artLv()?'수준 1·2는 그림(일상 그림)으로 합니다':'수준 3·4는 실물 사진으로 합니다')+(S.form==='choose'?'(이 수준의 물질이 있는 사진만 보입니다).':'.'));
   if(S.form==='auto'){
-    note('수준에 맞는 물체가 있는 자료실 자료를 앱이 골라요. 수준에 맞게 물체를 섞어요.');
+    note('수준에 맞는 물체가 있는 자료실 자료를 앱이 고릅니다. 수준에 맞게 물체를 섞습니다.');
     const r=document.createElement('div'); r.className='opt'; r.innerHTML='<span>자료 수</span>'; const rr=document.createElement('div'); rr.className='row'; r.appendChild(rr); A.appendChild(r);
     [2,3,4].forEach(v=>mkBtn(rr,'chip sm'+(S.pn===v?' on':''),v+'장',()=>{ S.pn=v; S.apick=[]; saveS(); renderSetup(); }));
     mkBtn(rr,'chip sm','🔀 다른 자료로',()=>{ pickScenes(); saveS(); renderSetup(); flash('c3'); });
@@ -2741,24 +2744,24 @@ function renderPhotoPick(A){
     const L=libScenes(lv), main=Object.keys(MIX[lv]).sort((x,y)=>MIX[lv][y]-MIX[lv][x])[0]; L.sort((x,y)=>String(x.t||'').localeCompare(String(y.t||''),'ko'));   /* 가나다순(2026-12-17 선생님) */ L.sort((x,y)=>{ const i=S.csel.indexOf(x.id), j=S.csel.indexOf(y.id); return (i<0?99:i)-(j<0?99:j); });   /* 고른 사진은 고른 차례대로 맨 위에(2026-12-16 선생님: 넣고 빼기 쉽게) */   /* 수준 3: 물질이 많은 사진 먼저 */
     L.forEach(sc=>{ const k=S.csel.indexOf(sc.id), u=sceneUnit(sc,lv);
       mkBtn(g,k>=0?'on':'','<img src="'+viewOf(sc).src+'" alt="">'+(k>=0?'<span class="ord">'+(k+1)+'</span>':'')+'<b>'+esc(sc.t)+'</b><span class="ms">'+u.objs.map(o=>esc(o.a)+(o.ms.length>1?'('+o.ms.map(m=>MAT[m].label).join('·')+(o.parts.some(p=>!p.box)?' · 속':'')+')':'')).join(' · ')+'</span>',()=>{
-        if(k>=0) S.csel.splice(k,1); else if(S.csel.length>=PM){ w.textContent=PM+'장까지예요. 먼저 고른 것을 눌러 빼고 고르세요.'; return; } else S.csel.push(sc.id);
+        if(k>=0) S.csel.splice(k,1); else if(S.csel.length>=PM){ w.textContent=PM+'장까지입니다. 먼저 고른 것을 눌러 빼고 고르세요.'; return; } else S.csel.push(sc.id);
         const full=k<0&&S.csel.length>=PM; saveS(); renderSetup(); if(full) flash('c3'); }); });
     return; }
   /* 사진 받기 */
   /* 사진 받기는 선생님 개인 Gemini API 키가 있어야 함(2026-11-21 선생님) — 늘 위에 알리고 받는 법을 자세히 */
   const KEYDOC='https://www.charum.org/study/doc.html?gemini_guide';
   const ki=document.createElement('div'); ki.className='keyInfo'+(gemKey()?' have':'');
-  ki.innerHTML=gemKey()?'사진 받기는 <b>선생님 개인 Gemini API 키</b>로 해요. 이 기기에는 키가 있어요 ✓'
-    :'<b>사진 받기는 선생님 개인 Gemini API 키가 있어야 해요.</b> 아래 <b>AI 키</b>에서 넣어요(받는 법은 링크). <span class="keyAlt">키가 없으면 <b>자료실 사진</b>(자동·골라서)으로 수업할 수 있어요.</span>';
+  ki.innerHTML=gemKey()?'사진 받기는 <b>선생님 개인 Gemini API 키</b>로 합니다. 이 기기에는 키가 있습니다 ✓'
+    :'<b>사진 받기는 선생님 개인 Gemini API 키가 있어야 합니다.</b> 아래 <b>AI 키</b>에서 넣습니다(받는 법은 링크). <span class="keyAlt">키가 없으면 <b>자료실 사진</b>(자동·골라서)으로 수업할 수 있습니다.</span>';
   A.appendChild(ki);
-  const pv=document.createElement('div'); pv.className='privacy'; pv.innerHTML='⚠ 무료 Gemini에 보낸 사진은 Google이 서비스를 낫게 하는 데 쓸 수 있어요. <b>학생 얼굴이 나온 사진은 보내지 마세요.</b> 사람은 분석에서 빼요.'; A.appendChild(pv);
+  const pv=document.createElement('div'); pv.className='privacy'; pv.innerHTML='⚠ 무료 Gemini에 보낸 사진은 Google이 서비스를 낫게 하는 데 쓸 수 있습니다. <b>학생 얼굴이 나온 사진은 보내지 마세요.</b> 사람은 분석에서 뺍니다.'; A.appendChild(pv);
   /* AI 키 칸: 공통 모듈 aiKey(2026-11-25) — webapp.geminiKey(다른 차름 앱과 같은 칸) */
   const kbx=document.createElement('div'); A.appendChild(kbx);
   AiKey.mount(kbx,{color:'#6A4C9C',use:[{svc:'gemini',what:'받은 사진에서 물체·물질 찾기'}],open:!gemKey(),onChange:()=>renderSetup()});
   const mr=document.createElement('div'); mr.className='opt'; mr.innerHTML='<span>분석 모델</span>'; const mm=document.createElement('div'); mm.className='row'; mr.appendChild(mm); A.appendChild(mr);
   GEM_MODELS.forEach(md=>mkBtn(mm,'chip sm'+(gemModel()===md?' on':''),md.replace('gemini-','')+(md===GEM_MODELS[0]?' (추천)':''),()=>{ store.set('model',md); renderSetup(); }));
   const br=document.createElement('div'); br.className='row'; A.appendChild(br);
-  mkBtn(br,'chip on','📱 휴대폰으로 받기',()=>{ if(!window.PhotoRelay){ alert('사진 받기 모듈이 없어요.'); return; }
+  mkBtn(br,'chip on','📱 휴대폰으로 받기',()=>{ if(!window.PhotoRelay){ alert('사진 받기 모듈이 없습니다.'); return; }
     PhotoRelay.receive({want:gemKey()?[]:['gemini'],app:'material',max:6,note:'학생 얼굴이 나온 사진은 보내지 마세요.',onKeys:g=>{ if(g&&g.gemini){ setGemKey(g.gemini.trim()); } },onPhoto:async blob=>{ await addRecv(blob); }}); });
   const fi=document.createElement('input'); fi.type='file'; fi.accept='image/*'; fi.multiple=true; fi.style.display='none'; A.appendChild(fi);
   fi.onchange=async()=>{ for(const f of [...fi.files].slice(0,6)) await addRecv(f); fi.value=''; };
@@ -2766,7 +2769,7 @@ function renderPhotoPick(A){
   if(!RECV.length){ note('아직 받은 사진이 없어요. 받으면 AI가 물체와 물질을 찾고, 선생님이 확인한 뒤 수업에 써요.'); return; }
   note('확인한 사진을 눌러 고르세요(고른 차례대로, 4장까지). 받은 사진은 이 기기에만 8장까지 남아요.');
   const g=document.createElement('div'); g.className='scPick recv'; A.appendChild(g);
-  RECV.forEach(rc=>{ const k=S.rsel.indexOf(rc.id), stT={wait:'분석하는 중…',nokey:'키가 있으면 분석해요',fail:'분석하지 못했어요',check:'확인이 필요해요'}[rc.st]||'';
+  RECV.forEach(rc=>{ const k=S.rsel.indexOf(rc.id), stT={wait:'분석하는 중…',nokey:'키가 있으면 분석해요',fail:'분석하지 못했습니다',check:'확인이 필요해요'}[rc.st]||'';
     const wrap=document.createElement('div'); wrap.className='rcWrap'; g.appendChild(wrap);
     const b=mkBtn(wrap,k>=0?'on':'','<img src="'+rc.src+'" alt="">'+(k>=0?'<span class="ord">'+(k+1)+'</span>':'')+'<b>'+esc(rc.t)+'</b><span class="ms">'+(rc.ok?'✓ 확인함 · '+rc.o.map(o=>esc(o[0])).join(' · '):'<em>'+stT+'</em>')+'</span>',()=>{
       if(!rc.ok){ openCheck(rc); return; }
@@ -2782,7 +2785,7 @@ function renderPhotoPick(A){
    사진은 이 기기에만(줄여서 1280px, 8장까지). 분석은 선생님 키(이 기기, webapp.geminiKey — 001과 같은 칸)로 Google에 바로 보냄.
    AI가 틀린 물질을 정답으로 가르치지 않게 늘 선생님 확인 화면을 거침(확인한 사진만 수업에) */
 let RECV=jget('recv',[]); RECV.forEach(rc=>{ if(rc.st==='wait') rc.st='fail'; addScene(rc); });
-function saveRecv(){ while(RECV.length>8) RECV.shift(); try{ localStorage.setItem('materialSort.recv',JSON.stringify(RECV.map(({id,t,w,h,src,o,ok,st,model})=>({id,t,w,h,src,o,ok,st,model})))); }catch(e){ alert('기기 저장 칸이 모자라 받은 사진을 다 남기지 못했어요. 오래된 사진을 지워 주세요.'); } }
+function saveRecv(){ while(RECV.length>8) RECV.shift(); try{ localStorage.setItem('materialSort.recv',JSON.stringify(RECV.map(({id,t,w,h,src,o,ok,st,model})=>({id,t,w,h,src,o,ok,st,model})))); }catch(e){ alert('기기 저장 칸이 모자라 받은 사진을 다 남기지 못했습니다. 오래된 사진을 지워 주세요.'); } }
 const gemKey=()=>{ try{ return localStorage.getItem('webapp.geminiKey')||''; }catch(e){ return ''; } };
 function setGemKey(k){ try{ k?localStorage.setItem('webapp.geminiKey',k):localStorage.removeItem('webapp.geminiKey'); }catch(e){} }
 /* 무료 키로 되는 모델은 공통 모듈 aiKey의 공용 목록(2026-11-25) — 없어진 모델은 빼고, 잘 된 모델부터, 오늘 한도가 찬 모델은 뒤로. 선생님이 칩으로 고르면 그 모델부터 */
@@ -2831,36 +2834,36 @@ function openCheck(rc){
   let v=$('chkView'); if(!v){ v=document.createElement('div'); v.id='chkView'; document.body.appendChild(v); }
   v.dataset.id=rc.id; v.className='on';
   const objs=rc.o.map(o=>{ const ob=mkObj(o); return {a:ob.a,box:ob.box,parts:ob.parts.map(p=>({a:p.a,m:p.m,box:p.box}))}; }); let sel=-1;
-  v.innerHTML='<div class="ck"><div class="ckHead"><b>받은 사진 확인</b><span>AI가 찾은 물체와 그 물질이에요. 틀린 것은 고치거나 빼 주세요. 물체를 누른 뒤 사진 위를 끌면 그 물체에 부분을 더하고, 아무것도 고르지 않고 끌면 새 물체를 더해요.</span></div>'
+  v.innerHTML='<div class="ck"><div class="ckHead"><b>받은 사진 확인</b><span>AI가 찾은 물체와 그 물질입니다. 틀린 것은 고치거나 빼 주세요. 물체를 누른 뒤 사진 위를 끌면 그 물체에 부분을 더하고, 아무것도 고르지 않고 끌면 새 물체를 더합니다.</span></div>'
     +'<div class="ckBody"><div class="ckPh"></div><div class="ckList"></div></div>'
     +'<div class="ckFoot"><span class="ckMsg"></span><select class="ckModel">'+GEM_MODELS.map(m=>'<option'+(m===(rc.model||gemModel())?' selected':'')+'>'+m+'</option>').join('')+'</select><button class="chip sm" id="ckRe">다시 분석</button><button class="chip sm" id="ckClose">닫기</button><button class="chip on" id="ckOk">확인했어요</button></div></div>';
   const ph=v.querySelector('.ckPh'), list=v.querySelector('.ckList'), msg=v.querySelector('.ckMsg');
   const box=ph.getBoundingClientRect(), V=sceneEl({w:rc.w,h:rc.h,src:rc.src},Math.max(240,box.width-8),Math.max(200,Math.min(box.height-8,innerHeight*0.62)));
   ph.appendChild(V.d);
-  msg.textContent=rc.st==='wait'?'분석하는 중…':rc.st==='fail'?'분석하지 못했어요'+(rc.err?': '+rc.err:''):rc.st==='nokey'?'Gemini 키가 없어요(설정 ②에서 넣어요).':(rc.model?'모델: '+rc.model:'');
+  msg.textContent=rc.st==='wait'?'분석하는 중…':rc.st==='fail'?'분석하지 못했습니다'+(rc.err?': '+rc.err:''):rc.st==='nokey'?'Gemini 키가 없습니다(설정 ②에서 넣습니다).':(rc.model?'모델: '+rc.model:'');
   const opt=m=>'<option value="">빼기</option>'+Object.keys(MAT).map(k=>'<option value="'+k+'"'+(k===m?' selected':'')+'>'+MAT[k].label+'</option>').join('');
   const draw=()=>{ V.d.querySelectorAll('.ckBox').forEach(x=>x.remove()); list.innerHTML='';
     objs.forEach((o,i)=>{ const on=i===sel;
       const f=document.createElement('div'); f.className='ckBox obj'+(on?' sel':''); V.at(f,o.box); f.innerHTML='<i>'+(i+1)+'</i>'; f.onclick=e=>{ e.stopPropagation(); sel=on?-1:i; draw(); }; V.d.appendChild(f);
       o.parts.forEach((p,j)=>{ if(!p.box||(o.parts.length===1&&p.box===o.box)) return; const g=document.createElement('div'); g.className='ckBox part'+(p.m?'':' off')+(on?' sel':''); V.at(g,p.box); g.innerHTML='<i>'+(i+1)+'-'+(j+1)+'</i>'; g.onclick=e=>{ e.stopPropagation(); sel=i; draw(); }; V.d.appendChild(g); });
       const card=document.createElement('div'); card.className='ckObj'+(on?' sel':'');
-      card.innerHTML='<div class="ckRow head"><i>'+(i+1)+'</i><input class="oName" value="'+esc(o.a)+'" placeholder="물체 이름">'+(o.a&&giveAway(o.a)?'<em>이름이 물질을 알려 줘요</em>':'')+'<button class="chip sm oDel">물체 지우기</button></div>';
+      card.innerHTML='<div class="ckRow head"><i>'+(i+1)+'</i><input class="oName" value="'+esc(o.a)+'" placeholder="물체 이름">'+(o.a&&giveAway(o.a)?'<em>이름이 물질을 알려 줍니다</em>':'')+'<button class="chip sm oDel">물체 지우기</button></div>';
       o.parts.forEach((p,j)=>{ const r=document.createElement('div'); r.className='ckRow part'+(p.m?'':' off');
         r.innerHTML='<i>'+(i+1)+'-'+(j+1)+'</i><input value="'+esc(p.a)+'" placeholder="부분 이름"><select>'+opt(p.m)+'</select><label class="hid"><input type="checkbox"'+(p.box?'':' checked')+'>안 보임</label>'
-          +(p.a&&p.a!==o.a&&giveAway(p.a)?'<em>이름이 물질을 알려 줘요</em>':'')+'<button class="chip sm">지우기</button>';
+          +(p.a&&p.a!==o.a&&giveAway(p.a)?'<em>이름이 물질을 알려 줍니다</em>':'')+'<button class="chip sm">지우기</button>';
         const [inp,se,cb]=[r.querySelector('input'),r.querySelector('select'),r.querySelector('.hid input')];
         inp.oninput=()=>{ p.a=inp.value.trim().slice(0,12); }; inp.onchange=draw; se.onchange=()=>{ p.m=se.value; draw(); };
         cb.onchange=()=>{ if(cb.checked){ p.box0=p.box; p.box=null; } else p.box=p.box0||o.box; draw(); };
         r.querySelector('button').onclick=()=>{ o.parts.splice(j,1); draw(); };
         card.appendChild(r); });
       const ms=[...new Set(o.parts.filter(p=>p.m).map(p=>p.m))];
-      const ft=document.createElement('div'); ft.className='ckLv'; ft.textContent=ms.length?('물질 '+ms.map(m=>MAT[m].label).join('·')+' → 수준 '+(o.parts.some(p=>p.m&&!p.box)||ms.length>=3?3:ms.length)+(on?' · 사진 위를 끌어 부분 더하기':'')):'물질이 없어 쓰지 않아요';
+      const ft=document.createElement('div'); ft.className='ckLv'; ft.textContent=ms.length?('물질 '+ms.map(m=>MAT[m].label).join('·')+' → 수준 '+(o.parts.some(p=>p.m&&!p.box)||ms.length>=3?3:ms.length)+(on?' · 사진 위를 끌어 부분 더하기':'')):'물질이 없어 쓰지 않습니다';
       card.appendChild(ft);
       const nIn=card.querySelector('.oName'); nIn.oninput=()=>{ o.a=nIn.value.trim().slice(0,12); }; nIn.onchange=draw;
       card.querySelector('.oDel').onclick=()=>{ objs.splice(i,1); sel=-1; draw(); };
       card.onclick=e=>{ if(e.target===card||e.target.classList.contains('ckLv')){ sel=on?-1:i; draw(); } };
       list.appendChild(card); });
-    if(!objs.length){ const e=document.createElement('p'); e.className='ckEmpty'; e.textContent=rc.st==='wait'?'분석하는 중이에요…':'찾은 물체가 없어요. 사진 위를 끌어 물체를 더하거나 다시 분석해 보세요.'; list.appendChild(e); } };
+    if(!objs.length){ const e=document.createElement('p'); e.className='ckEmpty'; e.textContent=rc.st==='wait'?'분석하는 중입니다…':'찾은 물체가 없습니다. 사진 위를 끌어 물체를 더하거나 다시 분석해 보세요.'; list.appendChild(e); } };
   let dn=null, ghost=null;
   const pt=e=>{ const r=V.d.getBoundingClientRect(); return {x:(e.clientX-r.left)/r.width*1000,y:(e.clientY-r.top)/r.height*1000}; };
   V.d.addEventListener('pointerdown',e=>{ if(e.target.closest('.ckBox')) return; dn=pt(e); ghost=document.createElement('div'); ghost.className='ckBox sel'; V.d.appendChild(ghost); try{ V.d.setPointerCapture(e.pointerId); }catch(_){} });
@@ -2875,7 +2878,7 @@ function openCheck(rc){
   $('ckClose').onclick=close;
   $('ckRe').onclick=()=>{ rc.o=pack(); runGem(rc,v.querySelector('.ckModel').value); msg.textContent='분석하는 중…'; };
   $('ckOk').onclick=()=>{ const use=pack();
-    if(!use.length){ msg.textContent='이름과 물질이 있는 물체가 하나는 있어야 해요.'; return; }
+    if(!use.length){ msg.textContent='이름과 물질이 있는 물체가 하나는 있어야 합니다.'; return; }
     rc.o=use; rc.ok=true; rc.st='ok'; addScene(rc); if(!S.rsel.includes(rc.id)&&S.rsel.length<4) S.rsel.push(rc.id); saveRecv(); saveS(); close(); };
 }
 
@@ -3058,7 +3061,7 @@ function rvStart(lv,keepMat,keep){
   if(RV){ cancelAnimationFrame(RV.raf); }
   RUN=null; ALONE=null; clearTimers(); if(!keep) stopVoice(); clearStage(); $('prog').innerHTML=''; $('prog').className='';
   const L=RV_LV[lv], pool=rvPool(lv), m=keepMat&&pool.some(o=>rvHas(o,keepMat))?keepMat:rvPickMat(lv,pool);
-  if(!m){ const e=document.createElement('div'); e.className='rvBye'; e.textContent='이 단계에 쓸 물체가 모자라요.'; $('stage').appendChild(e); return; }
+  if(!m){ const e=document.createElement('div'); e.className='rvBye'; e.textContent='이 단계에 쓸 물체가 모자랍니다.'; $('stage').appendChild(e); return; }
   RV={lv,L,m,pool,col:0,hearts:keep?keep.hearts:L.hearts,left:keep?keep.left:L.sec,quietStart:!!keep,t0:performance.now(),last:performance.now(),busy:false,over:false,raf:0,cols:[],tok:Math.random()};
   const st=$('stage'), W=st.clientWidth, H=st.clientHeight, bankL=Math.max(130,W*0.16), waterY=H*0.58;
   /* 성은 강 건너 둑 위(2026-11-23 선생님): 처음엔 화면 밖 → 건널수록 화면이 따라가며 왼쪽부터 빼꼼 → 다 건너면 다 보임.
@@ -3250,16 +3253,16 @@ function goPending(){
 /* ================= 도움말: 단추마다 말풍선 "3 / 9" ================= */
 const HELP=[
   ['[id^=dk_]','지금 단계','지금 하는 곳에 밑줄이 있습니다. 다른 단계를 고르고 아래 "바꾼 설정으로 이어서"를 누르면 그 단계 처음부터 합니다.'],
-  ['#dkSnd','소리','목소리와 맞힐 때 나는 소리를 켜고 꺼요.'],
-  ['#dkHome','설정','처음 설정 화면으로 가요. 하던 곳은 저장되어 다음에 이어 할 수 있어요.'],
-  ['#dkRedo','이 단계 처음부터','지금 단계를 처음부터 다시 해요. 관리 버튼을 한 번 눌러 닫아도 같아요.'],
-  ['#dkAgain','묶음 처음부터','지금 묶음을 보기부터 다시 해요.'],
-  ['#dkPick','묶음 고르기로','학생 혼자일 때, 묶음을 펼쳐 놓은 화면으로 돌아가요.'],
-  ['#dkRec','기록','학생마다 바로 맞힌 비율, 도움이 더 필요한 물체, 자주 헷갈린 물질을 봐요.'],
-  ['#dkPrint','활동지','지금 묶음의 A4 활동지(물질 칸 + 오려 붙일 물체)를 출력해요.'],
-  ['#dkGo','바꾼 설정으로 이어서','위에서 고른 단계를 반영하고 학생 화면으로 돌아가요. 메뉴가 열려 있는 동안에는 화면이 바뀌지 않아요.'],
-  ['#adminBtn','관리 버튼','3초 누른 뒤 왼쪽 위 작은 점을 누르면 이 메뉴가 열려요. 메뉴가 열린 동안 한 번 누르면 멈춘 화면을 처음부터 다시 해요.'],
-  ['#endBtn','수업 끝내기','두 번 누르면 앱을 끝내요. 전체 화면에서 나가고 탭을 닫아요.']
+  ['#dkSnd','소리','목소리와 맞힐 때 나는 소리를 켜고 끕니다.'],
+  ['#dkHome','설정','처음 설정 화면으로 갑니다. 하던 곳은 저장되어 다음에 이어 할 수 있습니다.'],
+  ['#dkRedo','이 단계 처음부터','지금 단계를 처음부터 다시 합니다. 관리 버튼을 한 번 눌러 닫아도 같습니다.'],
+  ['#dkAgain','묶음 처음부터','지금 묶음을 보기부터 다시 합니다.'],
+  ['#dkPick','묶음 고르기로','학생 혼자일 때, 묶음을 펼쳐 놓은 화면으로 돌아갑니다.'],
+  ['#dkRec','기록','학생마다 바로 맞힌 비율, 도움이 더 필요한 물체, 자주 헷갈린 물질을 봅니다.'],
+  ['#dkPrint','활동지','지금 묶음의 A4 활동지(물질 칸 + 오려 붙일 물체)를 출력합니다.'],
+  ['#dkGo','바꾼 설정으로 이어서','위에서 고른 단계를 반영하고 학생 화면으로 돌아갑니다. 메뉴가 열려 있는 동안에는 화면이 바뀌지 않습니다.'],
+  ['#adminBtn','관리 버튼','3초 누른 뒤 왼쪽 위 작은 점을 누르면 이 메뉴가 열립니다. 메뉴가 열린 동안 한 번 누르면 멈춘 화면을 처음부터 다시 합니다.'],
+  ['#endBtn','수업 끝내기','두 번 누르면 앱을 끝냅니다. 전체 화면에서 나가고 탭을 닫습니다.']
 ];
 let helpI=-1;
 function startHelp(){ helpI=0; showHelp(); }
@@ -3412,6 +3415,52 @@ window.AdminGate = (function () {
   return { ask(fn) { cb = fn; t0 = performance.now(); ring.style.strokeDashoffset = 0; dot.style.display = 'block'; cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); }, cancel: hide };
 })();
 </script>
+<script id="usage">
+/* 차름 공통 모듈: 사용 횟수(usage) — 원본은 common/usage.js. 앱 안에서 고치지 말고 고친 뒤 python3 tools/sync-modules.py (2026-11-23)
+   앱 번호와 '열림'·'다 함' 횟수만 charum.org/charum-api/usage.php로 보냄. 학생 이름·기록·기기 정보는 보내지 않음.
+   Usage.open('005')  앱을 열 때 한 번 — 같은 기기·같은 날(한국 시간)은 한 번만 셈(새로고침해도 늘지 않음)
+   Usage.done()       한 판을 마쳤을 때(앱마다 정한 순간, 앱 README) — 모아 두었다가 1분마다·창을 닫을 때 한꺼번에 보냄
+   내 컴퓨터 파일(file:)·localhost·자동 시험 브라우저에서는 보내지 않음. 보는 곳: charum.org/charum-api/usage-admin.php(관리자) */
+(function () {
+  var ON = true;   /* 서버 usage.php ?ping ok 확인 뒤 켬(2026-11-23). 서버 파일이 없어지면 false로 — 없는 주소로 보내면 라이믹스가 DB를 열어 연결 한도를 먹음 */
+  var URL = 'https://www.charum.org/charum-api/usage.php', app = '', n = 0, timer = 0;
+  function off() {
+    var h = location.hostname;
+    return location.protocol === 'file:' || !h || h === 'localhost' || /^127\./.test(h) || navigator.webdriver;
+  }
+  function today() { return new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); }
+  function send(o) {
+    if (!ON || !app || off()) return;
+    o.app = app;
+    var body = JSON.stringify(o);
+    try { if (navigator.sendBeacon && navigator.sendBeacon(URL, new Blob([body], { type: 'text/plain' }))) return; } catch (e) {}
+    try { fetch(URL, { method: 'POST', mode: 'no-cors', keepalive: true, headers: { 'Content-Type': 'text/plain' }, body: body }); } catch (e) {}
+  }
+  function later(fn) {   /* 앱이 다 뜬 뒤(load) 3초 있다가 — 앱 불러오기와 겹치지 않게 (2026-11-23) */
+    var go = function () { setTimeout(fn, 3000); };
+    if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true });
+  }
+  function flush() { clearTimeout(timer); timer = 0; if (n > 0) { var k = n; n = 0; send({ done: k }); } }
+  window.Usage = {
+    open: function (id) {
+      app = String(id || '');
+      var key = 'charum.usage.' + app, t = today(), seen = '';
+      try { seen = localStorage.getItem(key) || ''; } catch (e) {}
+      if (seen === t) return;
+      try { localStorage.setItem(key, t); } catch (e) {}
+      later(function () { send({ open: 1 }); });
+    },
+    done: function () {
+      if (!app) return;
+      n++;
+      if (!timer) timer = setTimeout(flush, 60000);
+    }
+  };
+  addEventListener('pagehide', flush);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flush(); });
+})();
+</script>
+<script>Usage.open('010');</script>
 <script id="homeLink">
 /* 차름 공통 모듈: 차름 홈페이지 링크(homeLink) — 원본은 common/homeLink.js. 앱 안의 <script id="homeLink">는 tools/sync-modules.py가 복사해 넣은 것이라 손으로 고치지 않는다.
    선생님 화면(처음 설정 화면·학습 중 관리 메뉴)에서만 차름 로고를 두고, 누르면 charum.org가 새 탭으로 열림(수업 화면은 그대로).
