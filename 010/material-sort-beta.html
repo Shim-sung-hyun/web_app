@@ -1981,6 +1981,13 @@ function geminiPic(it){ if(!it||!it.sc||it.oi==null||!it.box||typeof SC==='undef
 function objCard(it,s,cls){ if(typeof it==='string') it={a:it}; const c=document.createElement('div'); c.className='oc'+(cls?' '+cls:''); c.dataset.a=it.a; c.style.width=c.style.height=s+'px'; c.innerHTML=thumbHTML(it,s-22); return c; }
 function matCard(m,s,cls){ const c=document.createElement('div'); c.className='mc'+(cls?' '+cls:''); c.dataset.m=m; c.style.width=s+'px'; c.innerHTML='<div class="tex" style="background-image:'+texOf(m).replace(/"/g,"'")+'"></div><div class="lab" style="font-size:'+Math.max(14,Math.min(s*(MAT[m].label.length>2?0.15:0.19),36))+'px">'+MAT[m].label+'</div>'; return c; }
 /* 보기 카드 줄: 세로 화면이고 3장 넘으면 여러 줄 — 카드가 가장 크게 되는 줄 수로(늘 두 줄이면 다섯 장이 세 줄이 되어 카드가 아주 작았음, 2026-12-16) */
+/* 여러 줄 배열(2026-12-18 선생님 — 모든 상황에서): 가로 화면은 줄마다 고르게, 홀수면 아래 줄이 많게(6→3·3, 5→2·3, 7→3·4). 세로 화면은 위에서부터 채움.
+   balRows(개수, 한 줄 최대) → 위에서부터 줄마다 개수. balGrid(상자, 한 줄 최대, 칸 너비, 사이) → 상자를 칸 두 배 격자로 바꿔 짧은 줄도 가운데에 */
+function balRows(n,C){ C=Math.max(1,Math.min(C,n)); const r=Math.ceil(n/C); if(portrait()) return Array.from({length:r},(_,i)=>Math.min(C,n-i*C)); const b=Math.floor(n/r), e=n-b*r; return Array.from({length:r},(_,i)=>i>=r-e?b+1:b); }
+function balGrid(el,C,w,gap,rowGap){ const kids=[...el.children], n=kids.length, rows=balRows(n,C); if(rows.length<2) return; const M=Math.max(...rows);
+  el.style.display='grid'; el.style.gridTemplateColumns='repeat('+(2*M)+','+Math.max(1,(w-gap)/2).toFixed(2)+'px)'; el.style.columnGap=gap+'px'; el.style.rowGap=(rowGap!=null?rowGap:gap)+'px';
+  el.style.justifyContent='center'; el.style.alignItems='center'; el.style.maxWidth='none'; el.style.flexWrap='';
+  let k=0; rows.forEach((c,ri)=>{ const st=M-c+1; for(let j=0;j<c;j++){ const x=kids[k++]; x.style.gridRow=String(ri+1); x.style.gridColumn=(st+2*j)+' / span 2'; x.style.justifySelf='center'; } }); }
 function optCols(n,cs,gap){ if(!(portrait()&&n>3)) return n; const W=area().w; for(let r=1;r<=n;r++){ const c=Math.ceil(n/r); if(c*cs+(c-1)*gap+8<=W+0.5) return c; } return 1; }
 function optRow(n,cs,gap){ const row=document.createElement('div'); row.className='opts'; row.style.columnGap=gap+'px';
   const c=optCols(n,cs,gap); if(c<n){ row.style.flexWrap='wrap'; row.style.maxWidth=(cs*c+gap*(c-1)+8)+'px'; row.style.rowGap=gap+'px'; } return row; }
@@ -2138,7 +2145,7 @@ function binRow(mats,A,availH){
   const w=Math.min((A.w-gap*(cols-1))/cols-6,330), h=Math.min((availH-gap*(rows-1))/rows, w*1.2);
   const row=document.createElement('div'); row.className='bins'; row.style.columnGap=gap+'px';
   if(cols<n){ row.style.flexWrap='wrap'; row.style.maxWidth=(w*cols+gap*(cols-1)+8)+'px'; row.style.rowGap=gap+'px'; }
-  mats.forEach(m=>row.appendChild(binEl(m,w,h))); return row;
+  mats.forEach(m=>row.appendChild(binEl(m,w,h))); balGrid(row,cols,w,gap); return row;
 }
 function stepSort(it,tok){
   const st=$('stage'), A=area(), mats=RUN.bd.mats;
@@ -2191,7 +2198,7 @@ function stepSortG(g,tok){
   const showTray=list=>{ if(!list){ tray.style.display='flex'; tray.innerHTML='<img class="w" src="'+whole+'" alt="" draggable="false">'; return; }
     const n=list.length, wide=list.reduce((a,m)=>a+(AR[m]||1),0)/Math.max(1,n)>tw/th*0.9, cols=n<2?1:wide?1:Math.min(n,n>3?2:n), rows=Math.ceil(n/cols);
     tray.style.display='grid'; tray.style.gridTemplateColumns='repeat('+cols+',1fr)'; tray.style.gridTemplateRows='repeat('+rows+',1fr)'; tray.style.placeItems='center';
-    tray.innerHTML=list.map(m=>'<img src="'+src(m)+'" data-m="'+m+'" alt="" draggable="false" style="max-height:'+((th*0.88)/rows-4)+'px">').join(''); };
+    tray.innerHTML=list.map(m=>'<img src="'+src(m)+'" data-m="'+m+'" alt="" draggable="false" style="max-height:'+((th*0.88)/rows-4)+'px">').join(''); if(cols>1) balGrid(tray,cols,(tw*0.88)/cols-6,6); };
   showTray(null);
   let k=0, wrong=null, helped=false, busy=false, drag=null, done=false;
   const ask=()=>{ const it=g.parts[k]; return sortAsk(it.a,it.of); };
@@ -2498,7 +2505,7 @@ function stepSame(q,tok){
     const n=its.length, gap=Math.max(14,A.w*0.025), cols=portrait()?2:(n>4?3:n), rows=Math.ceil(n/cols), hAv=A.h-mcS-120;
     const cs=Math.max(70,Math.min((A.w-gap*(cols-1))/cols-8,(hAv-gap*(rows-1))/rows,230));
     const row=document.createElement('div'); row.className='opts'; row.style.cssText='margin-top:22px;flex-wrap:wrap;column-gap:'+gap+'px;row-gap:'+gap+'px;max-width:'+(cs*cols+gap*(cols-1)+8)+'px';
-    its.forEach(x=>{ const c=objCard(x,cs,'fadeIn'); c.dataset.m=x.m; row.appendChild(c); }); cards=[...row.children]; holder=row; }
+    its.forEach(x=>{ const c=objCard(x,cs,'fadeIn'); c.dataset.m=x.m; row.appendChild(c); }); balGrid(row,cols,cs,gap); cards=[...row.children]; holder=row; }
   st.appendChild(bub); st.appendChild(holder);
   const rights=cards.filter(c=>c.dataset.m===m); let left=rights.length, wrong=null, helped=false, over=false, armed=false;
   const glow=()=>{ helped=true; rights.filter(c=>!c.classList.contains('right')).forEach(c=>c.classList.add('glow')); };
@@ -2532,7 +2539,7 @@ function objRow(sid,objs,maxWAll,maxHAll){
   const row=document.createElement('div'); row.className='opts'; row.style.cssText='margin-top:22px;flex-wrap:wrap;align-items:center;column-gap:'+gap+'px;row-gap:'+gap+'px';
   const views=objs.map(o=>{ const key=soloKey(SC[sid],o)?null:partKey(sid,o), V=key?partView(key,PARTS[key],maxW,maxH):objView(SC[sid],o,maxW,maxH);
     V.set=key?PARTS[key]:null; V.o=o; V.d.dataset.a=o.a; V.d.style.cursor='pointer'; V.d.style.transition='opacity .4s'; row.appendChild(V.d); return V; });
-  return {row,views}; }
+  balGrid(row,cols,maxW,gap); return {row,views}; }
 function nearVis(set,fx,fy,vis){ const H=set.hit, R=H.length, Cn=H[0].length, r=Math.floor(fy*R), c=Math.floor(fx*Cn);
   for(let d=1;d<=8;d++){ const n={}; for(let dr=-d;dr<=d;dr++) for(let dc=-d;dc<=d;dc++){ if(Math.max(Math.abs(dr),Math.abs(dc))!==d) continue; const rr=r+dr, cc=c+dc;
       if(rr<0||rr>=R||cc<0||cc>=Cn||H[rr][cc]==='.') continue; const m=set.m[+H[rr][cc]]; if(vis.includes(m)) n[m]=(n[m]||0)+1; }
@@ -2612,7 +2619,7 @@ function playTap(tok){
   else if(bd.photo){ const V=sceneEl(SC[bd.sid],A.w,A.h-10); st.appendChild(V.d); cards=bd.items.map(x=>frame(V,x,'soft')); cmats=bd.items.map(x=>[x.m]); }
   else { const its=bd.items.slice(0,8), n=its.length, gap=Math.max(14,A.w*0.02), cols=portrait()?2:Math.min(n,4), rows=Math.ceil(n/cols);
     const cs=Math.min((A.w-gap*(cols-1))/cols-8,(A.h-gap*(rows-1))/rows-8,240), g=document.createElement('div'); g.className='scr'; g.style.gridTemplateColumns='repeat('+cols+','+cs+'px)'; g.style.gap=gap+'px';
-    its.forEach(x=>{ const c=objCard(x,cs); c.dataset.m=x.m; g.appendChild(c); }); st.appendChild(g); cards=[...g.children]; cmats=its.map(x=>[x.m]); }
+    its.forEach(x=>{ const c=objCard(x,cs); c.dataset.m=x.m; g.appendChild(c); }); balGrid(g,cols,cs,gap); st.appendChild(g); cards=[...g.children]; cmats=its.map(x=>[x.m]); }
   const hit=new Set(); let finished=false, quiz=null;
   const finish=ms=>{ if(finished) return; finished=true; later(()=>{ if(!alive(tok)) return; RUN.gameDone=true; startEnd(); },ms); };
   const badge=(c,m)=>{ let b=c.querySelector('.badge'); if(!b){ b=document.createElement('span'); b.className='badge'; c.appendChild(b); } b.textContent=MAT[m].label; b.classList.add('on'); clearTimeout(b._t); b._t=setTimeout(()=>b.classList.remove('on'),1400); };
@@ -2706,6 +2713,7 @@ function playFactory(tok){
       slot.style.visibility='visible'; const sf=bin.parentNode; sf.classList.add('got'); setTimeout(()=>sf.classList.remove('got'),600);
       await speak(fullLine(it.a,it.m)); if(!alive(tok)) return;
       later(nextOrder,500); }); });
+  if(cr<n) balGrid(mrow,cr,cs+6,12,10);
   speak(FACT_LINE).then(()=>{ if(alive(tok)) nextOrder(); });
 }
 
@@ -2929,6 +2937,7 @@ function playRub(tok){
     const up=()=>{ if(!down) return; down=false; last=null; if(!P.asked&&ratio()>0.22){ P.asked=true; queue.push(P); nextAsk(); } };
     p.addEventListener('pointerup',up); p.addEventListener('pointercancel',up);
     return P; });
+  balGrid(g,cols,s,gap);
   const openP=P=>{ P.open=true; P.cv.style.opacity=0; P.p.classList.remove('asking'); const z=P.p.querySelector('.zm'); if(z) z.style.transform='none'; };
   function nextAsk(){ if(asking||!queue.length||!alive(tok)) return; const P=asking=queue.shift(); P.p.classList.add('asking'); panels.forEach(Q=>Q.p.classList.toggle('wait',Q!==P&&!Q.open));
     const shown=new Set(panels.filter(Q=>Q!==P).map(Q=>Q.it.a)), ok=x=>x.a!==P.it.a&&!shown.has(x.a)&&!PIC_TODO.has(x.a);   /* 다른 판에 숨은 물건은 보기에서 뺌 — 모자라면 다른 묶음에서 */
@@ -3161,6 +3170,7 @@ function showPicker(){
     c.innerHTML=(bd.photo?'<img class="pkPh" src="'+SC[bd.sid].src+'" alt="">':bd.items.map(x=>thumbHTML(x,is,1)).join(''))+(ALONE.done.has(i)?'<span class="ck">✓</span>':'');
     tapper(c,()=>{ if(S.admin) return; RUN=buildRun(ALONE.lv,ALONE.plan,i); runStep(); });
     g.appendChild(c); });
+  balGrid(g,cols,s,gap);
 }
 
 /* ================= 활동지 (A4 가로 2쪽: 물질 칸 + 오려 붙일 물체) ================= */
