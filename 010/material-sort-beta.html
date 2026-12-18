@@ -44,6 +44,7 @@ body:not(.setup) #setupView{display:none}
 .lv{flex:1 1 220px;text-align:left;padding:12px 14px;min-height:74px}
 .lv b{display:block;font-size:17px;margin-bottom:3px}
 .lv span{font-size:13.5px;opacity:.85}
+#setupView{word-break:keep-all;overflow-wrap:anywhere}   /* 낱말 단위로 줄바꿈 — 끝 글자 하나만 다음 줄로 넘어가던 것('골라/요', '자/동', '만들었을/까', 2026-12-18) */
 .mode{display:flex;gap:8px;margin:14px 0 4px;flex-wrap:wrap}
 .mode .chip{min-width:110px}
 .pickNote{font-size:13.5px;color:var(--muted);margin:8px 0 0}
@@ -348,7 +349,7 @@ body.admin #stage{pointer-events:none}
 .pk img{object-fit:contain;pointer-events:none}
 .pk.done{border-color:#BFD9C8;background:#F6FBF8}
 .pk.done img{opacity:.55}
-.pk .ck{position:absolute;right:10px;top:6px;font-size:30px;color:var(--ok);font-weight:700}
+.pk .ck{position:absolute;right:-9px;top:-13px;width:38px;height:38px;border-radius:50%;background:#fff;border:3px solid #BFD9C8;display:flex;align-items:center;justify-content:center;font-size:23px;line-height:1;color:var(--ok);font-weight:700}
 
 /* 놀이: 문질러 찾기 */
 .scr{display:grid;justify-content:center}
@@ -412,7 +413,7 @@ body.admin .dock{display:block}
   body.printSheet>*:not(#sheet){display:none!important} body.printSheet #sheet{display:block}
   body{overflow:visible!important;background:#fff}
 }
-@media (max-width:600px){.title h1{font-size:34px}#startBtn{min-width:200px;font-size:24px}.today .col{width:104px}}
+@media (max-width:600px){.title h1{font-size:min(34px,7.4vw)}#startBtn{min-width:180px;font-size:24px}.startBar{padding-left:52px;padding-right:8px}.today .col{width:104px}}
 /* 놀이: 물질 징검다리 */
 #playBtn{min-width:150px;height:62px;margin-left:14px;border-radius:18px 15px 19px 16px;border:3px solid var(--sci);background:#fff;color:var(--sci-d);font-family:var(--f-display);font-size:26px;cursor:pointer}
 .rv{position:absolute;inset:0;overflow:hidden;background:#CFEAF2 center top/cover no-repeat;touch-action:manipulation;user-select:none}
@@ -1197,7 +1198,7 @@ const LV={
   'wood:의자,사다리|metal:숟가락,냄비','wood:바구니,의자|metal:포크,열쇠','wood:사다리,바구니|metal:쟁반,젓가락']},
  2:{name:'수준 2',desc:'한 가지 물질 30%, 두 가지 물질 70% · 그림',pdesc:'나무 · 쇠 · 플라스틱',opts:3,bundles:[
   'wood:의자|metal:숟가락,열쇠|plastic:페트병,칫솔','wood:사다리|metal:냄비,포크|plastic:물통,빨대','wood:바구니|metal:쟁반,젓가락|plastic:안전모,칫솔']},
- 3:{name:'수준 3',desc:'두 가지 물질 50% : 세 가지 이상 물질 50% · 실물 사진',pdesc:'여섯 가지 물질',opts:3,bundles:[
+ 3:{name:'수준 3',desc:'두 가지 물질 50% : 세 가지 이상 물질 50% · 실물 사진',pdesc:'아홉 가지 물질',opts:3,bundles:[
   'paper:상자,종이컵|cloth:양말,모자|rubber:장화,풍선','wood:의자|paper:쇼핑백,상자|cloth:장갑|rubber:풍선','metal:숟가락|plastic:페트병|paper:종이컵|cloth:양말',
   'plastic:물통,빨대|rubber:장화|metal:냄비|cloth:모자','wood:사다리|metal:열쇠|paper:쇼핑백|rubber:풍선,장화',
   'paper:종이컵,상자|glass:유리컵|ceramic:도자기컵|metal:쇠컵,숟가락',
@@ -1687,19 +1688,20 @@ function renderSetup(){
   renderPick();
   /* ③ 오늘 할 것 */
   const plan=makePlan(), ok=planOk(plan);
-  const steps=PHASES.filter(p=>S.steps[p[0]]).map(p=>p[1]);
+  const steps=PHASES.filter(p=>S.steps[p[0]]&&p[0]!=='in'&&p[0]!=='all').map(p=>p[1]);   /* 속 보기·모두 찾기는 사진 수업에만(묶음 자료에는 없음) */
+  const gameStepName=()=>S.game===4?'놀이(돌아가며)':GAMES.find(g=>g[1]===S.game)[0];
   if(S.form!=='pic') $('today').innerHTML=plan.map(bd=>'<div class="plan"><h4>'+esc(bd.label)+'</h4><div class="phPlan"><img src="'+SC[bd.sid].src+'" alt=""><div>'
       +bd.objs.map(o=>'<span class="phIt">'+thumbHTML(o,46,1)+'<span><b>'+esc(o.a)+'</b> · '+o.ms.map(m=>MAT[m].label).join('·')+(o.parts.some(x=>!x.box)?' <em>(안쪽 포함)</em>':'')+'</span></span>').join('')+'</div></div></div>').join('')
     +'<div class="steps">'+LV[S.level].name+' · '+FORMS.find(f=>f[0]===S.form)[1]+' · 사진 '+plan.length+'장 · 물체 '+plan.reduce((n,b)=>n+b.objs.length,0)+'개 ('+mixCount(plan,S.level)+')'
     +' · '+(S.who==='alone'?'학생 혼자(사진을 펼쳐 놓고 골라요)':'선생님과 함께')
-    +'<br>단계: '+(PHASES.filter(p=>S.steps[p[0]]&&p[0]!=='photo').map(p=>p[1]).join(' → ')||'(없음)')+(S.game?' → '+GAMES.find(g=>g[1]===S.game)[0]:'')+' → 끝 장면'
+    +'<br>단계: '+(PHASES.filter(p=>S.steps[p[0]]&&p[0]!=='photo'&&(p[0]!=='in'||S.level>=4)).map(p=>p[1]).join(' → ')||'(없음)')+(S.game?' → '+gameStepName():'')+' → 끝 장면'
     +'<br>'+(S.stu?'기록: '+esc(nameOf(S.stu)):'연습 — 기록하지 않아요')+'</div>'
     +(ok?'':'<div class="pickWarn">'+(S.form==='recv'?'받은 사진을 확인하고 골라 주세요(확인한 사진만 쓸 수 있어요).':'사진을 골라 주세요.')+'</div>');
   else $('today').innerHTML=plan.map(bd=>'<div class="plan">'+(plan.length>1?'<h4>'+esc(bd.label)+'</h4>':'')+'<div class="cols">'+bd.mats.map(m=>'<div class="col"><div class="lid" style="background-image:'+TEX[m].replace(/"/g,"'")+'"><b>'+MAT[m].label+'</b></div>'
       +'<div class="ans">'+bd.items.filter(it=>it.m===m).map(it=>'<span class="tIt">'+(geminiPic(it)?'<img src="'+geminiPic(it)+'" alt="" style="width:38px;height:38px;object-fit:contain;background:#FFF">':it.box?'<span class="crop" style="width:38px;height:38px;'+cropStyle(it,38)+'"></span>':'<img src="'+pic(it.a)+'" alt="'+esc(it.a)+'">')+'<small>'+esc(it.a)+(it.box?' 📷':'')+'</small></span>').join('')+'</div></div>').join('')+'</div></div>').join('')
     +'<div class="steps">'+LV[S.level].name+' · '+(S.mode==='bundle'?plan.map(b=>b.label).join(', '):'물질 고르기')+' · 물체 '+plan.reduce((n,b)=>n+b.items.length,0)+'개'
     +' · '+(S.who==='alone'?'학생 혼자(묶음을 펼쳐 놓고 골라요)':'선생님과 함께')
-    +'<br>단계: '+(steps.join(' → ')||'(없음)')+(S.game?' → '+GAMES.find(g=>g[1]===S.game)[0]:'')+' → 끝 장면'
+    +'<br>단계: '+(steps.join(' → ')||'(없음)')+(S.game?' → '+gameStepName():'')+' → 끝 장면'
     +(plan.length>1&&S.who!=='alone'?'<br>묶음 하나를 마치면 끝 장면을 5초 보여 주고 다음 묶음으로 넘어갑니다.':'')
     +(S.steps.photo?'<br>사진에서: 그 묶음의 물질로 된 실제 사진 속 물건(종·맨홀 뚜껑·신발장·우유갑·휴지 등)이 있으면 2장까지 나옵니다.':'')
     +'<br>'+(S.stu?'기록: '+esc(nameOf(S.stu)):'연습 — 기록하지 않아요')+'</div>'
@@ -1867,6 +1869,7 @@ function buildRun(lv,plan,idx){
       else if(k==='in') items=lv>=4?bd.objs.filter(o=>o.parts.some(p=>!p.box)).slice(0,3):[];
       else if(k==='all') items=shuffle(bd.objs.filter(o=>o.ms.length>1)).slice(0,3);
       else if(k==='same') items=sameQs(bd);
+      else if(k==='mat') items=sortItemsP(bd).flatMap(x=>x.g?x.parts:[x]);   /* 물질 고르기는 부분마다 하나씩 — 떼어 그린 물체(허리띠 등)를 한 문제로 묻고 답을 한 물질만 맞다고 하던 것(2026-12-18) */
       else items=sortItemsP(bd); }
     else if(k==='all'||k==='in') return;
     else if(k==='show') items=[...bd.items];
@@ -1951,7 +1954,7 @@ function fitGp(im){ try{ const src=im.currentSrc||im.src, W=im.naturalWidth, H=i
   im.style.transformOrigin='50% 50%'; im.style.transform='translate('+(tx/ew*100).toFixed(2)+'%,'+(ty/eh*100).toFixed(2)+'%) scale('+k.toFixed(3)+')';
 }catch(e){} }
 function thumbHTML(it,s,sized){ if(typeof it==='string') it={a:it};
-  const gp=soloPic(it)||geminiPic(it); if(gp) return '<img class="gp" src="'+gp+'" crossorigin="anonymous" onload="fitGp(this)" alt="" draggable="false" style="width:'+s+'px;height:'+s+'px;object-fit:contain">';   /* 묶음 그림은 바탕이 투명 — 흰 카드 없이(2026-12-16 선생님) */
+  const gp=soloPic(it)||geminiPic(it); if(gp) return '<img class="gp" src="'+gp+'" crossorigin="anonymous" onload="fitGp(this)" onerror="if(this.crossOrigin){this.removeAttribute(\'crossorigin\');this.src=this.src}" alt="" draggable="false" style="width:'+s+'px;height:'+s+'px;object-fit:contain">';   /* 묶음 그림은 바탕이 투명 — 흰 카드 없이(2026-12-16 선생님) */
   return it.box?'<span class="crop" style="width:'+s+'px;height:'+s+'px;'+cropStyle(it,s)+'"></span>':'<img src="'+pic(it.a)+'" alt="" draggable="false"'+(sized?' style="width:'+s+'px;height:'+s+'px"':'')+'>'; }
 /* 그림에 함께 보이는 물질(2026-12-16): 답은 아니지만 그림에 보이는 물질 — 틀린 보기·놀이의 틀린 돌로 쓰지 않음(구두 끈 = 천, 공책 스프링 = 쇠처럼).
    낱말 그림은 이름으로, 사진·그림판 조각은 '<사진 id>-<물체 차례>'로. 사진 조각에 옆 물체가 함께 보이는 것은 cropSee가 셈(책장의 책·바구니 속 인형처럼 자료에 없는 것만 여기에) */
@@ -1979,7 +1982,7 @@ function geminiPic(it){ if(!it||!it.sc||it.oi==null||!it.box||typeof SC==='undef
   const k=partKey(it.sc,o); if(!k) return null; const whole=it.box.join()===o.box.join()||o.parts.filter(p=>p.box).length<2;
   return PARTB+k+(!whole&&PARTS[k].m.includes(it.m)?'-'+it.m:'')+'.webp'; }
 function objCard(it,s,cls){ if(typeof it==='string') it={a:it}; const c=document.createElement('div'); c.className='oc'+(cls?' '+cls:''); c.dataset.a=it.a; c.style.width=c.style.height=s+'px'; c.innerHTML=thumbHTML(it,s-22); return c; }
-function matCard(m,s,cls){ const c=document.createElement('div'); c.className='mc'+(cls?' '+cls:''); c.dataset.m=m; c.style.width=s+'px'; c.innerHTML='<div class="tex" style="background-image:'+texOf(m).replace(/"/g,"'")+'"></div><div class="lab" style="font-size:'+Math.max(14,Math.min(s*(MAT[m].label.length>2?0.15:0.19),36))+'px">'+MAT[m].label+'</div>'; return c; }
+function matCard(m,s,cls){ const c=document.createElement('div'); c.className='mc'+(cls?' '+cls:''); c.dataset.m=m; c.style.width=s+'px'; c.innerHTML='<div class="tex" style="background-image:'+texOf(m).replace(/"/g,"'")+'"></div><div class="lab" style="font-size:'+Math.max(14,Math.min(s*(MAT[m].label.length>2?0.15:0.19),36))+'px;line-height:'+Math.round(Math.max(14,Math.min(s*0.19,36))*1.15)+'px">'+MAT[m].label+'</div>'; return c; }   /* 줄 높이는 이름 길이와 상관없이 같게 — 한 줄의 카드 높이가 같도록(플라스틱 카드가 낮던 것, 2026-12-18) */
 /* 보기 카드 줄: 세로 화면이고 3장 넘으면 여러 줄 — 카드가 가장 크게 되는 줄 수로(늘 두 줄이면 다섯 장이 세 줄이 되어 카드가 아주 작았음, 2026-12-16) */
 /* 여러 줄 배열(2026-12-18 선생님 — 모든 상황에서): 가로 화면은 줄마다 고르게, 홀수면 아래 줄이 많게(6→3·3, 5→2·3, 7→3·4). 세로 화면은 위에서부터 채움.
    balRows(개수, 한 줄 최대) → 위에서부터 줄마다 개수. balGrid(상자, 한 줄 최대, 칸 너비, 사이) → 상자를 칸 두 배 격자로 바꿔 짧은 줄도 가운데에 */
@@ -2393,10 +2396,11 @@ async function stepPShow(o,tok){
   const P0=o.parts.filter(p=>p.box), VMS=[...new Set(P0.map(p=>p.m))];   /* 속(안 보이는 물질)은 '속 보기' 단계에서 */
   o=Object.assign({},o,{parts:P0,ms:VMS});
   const st=$('stage'), A=area(), por=portrait(), sc=SC[o.sc], multi=VMS.length>1, n=VMS.length;
-  const ms=por?Math.min(A.w*0.9/Math.max(1,n)-14,170):Math.min((A.h-120)/Math.max(1,n)-16,A.w*0.2,multi?190:250);
-  const V=objView(sc,o,por?A.w:A.w-ms-80,por?A.h-ms-130:A.h-80);
+  const colMs=Math.min((A.h-120)/Math.max(1,n)-16,A.w*0.2,multi?190:250), rowR=!por&&n>1&&colMs<80;   /* 낮은 가로 화면(휴대폰 가로)에서 물질이 여럿이면 세로로 쌓지 않고 가로로 — 카드가 39px로 찌그러지던 것(2026-12-18) */
+  const ms=por?Math.min(A.w*0.9/Math.max(1,n)-14,170):rowR?Math.min(A.w*0.5/n-14,A.h-150,150):colMs;
+  const V=objView(sc,o,por?A.w:rowR?A.w-n*(ms+14)-80:A.w-ms-80,por?A.h-ms-130:A.h-80);
   const pair=document.createElement('div'); pair.className='pair'; pair.style.flexDirection=por?'column':'row'; pair.style.gap=por?'12px':'28px';
-  const L=document.createElement('div'), R=document.createElement('div'); R.className='matCol'; R.style.flexDirection=por?'row':'column';
+  const L=document.createElement('div'), R=document.createElement('div'); R.className='matCol'; R.style.flexDirection=(por||rowR)?'row':'column';
   L.appendChild(V.d); const tag=document.createElement('div'); tag.className='nameTag'; tag.textContent=nm(o.a); tag.style.opacity=0; tag.style.transition='opacity .6s'; L.appendChild(tag);
   pair.appendChild(L); pair.appendChild(R); st.appendChild(pair);
   const addCard=(m,hid)=>{ const w=document.createElement('div'); w.className='slideIn'; const mc=matCard(m,ms); mc.style.cursor='default'; if(hid){ const t=document.createElement('span'); t.className='hidTag'; t.textContent='안쪽'; mc.appendChild(t); } w.appendChild(mc); R.appendChild(w); requestAnimationFrame(()=>requestAnimationFrame(()=>w.classList.add('on'))); return mc; };
@@ -2443,7 +2447,7 @@ function stepAll(o,tok){
   const st=$('stage'), A=area(), sc=SC[o.sc], n=o.ms.length;
   const near=nearMs(o.sc,o), pool=shuffle([...new Set([...RUN.bd.mats,...ALLMAT])].filter(m=>!o.ms.includes(m)&&!near.has(m))).slice(0,Math.max(1,Math.min(5-n,2)));   /* 속 물질·그림에 보이는 물질(싱크대 배수관 등)은 틀린 보기로 내지 않음(2026-12-16) */
   const opts=shuffle([...o.ms,...pool]), k=opts.length, gap=Math.max(14,A.w*0.02);
-  const cs=Math.min(optSize(k,A.w,A.h*(portrait()?0.4:0.3),gap,true),190), pk=partKey(o.sc,o), hV=A.h-optH(k,cs,gap,true)-110, V=pk?partView(pk,PARTS[pk],A.w*0.9,hV):sceneEl(sc,A.w*0.9,hV);   /* 묶음 그림이 있으면 그 그림, 맞힌 물질만 보이게 */
+  const cs=Math.min(optSize(k,A.w,A.h*(portrait()?0.4:0.3),gap,true),190), pk=partKey(o.sc,o), hV=A.h-optH(k,cs,gap,true)-(A.h<420?70:110), V=pk?partView(pk,PARTS[pk],A.w*0.9,hV):sceneEl(sc,A.w*0.9,hV);   /* 묶음 그림이 있으면 그 그림, 맞힌 물질만 보이게 */
   const slots=document.createElement('div'); slots.className='slots'; for(let i=0;i<n;i++){ const d=document.createElement('i'); slots.appendChild(d); }
   const row=optRow(k,cs,gap); opts.forEach(m=>row.appendChild(matCard(m,cs,'fadeIn')));
   st.appendChild(V.d); st.appendChild(slots); st.appendChild(row); if(!pk) spot(V,o.box);
@@ -2469,12 +2473,12 @@ function stepAll(o,tok){
 async function stepIn(o,tok){
   let st=$('stage'), A=area(), sc=SC[o.sc], vis=o.parts.filter(p=>p.box), vms=[...new Set(vis.map(p=>p.m))], hp=o.parts.find(p=>!p.box&&!vms.includes(p.m))||o.parts.find(p=>!p.box), src=insideSrc(o.a);
   const avoid=nearMs(o.sc,o); avoid.delete(hp.m);   /* 속에 함께 있는 다른 물질(정수기 안쪽 플라스틱 등)은 틀린 보기로 내지 않음(2026-12-16) */
-  const opts=matOptions({m:hp.m},avoid), n=opts.length, gap=Math.max(16,A.w*0.03), cs=Math.min(optSize(n,A.w,A.h*0.3,gap,true),180), topH=A.h-optH(n,cs,gap,true)-120;
+  const opts=matOptions({m:hp.m},avoid), n=opts.length, gap=Math.max(16,A.w*0.03), cs=Math.min(optSize(n,A.w,A.h*0.3,gap,true),180), short=A.h<420, topH=A.h-optH(n,cs,gap,true)-(short?72:120);   /* 낮은 화면(휴대폰 가로)은 '열어 보기' 단추를 줄여 물체를 크게 — 물체가 손톱만 하던 것(2026-12-18) */
   const top=document.createElement('div'); top.className='inRow';
   const pk=partKey(o.sc,o), V=pk?partView(pk,PARTS[pk],A.w*0.5,topH):sceneEl(sc,A.w*0.5,topH); if(!src&&pk&&(PARTS[pk].split||[]).includes(hp.m)) src=SPLITB+pk+'-'+hp.m+'.webp';   /* 물질별로 떼어 그린 조각이 있으면 그것(2026-12-17 선생님) */ if(!src&&pk&&PARTS[pk].m.includes(hp.m)) src=PARTB+pk+'-'+hp.m+'.webp';   /* 속 그림이 없으면 묶음 그림의 그 물질 칸 */ const pan=document.createElement('div'); pan.className='inPan'; pan.style.width=pan.style.height=Math.min(topH,A.w*0.4)+'px';
   pan.innerHTML=src?'<img src="'+src+'" alt="" draggable="false">':'<div class="inCap">속</div>';
   top.appendChild(V.d); top.appendChild(pan);
-  const go=document.createElement('button'); go.type='button'; go.className='gGo inGo'; go.textContent='열어 보기';
+  const go=document.createElement('button'); go.type='button'; go.className='gGo inGo'; go.textContent='열어 보기'; if(short) go.style.cssText='height:52px;min-width:170px;font-size:28px;margin-top:8px';
   const row=optRow(n,cs,gap); row.style.marginTop='16px'; opts.forEach(m=>row.appendChild(matCard(m,cs,'fadeIn')));
   st.appendChild(top); st.appendChild(go); st.appendChild(row); if(!pk) spot(V,o.box);
   let opened=false; const tapped=new Promise(res=>tapper(go,()=>{ if(opened||!alive(tok)) return; opened=true; unlockAudio(); stopVoice(); res(); }));   /* 말하는 중에 눌러도 열림 */
@@ -2943,7 +2947,7 @@ function playRub(tok){
     const shown=new Set(panels.filter(Q=>Q!==P).map(Q=>Q.it.a)), ok=x=>x.a!==P.it.a&&!shown.has(x.a)&&!PIC_TODO.has(x.a);   /* 다른 판에 숨은 물건은 보기에서 뺌 — 모자라면 다른 묶음에서 */
     let pool=[...uniq.values()].filter(ok); if(pool.length<2){ const seen=new Set(pool.map(x=>x.a)); Object.keys(LV).forEach(l=>BUN[l].forEach(b=>b.items.forEach(x=>{ if(ok(x)&&!seen.has(x.a)){ seen.add(x.a); pool.push(x); } }))); }
     const others=shuffle(pool).slice(0,2), opts=shuffle([P.it,...others]); let miss=0, done=false;
-    const cs=chH-12; crow.innerHTML='';
+    const cs=Math.min(chH-12,(A.w-2*18)/3-4); crow.innerHTML='';   /* 보기 셋이 화면 너비 안에(휴대폰 세로에서 양쪽 카드가 잘리던 것, 2026-12-18) */
     opts.forEach(x=>{ const c=objCard(x,cs); crow.appendChild(c);
       tapper(c,()=>{ if(done||!alive(tok)||c.classList.contains('dim')) return;
         if(x.a===P.it.a){ done=true; chime(); c.classList.add('glow'); openP(P);
@@ -3094,9 +3098,13 @@ function rvFillCol(c){ const L=RV.L, m=RV.m, pool=RV.pool, old=RV.cols[c]; if(ol
   const pick=[], take=(L2,n)=>{ for(const o of L2){ if(pick.length>=n) break; if(!used.has(o.a+(o.it.sc||''))&&!pick.includes(o)) pick.push(o); } for(const o of L2){ if(pick.length>=n) break; if(!pick.includes(o)) pick.push(o); } };
   const nR=L.per>=4&&right.length>=3?2:1; take(right,nR);   /* 맞는 물체가 둘뿐이면(스페셜 천·도자기) 한 칸에 하나만 — 칸마다 같은 둘이 다 나오지 않게 */ take(wrong,L.per); const objs=shuffle(pick.slice(0,L.per));
   /* 한 칸의 물체끼리 겹치지 않게(2026-12-16): 겹치면 위 물체 아래쪽을 눌러도 아래 물체가 눌려 빠졌음. 크기는 칸 사이 10px을 남기고, 한 칸은 함께 출렁임 */
-  const x=rvColX(c), band=RV.H-RV.waterY, s=Math.floor(Math.min(RV.gap*0.62,band/objs.length-10,120)), bob=(-Math.random()*3).toFixed(2)+'s', els=[];
+  /* 낮은 화면(휴대폰 가로)은 물이 얕아 돌이 한 줄이면 너무 작음 → 둘씩 나란히 놓아 키움 */
+  const x=rvColX(c), band=RV.H-RV.waterY, n=objs.length, s1=Math.min(RV.gap*0.62,band/n-10,120), s2=n>1?Math.min(RV.gap*0.44,band/Math.ceil(n/2)-10,120):0,
+    two=s1<64&&s2>s1+8, RS=two?balRows(n,2):Array(n).fill(1), rows=RS.length, s=Math.floor(two?s2:s1), bob=(-Math.random()*3).toFixed(2)+'s', els=[], at=[];
+  RS.forEach((cnt,r)=>{ for(let k=0;k<cnt;k++) at.push([r,k,cnt]); });   /* 줄 나누기는 늘 쓰는 규칙(가로 홀수는 아래가 많게) */
   objs.forEach((o,i)=>{ const e=document.createElement('div'); e.className='rvObj'; e.style.width=e.style.height=s+'px';
-    const y=RV.waterY+band*((i+0.5)/objs.length)-s/2-band*0.05; e.style.left=(x-s/2+(i%2?10:-10))+'px'; e.style.top=y+'px'; e.style.animationDelay=bob;
+    const [r,k,cnt]=at[i], dx=!two?(i%2?10:-10):(cnt>1?(k?1:-1)*(s/2+6):0);
+    const y=RV.waterY+band*((r+0.5)/rows)-s/2-band*0.05; e.style.left=(x-s/2+dx)+'px'; e.style.top=y+'px'; e.style.animationDelay=bob;
     e.innerHTML=thumbHTML(o.it,s-14,1); e.dataset.i=i; RV.world.appendChild(e); els.push(e);
     tapper(e,()=>rvTap(c,o,e)); });
   RV.cols[c]={objs,els}; }
@@ -3166,8 +3174,11 @@ function showPicker(){
   const s=Math.min((A.w-gap*(cols-1))/cols-6,(A.h-gap*(rows-1))/rows-6,320);
   const g=document.createElement('div'); g.className='pickGrid'; g.style.gridTemplateColumns='repeat('+cols+','+s+'px)'; st.appendChild(g);
   ALONE.plan.forEach((bd,i)=>{ const c=document.createElement('div'); c.className='pk'+(ALONE.done.has(i)?' done':''); c.style.width=c.style.height=s+'px';
-    const k=bd.items.length, is=s/(k>4?3.4:2.4);
-    c.innerHTML=(bd.photo?'<img class="pkPh" src="'+SC[bd.sid].src+'" alt="">':bd.items.map(x=>thumbHTML(x,is,1)).join(''))+(ALONE.done.has(i)?'<span class="ck">✓</span>':'');
+    /* 카드 안 그림: 카드 안쪽(테두리·여백 뺀 s-26)에 들어가는 가장 큰 크기와 한 줄 개수를 셈 — 휴대폰 세로에서 그림이 한 줄에 하나씩 쌓여 카드 밖으로 넘치던 것(2026-12-18) */
+    const k=bd.items.length, inner=s-26; let is=0, pc=1; for(let cc=1;cc<=k;cc++){ const rr=Math.ceil(k/cc), z=Math.min((inner-(cc-1)*4)/cc,(inner-(rr-1)*4)/rr); if(z>=is){ is=z; pc=cc; } } is=Math.floor(Math.min(is*0.96,s/2.2));
+    c.innerHTML=bd.photo?'<img class="pkPh" src="'+SC[bd.sid].src+'" alt="">':bd.items.map(x=>thumbHTML(x,is,1)).join('');
+    if(!bd.photo) balGrid(c,pc,is,4);   /* 여러 줄이면 가로 화면은 아래 줄이 많게, 세로 화면은 위에서부터 */
+    if(ALONE.done.has(i)) c.insertAdjacentHTML('beforeend','<span class="ck">✓</span>');
     tapper(c,()=>{ if(S.admin) return; RUN=buildRun(ALONE.lv,ALONE.plan,i); runStep(); });
     g.appendChild(c); });
   balGrid(g,cols,s,gap);
@@ -3237,7 +3248,7 @@ function goPending(){
 }
 /* ================= 도움말: 단추마다 말풍선 "3 / 9" ================= */
 const HELP=[
-  ['[id^=dk_]','지금 단계','지금 하는 곳에 밑줄이 있어요. 다른 단계(보기·물체 찾기·물질 고르기·정리하기·사진에서·문질러 찾기·끝 장면)를 고르고 아래 "바꾼 설정으로 이어서"를 누르면 그 단계 처음부터 해요.'],
+  ['[id^=dk_]','지금 단계','지금 하는 곳에 밑줄이 있습니다. 다른 단계를 고르고 아래 "바꾼 설정으로 이어서"를 누르면 그 단계 처음부터 합니다.'],
   ['#dkSnd','소리','목소리와 맞힐 때 나는 소리를 켜고 꺼요.'],
   ['#dkHome','설정','처음 설정 화면으로 가요. 하던 곳은 저장되어 다음에 이어 할 수 있어요.'],
   ['#dkRedo','이 단계 처음부터','지금 단계를 처음부터 다시 해요. 관리 버튼을 한 번 눌러 닫아도 같아요.'],
