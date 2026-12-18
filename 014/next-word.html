@@ -678,40 +678,113 @@ window.ProgBar = (function () {
 'use strict';
 const M = 'https://shim-sung-hyun.github.io/web_app/media/';
 
-/* ── 낱말 ── 서술어는 교육과정 순서(기본교육과정 → 공통 1·2학년, 3학년 ㉠㉡㉢)로 고름: 교육과정/국어/기획-다음말그림판-학습.md
-   img: media/actions 이름(없으면 그림이 올 때까지 수업에 나오지 않음) · k: 원래 색 판(-k) · sc: 장면(-1·-2·-3) · sk: 장면도 -k
-   hae 해요 · past 했어요 · will 할래요(마음·몸 상태는 없음) · obj 세 칸에 쓰는 '무엇을' · mim 꾸미는 말·흉내 내는 말 · me: '나'하고만(엄마가 좋아요는 뜻이 달라짐)
-   서술어 자릿수(공통 1학년 부록·3학년 문장의 짜임, 기본 중 9·14단원): obj가 있는 말은 '무엇을'이 꼭 있어야 하는 두 자리 말 — 3단계(두 칸)에서는 앱이 '무엇을'을 채워 두고(누가 + 무엇을 어찌하다) 4단계에서 학생이 고름.
-   tr: 두 자리 말인데 '무엇을' 그림이 아직 없음 → 1·2단계에만(듣다 — 음악 그림을 받으면 obj:['eumak']) */
+/* ▼ 낱말 — 014/tools/learn-list.py가 만듦(손으로 고치지 말고 그 파일의 P·G를 고친 뒤 python3 014/tools/learn-list.py). 그림이 새로 오면 다시 돌리면 됨
+   img: media/actions 이름(null이면 그림을 기다리는 말 — 수업에 안 나옴) · k: 원래 색 판(-k) · sc: 장면(-1·-2·-3) · sk: 장면도 -k · b: 편 · grp: 묶음
+   hae 해요 · past 했어요 · will 할래요(마음·몸 상태는 없음) · obj 무엇을(그림 있는 것만) · mim 꾸미는 말·흉내 내는 말 · me: '나'하고만(엄마가 좋아요는 뜻이 달라짐)
+   서술어 자릿수(공통 1학년 부록·3학년 문장의 짜임, 기본 중 9·14단원): obj가 있는 말은 무엇을이 꼭 있어야 하는 두 자리 말 — 3단계(두 칸)에서는 앱이 무엇을을 채워 두고 4단계에서 학생이 고름
+   tr: 두 자리 말인데 무엇을 그림이 아직 없음 → 1·2단계에만 · ts: 무엇이 어떠하다(사람 주어 X, 물건이 주어) · lone: 한 낱말로만 · nowhen: 어제·오늘로 바꾸지 않음 */
 const PRED = {
-  ireonada:  { w:'일어나다', hae:'일어나요', past:'일어났어요', will:'일어날래요', kind:'act', grp:'am', img:null },
-  ssitda:    { w:'씻다', hae:'씻어요', past:'씻었어요', will:'씻을래요', kind:'act', grp:'am', img:'ssitda', k:1, obj:['son','eolgul','bal'], mim:'뽀득뽀득' },
-  dakda:     { w:'닦다', hae:'닦아요', past:'닦았어요', will:'닦을래요', kind:'act', grp:'am', img:'dakda', k:1, obj:['chaeksang','geoul'], mim:'쓱쓱' },
-  ipda:      { w:'입다', hae:'입어요', past:'입었어요', will:'입을래요', kind:'act', grp:'am', img:'otipgi', sc:1, obj:['ot'] },
-  sinda:     { w:'신다', hae:'신어요', past:'신었어요', will:'신을래요', kind:'act', grp:'am', img:'sinda', sc:1, obj:['sinbal','yangmal'] },
-  meokda:    { w:'먹다', hae:'먹어요', past:'먹었어요', will:'먹을래요', kind:'act', grp:'am', img:'meokda', k:1, obj:['bap','sagwa','ppang','banana'], mim:'냠냠' },
-  masida:    { w:'마시다', hae:'마셔요', past:'마셨어요', will:'마실래요', kind:'act', grp:'am', img:'masida', k:1, sc:1, sk:1, obj:['mul','uyu','juseu'], mim:'꿀꺽꿀꺽' },
-  boda:      { w:'보다', hae:'봐요', past:'봤어요', will:'볼래요', kind:'act', grp:'home', img:'boda', k:1, obj:['telrebijeon','chaek'] },
-  deutda:    { w:'듣다', hae:'들어요', past:'들었어요', will:'들을래요', kind:'act', grp:'home', img:'deutda', k:1, tr:1 },
-  yeolda:    { w:'열다', hae:'열어요', past:'열었어요', will:'열래요', kind:'act', grp:'home', img:'yeolda', sc:1, obj:['mun','changmun'], mim:'활짝' },
-  datda:     { w:'닫다', hae:'닫아요', past:'닫았어요', will:'닫을래요', kind:'act', grp:'home', img:'datda', sc:1, obj:['mun','changmun'], mim:'꽉' },
-  beotda:    { w:'벗다', hae:'벗어요', past:'벗었어요', will:'벗을래요', kind:'act', grp:'home', img:'beotda', sc:1, obj:['sinbal','yangmal','moja'] },
-  jada:      { w:'자다', hae:'자요', past:'잤어요', will:'잘래요', kind:'act', grp:'home', img:'jada', sc:1, mim:'쿨쿨' },
-  utda:      { w:'웃다', hae:'웃어요', past:'웃었어요', will:'웃을래요', kind:'act', grp:'home', img:null, mim:'하하' },
-  ulda:      { w:'울다', hae:'울어요', past:'울었어요', kind:'act', grp:'home', img:null, mim:'엉엉' },
-  jota:      { w:'좋다', hae:'좋아요', past:'좋았어요', kind:'state', grp:'heart', img:'jota', k:1, me:1 },
-  silta:     { w:'싫다', hae:'싫어요', past:'싫었어요', kind:'state', grp:'heart', img:'silta', k:1, me:1 },
-  gippeuda:  { w:'기쁘다', hae:'기뻐요', past:'기뻤어요', kind:'state', grp:'heart', img:'gippeuda', k:1 },
-  seulpeuda: { w:'슬프다', hae:'슬퍼요', past:'슬펐어요', kind:'state', grp:'heart', img:'seulpeuda', k:1 },
-  hwanada:   { w:'화나다', hae:'화나요', past:'화났어요', kind:'state', grp:'heart', img:'hwanada', k:1 },
-  museopda:  { w:'무섭다', hae:'무서워요', past:'무서웠어요', kind:'state', grp:'heart', img:'museopda', k:1, me:1 },
-  apeuda:    { w:'아프다', hae:'아파요', past:'아팠어요', kind:'state', grp:'body', img:'apeuda', k:1 },
-  baegopeuda:{ w:'배고프다', hae:'배고파요', past:'배고팠어요', kind:'state', grp:'body', img:'baegopeuda', k:1, sc:1, sk:1 },
-  mongmareuda:{ w:'목마르다', hae:'목말라요', past:'목말랐어요', kind:'state', grp:'body', img:'mongmareuda' },
-  jollida:   { w:'졸리다', hae:'졸려요', past:'졸렸어요', kind:'state', grp:'body', img:'jollida', k:1, sc:1, sk:1 },
-  deopda:    { w:'덥다', hae:'더워요', past:'더웠어요', kind:'state', grp:'body', img:'deopda', sc:1 },
-  chupda:    { w:'춥다', hae:'추워요', past:'추웠어요', kind:'state', grp:'body', img:'chupda', sc:1 }
+  ireonada: { w:'일어나다', hae:'일어나요', past:'일어났어요', will:'일어날래요', kind:'act', b:1, grp:'am', img:null, mim:'번쩍' },
+  ssitda: { w:'씻다', hae:'씻어요', past:'씻었어요', will:'씻을래요', kind:'act', b:1, grp:'am', img:'ssitda', k:1, obj:['son','eolgul','bal'], mim:'뽀득뽀득' },
+  dakda: { w:'닦다', hae:'닦아요', past:'닦았어요', will:'닦을래요', kind:'act', b:1, grp:'am', img:'dakda', k:1, obj:['chaeksang','geoul'], mim:'쓱쓱' },
+  ipda: { w:'입다', hae:'입어요', past:'입었어요', will:'입을래요', kind:'act', b:1, grp:'am', img:'otipgi', sc:1, obj:['ot'] },
+  sinda: { w:'신다', hae:'신어요', past:'신었어요', will:'신을래요', kind:'act', b:1, grp:'am', img:'sinda', sc:1, obj:['sinbal','yangmal'] },
+  meokda: { w:'먹다', hae:'먹어요', past:'먹었어요', will:'먹을래요', kind:'act', b:1, grp:'am', img:'meokda', k:1, obj:['bap','sagwa','ppang','banana'], mim:'냠냠' },
+  masida: { w:'마시다', hae:'마셔요', past:'마셨어요', will:'마실래요', kind:'act', b:1, grp:'am', img:'masida', k:1, sc:1, sk:1, obj:['mul','uyu','juseu'], mim:'꿀꺽꿀꺽' },
+  boda: { w:'보다', hae:'봐요', past:'봤어요', will:'볼래요', kind:'act', b:1, grp:'home', img:'boda', k:1, obj:['telrebijeon','chaek'] },
+  deutda: { w:'듣다', hae:'들어요', past:'들었어요', will:'들을래요', kind:'act', b:1, grp:'home', img:'deutda', k:1, tr:1 },
+  yeolda: { w:'열다', hae:'열어요', past:'열었어요', will:'열래요', kind:'act', b:1, grp:'home', img:'yeolda', sc:1, obj:['mun','changmun'], mim:'활짝' },
+  datda: { w:'닫다', hae:'닫아요', past:'닫았어요', will:'닫을래요', kind:'act', b:1, grp:'home', img:'datda', sc:1, obj:['mun','changmun'], mim:'꽉' },
+  beotda: { w:'벗다', hae:'벗어요', past:'벗었어요', will:'벗을래요', kind:'act', b:1, grp:'home', img:'beotda', sc:1, obj:['sinbal','yangmal','moja'] },
+  jada: { w:'자다', hae:'자요', past:'잤어요', will:'잘래요', kind:'act', b:1, grp:'home', img:'jada', sc:1, mim:'쿨쿨' },
+  utda: { w:'웃다', hae:'웃어요', past:'웃었어요', will:'웃을래요', kind:'act', b:1, grp:'home', img:null, mim:'하하' },
+  ulda: { w:'울다', hae:'울어요', past:'울었어요', kind:'act', b:1, grp:'home', img:null, mim:'엉엉' },
+  jota: { w:'좋다', hae:'좋아요', past:'좋았어요', kind:'state', b:1, grp:'heart', img:'jota', k:1, me:1 },
+  silta: { w:'싫다', hae:'싫어요', past:'싫었어요', kind:'state', b:1, grp:'heart', img:'silta', k:1, me:1 },
+  gippeuda: { w:'기쁘다', hae:'기뻐요', past:'기뻤어요', kind:'state', b:1, grp:'heart', img:'gippeuda', k:1 },
+  seulpeuda: { w:'슬프다', hae:'슬퍼요', past:'슬펐어요', kind:'state', b:1, grp:'heart', img:'seulpeuda', k:1 },
+  hwanada: { w:'화나다', hae:'화나요', past:'화났어요', kind:'state', b:1, grp:'heart', img:'hwanada', k:1 },
+  museopda: { w:'무섭다', hae:'무서워요', past:'무서웠어요', kind:'state', b:1, grp:'heart', img:'museopda', k:1, me:1 },
+  apeuda: { w:'아프다', hae:'아파요', past:'아팠어요', kind:'state', b:1, grp:'body', img:'apeuda', k:1 },
+  baegopeuda: { w:'배고프다', hae:'배고파요', past:'배고팠어요', kind:'state', b:1, grp:'body', img:'baegopeuda', k:1, sc:1, sk:1 },
+  mongmareuda: { w:'목마르다', hae:'목말라요', past:'목말랐어요', kind:'state', b:1, grp:'body', img:'mongmareuda' },
+  jollida: { w:'졸리다', hae:'졸려요', past:'졸렸어요', kind:'state', b:1, grp:'body', img:'jollida', k:1, sc:1, sk:1 },
+  deopda: { w:'덥다', hae:'더워요', past:'더웠어요', kind:'state', b:1, grp:'body', img:'deopda', sc:1 },
+  chupda: { w:'춥다', hae:'추워요', past:'추웠어요', kind:'state', b:1, grp:'body', img:'chupda', sc:1 },
+  meomchuda: { w:'멈추다', hae:'멈춰요', past:'멈췄어요', will:'멈출래요', kind:'act', b:2, grp:'road', img:null, mim:'딱' },
+  gidarida: { w:'기다리다', hae:'기다려요', past:'기다렸어요', will:'기다릴래요', kind:'act', b:2, grp:'road', img:'gidarida', sc:1, mim:'가만히' },
+  geonneoda: { w:'건너다', hae:'건너요', past:'건넜어요', will:'건널래요', kind:'act', b:2, grp:'road', img:null, obj:['hoengdanbodo'], mim:'천천히' },
+  japda: { w:'잡다', hae:'잡아요', past:'잡았어요', will:'잡을래요', kind:'act', b:2, grp:'help', img:null, obj:['son'], mim:'꼭' },
+  maeda: { w:'매다', hae:'매요', past:'맸어요', will:'맬래요', kind:'act', b:2, grp:'help', img:null, tr:1, mim:'딸깍' },
+  josimhada: { w:'조심하다', hae:'조심해요', past:'조심했어요', will:'조심할래요', kind:'act', b:2, grp:'road', img:null, obj:['jadongcha'] },
+  dowajuda: { w:'도와주다', hae:'도와줘요', past:'도와줬어요', will:'도와줄래요', kind:'act', b:2, grp:'help', img:null, obj:['chingu'] },
+  ttwida: { w:'뛰다', hae:'뛰어요', past:'뛰었어요', will:'뛸래요', kind:'act', b:2, grp:'road', img:null, mim:'쿵쿵' },
+  bureuda: { w:'부르다', hae:'불러요', past:'불렀어요', will:'부를래요', kind:'act', b:2, grp:'help', img:null, obj:['seonsaengnim'] },
+  nollada: { w:'놀라다', hae:'놀라요', past:'놀랐어요', kind:'state', b:2, grp:'heart', img:null },
+  wiheomhada: { w:'위험하다', hae:'위험해요', past:'위험했어요', kind:'state', b:2, grp:'heart', img:null, me:1, lone:1 },
+  gwaenchanta: { w:'괜찮다', hae:'괜찮아요', past:'괜찮았어요', kind:'state', b:2, grp:'heart', img:null },
+  oda: { w:'오다', hae:'와요', past:'왔어요', will:'올래요', kind:'act', b:3, grp:'move', img:null },
+  gada: { w:'가다', hae:'가요', past:'갔어요', will:'갈래요', kind:'act', b:3, grp:'move', img:'gada', sc:1 },
+  geotda: { w:'걷다', hae:'걸어요', past:'걸었어요', will:'걸을래요', kind:'act', b:3, grp:'move', img:null, mim:'뚜벅뚜벅' },
+  dallida: { w:'달리다', hae:'달려요', past:'달렸어요', will:'달릴래요', kind:'act', b:3, grp:'move', img:null, mim:'쌩쌩' },
+  anda: { w:'앉다', hae:'앉아요', past:'앉았어요', will:'앉을래요', kind:'act', b:3, grp:'move', img:'anda', sc:1 },
+  ireoseoda: { w:'일어서다', hae:'일어서요', past:'일어섰어요', will:'일어설래요', kind:'act', b:3, grp:'move', img:'ireoseoda', sc:1 },
+  insahada: { w:'인사하다', hae:'인사해요', past:'인사했어요', will:'인사할래요', kind:'act', b:3, grp:'move', img:null, mim:'꾸벅' },
+  gongbuhada: { w:'공부하다', hae:'공부해요', past:'공부했어요', will:'공부할래요', kind:'act', b:3, grp:'study', img:null },
+  sseuda: { w:'쓰다', hae:'써요', past:'썼어요', will:'쓸래요', kind:'act', b:3, grp:'study', img:null, obj:['pyeonji'] },
+  ilkda: { w:'읽다', hae:'읽어요', past:'읽었어요', will:'읽을래요', kind:'act', b:3, grp:'study', img:null, obj:['chaek','gyogwaseo'] },
+  geurida: { w:'그리다', hae:'그려요', past:'그렸어요', will:'그릴래요', kind:'act', b:3, grp:'study', img:'geurida', k:1, obj:['kkot','namu'], mim:'쓱쓱' },
+  jareuda: { w:'자르다', hae:'잘라요', past:'잘랐어요', will:'자를래요', kind:'act', b:3, grp:'study', img:null, obj:['jongi','saekjongi'], mim:'싹둑싹둑' },
+  buchida: { w:'붙이다', hae:'붙여요', past:'붙였어요', will:'붙일래요', kind:'act', b:3, grp:'study', img:null, obj:['saekjongi','teipeu'] },
+  jiuda: { w:'지우다', hae:'지워요', past:'지웠어요', will:'지울래요', kind:'act', b:3, grp:'study', img:null, obj:['chilpan'] },
+  jeongrihada: { w:'정리하다', hae:'정리해요', past:'정리했어요', will:'정리할래요', kind:'act', b:3, grp:'study', img:null, obj:['chaeksang','gabang'] },
+  nolda: { w:'놀다', hae:'놀아요', past:'놀았어요', will:'놀래요', kind:'act', b:3, grp:'play', img:'nolda' },
+  deonjida: { w:'던지다', hae:'던져요', past:'던졌어요', will:'던질래요', kind:'act', b:3, grp:'play', img:null, obj:['gong'], mim:'휙' },
+  chada: { w:'차다', hae:'차요', past:'찼어요', will:'찰래요', kind:'act', b:3, grp:'play', img:null, obj:['gong'], mim:'뻥' },
+  danggida: { w:'당기다', hae:'당겨요', past:'당겼어요', will:'당길래요', kind:'act', b:3, grp:'play', img:null, tr:1, mim:'영차' },
+  chumchuda: { w:'춤추다', hae:'춤춰요', past:'춤췄어요', will:'춤출래요', kind:'act', b:3, grp:'play', img:null, mim:'신나게' },
+  noraehada: { w:'노래하다', hae:'노래해요', past:'노래했어요', will:'노래할래요', kind:'act', b:3, grp:'play', img:null, mim:'랄랄라' },
+  sondeulda: { w:'손을 들다', hae:'손을 들어요', past:'손을 들었어요', will:'손을 들래요', kind:'act', b:3, grp:'move', img:null, mim:'번쩍' },
+  bukkeureopda: { w:'부끄럽다', hae:'부끄러워요', past:'부끄러웠어요', kind:'state', b:3, grp:'heart', img:null },
+  sogsanghada: { w:'속상하다', hae:'속상해요', past:'속상했어요', kind:'state', b:3, grp:'heart', img:null },
+  geokjeongdoeda: { w:'걱정되다', hae:'걱정돼요', past:'걱정됐어요', kind:'state', b:3, grp:'heart', img:null },
+  sada: { w:'사다', hae:'사요', past:'샀어요', will:'살래요', kind:'act', b:4, grp:'do', img:null, obj:['ppang','gwaja','uyu'] },
+  goreuda: { w:'고르다', hae:'골라요', past:'골랐어요', will:'고를래요', kind:'act', b:4, grp:'do', img:null, obj:['ot','gwaja'] },
+  tada: { w:'타다', hae:'타요', past:'탔어요', will:'탈래요', kind:'act', b:4, grp:'do', img:'tada', sc:1, obj:['beoseu','jihacheol','taeksi'] },
+  naerida: { w:'내리다', hae:'내려요', past:'내렸어요', will:'내릴래요', kind:'act', b:4, grp:'do', img:'naerida', sc:1 },
+  billida: { w:'빌리다', hae:'빌려요', past:'빌렸어요', will:'빌릴래요', kind:'act', b:4, grp:'do', img:null, obj:['chaek'] },
+  beorida: { w:'버리다', hae:'버려요', past:'버렸어요', will:'버릴래요', kind:'act', b:4, grp:'do', img:null, obj:['sseuregibongtu'] },
+  juda: { w:'주다', hae:'줘요', past:'줬어요', will:'줄래요', kind:'act', b:4, grp:'do', img:null, obj:['don','kadeu'] },
+  keuda: { w:'크다', hae:'커요', past:'컸어요', kind:'state', b:4, grp:'look', img:null, ts:'sagwa', nowhen:1 },
+  jakda: { w:'작다', hae:'작아요', past:'작았어요', kind:'state', b:4, grp:'look', img:null, ts:'sagwa', nowhen:1 },
+  tteugeopda: { w:'뜨겁다', hae:'뜨거워요', past:'뜨거웠어요', kind:'state', b:4, grp:'look', img:'tteugeopda', k:1, ts:'tteokguk' },
+  chagapda: { w:'차갑다', hae:'차가워요', past:'차가웠어요', kind:'state', b:4, grp:'look', img:'chagapda', k:1, ts:'uyu' },
+  masitda: { w:'맛있다', hae:'맛있어요', past:'맛있었어요', kind:'state', b:4, grp:'look', img:'masitda', k:1, ts:'gimbap' },
+  mateopda: { w:'맛없다', hae:'맛없어요', past:'맛없었어요', kind:'state', b:4, grp:'look', img:'mateopda', sc:1, ts:'gimbap' },
+  sikkeureopda: { w:'시끄럽다', hae:'시끄러워요', past:'시끄러웠어요', kind:'state', b:4, grp:'look', img:'sikkeureopda', sc:1, ts:'beoseu' },
+  ilhada: { w:'일하다', hae:'일해요', past:'일했어요', will:'일할래요', kind:'act', b:5, grp:'work', img:null, mim:'열심히' },
+  nareuda: { w:'나르다', hae:'날라요', past:'날랐어요', will:'나를래요', kind:'act', b:5, grp:'work', img:null, obj:['jongisangja'], mim:'영차영차' },
+  cheongsohada: { w:'청소하다', hae:'청소해요', past:'청소했어요', will:'청소할래요', kind:'act', b:5, grp:'work', img:null, obj:['gyosil'], mim:'싹싹' },
+  mandeulda: { w:'만들다', hae:'만들어요', past:'만들었어요', will:'만들래요', kind:'act', b:5, grp:'cook', img:null, obj:['gimbap','keikeu'], mim:'뚝딱' },
+  yorihada: { w:'요리하다', hae:'요리해요', past:'요리했어요', will:'요리할래요', kind:'act', b:5, grp:'cook', img:null, mim:'보글보글' },
+  jeopda: { w:'접다', hae:'접어요', past:'접었어요', will:'접을래요', kind:'act', b:5, grp:'work', img:null, obj:['sugeon','jongi'], mim:'반듯하게' },
+  seoljeogihada: { w:'설거지하다', hae:'설거지해요', past:'설거지했어요', will:'설거지할래요', kind:'act', b:5, grp:'cook', img:null, mim:'뽀득뽀득' },
+  swida: { w:'쉬다', hae:'쉬어요', past:'쉬었어요', will:'쉴래요', kind:'act', b:5, grp:'work', img:'swida', sc:1 },
+  sinnada: { w:'신나다', hae:'신나요', past:'신났어요', kind:'state', b:5, grp:'heart', img:null },
+  jeulgeopda: { w:'즐겁다', hae:'즐거워요', past:'즐거웠어요', kind:'state', b:5, grp:'heart', img:null },
+  himdeulda: { w:'힘들다', hae:'힘들어요', past:'힘들었어요', kind:'state', b:5, grp:'heart', img:null },
+  pigonhada: { w:'피곤하다', hae:'피곤해요', past:'피곤했어요', kind:'state', b:5, grp:'heart', img:'pigonhada' }
 };
+const THING = { son:'손', eolgul:'얼굴', bal:'발', chaeksang:'책상', geoul:'거울', ot:'옷', sinbal:'신발', yangmal:'양말', moja:'모자', bap:'밥', sagwa:'사과', ppang:'빵', banana:'바나나', mul:'물', uyu:'우유', juseu:'주스', telrebijeon:'텔레비전', chaek:'책', mun:'문', changmun:'창문', hoengdanbodo:'횡단보도', jadongcha:'자동차', chingu:'친구', seonsaengnim:'선생님', pyeonji:'편지', gyogwaseo:'교과서', kkot:'꽃', namu:'나무', jongi:'종이', saekjongi:'색종이', teipeu:'테이프', chilpan:'칠판', gabang:'가방', gong:'공', gwaja:'과자', beoseu:'버스', jihacheol:'지하철', taeksi:'택시', sseuregibongtu:'쓰레기', don:'돈', kadeu:'카드', jongisangja:'상자', gyosil:'교실', gimbap:'김밥', keikeu:'케이크', sugeon:'수건', geureut:'그릇', tteokguk:'떡국' };
+const THING_IMG = { chingu:'actions/chingu.webp' };
+const GROUPS_B = {
+  1: { am:['아침에','씻어요·먹어요·입어요'], home:['집에서','봐요·열어요·자요'], heart:['마음','좋아요·기뻐요·슬퍼요'], body:['몸','아파요·배고파요·추워요'], mix:['섞어서','움직임과 마음·몸을 함께'] },
+  2: { road:['길에서','멈춰요·건너요·조심해요'], help:['함께','잡아요·매요·도와줘요'], heart:['마음','놀라요·괜찮아요'], mix:['섞어서','움직임과 마음·몸을 함께'] },
+  3: { move:['움직여요','걸어요·앉아요·인사해요'], study:['공부해요','읽어요·그려요·잘라요'], play:['놀아요','던져요·차요·춤춰요'], heart:['마음','부끄러워요·속상해요'], mix:['섞어서','움직임과 마음·몸을 함께'] },
+  4: { do:['마을에서','사요·골라요·타요'], look:['어때요','커요·뜨거워요·맛있어요'], mix:['섞어서','움직임과 마음·몸을 함께'] },
+  5: { work:['일해요','날라요·청소해요·접어요'], cook:['부엌에서','만들어요·요리해요'], heart:['마음·몸','신나요·힘들어요·피곤해요'], mix:['섞어서','움직임과 마음·몸을 함께'] }
+};
+/* ▲ 낱말 끝 */
 Object.keys(PRED).forEach(k => PRED[k].id = k);
 /* 누가 — 나는 기준 인물(앱의 움직임 그림과 같은 사람) */
 const WHO = [
@@ -721,14 +794,14 @@ const WHO = [
   { id:'appa', w:'아빠', img:'words/appa.webp' },
   { id:'ssam', w:'선생님', img:'words/seonsaengnim.webp' }
 ];
-const THING = { bap:'밥', sagwa:'사과', ppang:'빵', banana:'바나나', mul:'물', uyu:'우유', juseu:'주스', son:'손', eolgul:'얼굴', bal:'발',
-  chaeksang:'책상', geoul:'거울', ot:'옷', moja:'모자', sinbal:'신발', yangmal:'양말', telrebijeon:'텔레비전', chaek:'책', mun:'문', changmun:'창문' };
-const thing = id => ({ id, w: THING[id], img: 'words/' + id + '.webp' });
+const thing = id => ({ id, w: THING[id], img: THING_IMG[id] || 'words/' + id + '.webp' });
 
 /* 편 — 007 낱말 익히기와 같은 다섯 편. 지금은 1편만 */
 const BOOKS = { 1:'나와 우리 집', 2:'안전하게', 3:'학교에서', 4:'마을에서', 5:'일터에서' };
-const OPEN_BOOKS = [1];
-const GROUPS = { am:['아침에','씻어요·먹어요·입어요'], home:['집에서','봐요·열어요·자요'], heart:['마음','좋아요·기뻐요·슬퍼요'], body:['몸','아파요·배고파요·추워요'], mix:['섞어서','움직임과 마음·몸을 함께'] };
+const OPEN_BOOKS = [1];   /* 공개한 편 — 공개판을 만들 때 씀 */
+const BETA = true;        /* 시험판: 설정에 다섯 편이 다 나옴(2026-12-18 선생님: 다섯 편을 다 만든 뒤 하나씩 공개) */
+const bookOpen = b => BETA || OPEN_BOOKS.includes(+b);
+const grps = () => GROUPS_B[opt.book] || GROUPS_B[1];
 const LEVELS = {
   1: { n:'듣고 알기', d:'말을 듣고 그림을 고릅니다', std:'[6국어01-01]' },
   2: { n:'한 낱말', d:'그림을 보고 알맞은 말을 고릅니다', std:'[6국어01-02]' },
@@ -830,8 +903,8 @@ function renderSetup() {
   $('#stuNote').textContent = opt.stu ? Roster.nameOf(opt.stu) + ' 학생의 기록이 이 기기에 남습니다.' : '';
 
   const br = $('#bookRow'); br.innerHTML = '';
-  Object.keys(BOOKS).forEach(b => { const open = OPEN_BOOKS.includes(+b);
-    const el = optBtn(br, b + '편 ' + BOOKS[b], '', opt.book == b, () => { opt.book = +b; saveOpt(); renderSetup(); }, !open);
+  Object.keys(BOOKS).forEach(b => { const open = bookOpen(b), all = Object.values(PRED).filter(p => p.b == b), ready = all.filter(p => p.img).length;
+    const el = optBtn(br, b + '편 ' + BOOKS[b], BETA ? '그림 ' + ready + '/' + all.length + (OPEN_BOOKS.includes(+b) ? '' : ' · 공개 전') : '', opt.book == b, () => { opt.book = +b; fixOpt(); saveOpt(); renderSetup(); }, !open);
     if (!open) el.innerHTML += '<small class="soon">준비 중</small>'; });
 
   const lr = $('#lvRow'); lr.innerHTML = '';
@@ -839,9 +912,12 @@ function renderSetup() {
   $('#lvNote').textContent = '성취기준 ' + LEVELS[opt.lv].std + (opt.lv == 5 ? ' — 어제·오늘에 맞게 말 바꾸기(먹었어요·먹어요), 꾸미는 말·흉내 내는 말(냠냠 먹어요)' : '');
 
   const gr = $('#grpRow'); gr.innerHTML = '';
-  Object.keys(GROUPS).forEach(g => optBtn(gr, GROUPS[g][0], GROUPS[g][1], opt.grp === g, () => { opt.grp = g; saveOpt(); renderSetup(); }, !grpOk(g)));
-  const n = lessonPreds().length;
-  $('#grpNote').textContent = (opt.lv == 4 ? '세 칸 문장은 무엇을 하는지 나타내는 말(움직임)로 만듭니다. ' : '') + '오늘 나올 말 ' + n + '개: ' + lessonPreds().map(p => p.hae).join(' · ');
+  Object.keys(grps()).forEach(g => optBtn(gr, grps()[g][0], grps()[g][1], opt.grp === g, () => { opt.grp = g; saveOpt(); renderSetup(); }, !grpOk(g)));
+  const n = lessonPreds().length, wait = Object.values(PRED).filter(p => p.b == opt.book && !p.img);
+  $('#grpNote').textContent = (grpOk(opt.grp) ? (opt.lv == 4 ? '세 칸 문장은 무엇을 하는지 나타내는 말(움직임)로 만듭니다. ' : '') + '오늘 나올 말 ' + n + '개: ' + lessonPreds().map(p => p.hae).join(' · ')
+    : '이 편은 이 단계로 할 수 있는 말이 아직 모자랍니다(그림이 오면 저절로 열립니다).')
+    + (BETA && wait.length ? ' — 그림을 기다리는 말 ' + wait.length + '개: ' + wait.map(p => p.hae).join(' · ') : '');
+  $('#startBtn').disabled = !grpOk(opt.grp); $('#startBtn').style.opacity = grpOk(opt.grp) ? '' : '.4';
 
   const fr = $('#faceRow'); fr.innerHTML = '';
   Object.keys(FACES).forEach(f => optBtn(fr, FACES[f][0], FACES[f][1], opt.face === f, () => { opt.face = f; saveOpt(); renderSetup(); }));
@@ -852,33 +928,35 @@ function renderSetup() {
   const sn = $('#sndRow'); sn.innerHTML = '';
   [['dev', '기기 목소리'], ['0', '끄기']].forEach(([v, a]) => optBtn(sn, a, '', opt.snd === v, () => { opt.snd = v; saveOpt(); renderSetup(); }));
 }
-const grpOk = g => opt.lv == 4 ? (g === 'am' || g === 'home' || g === 'mix') : true;
+const grpOk = g => !!grps()[g] && predsOf(opt.book, g, +opt.lv).length >= 3;   /* 한 묶음에 말이 셋은 있어야 고르기가 됨 */
 function fixOpt() {
-  if (!grpOk(opt.grp)) opt.grp = 'am';
+  if (!bookOpen(opt.book)) opt.book = OPEN_BOOKS[0];
+  if (!grpOk(opt.grp)) opt.grp = Object.keys(grps()).find(grpOk) || Object.keys(grps())[0];
   if (opt.play === 'sort' && opt.lv < 3) opt.play = 'copy';
-  if (!OPEN_BOOKS.includes(+opt.book)) opt.book = OPEN_BOOKS[0];
 }
 /* 오늘 나올 서술어: 그림이 있는 것만, 4단계는 '무엇을'이 있는 것만 */
-function lessonPreds() {
-  let L = Object.values(PRED).filter(p => p.img && (opt.lv < 3 || !p.tr || p.obj));
-  if (opt.grp === 'mix') L = shuffle(L.filter(p => p.kind === 'act')).slice(0, 4).concat(shuffle(L.filter(p => p.kind === 'state')).slice(0, 4));
-  else L = L.filter(p => p.grp === opt.grp);
-  if (opt.lv == 4) L = L.filter(p => p.obj);
+/* 편·묶음·단계에 맞는 서술어: 그림이 있는 것만. 3단계부터는 무엇을 그림이 없는 두 자리 말(tr)·한 낱말 말(lone)은 빼고, 4단계는 무엇을이 있는 것만, 5단계는 바꿀 꼴이 있는 것만 */
+function predsOf(b, g, lv) {
+  let L = Object.values(PRED).filter(p => p.b == b && p.img && (lv < 3 || (!p.tr && !p.lone)) && !(lv === 5 && p.nowhen && !p.mim));
+  if (g === 'mix') L = shuffle(L.filter(p => p.kind === 'act')).slice(0, 4).concat(shuffle(L.filter(p => p.kind === 'state')).slice(0, 4));
+  else L = L.filter(p => p.grp === g);
+  if (lv === 4) L = L.filter(p => p.obj);
   return L;
 }
+function lessonPreds() { return predsOf(opt.book, opt.grp, +opt.lv); }
 
 /* 기록 */
 function drawRec() {
   const box = $('#recBox'); if (!box.classList.contains('open')) { box.innerHTML = ''; return; }
   const rows = LOG.filter(r => !opt.stu || r.s === opt.stu).slice(-30).reverse();
   box.innerHTML = rows.length ? '<table><tr><th>날짜</th><th>학생</th><th>편</th><th>단계</th><th>묶음</th><th>스스로</th><th>도움</th></tr>'
-    + rows.map(r => '<tr><td>' + r.d + '</td><td>' + esc(Roster.nameOf(r.s) || '') + '</td><td>' + r.b + '</td><td>' + r.lv + ' ' + LEVELS[r.lv].n + '</td><td>' + (GROUPS[r.g] || [''])[0] + '</td><td>' + r.ok + '/' + r.n + '</td><td>' + r.h + '</td></tr>').join('') + '</table>'
+    + rows.map(r => '<tr><td>' + r.d + '</td><td>' + esc(Roster.nameOf(r.s) || '') + '</td><td>' + r.b + '</td><td>' + r.lv + ' ' + LEVELS[r.lv].n + '</td><td>' + ((GROUPS_B[r.b] || {})[r.g] || [''])[0] + '</td><td>' + r.ok + '/' + r.n + '</td><td>' + r.h + '</td></tr>').join('') + '</table>'
     + '<button class="mini" id="csvBtn">CSV로 내려받기</button>' : '<p class="note">아직 기록이 없습니다. 학생을 고르고 수업을 마치면 남습니다.</p>';
   const c = $('#csvBtn'); if (c) c.onclick = () => {
     const all = LOG.filter(r => !opt.stu || r.s === opt.stu);
     RecordKit.download('다음말그림판_기록' + (opt.stu ? '_' + Roster.nameOf(opt.stu) : '') + '.csv', RecordKit.csv(
       ['날짜', '학생', '편', '단계', '묶음', '카드', '문제 수', '스스로 맞힘', '도움 받음', '성취기준'],
-      all.map(r => [r.d, Roster.nameOf(r.s) || '', r.b + '편', r.lv + '단계 ' + LEVELS[r.lv].n, (GROUPS[r.g] || [''])[0], (FACES[r.f] || [''])[0], r.n, r.ok, r.h, LEVELS[r.lv].std])));
+      all.map(r => [r.d, Roster.nameOf(r.s) || '', r.b + '편', r.lv + '단계 ' + LEVELS[r.lv].n, ((GROUPS_B[r.b] || {})[r.g] || [''])[0], (FACES[r.f] || [''])[0], r.n, r.ok, r.h, LEVELS[r.lv].std])));
   };
 }
 function addLog() {
@@ -914,12 +992,12 @@ function makeItem(p, lv) {
   const it = { p };
   if (lv >= 3) {
     const whoList = p.me ? WHO.slice(0, 1) : WHO;
-    it.who = lv === 5 ? WHO[0] : pick(whoList);
+    it.who = p.ts ? thing(p.ts) : lv === 5 ? WHO[0] : pick(whoList);   /* ts: 무엇이 어떠하다 — 떡국이 뜨거워요 */
   }
   if (lv >= 3 && p.obj) it.obj = thing(pick(p.obj));   /* 두 자리 말은 늘 '무엇을'과 함께(3단계는 앱이 채워 둠) */
   if (lv === 5) {
     l5flip++;
-    it.type = p.mim && l5flip % 2 ? 'mim' : 'when';
+    it.type = p.mim && (l5flip % 2 || p.nowhen) ? 'mim' : 'when';
     if (it.type === 'when') it.when = pick(p.will ? ['어제', '오늘', '이따가'] : ['어제', '오늘']);
   }
   return it;
@@ -1002,11 +1080,12 @@ function ask() {
     prompt = [it.p.kind === 'act' ? '무엇을 해요?' : '어때요?'];
   } else if (lv === 3 || lv === 4) {
     const giv = lv === 3 && it.obj;   /* 3단계 두 자리 말: '무엇을'은 앱이 채워 둠(고르지 않음) */
-    const slots = [{ k:'who', cap:'누가' }].concat(it.obj ? [{ k:'obj', cap:'무엇을' }] : []).concat([{ k:'p', cap: it.p.kind === 'act' ? '어떻게 해요' : '어때요' }]);
+    const slots = [{ k:'who', cap: it.p.ts ? '무엇이' : '누가' }].concat(it.obj ? [{ k:'obj', cap:'무엇을' }] : []).concat([{ k:'p', cap: it.p.kind === 'act' ? '어떻게 해요' : '어때요' }]);
     q.innerHTML = '<div class="strip" id="strip">' + slots.map((s, i) => '<div class="slot t-' + (opt.face === 'text' ? 'text' : 'pic') + '" data-i="' + i + '"><div><div class="box"></div><span class="cap"></span></div><span class="jo"></span></div>').join('') + '</div><div class="ear" id="ear">' + EAR + '</div>';
     const n = nChoice, size = lv === 4 ? 'c-s' : 'c-m';
-    const whoCh = it.p.me ? [it.who] : shuffle([it.who].concat(others(n - 1, WHO.filter(w => w !== it.who))));
-    const R = [{ cap:'누가', cards: whoCh.map(w => asCard(w)), answer: it.who.id, say: id => WHO.find(w => w.id === id).w, slot: 0 }];
+    const whoCh = it.p.ts ? shuffle([it.who].concat(others(n - 1, Object.keys(THING).filter(t => t !== it.p.ts && !WHO.some(w => w.id === t)).map(thing))))
+      : it.p.me ? [it.who] : shuffle([it.who].concat(others(n - 1, WHO.filter(w => w !== it.who))));
+    const R = [{ cap: slots[0].cap, cards: whoCh.map(w => asCard(w)), answer: it.who.id, say: id => (WHO.find(w => w.id === id) || { w: THING[id] }).w, slot: 0 }];
     if (lv === 4) {
       const wrongObj = Object.keys(THING).filter(t => !it.p.obj.includes(t));
       R.push({ cap:'무엇을', cards: shuffle([it.obj.id].concat(others(n - 1, wrongObj))).map(t => asCard(thing(t))), answer: it.obj.id, say: id => THING[id], slot: 1, o: true });
@@ -1207,7 +1286,7 @@ function playSlot() {
   S.step = playSlot;   /* 이어서: 뽑기를 새로 */
   const lever = $('#lever');
   const setReel = (k, o) => { const r = box.querySelector('.reel[data-k="' + k + '"]'); r.querySelector('img').src = M + o.img; r.querySelector('.tx').textContent = opt.face === 'pic' ? '' : o.label; };
-  const randOf = (k, p) => k === 'who' ? asCard(p.me ? WHO[0] : pick(WHO)) : k === 'obj' ? asCard(thing(pick(p.obj))) : asCard(p, p.hae);
+  const randOf = (k, p) => k === 'who' ? asCard(p.ts ? thing(p.ts) : p.me ? WHO[0] : pick(WHO)) : k === 'obj' ? asCard(thing(pick(p.obj))) : asCard(p, p.hae);
   onTap(lever, () => {
     if (lever.disabled || S.admin) return;
     lever.disabled = true; $('#sline').innerHTML = '&nbsp;';
@@ -1235,7 +1314,7 @@ function playSort() {
   const box = $('#play');
   const acts = shuffle(Object.values(PRED).filter(p => p.img && p.kind === 'act')).slice(0, 3);
   const sts = shuffle(Object.values(PRED).filter(p => p.img && p.kind === 'state')).slice(0, 3);
-  const names = shuffle(Object.keys(THING)).slice(0, 2).map(t => ({ k:'name', img: 'words/' + t + '.webp', label: THING[t] })).concat([{ k:'name', img: WHO[2].img, label: WHO[2].w }]);
+  const names = shuffle(Object.keys(THING)).slice(0, 2).map(t => ({ k:'name', img: thing(t).img, label: THING[t] })).concat([{ k:'name', img: WHO[2].img, label: WHO[2].w }]);
   const L = shuffle(names.concat(acts.map(p => ({ k:'act', img: pimg(p), label: p.w })), sts.map(p => ({ k:'state', img: pimg(p), label: p.w }))));
   const BIN = { name:['이름', '사람·물건의 이름', '이름을 나타내는 말'], act:['움직임', '무엇을 하는지', '움직임을 나타내는 말'], state:['상태', '어떤지(마음·몸·모습)', '성질이나 상태를 나타내는 말'] };
   box.innerHTML = '<div class="pttl">낱말 나누기</div><div id="sortCard" style="min-height:min(23vw,25vh)"></div><div class="bins">' + Object.keys(BIN).map(k => '<div class="bin" data-k="' + k + '"><div class="nm">' + BIN[k][0] + '</div><div class="sub">' + BIN[k][1] + '</div><div class="got"></div></div>').join('') + '</div>';

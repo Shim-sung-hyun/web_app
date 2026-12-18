@@ -1,6 +1,6 @@
 # 014 학습 앱 다섯 편 모을 것 목록 만들기: python3 014/tools/learn-list.py → 014/학습-모을-목록.md · 014/학습-목소리-목록.txt (낱말 데이터 P를 고친 뒤 다시 돌림)
 import os, itertools
-R='/home/user/web_app/'; A=R+'media/actions/'; W=R+'media/words/'
+import pathlib; R=str(pathlib.Path(__file__).resolve().parents[2])+'/'; A=R+'media/actions/'; W=R+'media/words/'
 def has(p): return os.path.exists(p)
 def B(w): c=ord(w[-1])-0xAC00; return 0<=c<=11171 and c%28!=0
 subj=lambda w:'나는' if w=='나' else w+('이' if B(w) else '가')
@@ -10,13 +10,13 @@ T={'son':'손','eolgul':'얼굴','bal':'발','chaeksang':'책상','geoul':'거�
  'hoengdanbodo':'횡단보도','sonjabi':'손잡이','anjeonddi':'안전띠','jadongcha':'자동차','chingu':'친구','seonsaengnim':'선생님',
  'pyeonji':'편지','gyogwaseo':'교과서','kkot':'꽃','namu':'나무','jongi':'종이','saekjongi':'색종이','teipeu':'테이프','chilpan':'칠판','gabang':'가방','gong':'공','jul':'줄',
  'gwaja':'과자','beoseu':'버스','jihacheol':'지하철','taeksi':'택시','sseuregibongtu':'쓰레기','don':'돈','kadeu':'카드',
- 'jongisangja':'상자','gyosil':'교실','gimbap':'김밥','keikeu':'케이크','sugeon':'수건','geureut':'그릇','eumak':'음악'}
+ 'jongisangja':'상자','gyosil':'교실','gimbap':'김밥','keikeu':'케이크','sugeon':'수건','geureut':'그릇','eumak':'음악','tteokguk':'떡국'}
 NOIMG_T={'sonjabi','anjeonddi','jul','eumak'}
 # 교육과정 다시 훑어보기(2026-12-18): 서술어 자릿수(공통 1학년 부록 — 한 자리 주어+서술어, 두 자리 주어+목적어+서술어)와 주어-서술어 호응(기본 [9국어03-03], 공통 3학년 문장의 짜임)
 # - 무엇을이 있는 말(두 자리)은 '누가 + 서술어'만으로 문장을 만들지 않음('엄마가 닦아요' X)
 # - THING_SUBJ: '무엇이 어떠하다'로만 쓰는 말(사람이 주어면 뜻이 달라짐 — '아빠가 맛있어요' X)
 # - LONE: 한 낱말로만 쓰는 말('나는 위험해요'는 '내가 위험한 사람'이 됨)
-THING_SUBJ={'keuda':'사과','jakda':'사과','tteugeopda':'국','chagapda':'우유','masitda':'김밥','mateopda':'김밥','sikkeureopda':'버스'}
+THING_SUBJ={'keuda':'sagwa','jakda':'sagwa','tteugeopda':'tteokguk','chagapda':'uyu','masitda':'gimbap','mateopda':'gimbap','sikkeureopda':'beoseu'}
 LONE={'wiheomhada'}
 NO_WHEN={'keuda','jakda'}   # 크기는 날마다 바뀌지 않음('어제 사과가 컸어요' X)
 P={1:[('ireonada','일어나다','일어나요','일어났어요','일어날래요','act','',[],'번쩍',0,''),
@@ -198,13 +198,13 @@ for b in P:
       return next(rot) if s_==T[o] else s_
     if i in LONE: S=[]
     elif i in THING_SUBJ:
-      th=THING_SUBJ[i]; S.append(subj(th)+' '+hae)
+      th=T[THING_SUBJ[i]]; S.append(subj(th)+' '+hae)
     else:
       if not objs:   # 한 자리 말만 '누가 + 서술어'
         subs=['나'] if me else ['나',next(rot),next(rot)]
         S+=[subj(s)+' '+hae for s in subs]
       for o in objs: S.append(subj(who_not(o))+' '+obj(T[o])+' '+hae); S.append('나는 '+obj(T[o])+' '+hae)
-    head=(subj(THING_SUBJ[i]) if i in THING_SUBJ else '나는')+' '+(obj(T[objs[0]])+' ' if objs else '')
+    head=(subj(T[THING_SUBJ[i]]) if i in THING_SUBJ else '나는')+' '+(obj(T[objs[0]])+' ' if objs else '')
     if i in LONE or i in NO_WHEN: head=None
     if head:
       S.append('어제 '+head+past); S.append('오늘 '+head+hae)
@@ -260,3 +260,63 @@ open(R+'014/학습-모을-목록.md','w').write(head+'\n'.join(out)+'''
 - 앱도 이에 맞춰 고침: 문제 문장을 아무렇게나 섞지 않고 이 목록의 문장에서만 냄(뜻이 맞는 문장만, 녹음할 줄이 정해짐).
 ''')
 print(cnt, tot, {b:(len(v['낱말']),len(v['문장'])) for b,v in voice.items()})
+
+# ── 앱 낱말 만들기(2026-12-18 선생님: 다섯 편을 다 만든 뒤 하나씩 공개 — 시험판 설정에 다섯 편이 다 나오게) ──
+# next-word.html의 '▼ 낱말' ~ '▲ 낱말 끝' 사이를 위 P·T와 그림 파일로 다시 씀. 그림이 새로 오면 이것만 다시 돌리면 앱에 저절로 들어감.
+# 묶음: (열쇠, 이름, 설명, [낱말]) — 편마다 '섞어서'는 앱이 붙임(움직임 4 + 마음·몸·모습 4)
+G={1:[('am','아침에','씻어요·먹어요·입어요',['ireonada','ssitda','dakda','ipda','sinda','meokda','masida']),
+      ('home','집에서','봐요·열어요·자요',['boda','deutda','yeolda','datda','beotda','jada','utda','ulda']),
+      ('heart','마음','좋아요·기뻐요·슬퍼요',['jota','silta','gippeuda','seulpeuda','hwanada','museopda']),
+      ('body','몸','아파요·배고파요·추워요',['apeuda','baegopeuda','mongmareuda','jollida','deopda','chupda'])],
+   2:[('road','길에서','멈춰요·건너요·조심해요',['meomchuda','gidarida','geonneoda','josimhada','ttwida']),
+      ('help','함께','잡아요·매요·도와줘요',['japda','maeda','dowajuda','bureuda']),
+      ('heart','마음','놀라요·괜찮아요',['nollada','wiheomhada','gwaenchanta'])],
+   3:[('move','움직여요','걸어요·앉아요·인사해요',['oda','gada','geotda','dallida','anda','ireoseoda','insahada','sondeulda']),
+      ('study','공부해요','읽어요·그려요·잘라요',['gongbuhada','sseuda','ilkda','geurida','jareuda','buchida','jiuda','jeongrihada']),
+      ('play','놀아요','던져요·차요·춤춰요',['nolda','deonjida','chada','danggida','chumchuda','noraehada']),
+      ('heart','마음','부끄러워요·속상해요',['bukkeureopda','sogsanghada','geokjeongdoeda'])],
+   4:[('do','마을에서','사요·골라요·타요',['sada','goreuda','juda','billida','beorida','tada','naerida']),
+      ('look','어때요','커요·뜨거워요·맛있어요',['keuda','jakda','tteugeopda','chagapda','masitda','mateopda','sikkeureopda'])],
+   5:[('work','일해요','날라요·청소해요·접어요',['ilhada','nareuda','cheongsohada','jeopda','swida']),
+      ('cook','부엌에서','만들어요·요리해요',['mandeulda','yorihada','seoljeogihada']),
+      ('heart','마음·몸','신나요·힘들어요·피곤해요',['sinnada','jeulgeopda','himdeulda','pigonhada'])]}
+BAD_IMG={'dowajuda','juda'}   # 지금 그림의 뜻이 반대(도와주세요·받는 장면) — 새 그림이 올 때까지 수업에 안 냄
+THING_IMG={'chingu':'actions/chingu.webp'}
+def js_s(x): return "'"+x.replace("'","\\'")+"'"
+def emit_js():
+  grp={i:(b,k) for b in G for (k,_,_,ids) in G[b] for i in ids}
+  lines=[]
+  for b in P:
+    for (i,w,hae,past,will,kind,img,objs,mim,me,memo) in P[b]:
+      if i not in grp: raise SystemExit('묶음이 없는 낱말: '+i)
+      ok=img and still(img) and i not in BAD_IMG
+      f=[f"w:{js_s(w)}",f"hae:{js_s(hae)}",f"past:{js_s(past)}"]+([f"will:{js_s(will)}"] if will else [])+[f"kind:'{kind}'",f"b:{b}",f"grp:'{grp[i][1]}'",f"img:{js_s(img) if ok else 'null'}"]
+      if ok:
+        if has(A+img+'-k.webp'): f.append('k:1')
+        if scene(img): f.append('sc:1')
+        if has(A+img+'-1-k.webp'): f.append('sk:1')
+      ob=[o for o in objs if has(R+'media/'+THING_IMG.get(o,'words/'+o+'.webp'))]
+      if ob: f.append('obj:['+','.join(js_s(o) for o in ob)+']')
+      if objs and not ob: f.append('tr:1')
+      if mim: f.append(f"mim:{js_s(mim)}")
+      if me: f.append('me:1')
+      if i in THING_SUBJ: f.append(f"ts:{js_s(THING_SUBJ[i])}")
+      if i in LONE: f.append('lone:1')
+      if i in NO_WHEN: f.append('nowhen:1')
+      lines.append(f"  {i}: {{ "+', '.join(f)+' }')
+  th=[f"{k}:{js_s(v)}" for k,v in T.items() if has(R+'media/'+THING_IMG.get(k,'words/'+k+'.webp'))]
+  gb=[f"  {b}: {{ "+', '.join(f"{k}:[{js_s(n)},{js_s(d)}]" for (k,n,d,_) in G[b])+", mix:['섞어서','움직임과 마음·몸을 함께'] }" for b in G]
+  return ('/* ▼ 낱말 — 014/tools/learn-list.py가 만듦(손으로 고치지 말고 그 파일의 P·G를 고친 뒤 python3 014/tools/learn-list.py). 그림이 새로 오면 다시 돌리면 됨\n'
+    '   img: media/actions 이름(null이면 그림을 기다리는 말 — 수업에 안 나옴) · k: 원래 색 판(-k) · sc: 장면(-1·-2·-3) · sk: 장면도 -k · b: 편 · grp: 묶음\n'
+    '   hae 해요 · past 했어요 · will 할래요(마음·몸 상태는 없음) · obj 무엇을(그림 있는 것만) · mim 꾸미는 말·흉내 내는 말 · me: \'나\'하고만(엄마가 좋아요는 뜻이 달라짐)\n'
+    '   서술어 자릿수(공통 1학년 부록·3학년 문장의 짜임, 기본 중 9·14단원): obj가 있는 말은 무엇을이 꼭 있어야 하는 두 자리 말 — 3단계(두 칸)에서는 앱이 무엇을을 채워 두고 4단계에서 학생이 고름\n'
+    '   tr: 두 자리 말인데 무엇을 그림이 아직 없음 → 1·2단계에만 · ts: 무엇이 어떠하다(사람 주어 X, 물건이 주어) · lone: 한 낱말로만 · nowhen: 어제·오늘로 바꾸지 않음 */\n'
+    'const PRED = {\n'+',\n'.join(lines)+'\n};\n'
+    'const THING = { '+', '.join(th)+' };\n'
+    'const THING_IMG = { '+', '.join(f"{k}:{js_s(v)}" for k,v in THING_IMG.items())+' };\n'
+    'const GROUPS_B = {\n'+',\n'.join(gb)+'\n};\n'
+    '/* ▲ 낱말 끝 */')
+app=R+'014/next-word.html'
+h=open(app,encoding='utf-8').read()
+a=h.index('/* ▼ 낱말'); z=h.index('/* ▲ 낱말 끝 */')+len('/* ▲ 낱말 끝 */')
+open(app,'w',encoding='utf-8').write(h[:a]+emit_js()+h[z:])
