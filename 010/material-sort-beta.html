@@ -2001,9 +2001,13 @@ async function stepShow(it,tok){
   const seen=RUN.propSeen=RUN.propSeen||{}, use=USE[it.a], f=fam(it.a);
   const extra=use||PROP[it.m]; if(!alive(tok)) return; seen[it.m]=1;   /* 그 물질이 나올 때마다(2026-12-17 선생님 — 간격 둔 되풀이·여러 물체로 일반화) */
   if(extra){ const tx=document.createElement('div'); tx.className='propTx'; tx.textContent=extra; R.classList.add('propBox'); R.appendChild(tx);
-    await wait(300); if(!alive(tok)) return; tx.classList.add('on');
+    await wait(300); if(!alive(tok)) return;
     /* 성질 글자가 나올 때 물질 카드가 살짝 올라가 물체 카드와 윗줄을 맞춤 — 위로 한 번, 0.55초, 물체는 그대로(2026-12-18 선생님) */
-    if(!por){ const d=oc.getBoundingClientRect().top-mc.getBoundingClientRect().top; if(d<-2) { R.style.transition='opacity .7s ease,transform .7s ease,translate .55s ease-out'; R.style.translate='0 '+Math.max(d,-80)+'px'; } }
+    if(!por){ const d=oc.getBoundingClientRect().top-mc.getBoundingClientRect().top, up=d<-2?Math.max(d,-80):0;
+      /* 설명글은 물체 이름과 같은 줄에 — 카드와 설명글 사이를 그때그때 재어 맞춤(2026-12-18 선생님 '모든 상황에서 똑같이') */
+      const T=tag.getBoundingClientRect(), X=tx.getBoundingClientRect(), gap=10+(T.top+T.height/2)-(X.top+X.height/2+up); tx.style.marginTop=Math.max(6,gap)+'px';
+      if(up){ R.style.transition='opacity .7s ease,transform .7s ease,translate .55s ease-out'; R.style.translate='0 '+up+'px'; } }
+    tx.classList.add('on');
     await sayIfHave(extra); if(!alive(tok)) return;
     if(use&&FAM_END[f]){ const fs=RUN.famSeen=RUN.famSeen||{}; (fs[f]=fs[f]||new Set()).add(it.a);
       const all=RUN.bd.items.filter(x=>USE[x.a]&&fam(x.a)===f).map(x=>x.a);
