@@ -10,6 +10,7 @@ s = open(D + 'word-learn.html', encoding='utf-8').read()
 names = dict(re.findall(r"(\d):'([^']+)'", re.search(r"const PNAMES = \{(.*?)\};", s).group(1)))
 opened = [int(x) for x in re.search(r"const OPEN_BOOKS = \[([\d, ]*)\]", s).group(1).split(',') if x.strip()]
 loader = open(D + 'server-loader.html', encoding='utf-8').read()
+BOARD = {3: '60013'}   # 편마다 게시판 글 번호(오류 알리기·수업 끝내기). 없으면 통합본 그대로(59806)
 def R(t, a, b):
     assert t.count(a) == 1, a; return t.replace(a, b)
 for n in opened:
@@ -17,6 +18,7 @@ for n in opened:
     t = R(s, 'const ONLY_BOOK = 0;', f'const ONLY_BOOK = {n};')
     t = R(t, '<title>[차름 국어] 낱말 익히기</title>', f'<title>{full}</title>')
     t = R(t, '<h1><small class="kick">차름 국어</small>낱말 익히기</h1>', f'<h1><small class="kick">차름 국어</small>낱말 익히기<small class="ed">{n}편 · {names[str(n)]}</small></h1>')
+    if n in BOARD: t = t.replace("charum.org/webapp/59806'", f"charum.org/webapp/{BOARD[n]}'")
     open(D + f'word-learn-{n}.html', 'w', encoding='utf-8').write(t)
     l = R(loader, "007/word-learn.html'", f"007/word-learn-{n}.html'")
     l = R(l, '<title>[차름 국어] 낱말 익히기</title>', f'<title>{full}</title>')
