@@ -1420,7 +1420,7 @@ const photoAsk=a=>isThisCup(a)?'이 컵은 어떤 물질로 만들었을까요?'
 const PRAISE=['맞아요.','잘했어요.','좋아요.','훌륭해요.','멋져요.'];   /* 정리하기에서 맞히면 하나를 골라 */
 const praise=()=>PRAISE[Math.floor(Math.random()*PRAISE.length)];
 const nameLine=a=>nm(a)+'.';
-const TAP_INTRO='각 물질은 어느 소리가 나는지 두드려 봐요.', TAP_GO='이제 소리를 듣고 어디에서 나는 소리인지 찾아봐요.';   /* 2026-12-18 선생님 — 녹음 전엔 sayOr로 옛 말(TAP_LINE·TAP_ASK) */
+const TAP_INTRO='각 물질은 어느 소리가 나는지 두드려 봐요.', TAP_GO='이제 소리를 듣고 어디에서 나는 소리인지 찾아봐요.';   /* 2026-12-18 선생님 — 녹음 넣음 */
 const END_LINE='다 했어요.', RUB_LINE='손으로 문질러 봐요.', TAP_LINE='두드려 봐요.', FACT_LINE='기계에 넣어 봐요.', RUB_ASK='무엇일까요?', TAP_ASK='어느 소리일까요?';
 const sameAsk=(m,n)=>ro(MAT[m].label)+(n===1?' 만든 것을 찾아요.':' 만든 것을 모두 찾아요.');   /* 찾을 것이 하나면 '모두' 없이(2026-12-15 선생님) */
 const sameDone=(m,n)=>(n===1?'':'모두 ')+madeLine(m);
@@ -1435,7 +1435,7 @@ function allLines(){ const L=new Set();
     const vms=[...new Set(o.parts.filter(p=>p.box).map(p=>p.m))]; if(o.parts.some(p=>!p.box)){ L.add(inAsk(o.a)); L.add(vms.length>1?allLine(o.a,vms):fullLine(o.a,vms[0])); } }));
   L.add(INSIDE_ASK);
   Object.keys(MAT).forEach(m=>{ L.add(madeLine(m)); L.add(sameAsk(m)); L.add(sameAsk(m,1)); L.add(sameDone(m)); });
-  [END_LINE,RUB_LINE,TAP_LINE,FACT_LINE,RUB_ASK,TAP_ASK,...PRAISE].forEach(x=>L.add(x));
+  [END_LINE,RUB_LINE,TAP_LINE,FACT_LINE,RUB_ASK,TAP_ASK,TAP_INTRO,TAP_GO,...PRAISE].forEach(x=>L.add(x));
   Object.keys(LV).forEach(l=>LV[l].bundles.map(parseB).forEach(b=>b.items.forEach(({a,m})=>{ L.add(sortAsk(a)); L.add(sortDone(a,m)); })));
   PHOTO.forEach(p=>L.add(photoAsk(p.a)));
   SCENES.forEach(sc=>sc.objs.forEach(o=>o.parts.forEach(pt=>{ if(pt.box){ L.add(sortAsk(pt.a,o.a)); L.add(sortDone(pt.a,pt.m,o.a)); } }))); [...Object.values(INTRO_TITLE),...Object.values(GAME_TITLE)].forEach(t=>L.add(t+'.')); rvLines().forEach(x=>L.add(x)); [...Object.values(PROP),...Object.values(USE),...Object.values(FAM_END),RECY_LINE].forEach(x=>L.add(x)); return [...L]; }
@@ -1549,7 +1549,7 @@ const builtinCheck=voiceReady.then(async()=>{ const L=window.__voiceLines(), hs=
 function chooseEngine(){ if(S.engineNow) return; S.engineNow=(S.engine==='builtin'&&BUILTIN_OK)?'builtin':'device'; }
 /* 그 수업에 나올 말(문장 조각) */
 function lessonParts(plan){ const L=new Set(), add=t=>{ if(t) splitSay(t).forEach(x=>L.add(x)); };
-  [END_LINE,RUB_LINE,TAP_LINE,FACT_LINE,RUB_ASK,TAP_ASK,INSIDE_ASK].forEach(add); [...Object.values(INTRO_TITLE),...Object.values(GAME_TITLE)].forEach(t=>add(t+'.'));
+  [END_LINE,RUB_LINE,TAP_LINE,FACT_LINE,RUB_ASK,TAP_ASK,TAP_INTRO,TAP_GO,INSIDE_ASK].forEach(add); [...Object.values(INTRO_TITLE),...Object.values(GAME_TITLE)].forEach(t=>add(t+'.'));
   plan.forEach(bd=>{
     if(bd.photo) bd.items.forEach(it=>[it.of&&it.of!==it.a?thisLine(it.of):'',askMat(it.a,it.of),fullLine(it.a,it.m),nameLine(it.a),madeLine(it.m),sortAsk(it.a,it.of),sortDone(it.a,it.m,it.of)].forEach(add));   /* 사진의 부분: 물질 고르기·정리하기 */
     else bd.items.forEach(it=>[isLine(it.a),askObj(it.a),askMat(it.a),fullLine(it.a,it.m),nameLine(it.a),madeLine(it.m),sortAsk(it.a),sortDone(it.a,it.m)].forEach(add));
@@ -2604,7 +2604,7 @@ function playTap(tok){
     box.classList.add('enter'); st.appendChild(box); quiz={T:T.slice(0,3),k:0,miss:0,box,lock:false};
     const play=()=>{ box.classList.remove('on'); void box.offsetWidth; box.classList.add('on'); matSound(quiz.T[quiz.k]); };
     quiz.play=play; tapper(box,()=>{ if(alive(tok)&&quiz&&!quiz.lock) play(); });
-    const ask=async()=>{ if(!alive(tok)) return; cards.forEach(c=>c.classList.remove('glow')); quiz.miss=0; await (quiz.k===0?sayOr(TAP_GO,TAP_ASK):speak(TAP_ASK)); if(!alive(tok)) return; await wait(300); play(); };
+    const ask=async()=>{ if(!alive(tok)) return; cards.forEach(c=>c.classList.remove('glow')); quiz.miss=0; await (quiz.k===0?speak(TAP_GO):speak(TAP_ASK)); if(!alive(tok)) return; await wait(300); play(); };
     quiz.next=()=>{ quiz.k++; if(quiz.k>=quiz.T.length){ box.remove(); return finish(2500); } later(ask,900); };
     later(ask,700); };
   /* 넘어가는 신호: 화면 가운데서 큰 물결이 한 번 퍼지고, 물체들이 차례로 살짝 들썩 */
@@ -2620,7 +2620,7 @@ function playTap(tok){
       else { quiz.miss++; quiz.lock=true; later(()=>{ quiz.lock=false; quiz.play(); if(quiz.miss>=2) cards.forEach((x,j)=>{ if(!cmats[j].includes(t)) return; x.classList.add('glow'); if(VS){ litMat(VS[j],t); clearTimeout(VS[j]._t); VS[j]._t=setTimeout(()=>litMat(VS[j],null),2500); } });   /* 묶음 그림은 그 물질 자리만 잠깐 보임 */ },1000); }
       return; }
     hit.add(i); heard.add(m); c.classList.remove('glow'); idle(); if(mset.every(x=>heard.has(x))){ clearTimeout(nudge); cards.forEach(x=>x.classList.remove('glow')); later(toQuiz,1500); } }));   /* 물질마다 한 번씩 들어 보면 */
-  sayOr(TAP_INTRO,TAP_LINE); idle();
+  speak(TAP_INTRO); idle();
 }
 
 /* ================= 놀이 3. 물질 공장: 물질 카드를 기계에 넣으면 덜컹덜컹 → 그 물질로 만든 물건이 하나씩 나옴. 지는 것 없음 ================= */
