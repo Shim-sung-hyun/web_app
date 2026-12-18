@@ -225,7 +225,7 @@ body.admin #stage{pointer-events:none}
 .sbox svg{width:56%;height:56%}.sbox.on{animation:sbox .8s ease-out}@keyframes sbox{0%{box-shadow:0 0 0 0 rgba(156,134,196,.6)}100%{box-shadow:0 0 0 26px rgba(156,134,196,0)}}
 .spk{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:radial-gradient(#fff 20%,#FFE08A 55%,rgba(255,224,138,0) 72%);pointer-events:none;z-index:3;animation:spk .6s ease-out forwards}
 @keyframes spk{to{transform:translate(var(--dx),var(--dy)) scale(.3);opacity:0}}
-.sp.asking{border-color:#E8B84A;box-shadow:0 0 0 5px rgba(232,184,74,.35)}
+.sp.asking{border-color:#E8B84A;box-shadow:0 0 0 5px rgba(232,184,74,.35)}.sp{transition:opacity .4s}.sp.wait{opacity:.35}.sp.nudge{animation:spNudge .45s}@keyframes spNudge{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 .rubCh{display:flex;gap:18px;justify-content:center;align-items:center}
 .rubCh .oc{transition:opacity .3s}.rubCh .oc.dim{opacity:.3}
 .order{position:relative;background:#fff;border:3px solid #D8D3CC;border-radius:16px;display:flex;align-items:center;justify-content:center}
@@ -2924,19 +2924,21 @@ function playRub(tok){
       const now=performance.now(); if(now-lastS>85){ lastS=now; rubSound(m); } if(now-lastK>45){ lastK=now; spark(e); } };
     const ratio=()=>{ try{ const d=cx.getImageData(0,0,cv.width,cv.height).data; let c=0,t=0; const sp=Math.max(1,Math.round(cv.width/48));
         for(let y=0;y<cv.height;y+=sp) for(let x=0;x<cv.width;x+=sp){ t++; if(d[(y*cv.width+x)*4+3]<40) c++; } return c/t; }catch(_){ return 1; } };
-    p.addEventListener('pointerdown',e=>{ if(!alive(tok)||P.open) return; e.preventDefault(); down=true; last=null; try{ p.setPointerCapture(e.pointerId); }catch(_){} rub(e); });
+    p.addEventListener('pointerdown',e=>{ if(!alive(tok)||P.open) return; e.preventDefault(); if(asking&&asking!==P){ asking.p.classList.remove('nudge'); void asking.p.offsetWidth; asking.p.classList.add('nudge'); return; }   /* 묻는 동안엔 그 판만(2026-12-18 선생님 '한꺼번에 문지르니 아래 그림이 다른 판 것') — 다른 판을 누르면 묻는 판이 살짝 흔들려 알려 줌 */ down=true; last=null; try{ p.setPointerCapture(e.pointerId); }catch(_){} rub(e); });
     p.addEventListener('pointermove',e=>{ if(down&&alive(tok)&&!P.open) rub(e); });
     const up=()=>{ if(!down) return; down=false; last=null; if(!P.asked&&ratio()>0.22){ P.asked=true; queue.push(P); nextAsk(); } };
     p.addEventListener('pointerup',up); p.addEventListener('pointercancel',up);
     return P; });
   const openP=P=>{ P.open=true; P.cv.style.opacity=0; P.p.classList.remove('asking'); const z=P.p.querySelector('.zm'); if(z) z.style.transform='none'; };
-  function nextAsk(){ if(asking||!queue.length||!alive(tok)) return; const P=asking=queue.shift(); P.p.classList.add('asking');
-    const others=shuffle([...uniq.values()].filter(x=>x.a!==P.it.a)).slice(0,2), opts=shuffle([P.it,...others]); let miss=0, done=false;
+  function nextAsk(){ if(asking||!queue.length||!alive(tok)) return; const P=asking=queue.shift(); P.p.classList.add('asking'); panels.forEach(Q=>Q.p.classList.toggle('wait',Q!==P&&!Q.open));
+    const shown=new Set(panels.filter(Q=>Q!==P).map(Q=>Q.it.a)), ok=x=>x.a!==P.it.a&&!shown.has(x.a)&&!PIC_TODO.has(x.a);   /* 다른 판에 숨은 물건은 보기에서 뺌 — 모자라면 다른 묶음에서 */
+    let pool=[...uniq.values()].filter(ok); if(pool.length<2){ const seen=new Set(pool.map(x=>x.a)); Object.keys(LV).forEach(l=>BUN[l].forEach(b=>b.items.forEach(x=>{ if(ok(x)&&!seen.has(x.a)){ seen.add(x.a); pool.push(x); } }))); }
+    const others=shuffle(pool).slice(0,2), opts=shuffle([P.it,...others]); let miss=0, done=false;
     const cs=chH-12; crow.innerHTML='';
     opts.forEach(x=>{ const c=objCard(x,cs); crow.appendChild(c);
       tapper(c,()=>{ if(done||!alive(tok)||c.classList.contains('dim')) return;
         if(x.a===P.it.a){ done=true; chime(); c.classList.add('glow'); openP(P);
-          later(async()=>{ if(!alive(tok)) return; crow.innerHTML=''; await speak(fullLine(P.it.a,P.it.m)); if(!alive(tok)) return; asking=null; left--; if(!left) finish(); else nextAsk(); },400); }
+          later(async()=>{ if(!alive(tok)) return; crow.innerHTML=''; await speak(fullLine(P.it.a,P.it.m)); if(!alive(tok)) return; asking=null; panels.forEach(Q=>Q.p.classList.remove('wait')); left--; if(!left) finish(); else nextAsk(); },400); }
         else { c.classList.add('dim'); miss++; if(miss>=2) [...crow.children].forEach((y,j)=>{ if(opts[j].a===P.it.a) y.classList.add('glow'); }); } }); });
     speak(RUB_ASK); }
   speak(RUB_LINE);
