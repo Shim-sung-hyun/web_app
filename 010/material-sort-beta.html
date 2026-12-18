@@ -1934,12 +1934,24 @@ const alive=tok=>RUN&&RUN.token===tok&&!S.admin;
 /* 카드 만들기 */
 /* 물체 그림: 그림 물체는 낱말 그림, 사진 물체(it.box)는 사진에서 그 물체 둘레를 정사각형으로 잘라 보여 줌 */
 /* 사진 조각 자리(사진 픽셀): 네모를 사진 안으로 밀어 넣어 흰 빈칸을 줄임(2026-12-12 선생님). 세로로 긴 사진은 위아래를 조금 자르고(1.6배까지) 남는 빈칸은 양옆에 고르게 */
-function cropRect(sc,b){ const W=sc.w, H=sc.h, bw=(b[2]-b[0])*W/1000, bh=(b[3]-b[1])*H/1000, side=Math.min(Math.max(bw,bh)*1.08,Math.min(W,H)*1.6), fit=(c,full)=>side>full?(full-side)/2:Math.max(Math.min(c,full-side),0);
-  return {x:fit(b[0]*W/1000+bw/2-side/2,W), y:fit(b[1]*H/1000+bh/2-side/2,H), side}; }
+function cropRect(sc,b){ const W=sc.w, H=sc.h, bw=(b[2]-b[0])*W/1000, bh=(b[3]-b[1])*H/1000, side=Math.max(bw,bh)*1.1;   /* 물체를 늘 가운데에, 잘리지 않게 — 사진 밖은 흰 바탕(2026-12-18 선생님: 전엔 사진 안으로 밀어 넣어 한쪽으로 치우치고, 큰 물체는 크기 제한에 잘렸음) */
+  return {x:b[0]*W/1000+bw/2-side/2, y:b[1]*H/1000+bh/2-side/2, side}; }
 function cropStyle(it,s){ const sc=SC[it.sc]; if(!sc) return ''; const W=sc.w, H=sc.h, {x:cx,y:cy,side}=cropRect(sc,it.box), k=s/side;
   return "background-image:url('"+sc.src+"');background-size:"+(W*k).toFixed(1)+'px '+(H*k).toFixed(1)+'px;background-position:'+(-cx*k).toFixed(1)+'px '+(-cy*k).toFixed(1)+'px;background-repeat:no-repeat;background-color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact'; }
+/* 그림 카드 가운데 맞춤(2026-12-18 선생님 '한쪽으로 치우치거나 살짝 잘림'): 그림이 뜨면 내용(투명·흰 바탕 뺀 곳)을 재어 카드 가운데로 옮기고 둘레에 여백(내용이 카드의 90%) */
+const GP_BOX={};
+function fitGp(im){ try{ const src=im.currentSrc||im.src, W=im.naturalWidth, H=im.naturalHeight; if(!W||!H) return;
+  let bb=GP_BOX[src]; if(!bb){ const z=Math.min(1,160/Math.max(W,H)), w=Math.max(1,Math.round(W*z)), h=Math.max(1,Math.round(H*z)), c=document.createElement('canvas'); c.width=w; c.height=h; const x=c.getContext('2d'); x.drawImage(im,0,0,w,h); const d=x.getImageData(0,0,w,h).data;
+    const cx=new Float64Array(w), cy=new Float64Array(h); let n=0; for(let y=0;y<h;y++) for(let xx=0;xx<w;xx++){ const i=4*(y*w+xx); if(d[i+3]>40&&!(d[i]>242&&d[i+1]>242&&d[i+2]>242)){ cx[xx]++; cy[y]++; n++; } }
+    if(!n) return; const cut=(a,L)=>{ const t=n*0.002; let s=0,lo=0,hi=L-1; while(lo<L-1&&(s+=a[lo])<=t) lo++; s=0; while(hi>0&&(s+=a[hi])<=t) hi--; return [lo,hi+1]; };   /* 떨어진 작은 티(0.2%)는 빼고 잼 */
+    const [x0,x1]=cut(cx,w), [y0,y1]=cut(cy,h); bb=GP_BOX[src]=[x0/w,y0/h,x1/w,y1/h]; }
+  const ew=parseFloat(im.style.width)||im.clientWidth, eh=parseFloat(im.style.height)||im.clientHeight; if(!ew||!eh) return;
+  const c=Math.min(ew/W,eh/H), ox=(ew-W*c)/2, oy=(eh-H*c)/2, X0=ox+bb[0]*W*c, X1=ox+bb[2]*W*c, Y0=oy+bb[1]*H*c, Y1=oy+bb[3]*H*c;
+  const k=Math.min(0.9*ew/(X1-X0),0.9*eh/(Y1-Y0),2.5), tx=-((X0+X1)/2-ew/2)*k, ty=-((Y0+Y1)/2-eh/2)*k;
+  im.style.transformOrigin='50% 50%'; im.style.transform='translate('+(tx/ew*100).toFixed(2)+'%,'+(ty/eh*100).toFixed(2)+'%) scale('+k.toFixed(3)+')';
+}catch(e){} }
 function thumbHTML(it,s,sized){ if(typeof it==='string') it={a:it};
-  const gp=soloPic(it)||geminiPic(it); if(gp) return '<img class="gp" src="'+gp+'" alt="" draggable="false" style="width:'+s+'px;height:'+s+'px;object-fit:contain">';   /* 묶음 그림은 바탕이 투명 — 흰 카드 없이(2026-12-16 선생님) */
+  const gp=soloPic(it)||geminiPic(it); if(gp) return '<img class="gp" src="'+gp+'" crossorigin="anonymous" onload="fitGp(this)" alt="" draggable="false" style="width:'+s+'px;height:'+s+'px;object-fit:contain">';   /* 묶음 그림은 바탕이 투명 — 흰 카드 없이(2026-12-16 선생님) */
   return it.box?'<span class="crop" style="width:'+s+'px;height:'+s+'px;'+cropStyle(it,s)+'"></span>':'<img src="'+pic(it.a)+'" alt="" draggable="false"'+(sized?' style="width:'+s+'px;height:'+s+'px"':'')+'>'; }
 /* 그림에 함께 보이는 물질(2026-12-16): 답은 아니지만 그림에 보이는 물질 — 틀린 보기·놀이의 틀린 돌로 쓰지 않음(구두 끈 = 천, 공책 스프링 = 쇠처럼).
    낱말 그림은 이름으로, 사진·그림판 조각은 '<사진 id>-<물체 차례>'로. 사진 조각에 옆 물체가 함께 보이는 것은 cropSee가 셈(책장의 책·바구니 속 인형처럼 자료에 없는 것만 여기에) */
