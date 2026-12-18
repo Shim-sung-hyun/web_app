@@ -219,7 +219,7 @@
      수준 3 설명 "아홉 가지", 설정 낱말 끊김·휴대폰 제목/시작 단추, 도움말 "지금 단계", 오늘 할 것 요약(안 하는 단계 뺌·돌아가며), 사진 수업 물질 묻기를 부분마다,
      낮은 화면(휴대폰 가로)의 속·모두 찾기·여러 물질 보기 크기, 그림 CORS 되받기, 낮은 화면 징검다리 돌은 둘씩 나란히(줄 규칙 balRows), 징검다리 말풍선 물질 이름은 그림 아래(투명 그림 위 흰 글자가 흐리던 것).
      (2026-12-18 선생님) 정식판으로 옮김: ~습니다체·usage(다 함 = finishBundle, RUN.b>=0)·목소리 안내 줄임·voice-lines.json·voice-maker 주소·캡처·설명서·홍보 그림. 두드려 보기: 이미 들은 물질 세 번 이어 두드리면 안 들어 본 물체 빛남.
-     칫솔꽂이 = 플라스틱 그대로, 그림 다시(프롬프트 media/prompts/PROMPTS-010-toothbrush-holder-plastic.txt — 사진용 → solo/p/toothbrushes-1.webp, 그림용 → solo/toothbrushes-1.webp, 옛 그림은 보관함). 받으면 바탕 투명하게 넣기
+     칫솔꽂이 = 플라스틱, 그림 다시 넣음(2026-12-18 선생님 제미나이, 프롬프트 media/prompts/PROMPTS-010-toothbrush-holder-plastic.txt): solo/p/toothbrushes-1.webp(사진풍)·solo/toothbrushes-1.webp(그림), 바탕 투명, 옛 그림은 보관함
      게시판 글 올리기(선생님): 본문 = material-sort_manual.html → 글 번호를 받으면 README에
 1. (끝남 2026-11-22) 내장 목소리: 선생님이 voice-maker로 만든 Azure 선희 500마디(zip 셋으로 나눠 옴 → 하나로 합쳐 voice-add) → azure-sunhi-0.92, 베타 말 502/502 모두 있음.
    수업마다 그 수업의 말(lessonParts)이 모두 내장에 있으면 내장으로 — 사진 수업 수준 1~4·그림 묶음 모두 확인. 물질 공장은 사진 조각을 이름만("화면.")으로 말함(내장에 있는 말). 말을 바꾸면 voice-maker?app=010으로 없는 말만 더 만듦
