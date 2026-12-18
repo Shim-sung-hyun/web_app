@@ -10,8 +10,15 @@ T={'son':'손','eolgul':'얼굴','bal':'발','chaeksang':'책상','geoul':'거�
  'hoengdanbodo':'횡단보도','sonjabi':'손잡이','anjeonddi':'안전띠','jadongcha':'자동차','chingu':'친구','seonsaengnim':'선생님',
  'pyeonji':'편지','gyogwaseo':'교과서','kkot':'꽃','namu':'나무','jongi':'종이','saekjongi':'색종이','teipeu':'테이프','chilpan':'칠판','gabang':'가방','gong':'공','jul':'줄',
  'gwaja':'과자','beoseu':'버스','jihacheol':'지하철','taeksi':'택시','sseuregibongtu':'쓰레기','don':'돈','kadeu':'카드',
- 'jongisangja':'상자','gyosil':'교실','gimbap':'김밥','keikeu':'케이크','sugeon':'수건','geureut':'그릇'}
-NOIMG_T={'sonjabi','anjeonddi','jul'}
+ 'jongisangja':'상자','gyosil':'교실','gimbap':'김밥','keikeu':'케이크','sugeon':'수건','geureut':'그릇','eumak':'음악'}
+NOIMG_T={'sonjabi','anjeonddi','jul','eumak'}
+# 교육과정 다시 훑어보기(2026-12-18): 서술어 자릿수(공통 1학년 부록 — 한 자리 주어+서술어, 두 자리 주어+목적어+서술어)와 주어-서술어 호응(기본 [9국어03-03], 공통 3학년 문장의 짜임)
+# - 무엇을이 있는 말(두 자리)은 '누가 + 서술어'만으로 문장을 만들지 않음('엄마가 닦아요' X)
+# - THING_SUBJ: '무엇이 어떠하다'로만 쓰는 말(사람이 주어면 뜻이 달라짐 — '아빠가 맛있어요' X)
+# - LONE: 한 낱말로만 쓰는 말('나는 위험해요'는 '내가 위험한 사람'이 됨)
+THING_SUBJ={'keuda':'사과','jakda':'사과','tteugeopda':'국','chagapda':'우유','masitda':'김밥','mateopda':'김밥','sikkeureopda':'버스'}
+LONE={'wiheomhada'}
+NO_WHEN={'keuda','jakda'}   # 크기는 날마다 바뀌지 않음('어제 사과가 컸어요' X)
 P={1:[('ireonada','일어나다','일어나요','일어났어요','일어날래요','act','',[],'번쩍',0,''),
 ('ssitda','씻다','씻어요','씻었어요','씻을래요','act','ssitda',['son','eolgul','bal'],'뽀득뽀득',0,''),
 ('dakda','닦다','닦아요','닦았어요','닦을래요','act','dakda',['chaeksang','geoul'],'쓱쓱',0,''),
@@ -20,7 +27,7 @@ P={1:[('ireonada','일어나다','일어나요','일어났어요','일어날래�
 ('meokda','먹다','먹어요','먹었어요','먹을래요','act','meokda',['bap','sagwa','ppang','banana'],'냠냠',0,''),
 ('masida','마시다','마셔요','마셨어요','마실래요','act','masida',['mul','uyu','juseu'],'꿀꺽꿀꺽',0,''),
 ('boda','보다','봐요','봤어요','볼래요','act','boda',['telrebijeon','chaek'],'',0,'지금 그림은 눈을 가리킴 — 텔레비전을 보는 장면으로'),
-('deutda','듣다','들어요','들었어요','들을래요','act','deutda',[],'',0,''),
+('deutda','듣다','들어요','들었어요','들을래요','act','deutda',['eumak'],'',0,'두 자리 말 — 음악 그림을 받기 전에는 1·2단계에만'),
 ('yeolda','열다','열어요','열었어요','열래요','act','yeolda',['mun','changmun'],'활짝',0,''),
 ('datda','닫다','닫아요','닫았어요','닫을래요','act','datda',['mun','changmun'],'꽉',0,''),
 ('beotda','벗다','벗어요','벗었어요','벗을래요','act','beotda',['sinbal','yangmal','moja'],'',0,''),
@@ -43,7 +50,7 @@ P={1:[('ireonada','일어나다','일어나요','일어났어요','일어날래�
 ('ttwida','뛰다','뛰어요','뛰었어요','뛸래요','act','',[],'쿵쿵',0,'복도에서 뜀 — "뛰지 않아요"(안 하기)도 이 그림 + 앱이 금지 표시'),
 ('bureuda','부르다','불러요','불렀어요','부를래요','act','',['seonsaengnim'],'',0,'손을 모아 소리쳐 부름'),
 ('nollada','놀라다','놀라요','놀랐어요','','state','',[],'',0,'공통 1-2 기분 말'),
-('wiheomhada','위험하다','위험해요','위험했어요','','state','',[],'',1,'차도 가까이 — 몸을 움츠림'),
+('wiheomhada','위험하다','위험해요','위험했어요','','state','',[],'',1,'차도 가까이 — 몸을 움츠림 · 한 낱말로만(위험해요! — 문장 칸에는 넣지 않음)'),
 ('gwaenchanta','괜찮다','괜찮아요','괜찮았어요','','state','',[],'',0,'엄지 + 끄덕')],
 3:[('oda','오다','와요','왔어요','올래요','act','',[],'',0,'교실 문으로 들어옴(가다와 반대 방향)'),
 ('gada','가다','가요','갔어요','갈래요','act','gada',[],'',0,''),
@@ -186,16 +193,23 @@ for b in P:
       if x and x not in VV['낱말']: VV['낱말'].append(x)
     # 문장
     S=[]
-    if b==4 and kind=='state':
-      th={'keuda':'사과','jakda':'사과','tteugeopda':'국','chagapda':'우유','masitda':'김밥','mateopda':'김밥','sikkeureopda':'버스'}.get(i)
-      S.append(subj(th)+' '+hae)
-    subs=['나'] if me else ['나',next(rot),next(rot)]
-    S+=[subj(s)+' '+hae for s in subs]
-    for o in objs: S.append(subj(next(rot))+' '+obj(T[o])+' '+hae); S.append('나는 '+obj(T[o])+' '+hae)
-    head='나는 '+(obj(T[objs[0]])+' ' if objs else '')
-    S.append('어제 '+head+past); S.append('오늘 '+head+hae)
-    if will: S.append('이따가 '+head+will)
-    if mim: S.append(head+mim+' '+hae)
+    def who_not(o):   # '선생님이 선생님을 불러요'처럼 누가와 무엇을이 같은 사람이 되지 않게
+      s_=next(rot)
+      return next(rot) if s_==T[o] else s_
+    if i in LONE: S=[]
+    elif i in THING_SUBJ:
+      th=THING_SUBJ[i]; S.append(subj(th)+' '+hae)
+    else:
+      if not objs:   # 한 자리 말만 '누가 + 서술어'
+        subs=['나'] if me else ['나',next(rot),next(rot)]
+        S+=[subj(s)+' '+hae for s in subs]
+      for o in objs: S.append(subj(who_not(o))+' '+obj(T[o])+' '+hae); S.append('나는 '+obj(T[o])+' '+hae)
+    head=(subj(THING_SUBJ[i]) if i in THING_SUBJ else '나는')+' '+(obj(T[objs[0]])+' ' if objs else '')
+    if i in LONE or i in NO_WHEN: head=None
+    if head:
+      S.append('어제 '+head+past); S.append('오늘 '+head+hae)
+      if will: S.append('이따가 '+head+will)
+      if mim: S.append(head+mim+' '+hae)
     for s in S:
       if s not in VV['문장']: VV['문장'].append(s)
   voice[b]=VV
