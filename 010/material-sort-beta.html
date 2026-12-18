@@ -219,6 +219,9 @@ body.admin #stage{pointer-events:none}
 .tRip.tvR{border-color:#E8B84A}.tRip.tvB{border-color:#E07A5F}.tRip.tvF{border-color:#7FB7A6}
 @keyframes tRip{to{transform:scale(7);opacity:0}}
 .sbox{position:absolute;left:16px;top:8px;width:84px;height:84px;border-radius:50%;background:#fff;border:4px solid #CFC4E3;display:flex;align-items:center;justify-content:center;z-index:5;cursor:pointer;box-shadow:0 3px 10px rgba(40,30,60,.12)}
+.sbox.enter{animation:sIn .6s cubic-bezier(.3,1.6,.6,1)}@keyframes sIn{from{transform:scale(.2);opacity:0}}
+.tWave{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;border:6px solid rgba(156,134,196,.55);pointer-events:none;z-index:4;animation:tWave 1.4s ease-out forwards}@keyframes tWave{to{transform:scale(60);opacity:0;border-width:1px}}
+.tvUp{animation:tvUp .5s ease}@keyframes tvUp{40%{transform:translateY(-10px)}}
 .sbox svg{width:56%;height:56%}.sbox.on{animation:sbox .8s ease-out}@keyframes sbox{0%{box-shadow:0 0 0 0 rgba(156,134,196,.6)}100%{box-shadow:0 0 0 26px rgba(156,134,196,0)}}
 .spk{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:radial-gradient(#fff 20%,#FFE08A 55%,rgba(255,224,138,0) 72%);pointer-events:none;z-index:3;animation:spk .6s ease-out forwards}
 @keyframes spk{to{transform:translate(var(--dx),var(--dy)) scale(.3);opacity:0}}
@@ -1417,6 +1420,7 @@ const photoAsk=a=>isThisCup(a)?'이 컵은 어떤 물질로 만들었을까요?'
 const PRAISE=['맞아요.','잘했어요.','좋아요.','훌륭해요.','멋져요.'];   /* 정리하기에서 맞히면 하나를 골라 */
 const praise=()=>PRAISE[Math.floor(Math.random()*PRAISE.length)];
 const nameLine=a=>nm(a)+'.';
+const TAP_INTRO='각 물질은 어느 소리가 나는지 두드려 봐요.', TAP_GO='이제 소리를 듣고 어디에서 나는 소리인지 찾아봐요.';   /* 2026-12-18 선생님 — 녹음 전엔 sayOr로 옛 말(TAP_LINE·TAP_ASK) */
 const END_LINE='다 했어요.', RUB_LINE='손으로 문질러 봐요.', TAP_LINE='두드려 봐요.', FACT_LINE='기계에 넣어 봐요.', RUB_ASK='무엇일까요?', TAP_ASK='어느 소리일까요?';
 const sameAsk=(m,n)=>ro(MAT[m].label)+(n===1?' 만든 것을 찾아요.':' 만든 것을 모두 찾아요.');   /* 찾을 것이 하나면 '모두' 없이(2026-12-15 선생님) */
 const sameDone=(m,n)=>(n===1?'':'모두 ')+madeLine(m);
@@ -1955,8 +1959,9 @@ function seeMs(it){ if(!it.sc) return new Set(SEE[it.a]||[]); const sc=SC[it.sc]
   const out=nearMs(it.sc,o); if(!geminiPic(it)){ cropSee(sc,o,it.box).forEach(m=>out.add(m)); (SEE[String(it.sc).replace(/~a$/,'')+'-'+o.oi]||[]).forEach(m=>out.add(m)); } return out; }
 /* 사진 조각 대신 제미나이 묶음 그림(2026-12-14 선생님): 물체 전체면 원래 그림, 부분이면 그 물질만 보이는 그림 */
 /* 물체 하나만 크게 그린 그림(2026-12-17 선생님): 그림 수준(1·2)에서 장면 그림을 잘라 키우면 깨지는 물체 — media/materials/solo/<사진 id>-<물체 차례>.webp(바탕 투명) [가로, 세로] */
-const SOLOB=GH+'media/materials/solo/', SOLO={'bookshelf-1':[913,680],'computer-desk-1':[1216,607],'computer-desk-2':[692,585],'bookshelf-2':[744,1297],'bottles-0':[612,751],'computer-desk-0':[640,1066],'desks-0':[903,521],'mug-monitor-0':[854,851],'mug-monitor-1':[644,857],'potted-tree-0':[873,789],'toothbrushes-1':[326,381],'water-purifier-2':[500,914],'water-purifier-3':[953,617]};
-function soloKey(sc,o){ if(!sc||!sc.art||!o||o.oi==null||sc.abox) return null; const k=String(sc.id).replace(/~a$/,'')+'-'+o.oi; return SOLO[k]&&o.parts.filter(p=>p.box).length<2?k:null; }
+const SOLOB=GH+'media/materials/solo/', SOLO={'bookshelf-1':[363,233],'computer-desk-1':[1216,607],'computer-desk-2':[692,585],'bookshelf-2':[354,252],'bottles-0':[612,751],'computer-desk-0':[640,1066],'desks-0':[903,521],'mug-monitor-0':[300,299],'mug-monitor-1':[286,365],'potted-tree-0':[273,504],'toothbrushes-1':[156,180],'water-purifier-2':[248,421],'water-purifier-3':[542,396],'basket-plant-0':[596,525],'basket-plant-1':[260,442],'bookshelf-0':[371,367],'cup-drawings-0':[612,229],'cup-drawings-1':[259,336],'milk-basket-0':[545,317],'milk-basket-1':[608,311],'mug-monitor-2':[384,137],'potted-tree-1':[573,357],'shampoo-bottles-0':[152,520],'shampoo-bottles-1':[224,515],'street-cat-0':[525,430],'street-cat-1':[64,473],'tissue-0':[456,372],'tissue-1':[572,399],'toothbrushes-0':[70,492],'towel-0':[393,428],'towel-1':[571,100],'p/basket-plant-0':[446,508],'p/basket-plant-1':[263,435],'p/bookshelf-0':[384,304],'p/bookshelf-1':[357,227],'p/bookshelf-2':[349,243],'p/cup-drawings-0':[623,210],'p/cup-drawings-1':[248,310],'p/milk-basket-0':[515,298],'p/milk-basket-1':[575,293],'p/mug-monitor-0':[319,319],'p/mug-monitor-1':[292,360],'p/mug-monitor-2':[397,129],'p/potted-tree-0':[284,513],'p/potted-tree-1':[570,353],'p/shampoo-bottles-0':[148,508],'p/shampoo-bottles-1':[215,507],'p/street-cat-0':[527,439],'p/street-cat-1':[62,442],'p/tissue-0':[410,337],'p/tissue-1':[570,381],'p/toothbrushes-0':[81,482],'p/toothbrushes-1':[164,190],'p/towel-0':[394,402],'p/towel-1':[526,121],'p/water-purifier-2':[222,405],'p/water-purifier-3':[517,370]};
+/* 물체를 하나씩 떼어 그린 그림(2026-12-18 선생님 제미나이, 가려진 곳까지 채움): 그림 장면은 <id>-<oi>, 실물 사진 장면은 p/<id>-<oi> */
+function soloKey(sc,o){ if(!sc||!o||o.oi==null||sc.abox) return null; const k=(sc.art?'':'p/')+String(sc.id).replace(/~a$/,'')+'-'+o.oi; return SOLO[k]&&o.parts.filter(p=>p.box).length<2?k:null; }
 function soloPic(it){ if(!it||!it.sc||it.oi==null||!it.box||typeof SC==='undefined') return null; const sc=SC[it.sc], o=sc&&sc.objs.find(x=>x.oi===it.oi), k=soloKey(sc,o); return k?SOLOB+k+'.webp':null; }
 function geminiPic(it){ if(!it||!it.sc||it.oi==null||!it.box||typeof SC==='undefined') return null; const sc=SC[it.sc], o=sc&&sc.objs.find(x=>x.oi===it.oi); if(!o) return null;
   const k=partKey(it.sc,o); if(!k) return null; const whole=it.box.join()===o.box.join()||o.parts.filter(p=>p.box).length<2;
@@ -2230,6 +2235,7 @@ function startEnd(){
    한 묶음에서 단계마다 한 번만(RUN.introSeen). 설정 '더 정하기 → 단계 알림'으로 끔(문질러 찾기 알림은 늘) */
 const INTRO_TITLE={show:'보기',obj:'물체 찾기',mat:'물질 고르기',in:'속 보기',all:'모두 찾기',same:'같은 물질 찾기',sort:'정리하기',photo:'사진에서'};
 const titleOf=k=>k==='game'?GAME_TITLE[RUN.gk]||'놀이':INTRO_TITLE[k];
+async function sayOr(t,fb){ if(S.engineNow==='builtin'){ await voiceReady; if(!VSET||!VSET.has(await sha16(t))) return speak(fb); } return speak(t); }
 async function sayIfHave(t){ if(S.engineNow==='builtin'){ await voiceReady; if(!VSET||!VSET.has(await sha16(t))) return; } return speak(t); }
 function stageIntro(k,tok,go){
   const st=$('stage'), bd=RUN.bd, arrow='<span class="gArrow">→</span>';
@@ -2498,7 +2504,7 @@ function hitAt(set,fx,fy,want){ const H=set.hit; if(!H) return null; const R=H.l
   const n={}; for(let dr=-1;dr<=1;dr++) for(let dc=-1;dc<=1;dc++){ const x=at(r+dr,c+dc); if(x) n[x]=(n[x]||0)+1; }
   return Object.keys(n).sort((a,b)=>n[b]-n[a])[0]||null; }
 /* 물체 늘어놓기(2026-12-14 선생님): 묶음 그림이 있는 물체가 하나라도 있으면 사진 대신 물체 그림을 나란히 — 묶음이 없는 물체는 사진에서 잘라 보여 줌 */
-const anyPart=(sid,objs)=>!!objs&&objs.some(o=>partKey(sid,o));
+const anyPart=(sid,objs)=>!!objs&&(objs.some(o=>partKey(sid,o))||objs.length>1&&objs.every(o=>soloKey(SC[sid],o)));   /* 물체마다 떼어 그린 그림이 다 있으면 사진 대신 물체 그림을 늘어놓음(네모가 다른 물체를 품지 않게, 2026-12-18) */
 function objRow(sid,objs,maxWAll,maxHAll){
   const n=objs.length, A=area(), gap=Math.max(16,A.w*0.03), cols=portrait()?Math.min(n,2):n, rows=Math.ceil(n/cols);
   const maxW=(maxWAll-gap*(cols-1))/cols-8, maxH=(maxHAll-gap*(rows-1))/rows;
@@ -2567,10 +2573,11 @@ function matSound(m){ if(!S.sound) return; const c=getCtx(); if(!c) return; if(c
     glass:()=>{ tone(2093,0.5,0.07); tone(3140,0.32,0.035); },
     ceramic:()=>{ tone(1480,0.2,0.11); tone(2620,0.13,0.05); noise(0.03,0.08,'highpass',3200); },
     plastic:()=>{ tone(720,0.08,0.22,'triangle',520); noise(0.04,0.12,'bandpass',1900,1.6); },
-    paper:()=>{ noise(0.32,0.2,'bandpass',3600,0.6,0.05); },
+    paper:()=>{ tone(240,0.05,0.18,'sine',170); noise(0.07,0.22,'bandpass',2400,0.8); },   /* 종이를 두드리면 바스락이 아니라 가볍고 마른 '탁'(2026-12-18 고침) */
     cloth:()=>{ noise(0.2,0.3,'lowpass',480,0.7,0.02); },
     rubber:()=>{ tone(190,0.24,0.32,'sine',125); },
-    stone:()=>{ tone(150,0.11,0.32,'sine',105); noise(0.09,0.26,'lowpass',650,1); }})[m]?.(); }
+    stone:()=>{ noise(0.035,0.3,'bandpass',2600,1.2,0.002); tone(320,0.05,0.2,'sine',260); },   /* 돌은 단단하고 울림이 없어 짧고 날카로운 '딱'(전엔 낮은 '쿵' — 무거움이지 두드림 소리가 아님) */
+    leather:()=>{ tone(170,0.07,0.24,'sine',130); noise(0.06,0.16,'bandpass',850,1); }})[m]?.(); }   /* 가죽: 둔하고 부드러운 '툭'(전엔 소리가 없었음) */
 /* 두드리면 물질마다 다르게 움직임(고무 통통 · 쇠·유리·도자기 부르르 · 종이·천·가죽 살랑 · 나무·돌·플라스틱 꿍) + 누른 자리에 물결(2026-12-17 선생님 '밋밋함') */
 const TAPMV={rubber:'tvB',metal:'tvR',glass:'tvR',ceramic:'tvR',paper:'tvF',cloth:'tvF',leather:'tvF',wood:'tvT',stone:'tvT',plastic:'tvT'};
 function tapFx(c,m,e){ const k=TAPMV[m]||'tvT'; ['tvB','tvR','tvF','tvT','wig'].forEach(x=>c.classList.remove(x)); void c.offsetWidth; c.classList.add(k);
@@ -2588,25 +2595,32 @@ function playTap(tok){
   const hit=new Set(); let finished=false, quiz=null;
   const finish=ms=>{ if(finished) return; finished=true; later(()=>{ if(!alive(tok)) return; RUN.gameDone=true; startEnd(); },ms); };
   const badge=(c,m)=>{ let b=c.querySelector('.badge'); if(!b){ b=document.createElement('span'); b.className='badge'; c.appendChild(b); } b.textContent=MAT[m].label; b.classList.add('on'); clearTimeout(b._t); b._t=setTimeout(()=>b.classList.remove('on'),1400); };
-  /* 소리 맞히기: 다 두드려 보면(또는 25초 뒤) 상자에서 소리가 나고, 같은 소리가 나는 물체를 찾음 — 3번. 틀리면 누른 것 소리 → 상자 소리를 한 번 더(비교). 소리를 끄면 하지 않음 */
+  /* 두드려 보기 → 소리 맞히기(2026-12-18 선생님): 물질마다 한 번씩 다 두드려 보면 화면에 물결이 한 번 지나가고 소리 상자가 나타남(이제 듣고 고르는 차례라는 신호).
+     소리 맞히기: 상자에서 소리가 나고, 같은 소리가 나는 물체를 찾음 — 3번. 틀리면 누른 것 소리 → 상자 소리를 한 번 더(비교). 소리를 끄면 하지 않음 */
   const mset=[...new Set(cmats.flat())];
   const startQuiz=()=>{ if(quiz||finished||!alive(tok)) return; if(!S.sound||mset.length<2) return finish(4000);
     const T=shuffle(mset.slice()); while(T.length<3) T.push(mset[Math.floor(Math.random()*mset.length)]);
     const box=document.createElement('div'); box.className='sbox'; box.innerHTML='<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 18h8l11-9v30l-11-9H8z" fill="#6A4C9C"/><path d="M32 16c3 2.5 3 13.5 0 16M37 11c6 5 6 21 0 26" stroke="#6A4C9C" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>';
-    st.appendChild(box); quiz={T:T.slice(0,3),k:0,miss:0,box,lock:false};
+    box.classList.add('enter'); st.appendChild(box); quiz={T:T.slice(0,3),k:0,miss:0,box,lock:false};
     const play=()=>{ box.classList.remove('on'); void box.offsetWidth; box.classList.add('on'); matSound(quiz.T[quiz.k]); };
     quiz.play=play; tapper(box,()=>{ if(alive(tok)&&quiz&&!quiz.lock) play(); });
-    const ask=async()=>{ if(!alive(tok)) return; cards.forEach(c=>c.classList.remove('glow')); quiz.miss=0; await speak(TAP_ASK); if(!alive(tok)) return; await wait(300); play(); };
+    const ask=async()=>{ if(!alive(tok)) return; cards.forEach(c=>c.classList.remove('glow')); quiz.miss=0; await (quiz.k===0?sayOr(TAP_GO,TAP_ASK):speak(TAP_ASK)); if(!alive(tok)) return; await wait(300); play(); };
     quiz.next=()=>{ quiz.k++; if(quiz.k>=quiz.T.length){ box.remove(); return finish(2500); } later(ask,900); };
-    ask(); };
+    later(ask,700); };
+  /* 넘어가는 신호: 화면 가운데서 큰 물결이 한 번 퍼지고, 물체들이 차례로 살짝 들썩 */
+  const wave=()=>{ const w=document.createElement('div'); w.className='tWave'; st.appendChild(w); setTimeout(()=>w.remove(),1600);
+    cards.forEach((c,j)=>setTimeout(()=>{ if(!alive(tok)) return; c.classList.remove('tvUp'); void c.offsetWidth; c.classList.add('tvUp'); },150+j*110)); };
+  const heard=new Set(); let nudge=0;
+  const toQuiz=()=>{ if(quiz||finished||!alive(tok)) return; if(!S.sound||mset.length<2) return finish(4000); wave(); later(startQuiz,1300+cards.length*110); };
+  const idle=()=>{ clearTimeout(nudge); nudge=setTimeout(()=>{ if(!alive(tok)||quiz||finished) return;   /* 20초 동안 안 두드리면 아직 안 들어 본 물질의 물체가 빛남 */
+    cards.forEach((c,j)=>{ if(cmats[j].some(m=>!heard.has(m))) c.classList.add('glow'); }); },20000); };
   cards.forEach((c,i)=>tapper(c,e=>{ if(!alive(tok)||!c.dataset.m) return; const m=c.dataset.m; matSound(m); tapFx(c,m,e); badge(c,m);
     if(quiz){ if(quiz.lock) return; const t=quiz.T[quiz.k];
       if(m===t){ quiz.lock=true; later(()=>{ chime(); c.classList.add('glow'); later(()=>{ c.classList.remove('glow'); quiz.lock=false; quiz.next(); },1100); },500); }
       else { quiz.miss++; quiz.lock=true; later(()=>{ quiz.lock=false; quiz.play(); if(quiz.miss>=2) cards.forEach((x,j)=>{ if(!cmats[j].includes(t)) return; x.classList.add('glow'); if(VS){ litMat(VS[j],t); clearTimeout(VS[j]._t); VS[j]._t=setTimeout(()=>litMat(VS[j],null),2500); } });   /* 묶음 그림은 그 물질 자리만 잠깐 보임 */ },1000); }
       return; }
-    hit.add(i); if(hit.size===cards.length) later(startQuiz,1800); }));
-  speak(TAP_LINE);
-  later(()=>{ if(alive(tok)&&!quiz) startQuiz(); },25000);
+    hit.add(i); heard.add(m); c.classList.remove('glow'); idle(); if(mset.every(x=>heard.has(x))){ clearTimeout(nudge); cards.forEach(x=>x.classList.remove('glow')); later(toQuiz,1500); } }));   /* 물질마다 한 번씩 들어 보면 */
+  sayOr(TAP_INTRO,TAP_LINE); idle();
 }
 
 /* ================= 놀이 3. 물질 공장: 물질 카드를 기계에 넣으면 덜컹덜컹 → 그 물질로 만든 물건이 하나씩 나옴. 지는 것 없음 ================= */

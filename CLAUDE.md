@@ -17,6 +17,7 @@
 - **선생님이 보는 글은 ~습니다체**(2026-12-09): 끝맺음은 주로 "~습니다", "~요"는 가끔(부탁·묻기·권하기). 학생이 듣거나 누르는 말·단추 이름은 그대로. 자세한 것은 지침 3절.
 - **차름 홈페이지 링크**(2026-11-21): 모든 웹앱(새 앱 포함)의 선생님 화면 왼쪽 위에 차름 로고 → charum.org 새 탭. 공통 모듈 `homeLink`, 자세한 것은 지침 3절.
 - **키 안내는 서비스마다 한 페이지**(2026-11-23): Gemini(AI Studio) `gemini_guide` · Google 음성(Cloud TTS) `google-tts_guide` · Cloudflare `cloudflare_guide` · Azure 음성 `azure_guide` · ElevenLabs `elevenlabs_guide` · 빙 이미지 크리에이터 `bing_guide`(저장소 맨 위 `이름.html`, 주소 `https://www.charum.org/study/doc.html?이름`). 그 서비스가 필요한 곳(앱·설명서·게시판 글·도구 화면)은 새 안내를 만들거나 앱 안에 받는 법을 길게 쓰지 말고 이 페이지에 링크만 한다(앱에 따라 다른 "넣는 곳"은 그 페이지의 "앱에 넣기"에 한 줄 더함). 옛 `gemini-key`·`010/gemini-key`·`NNN/cloud-key`는 넘겨 주기만 함.
+- **그림 속 글자**(2026-12-18 선생님): 상표·가게 이름·제품 글자는 그대로 둔다. 사람 이름·차량 번호·전화번호·주소처럼 개인을 알아볼 수 있는 것만 지운다. 프롬프트에 "상표·글자를 지워 줘"를 넣지 않는다(지침 4절 그림).
 - **프롬프트를 드릴 때**(2026-11-13, 2026-11-21 다시 강조): 어떤 프롬프트든 대화에 붙이지 않고(짧아도) `media/prompts/`에 글로 두고 복사 화면 주소(`https://shim-sung-hyun.github.io/web_app/media/prompts/copy.html?f=파일이름`)를 드린다 — 단추로 복사, 복사한 장은 노랗게 표시. 새 글은 `copy.html`의 `FILES`에 한 줄.
 
 ## Copilot과 함께 (2026-11-09)
