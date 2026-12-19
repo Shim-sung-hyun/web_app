@@ -291,6 +291,37 @@ details.more[open]>summary::before{content:'▾ '}
 #game.meadow #ground{background:linear-gradient(#dcebc9,#cfe2b8);border-top:2px solid #c3d8a6}
 #game.street{background:linear-gradient(#e8eef2 0%,#f2f0eb 62%)}
 #game.street #ground{background:#d8d3ca;border-top:3px solid #bfb8ac}
+#game.errand{background:linear-gradient(#f5eee1 0%,#f1e8d8 70%,#e6dac4 100%)}
+#errand{position:absolute;inset:0}
+#errand .eplank{position:absolute;height:18px;background:#b98a55;border-radius:3px;box-shadow:0 4px 0 #94693a,0 10px 14px rgba(80,50,20,.18)}
+#errand .eit{position:absolute;cursor:pointer;animation:ebob 2.6s ease-in-out infinite}
+#errand .eit img{width:100%;height:100%;object-fit:contain;display:block;filter:drop-shadow(0 5px 3px rgba(60,40,20,.16))}
+#errand .eit.gone{visibility:hidden}
+#errand .eit.ghint img{filter:drop-shadow(0 0 10px rgba(242,201,76,.95))}
+@keyframes ebob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+#errand .enote{position:absolute;background:#fffdf6;box-shadow:0 2px 0 #e6dccb,0 10px 22px rgba(80,60,30,.16);border-radius:3px;transform-origin:70% 40%;font-family:Jua,sans-serif;color:#2f3a2c;
+  background-image:repeating-linear-gradient(transparent 0 calc(1.55em - 1px),#e3ecf3 calc(1.55em - 1px) 1.55em);background-position:0 .3em}
+#errand .enote.hand{font-family:Gaegu,Jua,sans-serif;font-weight:700}
+#errand .epin{position:absolute;left:50%;top:-9px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:#d0574a;box-shadow:inset -3px -3px 0 rgba(0,0,0,.18)}
+#errand .eline{display:flex;align-items:center;gap:.35em;white-space:nowrap;border-radius:8px;transition:background .3s ease}
+#errand .eline .ebox svg{width:100%;height:100%;display:block}
+#errand .eline.done .ew{color:#8c8676}
+#errand .eline.glow{background:rgba(242,201,76,.35)}
+#errand .ehint{object-fit:contain;opacity:.32;margin-left:auto}
+#errand .eplane{position:absolute;pointer-events:none}
+#errand .eplane svg,#errand .estamp svg,#errand .eheart svg{width:100%;height:100%;display:block}
+#errand .estamp{position:absolute;pointer-events:none}
+#errand .ebk{position:absolute;transition:transform .2s ease;z-index:2}
+#errand .ebk.hop{transform:translateY(-10px)}
+#errand .ebk svg{position:absolute;inset:0;width:100%;height:100%}
+#errand .estack{position:absolute;inset:0;z-index:0}
+#errand .estack img{position:absolute;object-fit:contain}
+#errand .ebk>svg{z-index:1}
+#errand .epal{position:absolute;object-fit:contain;filter:drop-shadow(0 8px 6px rgba(60,40,20,.15))}
+#errand .eheart{position:absolute;pointer-events:none;animation:eheart 1.6s ease-out forwards;opacity:0}
+@keyframes eheart{0%{opacity:0;transform:translateY(0) scale(.6)}20%{opacity:1}100%{opacity:0;transform:translateY(-90px) scale(1.1)}}
+.efly{position:absolute;object-fit:contain;pointer-events:none;z-index:6}
+#stage .lookphoto{position:absolute;object-fit:cover;border-radius:18px;box-shadow:0 10px 26px rgba(40,50,70,.16)}
 #game .tg.basket.shop .sf{position:absolute;inset:0;border-radius:4px 4px 0 0;display:flex;flex-direction:column;align-items:center;gap:7%;padding-top:6%;box-sizing:border-box;border-bottom:6px solid #a59d90}
 #game .tg.basket.shop .lbl{position:relative;left:auto;top:auto;transform:none;border:none;border-radius:3px;line-height:1.1;display:flex;align-items:center;justify-content:center;white-space:nowrap;box-shadow:0 3px 0 rgba(0,0,0,.12)}
 #game .tg.basket.shop .win{flex:1;width:62%;margin-bottom:6%;background:#f8f7f2;border:4px solid #8d8579;border-radius:2px;box-sizing:border-box;overflow:hidden}
@@ -588,7 +619,7 @@ body.tmode #stage,body.tmode #game{pointer-events:none}
      <div class="row">
       <label class="t">실제 사진</label>
       <div class="seg" id="photoSeg"><button data-v="on">섞기</button><button data-v="off">그림만</button></div>
-      <div class="note">수준 2·3의 그림 고르기에서 가위·칫솔·의자처럼 사진이 있는 낱말은 세 번에 한 번 보기를 모두 실제 사진으로 냅니다. 그림으로 익힌 낱말을 실물에서도 알아보게 돕습니다.</div>
+      <div class="note">가위·칫솔·의자처럼 사진이 있는 낱말은 수준 1의 보기에서 실제 사진을 먼저 보여 주고 그림으로 바꿉니다. 수준 2·3의 그림 고르기에서는 세 번에 한 번 보기를 모두 실제 사진으로 냅니다. 그림으로 익힌 낱말을 실물에서도 알아보게 돕습니다.</div>
      </div>
    </details>
   </section>
@@ -2536,7 +2567,7 @@ function updateDots() {
 }
 /* 이 수업에서 나올 말 모두(목소리 묶음 고르기용): 보기·고르기·쓰기 + 그 낱말 놀이 */
 function lessonVoiceTexts(words) {
-  const k = gameFor(words);
+  const k = gameFor(words, true);
   return prepTexts(words).concat(gameTexts(words, k).filter(t => k === 'body' ? !t.includes('바구니에 담았어요') : !t.includes('스티커를 붙였어요')));
 }
 function prepTexts(words) {
@@ -2731,13 +2762,26 @@ async function stageLook(w, run) {
   const mk = st => { const q = strokePath(svg, st.pts, isFocus(st) ? 'focus' : '', 7); if (scene && !isFocus(st)) q.style.stroke = col; return q; };
 
   const url = await Pics.url(w); alive(run);
+  const big = Math.min(H * 0.56, W * 0.6);
+  /* 수준 1: 사진이 있는 낱말은 실제 사진을 먼저 보여 주고 그림으로 바뀜(실물 → 사진 → 그림 → 글자) */
+  let ph = null;
+  if (R.lv === 1 && PHOTO[w] && S.photoMix !== 'off' && !scene && !BODY_SPOT[w]) {
+    const src = photoUrl(w), ok = await new Promise(r => { const i = new Image(); i.onload = () => r(true); i.onerror = () => r(false); i.src = src; }); alive(run);
+    if (ok) {
+      const s2 = big * 0.92; ph = document.createElement('img'); ph.className = 'lookphoto'; ph.src = src; ph.alt = '';
+      Object.assign(ph.style, { left: (W / 2 - s2 / 2) + 'px', top: (H * 0.48 - s2 / 2) + 'px', width: s2 + 'px', height: s2 + 'px', opacity: 0 });
+      stage.appendChild(ph);
+      await tween(500, t => { ph.style.opacity = t; }, run);
+      await wait(250, run); await say(w, run); await wait(700, run);
+    }
+  }
   setPenSrc(url);
   pen.classList.remove('hidden', 'crayon');
-  const big = Math.min(H * 0.56, W * 0.6);
   setPen(W / 2, H * 0.48, big * 0.85); pen.style.opacity = 0;
-  await tween(500, t => { pen.style.opacity = t; setPen(W / 2, H * 0.48, big * (0.85 + 0.15 * t)); }, run);
-  pen.style.opacity = 1;
+  await tween(ph ? 700 : 500, t => { pen.style.opacity = t; if (ph) ph.style.opacity = 1 - t; setPen(W / 2, H * 0.48, big * (0.85 + 0.15 * t)); }, run);
+  pen.style.opacity = 1; if (ph) ph.remove();
   if (BODY_SPOT[w]) await spotLook(w, W / 2, H * 0.48, big, run);
+  else if (ph) await wait(500, run);   /* 사진에서 이름을 말했으니 그림에서는 쉬기만 */
   else { await wait(250, run); await say(w, run); await wait(500, run); }
 
   let penSize = Math.max(54, 100 * k * 0.42);
@@ -3313,13 +3357,17 @@ const STICKERS = [
 const GLV = { 1: { n: 2, hint: 3000 }, 2: { n: 3, hint: 6000 }, 3: { n: 4, hint: 0 } };
 const GMAX = 10;   /* 놀이 횟수 = 배운 낱말 수(수준 1·2·3 → 4·6·10번), 많아도 10번 */
 const KO_N = n => ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열'][n] || String(n);
-const GAME_NAMES = { feed: '먹이 주기', basket: '바구니 담기', body: '스티커 붙이기' };
+const GAME_NAMES = { feed: '먹이 주기', basket: '바구니 담기', body: '스티커 붙이기', sign: '간판 찾기', errand: '심부름' };
 /* 낱말에 맞는 놀이: 모두 동물이면 먹이 주기, 모두 몸이면 스티커 붙이기, 아니면 바구니 담기 */
-function gameFor(words) {
+function gameFor(words, peek) {   /* peek: 차례를 넘기지 않고 보기만(설정 화면·목소리 고르기) */
   if (words.length >= 2 && words.every(w => FEED[w] && !Pics.stored.get(w))) return 'feed';
   if (words.length >= 2 && words.every(w => PART[w] && !Pics.stored.get(w))) return 'body';
-  /* 수준 2·3은 바구니와 간판 찾기를 번갈아: 묶음 번호가 홀수이면 간판(직접 고를 때는 할 때마다 바꿈) */
-  if (R.lv >= 2 && words.length >= 2 && (R.bundle ? R.bundle.bi % 2 === 1 : (R.signFlip = !R.signFlip))) return 'sign';
+  /* 수준 2·3은 바구니 → 간판 찾기 → 심부름을 차례로: 묶음 번호로(직접 고를 때는 할 때마다 다음 것). 심부름은 낱말 셋 이상 */
+  if (R.lv >= 2 && words.length >= 2) {
+    const k = R.bundle ? R.bundle.bi % 3 : peek ? (R.gRot || 0) : (R.gRot = ((R.gRot || 0) + 1) % 3);
+    if (k === 1) return 'sign';
+    if (k === 2 && words.length >= 3) return 'errand';
+  }
   return 'basket';
 }
 const ga = w => w + (hasJong(w) ? '이' : '가');
@@ -3347,7 +3395,7 @@ function chime() {
 const GM = $('#game'), gq = s => GM.querySelector(s);
 let G = null;
 function clearPlay() {
-  gq('#targets').innerHTML = ''; ['#bodyStage', '#labels', '#reveal', '#bub'].forEach(s => { const e = gq(s); if (e) e.remove(); });
+  gq('#targets').innerHTML = ''; ['#bodyStage', '#labels', '#reveal', '#bub', '#errand'].forEach(s => { const e = gq(s); if (e) e.remove(); });
   gq('#ground').style.display = ''; gq('#ground').style.opacity = ''; const it = gq('#item'); it.style.transition = 'none'; it.style.opacity = 0; it.innerHTML = '';
   gq('#doneBox').classList.remove('show'); gq('#doneBox').querySelectorAll('.gend').forEach(e => e.remove());
 }
@@ -3378,13 +3426,17 @@ async function runGame(words, run) {
   clearStage(); clearPlay();
   const pics = {}; for (const w of words) pics[w] = await Pics.url(w);
   G = { words, kind, lv, seq: gplan(words), i: 0, stars: 0, food: {}, said: {}, pics }; G.n = G.seq.length;
-  GM.classList.remove('hidden'); GM.classList.toggle('meadow', kind === 'feed'); GM.classList.toggle('street', kind === 'sign');
+  if (kind === 'errand') { G.notes = errandPlan(words, lv); G.n = G.notes.flat().length; }
+  GM.classList.remove('hidden'); GM.classList.toggle('meadow', kind === 'feed'); GM.classList.toggle('street', kind === 'sign'); GM.classList.toggle('errand', kind === 'errand');
   $('#dots').style.display = 'none';   /* 놀이 중에는 낱말 번호(1/4)를 감춤: 별과 겹치지 않게 */
   gq('#stars').innerHTML = Array.from({ length: G.n }, () => '<i><svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.5l1.3-6.6L2.5 9.3l6.6-.8z" fill="#e7b53c" stroke="#9c7420" stroke-width="1"/></svg></i>').join('');
   await wait(500, run);
-  await say(kind === 'feed' ? '동물에게 먹이를 줘요.' : kind === 'body' ? '스티커를 붙여요.' : kind === 'sign' ? '그림에 맞는 글자를 찾아 눌러요.' : '바구니에 담아요.', run);
-  await wait(400, run);
-  while (G.i < G.n) { await (kind === 'body' ? trialBody : trial)(G.seq[G.i], run); G.i++; }
+  if (kind === 'errand') await errandGame(run);
+  else {
+    await say(kind === 'feed' ? '동물에게 먹이를 줘요.' : kind === 'body' ? '스티커를 붙여요.' : kind === 'sign' ? '그림에 맞는 글자를 찾아 눌러요.' : '바구니에 담아요.', run);
+    await wait(400, run);
+    while (G.i < G.n) { await (kind === 'body' ? trialBody : trial)(G.seq[G.i], run); G.i++; }
+  }
   await wait(500, run);
   gq('#doneMsg').textContent = `별 ${G.stars}개`; gq('#doneBox').classList.add('show');
   R.phase = 'done'; Teacher.refresh();
@@ -3392,6 +3444,156 @@ async function runGame(words, run) {
   /* 상 놀이: 비눗방울(선생님이 끌 수 있음) */
   if (S.bubble !== 'off') { gq('#doneBox').classList.remove('show'); await wait(500, run); await bubbleGame(words, run); gq('#doneBox').classList.add('show'); }
   await endChoice(run, r2 => runGame(words, r2));
+}
+/* 심부름 놀이(수준 2·3 정리하기): 동물 손님이 종이비행기로 쪽지를 보냄 → 쪽지에 적힌 물건을 선반에서 골라 바구니에 → 다 담으면 바구니를 손님에게 건네고, 손님이 좋아하며 쪽지에 도장.
+   한 판에 쪽지 세 장(수준 2: 2·2·3개, 수준 3: 2·3·3개). 수준 2는 쪽지 글자 옆에 흐린 그림, 수준 3은 손글씨 글자만. 틀린 것을 누르면 반응하지 않음(기록에는 남김).
+   새 말은 없음 — 시작 "바구니에 담아요.", 담을 때 낱말, 건넬 때 칭찬 */
+const ERRAND_PALS = ['gangaji', 'goyangi', 'tokki', 'gom', 'dwaeji', 'penggwin', 'wonsungi', 'daramjwi', 'yeou', 'kokkiri'];
+const palPic = (id, k) => GBASE + 'feed/animal/' + id + '_' + k + '.webp';
+const PLANE = '<svg viewBox="0 0 100 60" aria-hidden="true"><path d="M2 30 L98 4 L60 56 L46 36 Z" fill="#fffdf6" stroke="#8a8170" stroke-width="3" stroke-linejoin="round"/><path d="M46 36 L98 4 L40 50 Z" fill="#ece6d6" stroke="#8a8170" stroke-width="3" stroke-linejoin="round"/></svg>';
+const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="4" fill="#fffdf8" stroke="#9b8f78" stroke-width="2"/><path class="tk" d="M6 12.5l4 4.5 8-10" fill="none" stroke="#2F5D8A" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const STAMP = '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" fill="none" stroke="#c8453b" stroke-width="6"/><circle cx="50" cy="50" r="35" fill="none" stroke="#c8453b" stroke-width="2.5"/><path d="M50 22l8 17 18 2-13 12 4 18-17-9-17 9 4-18-13-12 18-2z" fill="#c8453b"/></svg>';
+const HEART = '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 88C20 66 6 50 6 32 6 18 17 8 30 8c9 0 16 5 20 12 4-7 11-12 20-12 13 0 24 10 24 24 0 18-14 34-44 56z" fill="#ff8fa8" stroke="#c9506c" stroke-width="5"/></svg>';
+function errandPlan(words, lv) {
+  const sizes = (lv >= 3 ? [2, 3, 3] : [2, 2, 3]).map(k => Math.max(1, Math.min(k, words.length - 1)));   /* 선반에 쪽지에 없는 것이 하나 이상 남게 */
+  let pool = shuffle(words), i = 0;
+  return sizes.map(k => {
+    const nt = []; let guard = 0;
+    while (nt.length < k && guard++ < 60) { if (i >= pool.length) { pool = shuffle(words); i = 0; } const w = pool[i++]; if (!nt.includes(w)) nt.push(w); }
+    return nt;
+  });
+}
+async function errandGame(run) {
+  const W = innerWidth, H = innerHeight, lv = G.lv;
+  const PR = ['잘했어요.', '맞아요.', '좋아요.', '바로 그거예요.'];
+  const pals = shuffle(ERRAND_PALS).slice(0, G.notes.length);
+  await Promise.all(pals.flatMap(p => ['open', 'yum'].map(k => new Promise(r => { const i = new Image(); i.onload = i.onerror = r; i.src = palPic(p, k); })))); alive(run);
+  gq('#ground').style.display = 'none';
+  const box = document.createElement('div'); box.id = 'errand'; GM.appendChild(box);
+  const add = (cls, css, html) => { const d = document.createElement('div'); d.className = cls; Object.assign(d.style, css); if (html) d.innerHTML = html; box.appendChild(d); return d; };
+  /* 선반(나무판 두 줄)·바구니·손님 자리 */
+  const shelfL = W * 0.04, shelfR = W * 0.68, plankY = H * 0.86;
+  add('eplank', { left: shelfL + 'px', width: (shelfR - shelfL) + 'px', top: plankY + 'px' });
+  const bw = Math.min(W * 0.2, 250), bh = bw * 0.55, bx = W * 0.84, byTop = H * 0.95 - bh;
+  const bk = add('ebk', { left: (bx - bw / 2) + 'px', top: byTop + 'px', width: bw + 'px', height: bh + 'px' }, '<div class="estack"></div>' + BASKET);
+  const stack = bk.querySelector('.estack');
+  const ps = Math.min(H * 0.32, W * 0.2), palX = W * 0.84, palY = H * 0.12;
+  let first = true;
+  for (let r = 0; r < G.notes.length; r++) {
+    const nt = G.notes[r], pid = pals[r];
+    /* 손님이 들어옴 */
+    const pal = document.createElement('img'); pal.className = 'epal'; pal.src = palPic(pid, 'open'); pal.alt = '';
+    Object.assign(pal.style, { left: (palX - ps / 2) + 'px', top: palY + 'px', width: ps + 'px', height: ps + 'px', transform: `translateX(${W * 0.3}px)` });
+    box.appendChild(pal);
+    await tween(650, t => { pal.style.transform = `translateX(${W * 0.3 * (1 - t)}px)`; }, run);
+    await wait(250, run);
+    /* 쪽지(아직 접힌 채 보이지 않음) */
+    const fs = Math.min(W * 0.05, H * 0.085, 60), lineH = fs * 1.55;
+    const noteW = Math.min(W * 0.4, fs * 7.2), noteX = W * 0.06, noteY = H * 0.08;
+    const note = add('enote' + (lv >= 3 ? ' hand' : ''), { left: noteX + 'px', top: noteY + 'px', width: noteW + 'px', padding: (fs * 0.55) + 'px ' + (fs * 0.6) + 'px', fontSize: fs + 'px', opacity: 0, transform: 'scale(.12) rotate(-8deg)' });
+    note.innerHTML = '<i class="epin"></i>' + nt.map(w => `<div class="eline" data-w="${esc(w)}" style="height:${lineH}px"><span class="ebox" style="width:${fs * 0.8}px;height:${fs * 0.8}px">${TICK}</span><span class="ew">${esc(w)}</span>`
+      + (lv < 3 ? `<img class="ehint" src="${G.pics[w]}" alt="" style="width:${fs * 1.15}px;height:${fs * 1.15}px">` : '') + '</div>').join('');
+    note.querySelectorAll('.tk').forEach(p => { p.style.strokeDasharray = '24'; p.style.strokeDashoffset = '24'; });
+    /* 종이비행기가 손님에게서 쪽지 자리로 날아옴 → 펼쳐짐 */
+    const nr = note.getBoundingClientRect();
+    const pl = add('eplane', { width: fs * 1.8 + 'px', height: fs * 1.08 + 'px' }, PLANE);
+    const x0 = palX - ps * 0.35, y0 = palY + ps * 0.45, x1 = nr.left + nr.width / 2, y1 = nr.top + nr.height / 2;
+    await tween(1200, t => {
+      const x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t - Math.sin(Math.PI * t) * H * 0.16;
+      const a = Math.atan2((y1 - y0) - Math.cos(Math.PI * t) * Math.PI * H * 0.16, x1 - x0) * 180 / Math.PI;
+      pl.style.left = (x - fs * 0.9) + 'px'; pl.style.top = (y - fs * 0.54) + 'px'; pl.style.transform = `rotate(${a}deg)` + (x1 < x0 ? ' scaleY(-1)' : '');
+    }, run, t => t);
+    pl.remove();
+    await tween(420, t => { note.style.opacity = Math.min(1, t * 2); note.style.transform = `scale(${0.12 + 0.88 * t}) rotate(${-8 + 6.5 * t}deg)`; }, run);
+    /* 선반에 물건: 쪽지 낱말 + 쪽지에 없는 것(짝 낱말은 빼서 헷갈리지 않게) */
+    const want = Math.min(G.words.length, lv >= 3 ? 6 : 4, Math.max(nt.length + 1, 4));
+    const others = shuffle(G.words.filter(w => !nt.includes(w) && !nt.some(x => isPair(x, w))));
+    const shelf = shuffle(nt.concat(others.slice(0, Math.max(0, want - nt.length))));
+    const gap = Math.max(14, W * 0.015), is = Math.min((shelfR - shelfL - gap * (shelf.length + 1)) / shelf.length, H * 0.21, 190);
+    const sx = shelfL + (shelfR - shelfL - (is * shelf.length + gap * (shelf.length - 1))) / 2;
+    const items = shelf.map((w, k) => {
+      const d = add('eit', { left: (sx + k * (is + gap)) + 'px', top: (plankY - is) + 'px', width: is + 'px', height: is + 'px', opacity: 0, animationDelay: (k * 0.37 % 1.4) + 's' }, `<img src="${G.pics[w]}" alt="">`);
+      d.dataset.w = w; return d;
+    });
+    await wait(60, run); items.forEach(d => { d.style.transition = 'opacity .45s ease'; d.style.opacity = 1; });
+    await wait(500, run);
+    if (first) { first = false; await say('바구니에 담아요.', run); }
+    /* 쪽지에 있는 것을 다 담을 때까지 */
+    await new Promise((res, rej) => {
+      const need = nt.slice(); let xs = [], hinted = false, busy = false, last = performance.now(), down = false, said = 0;
+      const lineOf = w => note.querySelector(`.eline[data-w="${CSS.escape(w)}"]`), itemOf = w => items.find(e => e.dataset.w === w);
+      const help = () => { if (!need.length || busy) return; hinted = true; last = performance.now(); Speech.say(need[0]).catch(() => {}); };
+      const rb = replayBtn(GM, help);
+      const pd = () => { down = true; }, pu = () => { down = false; };
+      GM.addEventListener('pointerdown', pd, true); addEventListener('pointerup', pu, true);
+      const off = () => { clearInterval(tick); rb.remove(); GM.removeEventListener('pointerdown', pd, true); removeEventListener('pointerup', pu, true); };
+      const tick = setInterval(() => {
+        if (run !== R.run) { off(); rej(CANCEL); return; }
+        if (S.teacher || busy || !need.length) { last = performance.now(); return; }
+        const idle = performance.now() - last;
+        if (lv < 3 && idle > 6000 && !hinted) { hinted = true; lineOf(need[0]).classList.add('glow'); itemOf(need[0]).classList.add('ghint'); }
+        if (idle > CALL_MS * (said + 1) && !down) { said++; help(); }   /* 오래 못 찾으면 그 낱말을 한 번 불러 줌(도움) */
+      }, 150);
+      items.forEach(e => e.addEventListener('pointerdown', async ev => {
+        ev.preventDefault();
+        if (busy || run !== R.run || S.teacher || e.classList.contains('gone')) return;
+        const w = e.dataset.w;
+        if (!need.includes(w)) { if (!xs.includes(w)) xs.push(w); return; }   /* 쪽지에 없는 것: 반응하지 않음 */
+        busy = true; Speech.stop();
+        Rec.add(w, 7, hinted || xs.length ? 'helped' : 'direct', null, xs);
+        xs = []; hinted = false; said = 0;
+        need.splice(need.indexOf(w), 1);
+        box.querySelectorAll('.glow,.ghint').forEach(x => x.classList.remove('glow', 'ghint'));
+        try {
+          /* 물건이 둥실 날아 바구니에 쏙 */
+          const im = e.querySelector('img'), a = im.getBoundingClientRect(); e.classList.add('gone');
+          const fly = document.createElement('img'); fly.className = 'efly'; fly.src = im.src; fly.alt = ''; GM.appendChild(fly);
+          const tx = bx + (stack.children.length % 3 - 1) * bw * 0.22, ty = byTop + bh * 0.05, s1 = Math.min(bw * 0.42, a.width);
+          const tw = tween(650, t => {
+            const s = a.width + (s1 - a.width) * t, cx = a.left + a.width / 2 + (tx - a.left - a.width / 2) * t, cy = a.top + a.height / 2 + (ty - a.top - a.height / 2) * t - Math.sin(Math.PI * t) * H * 0.2;
+            Object.assign(fly.style, { left: (cx - s / 2) + 'px', top: (cy - s / 2) + 'px', width: s + 'px', height: s + 'px' });
+          }, run);
+          await tw; fly.remove();
+          const inb = document.createElement('img'); inb.src = im.src; inb.alt = '';
+          const k = stack.children.length;
+          Object.assign(inb.style, { width: s1 + 'px', height: s1 + 'px', left: (bw / 2 + (k % 3 - 1) * bw * 0.22 - s1 / 2) + 'px', bottom: (bh * 0.55 + Math.floor(k / 3) * s1 * 0.25) + 'px', transform: `rotate(${(k % 2 ? 1 : -1) * (6 + k * 3)}deg)` });
+          stack.appendChild(inb);
+          bk.classList.add('hop'); chime(); setTimeout(() => bk.classList.remove('hop'), 260);
+          /* 쪽지에 연필로 체크 */
+          const ln = lineOf(w), tk = ln.querySelector('.tk'); ln.classList.add('done');
+          tween(380, t => { tk.style.strokeDashoffset = 24 * (1 - t); }, run).catch(() => {});
+          G.stars++; const st = gq('#stars').children[G.stars - 1]; if (st) st.classList.add('on');
+          await say(w, run);
+          busy = false; last = performance.now();
+          if (!need.length) { off(); res(); }
+        } catch (x) { off(); rej(x); }
+      }));
+    });
+    /* 다 담음: 바구니를 손님에게 → 손님이 좋아함, 쪽지에 도장 */
+    await wait(350, run);
+    const b0 = bk.getBoundingClientRect(), dx = (palX - ps * 0.5) - (b0.left + b0.width / 2), dy = (palY + ps * 0.86) - (b0.top + b0.height / 2);   /* 손님 발 앞에 내려놓음 */
+    await tween(700, t => { bk.style.transform = `translate(${dx * t}px, ${dy * t}px) scale(${1 - 0.3 * t})`; }, run);
+    pal.src = palPic(pid, 'yum'); pal.classList.add('happy');
+    for (let h = 0; h < 3; h++) {
+      const hs = ps * 0.16, hx = palX + (h - 1) * ps * 0.28, hy = palY + ps * 0.1;
+      const hd = add('eheart', { left: (hx - hs / 2) + 'px', top: hy + 'px', width: hs + 'px', height: hs + 'px', animationDelay: (h * 0.18) + 's' }, HEART);
+      setTimeout(() => hd.remove(), 1800);
+    }
+    const sz = Math.min(noteW * 0.42, H * 0.2);
+    const stp = add('estamp', { left: (noteX + noteW - sz * 0.75) + 'px', top: (noteY + note.offsetHeight - sz * 0.8) + 'px', width: sz + 'px', height: sz + 'px', opacity: 0, transform: 'scale(1.8) rotate(-14deg)' }, STAMP);
+    await tween(260, t => { stp.style.opacity = t * 0.9; stp.style.transform = `scale(${1.8 - 0.8 * t}) rotate(-14deg)`; }, run, t => t * t);
+    await say(PR[r % PR.length], run);
+    await wait(700, run);
+    /* 손님이 바구니를 들고 나감 → 다음 쪽지 */
+    stack.innerHTML = '';
+    const leave = items.concat([note, stp]);
+    await tween(600, t => {
+      pal.style.transform = `translateX(${W * 0.3 * t}px)`; bk.style.opacity = 1 - t;
+      leave.forEach(e => { e.style.opacity = Math.min(+e.style.opacity || 1, 1 - t); });
+    }, run);
+    leave.forEach(e => e.remove()); pal.remove();
+    bk.style.transform = ''; await tween(300, t => { bk.style.opacity = t; }, run);
+  }
 }
 /* 끝 단추: 한 번 더 · 다음(다음 묶음). 고르기 전에는 말하지 않음 */
 async function endChoice(run, againFn) {
@@ -4486,7 +4688,7 @@ function paintWriteNote() {
 }
 function paintGameNote() {
   setTimeout(paintMoreSum, 0);
-  const g = S.chosen.length >= 2 ? gameFor(S.chosen) : null;
+  const g = S.chosen.length >= 2 ? gameFor(S.chosen, true) : null;
   $('#gameNote').textContent = S.games === 'on'
     ? '묶음을 다 배우면 그 낱말로 짧게 정리합니다(배운 낱말 수만큼, 낱말마다 한 번).' + (g ? ' 지금 낱말은 "' + GAME_NAMES[g] + '"입니다.' : '') + ' 결과는 기록에 "놀이(복습)"으로 따로 남습니다.'
     : '묶음을 다 배우면 오늘 배운 낱말을 보여 주고 끝납니다.';
