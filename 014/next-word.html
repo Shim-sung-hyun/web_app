@@ -839,7 +839,7 @@ function later(fn, ms) { const run = S.run; const t = setTimeout(() => { if (run
 function clearTimers() { S.timers.forEach(clearTimeout); S.timers = []; }
 let koVoice = null, vgen = 0;
 function pickVoice() { if (!koVoice && window.VoiceKit) koVoice = VoiceKit.pickKoVoice(); }
-if (window.speechSynthesis) speechSynthesis.onvoiceschanged = () => { koVoice = null; pickVoice(); };
+if (window.speechSynthesis) speechSynthesis.onvoiceschanged = () => { if (!koVoice) pickVoice(); };   /* 한 번 고른 목소리는 수업 중에 바꾸지 않음(목록이 다시 오면 다른 목소리로 바뀌던 것, 2026-12-19) */
 /* say(말 또는 [말, 말…], 끝나면) — 여러 마디는 0.3초씩 쉬며 차례로 */
 function say(text, done) {
   const list = Array.isArray(text) ? text : [text];
