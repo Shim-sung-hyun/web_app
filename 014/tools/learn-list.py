@@ -47,7 +47,6 @@ P={1:[('ireonada','일어나다','일어나요','일어났어요','일어날래�
 ('maeda','매다','매요','맸어요','맬래요','act','',['anjeonddi'],'딸깍',0,'자동차 뒷자리에서 안전띠'),
 ('josimhada','조심하다','조심해요','조심했어요','조심할래요','act','',['jadongcha'],'',0,'길가에서 좌우를 살핌'),
 ('dowajuda','도와주다','도와줘요','도와줬어요','도와줄래요','act','dowajuda',['chingu'],'',0,'지금 그림은 "도와주세요"(부탁) — 친구를 도와주는 장면으로 새로'),
-('ttwida','뛰다','뛰어요','뛰었어요','뛸래요','act','',[],'쿵쿵',0,'복도에서 뜀 — "뛰지 않아요"(안 하기)도 이 그림 + 앱이 금지 표시'),
 ('bureuda','부르다','불러요','불렀어요','부를래요','act','',['seonsaengnim'],'',0,'손을 모아 소리쳐 부름'),
 ('nollada','놀라다','놀라요','놀랐어요','','state','',[],'',0,'공통 1-2 기분 말'),
 ('wiheomhada','위험하다','위험해요','위험했어요','','state','',[],'',1,'차도 가까이 — 몸을 움츠림 · 한 낱말로만(위험해요! — 문장 칸에는 넣지 않음)'),
@@ -124,7 +123,6 @@ F={
 'maeda':(4,'한번','차 뒷자리에 앉음 → 안전띠를 당김 → 몸을 가로질러 → 딸깍 끼움'),
 'josimhada':(3,'한번','길가에서 왼쪽을 봄 → 오른쪽을 봄 → 천천히 걸음'),
 'dowajuda':(4,'한번','친구가 넘어져 있음 → 다가감 → 손을 내밂 → 일으켜 세움'),
-'ttwida':(0,'되풀이','3편 달리다 장면을 같이 씀(복도에서 뛰지 않아요는 앱이 금지 표시)'),
 'bureuda':(3,'한번','멀리 있는 선생님을 봄 → 손을 입가에 모음 → 소리쳐 부르며 손을 흔듦'),
 'oda':(3,'한번','멀리 문가에 보임 → 걸어옴 → 앞에 와서 섬(가다와 반대로 다가옴)'),
 'gada':(3,'한번','지금 장면 그대로'),
@@ -263,12 +261,13 @@ print(cnt, tot, {b:(len(v['낱말']),len(v['문장'])) for b,v in voice.items()}
 
 # ── 앱 낱말 만들기(2026-12-18 선생님: 다섯 편을 다 만든 뒤 하나씩 공개 — 시험판 설정에 다섯 편이 다 나오게) ──
 # next-word.html의 '▼ 낱말' ~ '▲ 낱말 끝' 사이를 위 P·T와 그림 파일로 다시 씀. 그림이 새로 오면 이것만 다시 돌리면 앱에 저절로 들어감.
+# 2026-12-20 선생님: 닦아요는 걸레질이라 '집에서'로, 2편 뛰어요는 뺌(달려요와 같은 그림 — 그림 하나에 이름 하나, '안 하기' 꼴을 만들 때 다시)
 # 묶음: (열쇠, 이름, 설명, [낱말]) — 편마다 '섞어서'는 앱이 붙임(움직임 4 + 마음·몸·모습 4)
-G={1:[('am','아침에','씻어요·먹어요·입어요',['ireonada','ssitda','dakda','ipda','sinda','meokda','masida']),
-      ('home','집에서','봐요·열어요·자요',['boda','deutda','yeolda','datda','beotda','jada','utda','ulda']),
+G={1:[('am','아침에','씻어요·먹어요·입어요',['ireonada','ssitda','ipda','sinda','meokda','masida']),
+      ('home','집에서','봐요·열어요·닦아요',['dakda','boda','deutda','yeolda','datda','beotda','jada','utda','ulda']),
       ('heart','마음','좋아요·기뻐요·슬퍼요',['jota','silta','gippeuda','seulpeuda','hwanada','museopda']),
       ('body','몸','아파요·배고파요·추워요',['apeuda','baegopeuda','mongmareuda','jollida','deopda','chupda'])],
-   2:[('road','길에서','멈춰요·건너요·조심해요',['meomchuda','gidarida','geonneoda','josimhada','ttwida']),
+   2:[('road','길에서','멈춰요·건너요·조심해요',['meomchuda','gidarida','geonneoda','josimhada']),
       ('help','함께','잡아요·매요·도와줘요',['japda','maeda','dowajuda','bureuda']),
       ('heart','마음','놀라요·괜찮아요',['nollada','wiheomhada','gwaenchanta'])],
    3:[('move','움직여요','걸어요·앉아요·인사해요',['oda','gada','geotda','dallida','anda','ireoseoda','insahada','sondeulda']),
