@@ -19,21 +19,21 @@ NOIMG_T={'sonjabi','anjeonddi','jul','eumak'}
 THING_SUBJ={'keuda':'sagwa','jakda':'sagwa','tteugeopda':'tteokguk','chagapda':'uyu','masitda':'gimbap','mateopda':'gimbap','sikkeureopda':'beoseu'}
 LONE={'wiheomhada'}
 NO_WHEN={'keuda','jakda'}   # 크기는 날마다 바뀌지 않음('어제 사과가 컸어요' X)
-P={1:[('ireonada','일어나다','일어나요','일어났어요','일어날래요','act','',[],'번쩍',0,''),
-('ssitda','씻다','씻어요','씻었어요','씻을래요','act','ssitda',['son','eolgul','bal'],'뽀득뽀득',0,''),
-('dakda','닦다','닦아요','닦았어요','닦을래요','act','dakda',['chaeksang','geoul'],'쓱쓱',0,''),
-('ipda','입다','입어요','입었어요','입을래요','act','otipgi',['ot'],'',0,'지금 그림은 말길의 "옷 입기(도와주세요)" 장면 — 혼자 입는 장면으로 새로'),
-('sinda','신다','신어요','신었어요','신을래요','act','sinda',['sinbal','yangmal'],'',0,''),
-('meokda','먹다','먹어요','먹었어요','먹을래요','act','meokda',['bap','sagwa','ppang','banana'],'냠냠',0,''),
-('masida','마시다','마셔요','마셨어요','마실래요','act','masida',['mul','uyu','juseu'],'꿀꺽꿀꺽',0,''),
-('boda','보다','봐요','봤어요','볼래요','act','boda',['telrebijeon','chaek'],'',0,'지금 그림은 눈을 가리킴 — 텔레비전을 보는 장면으로'),
-('deutda','듣다','들어요','들었어요','들을래요','act','deutda',['eumak'],'',0,'두 자리 말 — 음악 그림을 받기 전에는 1·2단계에만'),
-('yeolda','열다','열어요','열었어요','열래요','act','yeolda',['mun','changmun'],'활짝',0,''),
-('datda','닫다','닫아요','닫았어요','닫을래요','act','datda',['mun','changmun'],'꽉',0,''),
-('beotda','벗다','벗어요','벗었어요','벗을래요','act','beotda',['sinbal','yangmal','moja'],'',0,''),
-('jada','자다','자요','잤어요','잘래요','act','jada',[],'쿨쿨',0,''),
-('utda','웃다','웃어요','웃었어요','웃을래요','act','',[],'하하',0,''),
-('ulda','울다','울어요','울었어요','','act','',[],'엉엉',0,''),
+P={1:[('ireonada','일어나다','일어나요','일어났어요','일어날래요','act','ireonada-l',[],'번쩍',0,''),
+('ssitda','씻다','씻어요','씻었어요','씻을래요','act','ssitda-l',['son','eolgul','bal'],'뽀득뽀득',0,''),
+('dakda','닦다','닦아요','닦았어요','닦을래요','act','dakda-l',['chaeksang','geoul'],'쓱쓱',0,''),
+('ipda','입다','입어요','입었어요','입을래요','act','ipda-l',['ot'],'',0,'지금 그림은 말길의 "옷 입기(도와주세요)" 장면 — 혼자 입는 장면으로 새로'),
+('sinda','신다','신어요','신었어요','신을래요','act','sinda-l',['sinbal','yangmal'],'',0,''),
+('meokda','먹다','먹어요','먹었어요','먹을래요','act','meokda-l',['bap','sagwa','ppang','banana'],'냠냠',0,''),
+('masida','마시다','마셔요','마셨어요','마실래요','act','masida-l',['mul','uyu','juseu'],'꿀꺽꿀꺽',0,''),
+('boda','보다','봐요','봤어요','볼래요','act','boda-l',['telrebijeon','chaek'],'',0,'지금 그림은 눈을 가리킴 — 텔레비전을 보는 장면으로'),
+('deutda','듣다','들어요','들었어요','들을래요','act','deutda-l',['eumak'],'',0,'두 자리 말 — 음악 그림을 받기 전에는 1·2단계에만'),
+('yeolda','열다','열어요','열었어요','열래요','act','yeolda-l',['mun','changmun'],'활짝',0,''),
+('datda','닫다','닫아요','닫았어요','닫을래요','act','datda-l',['mun','changmun'],'꽉',0,''),
+('beotda','벗다','벗어요','벗었어요','벗을래요','act','beotda-l',['sinbal','yangmal','moja'],'',0,''),
+('jada','자다','자요','잤어요','잘래요','act','jada-l',[],'쿨쿨',0,''),
+('utda','웃다','웃어요','웃었어요','웃을래요','act','utda-l',[],'하하',0,''),
+('ulda','울다','울어요','울었어요','','act','ulda-l',[],'엉엉',0,''),
 ('jota','좋다','좋아요','좋았어요','','state','jota',[],'',1,''),('silta','싫다','싫어요','싫었어요','','state','silta',[],'',1,''),
 ('gippeuda','기쁘다','기뻐요','기뻤어요','','state','gippeuda',[],'',0,''),('seulpeuda','슬프다','슬퍼요','슬펐어요','','state','seulpeuda',[],'',0,''),
 ('hwanada','화나다','화나요','화났어요','','state','hwanada',[],'',0,''),('museopda','무섭다','무서워요','무서웠어요','','state','museopda',[],'',1,''),
@@ -41,13 +41,13 @@ P={1:[('ireonada','일어나다','일어나요','일어났어요','일어날래�
 ('mongmareuda','목마르다','목말라요','목말랐어요','','state','mongmareuda',[],'',0,''),('jollida','졸리다','졸려요','졸렸어요','','state','jollida',[],'',0,''),
 ('deopda','덥다','더워요','더웠어요','','state','deopda',[],'',0,''),('chupda','춥다','추워요','추웠어요','','state','chupda',[],'',0,'')],
 2:[('meomchuda','멈추다','멈춰요','멈췄어요','멈출래요','act','',[],'딱',0,'걷다가 멈춤(빨간불 앞)'),
-('gidarida','기다리다','기다려요','기다렸어요','기다릴래요','act','gidarida',[],'가만히',0,'4편에서도 씀(버스를 기다려요)'),
-('geonneoda','건너다','건너요','건넜어요','건널래요','act','',['hoengdanbodo'],'천천히',0,''),
-('japda','잡다','잡아요','잡았어요','잡을래요','act','',['son','sonjabi'],'꼭',0,'친구 손을 잡음 / 버스 손잡이'),
-('maeda','매다','매요','맸어요','맬래요','act','',['anjeonddi'],'딸깍',0,'자동차 뒷자리에서 안전띠'),
-('josimhada','조심하다','조심해요','조심했어요','조심할래요','act','',['jadongcha'],'',0,'길가에서 좌우를 살핌'),
-('dowajuda','도와주다','도와줘요','도와줬어요','도와줄래요','act','dowajuda',['chingu'],'',0,'지금 그림은 "도와주세요"(부탁) — 친구를 도와주는 장면으로 새로'),
-('bureuda','부르다','불러요','불렀어요','부를래요','act','',['seonsaengnim'],'',0,'손을 모아 소리쳐 부름'),
+('gidarida','기다리다','기다려요','기다렸어요','기다릴래요','act','gidarida-l',[],'가만히',0,'4편에서도 씀(버스를 기다려요)'),
+('geonneoda','건너다','건너요','건넜어요','건널래요','act','geonneoda-l',['hoengdanbodo'],'천천히',0,''),
+('japda','잡다','잡아요','잡았어요','잡을래요','act','japda-l',['son','sonjabi'],'꼭',0,'친구 손을 잡음 / 버스 손잡이'),
+('maeda','매다','매요','맸어요','맬래요','act','maeda-l',['anjeonddi'],'딸깍',0,'자동차 뒷자리에서 안전띠'),
+('josimhada','조심하다','조심해요','조심했어요','조심할래요','act','',[],'',0,'계단 손잡이를 잡고 천천히(2026-12-21 — 좌우 보기는 그림으로 안 보임)'),
+('dowajuda','도와주다','도와줘요','도와줬어요','도와줄래요','act','dowajuda-l',['chingu'],'',0,'지금 그림은 "도와주세요"(부탁) — 친구를 도와주는 장면으로 새로'),
+('bureuda','부르다','불러요','불렀어요','부를래요','act','bureuda-l',['seonsaengnim'],'',0,'손을 모아 소리쳐 부름'),
 ('nollada','놀라다','놀라요','놀랐어요','','state','',[],'',0,'공통 1-2 기분 말'),
 ('wiheomhada','위험하다','위험해요','위험했어요','','state','',[],'',1,'차도 가까이 — 몸을 움츠림 · 한 낱말로만(위험해요! — 문장 칸에는 넣지 않음)'),
 ('gwaenchanta','괜찮다','괜찮아요','괜찮았어요','','state','',[],'',0,'엄지 + 끄덕')],
@@ -116,12 +116,12 @@ F={
 'jada':(3,'한번','침대에 앉음 → 누워 이불 덮음 → 눈 감고 잠'),
 'utda':(3,'되풀이','보통 얼굴 → 미소 → 소리 내어 웃음'),
 'ulda':(3,'되풀이','슬픈 얼굴 → 눈물이 고임 → 눈물 흘리며 욺'),
-'meomchuda':(3,'한번','걸어감 → 빨간불을 보고 걸음을 늦춤 → 발을 모으고 섬'),
+'meomchuda':(3,'한번','걸어감 → 앞을 지나는 자전거에 갑자기 멈춤 → 가만히 섬'),
 'gidarida':(3,'한번','지금 장면 그대로(시계 바늘이 감)'),
 'geonneoda':(4,'한번','횡단보도 앞에 섬 → 좌우를 봄 → 건너는 중 → 건너편에 닿음'),
 'japda':(3,'한번','손잡이 아래 섬 → 손을 뻗음 → 꼭 잡음'),
 'maeda':(4,'한번','차 뒷자리에 앉음 → 안전띠를 당김 → 몸을 가로질러 → 딸깍 끼움'),
-'josimhada':(3,'한번','길가에서 왼쪽을 봄 → 오른쪽을 봄 → 천천히 걸음'),
+'josimhada':(3,'한번','계단 위에서 손잡이를 잡음 → 첫 계단을 천천히 → 가운데에서 한 칸씩'),
 'dowajuda':(4,'한번','친구가 넘어져 있음 → 다가감 → 손을 내밂 → 일으켜 세움'),
 'bureuda':(3,'한번','멀리 있는 선생님을 봄 → 손을 입가에 모음 → 소리쳐 부르며 손을 흔듦'),
 'oda':(3,'한번','멀리 문가에 보임 → 걸어옴 → 앞에 와서 섬(가다와 반대로 다가옴)'),
@@ -164,7 +164,11 @@ F={
 }
 BOOK={1:'나와 우리 집',2:'안전하게',3:'학교에서',4:'마을에서',5:'일터에서'}
 WHO=['나','친구','엄마','아빠','선생님']
-def scene(img): return img and all(has(A+img+f'-{i}.webp') for i in (1,2,3))
+def nsc(img):
+  n=0
+  while img and has(A+img+f'-{n+1}.webp'): n+=1
+  return n
+def scene(img): return nsc(img)>=3
 def still(img): return img and has(A+img+'.webp')
 out=[]; voice={}; newpics=[]; cnt={'s3':0,'s1':0,'n':0}
 def V(b,line,kind): voice.setdefault(b,{}).setdefault(kind,[]); 
@@ -279,8 +283,8 @@ G={1:[('am','아침에','씻어요·먹어요·입어요',['ireonada','ssitda','
    5:[('work','일해요','날라요·청소해요·접어요',['ilhada','nareuda','cheongsohada','jeopda','swida']),
       ('cook','부엌에서','만들어요·요리해요',['mandeulda','yorihada','seoljeogihada']),
       ('heart','마음·몸','신나요·힘들어요·피곤해요',['sinnada','jeulgeopda','himdeulda','pigonhada'])]}
-BAD_IMG={'dowajuda','juda'}   # 지금 그림의 뜻이 반대(도와주세요·받는 장면) — 새 그림이 올 때까지 수업에 안 냄
-THING_IMG={'chingu':'actions/chingu.webp'}
+BAD_IMG={'juda'}   # 지금 그림의 뜻이 반대(도와주세요·받는 장면) — 새 그림이 올 때까지 수업에 안 냄
+THING_IMG={'chingu':'actions/chingu-l.webp','seonsaengnim':'actions/seonsaengnim-l.webp','son':'words/son-l.webp','eolgul':'words/eolgul-l.webp','bal':'words/bal-l.webp','sugeon':'words/sugeon-l.webp','kkot':'words/kkot-l.webp'}   # 2026-12-21 학습 앱 판(제미나이 한 벌) — 말길 그림은 그대로
 def js_s(x): return "'"+x.replace("'","\\'")+"'"
 def emit_js():
   grp={i:(b,k) for b in G for (k,_,_,ids) in G[b] for i in ids}
@@ -292,7 +296,7 @@ def emit_js():
       f=[f"w:{js_s(w)}",f"hae:{js_s(hae)}",f"past:{js_s(past)}"]+([f"will:{js_s(will)}"] if will else [])+[f"kind:'{kind}'",f"b:{b}",f"grp:'{grp[i][1]}'",f"img:{js_s(img) if ok else 'null'}"]
       if ok:
         if has(A+img+'-k.webp'): f.append('k:1')
-        if scene(img): f.append('sc:1')
+        if scene(img): f.append(f'sc:{nsc(img)}')
         if has(A+img+'-1-k.webp'): f.append('sk:1')
       ob=[o for o in objs if has(R+'media/'+THING_IMG.get(o,'words/'+o+'.webp'))]
       if ob: f.append('obj:['+','.join(js_s(o) for o in ob)+']')
