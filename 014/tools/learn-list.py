@@ -18,7 +18,13 @@ NOIMG_T={'jul','eumak'}
 # - LONE: 한 낱말로만 쓰는 말('나는 위험해요'는 '내가 위험한 사람'이 됨)
 THING_SUBJ={'keuda':'sagwa','jakda':'sagwa','tteugeopda':'tteokguk','chagapda':'uyu','masitda':'gimbap','mateopda':'gimbap','sikkeureopda':'beoseu'}
 LONE={'wiheomhada'}
-NO_WHEN={'keuda','jakda'}   # 크기는 날마다 바뀌지 않음('어제 사과가 컸어요' X)
+NO_WHEN={'keuda','jakda'}
+# 한 말에 여러 그림(2026-12-21 선생님: 서술어 하나를 그림 하나로 다 못 보여 줌). 1·2단계는 기본 그림만, 3단계부터 앱이 골라 씀.
+#  BO: 기본 그림 속 '무엇을' · OV: 무엇을마다 다른 카드 그림 actions/<id>-o-<무엇>.webp(멈춘 그림) — 앱은 그림이 있는 무엇을을 골라 문장과 그림을 맞춤
+#  SV: 상황이 다른 그림 actions/<id>-s2…(장면이면 -s2-1…도) — 무엇을이 없는 문장에서 기본 그림과 섞어 무작위
+BO={'ssitda':'son','dakda':'chaeksang','ipda':'ot','sinda':'sinbal','meokda':'bap','masida':'mul','boda':'telrebijeon','yeolda':'mun','datda':'mun','beotda':'sinbal','japda':'sonjabi','dowajuda':'chingu'}
+OV={'ssitda':['eolgul','bal'],'dakda':['geoul'],'sinda':['yangmal'],'meokda':['ppang','sagwa'],'masida':['uyu','juseu'],'boda':['chaek'],'yeolda':['changmun'],'datda':['changmun'],'beotda':['moja'],'japda':['son']}
+SV={'meomchuda':3,'josimhada':3,'gidarida':2,'dowajuda':2,'wiheomhada':2,'gwaenchanta':1,'apeuda':2,'gippeuda':1,'seulpeuda':1,'hwanada':1,'museopda':1,'nollada':1}   # 더 받을 장 수(목록 쓸 때)   # 크기는 날마다 바뀌지 않음('어제 사과가 컸어요' X)
 P={1:[('ireonada','일어나다','일어나요','일어났어요','일어날래요','act','ireonada-l',[],'번쩍',0,''),
 ('ssitda','씻다','씻어요','씻었어요','씻을래요','act','ssitda-l',['son','eolgul','bal'],'뽀득뽀득',0,''),
 ('dakda','닦다','닦아요','닦았어요','닦을래요','act','dakda-l',['chaeksang','geoul'],'쓱쓱',0,''),
@@ -306,6 +312,14 @@ def emit_js():
       if i in THING_SUBJ: f.append(f"ts:{js_s(THING_SUBJ[i])}")
       if i in LONE: f.append('lone:1')
       if i in NO_WHEN: f.append('nowhen:1')
+      if ok:
+        alt=[f"{{img:{js_s(f'{i}-o-{o}')},o:{js_s(o)}}}" for o in OV.get(i,[]) if o in ob and has(A+f'{i}-o-{o}.webp')]
+        for n in range(2,10):
+          v=f'{i}-s{n}'
+          if has(A+v+'.webp'): alt.append(f"{{img:{js_s(v)}"+(f",sc:{nsc(v)}" if scene(v) else '')+'}')
+        if alt:
+          if i in BO and BO[i] in ob: f.append(f"bo:{js_s(BO[i])}")
+          f.append('alt:['+','.join(alt)+']')
       lines.append(f"  {i}: {{ "+', '.join(f)+' }')
   th=[f"{k}:{js_s(v)}" for k,v in T.items() if has(R+'media/'+THING_IMG.get(k,'words/'+k+'.webp'))]
   gb=[f"  {b}: {{ "+', '.join(f"{k}:[{js_s(n)},{js_s(d)}]" for (k,n,d,_) in G[b])+", mix:['섞어서','움직임과 마음·몸을 함께'] }" for b in G]

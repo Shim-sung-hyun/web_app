@@ -9,19 +9,28 @@ import numpy as np
 from PIL import Image
 R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))) + '/'
 SH = R + 'media/actions/sheets/'
-CELLS = [(0, 0), (0, 1), (0, 2), (1, 0), (1, 1)]          # 칸 차례: 윗줄 셋 → 아래 왼쪽 → 아래 가운데
+CELLS = [(0, 0), (0, 1), (0, 2), (1, 0), (1, 1), (1, 2)]  # 칸 차례: 윗줄 셋 → 아랫줄 셋(오른쪽 아래는 보통 비움 — 쓸 때는 제미나이 표시를 지움)
 # 장면 말: (칸 수, 카드로 쓸 칸 번호 1부터)
 SCENES = {'ireonada': (4, 4), 'ssitda': (4, 3), 'dakda': (4, 2), 'ipda': (4, 2), 'sinda': (4, 3), 'meokda': (4, 2), 'masida': (4, 3),
           'boda': (3, 3), 'deutda': (3, 3), 'yeolda': (3, 2), 'datda': (3, 2), 'beotda': (4, 3), 'utda': (3, 3), 'ulda': (3, 3), 'jada': (3, 3),
           'gidarida': (3, 2), 'geonneoda': (4, 2), 'japda': (3, 3), 'maeda': (4, 3), 'dowajuda': (4, 3), 'bureuda': (3, 3),
           'meomchuda': (3, 2), 'josimhada': (3, 2)}
+# 한 말에 여러 그림(2026-12-21) — 장면 두 개를 한 장에: 그림판 → [(윗줄 장면 이름, 카드 칸), (아랫줄 장면 이름, 카드 칸)]
+PAIRS = {'var-scene-a': [('meomchuda-s2', 2), ('meomchuda-s3', 2)], 'var-scene-b': [('meomchuda-s4', 2), ('dowajuda-s2', 3)],
+         'var-scene-c': [('josimhada-s2', 2), ('josimhada-s3', 2)], 'var-scene-d': [('josimhada-s4', 2), ('gidarida-s2', 2)],
+         'var-scene-e': [('gidarida-s3', 2), ('dowajuda-s3', 3)]}
 # 한 벌: 그림판 → {칸 번호: 넣을 곳}
 SETS = {'who-set': {2: 'actions/chingu-l', 3: 'actions/eomma-l', 4: 'actions/appa-l', 5: 'actions/seonsaengnim-l'},
         'na-cut': {3: 'actions/na-l'},
         'things-set': {1: 'words/son-l', 2: 'words/eolgul-l', 3: 'words/bal-l', 4: 'words/sugeon-l', 5: 'words/kkot-l'},
         'moods-a': {1: 'actions/jota-l', 2: 'actions/silta-l', 3: 'actions/gippeuda-l', 4: 'actions/seulpeuda-l', 5: 'actions/hwanada-l'},
         'moods-b': {1: 'actions/museopda-l', 2: 'actions/apeuda-l', 3: 'actions/baegopeuda-l', 4: 'actions/mongmareuda-l'},
-        'moods-c': {1: 'actions/nollada-l', 2: 'actions/wiheomhada-l', 3: 'actions/gwaenchanta-l', 4: 'words/sonjabi', 5: 'words/anjeonddi'}}
+        'moods-c': {1: 'actions/nollada-l', 2: 'actions/wiheomhada-l', 3: 'actions/gwaenchanta-l', 4: 'words/sonjabi', 5: 'words/anjeonddi'},
+        'var-obj-a': {1: 'actions/ssitda-o-eolgul', 2: 'actions/ssitda-o-bal', 3: 'actions/dakda-o-geoul', 4: 'actions/sinda-o-yangmal', 5: 'actions/beotda-o-moja'},
+        'var-obj-b': {1: 'actions/meokda-o-ppang', 2: 'actions/meokda-o-sagwa', 3: 'actions/masida-o-uyu', 4: 'actions/masida-o-juseu', 5: 'actions/boda-o-chaek'},
+        'var-obj-c': {1: 'actions/yeolda-o-changmun', 2: 'actions/datda-o-changmun', 3: 'actions/japda-o-son'},
+        'var-mood-a': {1: 'actions/wiheomhada-s2', 2: 'actions/wiheomhada-s3', 3: 'actions/gwaenchanta-s2', 4: 'actions/apeuda-s2', 5: 'actions/apeuda-s3'},
+        'var-mood-b': {1: 'actions/gippeuda-s2', 2: 'actions/seulpeuda-s2', 3: 'actions/hwanada-s2', 4: 'actions/museopda-s2', 5: 'actions/nollada-s2'}}
 
 
 def cell(im, k, size=512):
@@ -46,13 +55,23 @@ def save(img, rel):
     p = R + 'media/' + rel + '.webp'; img.save(p, quality=90, method=6); return p
 
 
-names = sys.argv[1:] or list(SCENES) + list(SETS)
+names = sys.argv[1:] or list(SCENES) + list(SETS) + list(PAIRS)
 out, prev = [], []
 for n in names:
     src = SH + n + ('-cut' if n in SCENES else '') + '.webp'
     if not os.path.exists(src): print('그림판 없음:', n); continue
     im = Image.open(src)
-    if n in SCENES:
+    if n in PAIRS:                                           # 아랫줄 오른쪽 칸까지 쓰므로 제미나이 표시를 먼저 지움
+        tmp = '/tmp/cut-intake-' + n + '.png'; im.convert('RGB').save(tmp)
+        subprocess.run([sys.executable, R + 'tools/gemini-logo.py', tmp, '--inplace'], stdout=subprocess.DEVNULL)
+        im = Image.open(tmp)
+        for r0, (base, card) in enumerate(PAIRS[n]):
+            row = []
+            for i in range(1, 4):
+                c, w = cell(im, r0 * 3 + i); out.append(save(c, f'actions/{base}-{i}')); row.append(c)
+                if w: print('주의(칸 끝에 닿음):', base, i)
+            out.append(save(row[card - 1], f'actions/{base}')); prev.append((base, row, card))
+    elif n in SCENES:
         k, card = SCENES[n]; row = []
         for i in range(1, k + 1):
             c, w = cell(im, i); out.append(save(c, f'actions/{n}-l-{i}')); row.append(c)
