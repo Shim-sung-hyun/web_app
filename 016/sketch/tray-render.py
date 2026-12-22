@@ -1,4 +1,4 @@
-# 스테인리스 식판·곁들임 그릇 그리기(높낮이 → 빛 되비침). python3 tray-render.py → tray.png dish.png plate.png (두 배 크기) + tray.json
+# 스테인리스 식판·곁들임 그릇 그리기(높낮이 → 빛 되비침). python3 tray-render.py → tray.png dish.png plate.png bowl.png (두 배 크기) + tray.json
 import numpy as np, json
 from PIL import Image
 from scipy.ndimage import gaussian_filter as G, gaussian_filter1d as G1
@@ -33,5 +33,6 @@ C+=[['rice',L+rw/2,by+bh/2,rw,bh,56],['soup',L+rw+g+sw/2,by+bh/2,sw,bh,bh*.46]]
 draw('tray.png',W,H,(W/2,H/2,W-2*P,H-2*P,58),C)
 draw('dish.png',250,250,(125,125,230,230,115),[['side',125,125,196,196,98]],D=34,wall=34,seed=5)       # 특별반찬: 둥근 그릇
 draw('plate.png',250,230,(125,115,234,206,52),[['side',125,115,200,172,40]],D=17,wall=26,seed=8)      # 간식: 얕은 네모 접시
+draw('bowl.png',360,360,(180,180,340,340,170),[['side',180,180,312,312,156]],D=62,wall=66,lip=6,seed=12)   # 국그릇: 국 자리에 올림, 국물은 지름 250쯤
 json.dump({'size':[W,H],'comps':[[k]+[round(v,1) for v in c] for k,*c in C]},open('tray.json','w'))
 json.dump([[k]+[round(v,1) for v in c] for k,*c in C],open('comps.json','w'))
