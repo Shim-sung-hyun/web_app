@@ -1,5 +1,5 @@
 <?php
-/* 차름 오늘 급식 (meal.php) — 2026-12-22 판. 앱 016/today-meal.html이 씀
+/* 차름 오늘 뭐먹? 급식표 (meal.php) — 2026-12-22 판. 앱 016/today-meal.html이 씀
    서버 charum-api/ 폴더에 올림. 나이스(open.neis.go.kr) 급식표를 대신 받아 잠깐 보관했다가 나눠 줌.
    인증키는 옆의 neis-config.php에만(본보기 neis-config.sample.php). 키가 없으면 {"error":"key"} → 앱이 나이스에서 바로 받음(다섯 줄씩).
    보관은 같은 곳 meal-data/ (스스로 만들고 웹에서 막음). 학교 이름·급식표만 있고 쓴 사람 기록은 없음.
