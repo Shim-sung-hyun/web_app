@@ -85,6 +85,7 @@
   charum.org/charum-api/share-review.php  사진 나눔 승인(관리자 로그인, 원본 server/charum-api/share-review.php) — 2026-12-10부터 기증·휴대폰 사진의 마지막 승인(대기함 charum-inbox pending/ → 사진+그림 / 그림만(photosArtOnly) / 빼기 → 서버가 web_app에 바로 넣음). 공통 함수 photo-flow-lib.php. 절차 media/photos/REVIEW.md
   charum.org/charum-api/donate-admin.php  기증 자료(그림·소리) 확인(관리자 로그인) — 기증 사진은 2026-12-10부터 받자마자 charum-inbox로 저절로 감(여기는 못 보낸 것만 다시 보냄)
   media/photos/collect.html         사진 모으기 · snap.html 사진 넣기 · review.html 사진 검토(절차 media/photos/REVIEW.md)
+  media/stage/make.html             무대 만들기(시안 2026-12-22 — 누구나: 활동 적기 → 준비물 추천 → 자료실·AI 그림·내 그림 → 놓기 → 앱·웹페이지·무대 파일로 가져가기). 정해지면 도구 모음에 올림
   media/stage/install.html          무대 설치(장소 고르기부터 — AI로 채우기: 제미나이 키·Gemini 3.5 Flash Lite, 그림풍·AI 고르기, 내 저장소 그림 열기 — GitHub 공개 저장소 주소를 넣어 누구나) · arrange.html 배치 고치기 · touchup.html 소품 손질(짝 src-align.py) · touchup.html?parts 010 물질 묶음 그림 손질(원래 그림 한 장을 손질하면 점선 그림에도, 원본 media/materials/parts/src/·손질 지도 hand/<키>.png — parts-panels.py가 그대로 씀, 2026-12-16)
   media/stage/prop-room.html        소품실 보기(짝 prop-room.py) · test.html 무대 보기 · hide-test.html 숨기기 시험(?place=) · hide-judge.html 숨기기 평가
   charum.org/charum-api/voice-admin.php  말길 소리 첨가(옛 이름 학생 목소리 부탁, 2026-12-09 이름 바꿈, 관리자 로그인, 원본 server/charum-api/voice-admin.php, 2026-12-04) — 014 내 말판 등록한 말 → 확인·만들기 → 기기가 받아 감
