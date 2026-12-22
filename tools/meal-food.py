@@ -10,6 +10,7 @@
   python3 tools/meal-food.py --refit          식판이 바뀌었을 때 food/에서 on/을 모두 다시 만듦
   python3 tools/meal-food.py --look a,b,c,밥,국   식판에 올린 모습 한 장(/tmp/charum-meal.jpg)
 
+바탕이 투명하게 온 원본은 그 투명도를 그대로 쓰고(--pale 안 씀), 흰 바탕이면 바탕을 지움. 저절로 알아봄.
 칸 자리는 016/sketch/tray.json. on/ 그림은 칸 크기의 두 배라 앱에서는 칸 자리에 그대로 겹치면 됨(닿은 그늘까지 들어 있음).
 떠 보이지 않게 하는 법(선생님 2026-12-22): 음식 모양을 칸에 맞춰 벽에 닿게 채우고, 비스듬한 그림자 없이 닿은 자리에만 그늘을 넣고,
 가장자리의 흰 테는 안쪽 색으로 바꿈.
@@ -23,6 +24,16 @@ G = N.gaussian_filter
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); M = os.path.join(ROOT, 'media/meal'); S = 2
 SLOT = {}
 for k, x, y, w, h, r in json.load(open(os.path.join(ROOT, '016/sketch/tray.json')))['comps']: SLOT.setdefault(k, []).append((x, y, w, h, r))
+
+def crop(c, al):
+    y, x = np.nonzero(al > .02); b = slice(max(0, y.min() - 3), y.max() + 4), slice(max(0, x.min() - 3), x.max() + 4)
+    return Image.fromarray(np.dstack([c, al * 255])[b].clip(0, 255).astype(np.uint8), 'RGBA')
+
+def cut_alpha(s, al):
+    """바탕이 투명하게 온 조각 → 투명도를 그대로 씀. 반투명하게 딸려 온 그림자(옅은 곳)는 뺌"""
+    m = N.binary_opening(al > .75, iterations=1); l, n = N.label(N.binary_dilation(m, iterations=3))
+    if not n: raise SystemExit('조각을 못 찾음')
+    m &= l == 1 + np.argmax(N.sum(m, l, range(1, n + 1))); return crop(s, al * N.binary_dilation(m, iterations=1))
 
 def cut_food(s, kind, pale):
     """조각 하나(흰·옅은 회색 바탕) → 바탕 투명"""
@@ -43,8 +54,7 @@ def cut_food(s, kind, pale):
     if not n: raise SystemExit('조각을 못 찾음')
     m = N.binary_erosion(l == 1 + np.argmax(N.sum(m, l, range(1, n + 1)))); al = np.clip((G(m.astype(np.float32), 1.1) - .25) / .6, 0, 1)
     inn = N.binary_erosion(m, iterations=3); _, (iy, ix) = N.distance_transform_edt(~inn, return_indices=True); c = s.copy(); c[~inn] = (s[iy, ix] * .75 + s * .25)[~inn]
-    y, x = np.nonzero(al > .02); b = slice(max(0, y.min() - 3), y.max() + 4), slice(max(0, x.min() - 3), x.max() + 4)
-    return Image.fromarray(np.dstack([c, al * 255])[b].clip(0, 255).astype(np.uint8), 'RGBA')
+    return crop(c, al)
 
 def cut_soup(s):
     """동그란 국물 → 딱 동그랗게(둘레에 붙은 흰 그릇 테·그림자는 빼고)"""
@@ -136,16 +146,18 @@ if __name__ == '__main__':
     a('src', nargs='?'); a('--cells', default='2x2'); a('--kind', default='side', choices=['side', 'rice', 'soup']); a('--names', default=''); a('--pale', type=float, default=44); a('--film', type=float, default=0)
     a('--refit', action='store_true'); a('--look', default=''); q = ap.parse_args(); ip = os.path.join(M, 'index.json'); idx = json.load(open(ip, encoding='utf-8'))
     if q.src:
-        im = np.asarray(Image.open(q.src).convert('RGB')).astype(np.float32); cols, rows = map(int, q.cells.split('x')); H, W = im.shape[:2]; names = q.names.split(','); used = []
+        im = np.asarray(Image.open(q.src).convert('RGBA')).astype(np.float32); A = im[..., 3] / 255; im = im[..., :3]; clear = A.min() < .1; print('투명 바탕' if clear else '흰 바탕')
+        if clear and q.kind == 'soup': im = im * A[..., None] + 255 * (1 - A[..., None])
+        cols, rows = map(int, q.cells.split('x')); H, W = im.shape[:2]; names = q.names.split(','); used = []
         for n, nm in enumerate(names):
             if nm in ('', '-'): continue
-            key, ko = nm.split('='); c, r = n % cols, n // cols; s = im[r * H // rows:(r + 1) * H // rows, c * W // cols:(c + 1) * W // cols]
-            o = cut_soup(s) if q.kind == 'soup' else cut_food(s, q.kind, q.pale); o.save(os.path.join(M, 'food', key + '.webp'), quality=92, method=6)
+            key, ko = nm.split('='); c, r = n % cols, n // cols; b = slice(r * H // rows, (r + 1) * H // rows), slice(c * W // cols, (c + 1) * W // cols); s = im[b]
+            o = cut_soup(s) if q.kind == 'soup' else cut_alpha(s, A[b]) if clear else cut_food(s, q.kind, q.pale); o.save(os.path.join(M, 'food', key + '.webp'), quality=92, method=6)
             e = idx.get(key, {}); e.update(file=f'food/{key}.webp', name=ko, slot=q.kind, size=list(o.size)); e.setdefault('names', [])
             if q.film: e['film'] = q.film
             idx[key] = e; on_tray(key, e); used.append(ko); print(key, ko, o.size)
         d = datetime.date.today(); f = f"{names[0].split('=')[0] if names[0] != '-' else 'sheet'}-{d:%Y%m%d}.webp"; lp = os.path.join(M, 'sheets/list.json'); L = json.load(open(lp, encoding='utf-8'))
-        Image.open(q.src).convert('RGB').save(os.path.join(M, 'sheets', f), quality=96, method=6); L = [x for x in L if x['file'] != f] + [{'file': f, 'why': '받은 원본: ' + ' · '.join(used), 'date': str(d), 'until': str(d + datetime.timedelta(days=183)), 'size': [W, H]}]
+        Image.open(q.src).convert('RGBA' if clear else 'RGB').save(os.path.join(M, 'sheets', f), quality=96, method=6); L = [x for x in L if x['file'] != f] + [{'file': f, 'why': '받은 원본: ' + ' · '.join(used), 'date': str(d), 'until': str(d + datetime.timedelta(days=183)), 'size': [W, H]}]
         json.dump(L, open(lp, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     if q.refit:
         for k, e in idx.items():
