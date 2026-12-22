@@ -30,6 +30,13 @@ PAIRS = {'var-scene-a': [('meomchuda-s2', 2), ('meomchuda-s3', 2)], 'var-scene-b
          'p4-scene-d': [('beorida-l', 2), ('naerida-s2', 2)],
          'p5-scene-a': [('ilhada-l', 2), ('nareuda-l', 2)], 'p5-scene-b': [('cheongsohada-l', 2), ('jeopda-l', 2)], 'p5-scene-c': [('swida-l', 3), ('ilhada-s2', 2)],
          'p5-scene-d': [('mandeulda-l', 2), ('yorihada-l', 2)], 'p5-scene-e': [('seoljeogihada-l', 1), ('swida-s2', 3)]}
+# 말길(my-board) 움직이는 그림(2026-12-22, PROMPTS-014-board-redo-gemini.txt): 이름이 말길 그대로(-l 없음). 자른 뒤 014/tools/mkscene.py <이름…>으로 칸 그림(-c)까지
+PAIRS.update({'board-a': [('bakk', 3), ('otipgi', 2)], 'board-b': [('gongnori', 3), ('kikbodeutada', 3)], 'board-c': [('dowajuda', 2), ('eopseojida', 3)],
+              'board-d': [('mateopda', 3), ('geumanmeokda-b', 3)], 'board-e': [('geumanmeokda', 3), ('baegopeuda', 3)],
+              'board-f': [('aniyo', 3), ('deopda', 3)], 'board-g': [('hwajangsil', 2), ('jajeongeotada', 3)]})
+# 바탕이 있는 곳 그림: 칸 테두리 안쪽만 꽉 차게 잘라 모서리를 둥글게(words/ 다른 곳 그림과 같은 꼴)
+PICS = {'board-place': {1: 'words/hwajangsil-l', 2: 'words/geupsiksil-l', 3: 'words/undongjang-l', 4: 'words/bogeonsil-l', 5: 'words/gil-l', 6: 'words/jipe-l'},
+        'board-thing': {1: 'words/masitneungeo', 2: 'words/gongwon-l'}}
 # 넣는 이름이 <id>-l이 아닌 장면: 벗어요 기본은 모자(신발은 신어요와 똑같아 보임)라서 신발 장면은 '무엇을' 그림으로
 BASE = {'beotda': 'beotda-o-sinbal'}
 # 한 벌: 그림판 → {칸 번호: 넣을 곳}
@@ -75,21 +82,39 @@ def cell(im, k, size=512):
     return sq.resize((size, size), Image.LANCZOS), warn
 
 
+def pic(im, k, size=512, R0=44):
+    from PIL import ImageDraw
+    r, c = CELLS[k - 1]; W, H = im.size; cw, ch = W / 3, H / 2
+    x0, y0, x1, y1 = int(c * cw), int(r * ch), int((c + 1) * cw), int((r + 1) * ch)
+    a = np.array(im.convert('RGB'))[y0:y1, x0:x1].max(2) < 90; n = 34   # 테두리선은 세 색이 모두 어두움(짙은 풀·나무와 가림)
+    def inner(L):                                           # 가장자리 34점 안의 테두리선(60%↑ 어두움) 가운데 가장 안쪽 다음 줄
+        h = [i for i in range(n) if L[i] > .6]; return (max(h) + 2) if h else 1
+    t, b, l, rr = inner(a.mean(1)), inner(a.mean(1)[::-1]), inner(a.mean(0)), inner(a.mean(0)[::-1])
+    p = im.convert('RGB').crop((x0 + l, y0 + t, x1 - rr, y1 - b)); w, h = p.size; s = min(w, h)
+    p = p.crop(((w - s) // 2, (h - s) // 2, (w - s) // 2 + s, (h - s) // 2 + s)).resize((size, size), Image.LANCZOS)
+    m = Image.new('L', (size * 2, size * 2)); ImageDraw.Draw(m).rounded_rectangle((0, 0, size * 2 - 1, size * 2 - 1), R0 * 2, fill=255)
+    p.putalpha(m.resize((size, size), Image.LANCZOS)); return p
+
+
 def save(img, rel):
     p = R + 'media/' + rel + '.webp'; img.save(p, quality=90, method=6); return p
 
 
-names = sys.argv[1:] or list(SCENES) + list(SETS) + list(PAIRS)
+names = sys.argv[1:] or list(SCENES) + list(SETS) + list(PAIRS) + list(PICS)
 out, prev = [], []
 for n in names:
     src = SH + n + ('-cut' if n in SCENES else '') + '.webp'
     if not os.path.exists(src): print('그림판 없음:', n); continue
     im = Image.open(src)
-    if n in PAIRS or 6 in SETS.get(n, {}):                   # 아랫줄 오른쪽 칸까지 쓰므로 제미나이 표시를 먼저 지움
+    if n in PAIRS or 6 in SETS.get(n, {}) or 6 in PICS.get(n, {}):                   # 아랫줄 오른쪽 칸까지 쓰므로 제미나이 표시를 먼저 지움
         tmp = '/tmp/cut-intake-' + n + '.png'; im.convert('RGB').save(tmp)
         subprocess.run([sys.executable, R + 'tools/gemini-logo.py', tmp, '--inplace', '--force'], stdout=subprocess.DEVNULL)
         im = Image.open(tmp)
-    if n in PAIRS:
+    if n in PICS:
+        row = [pic(im, i) for i in PICS[n]]
+        for q, rel in zip(row, PICS[n].values()): save(q, rel)
+        prev.append((n, [q.convert('RGB') for q in row], 0))
+    elif n in PAIRS:
         for r0, it in enumerate(PAIRS[n]):
             if not it: continue
             base, card = it[:2]; row = []

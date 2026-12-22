@@ -8,12 +8,13 @@ import numpy as np
 from PIL import Image
 SCENES = ['tada', 'naerida', 'sinda', 'beotda', 'yeolda', 'datda', 'ireoseoda', 'anda',
           'juda', 'ye', 'aniyo', 'eopseojida', 'sikkeureopda', 'deomeokda', 'geumanmeokda', 'hwajangsil', 'dowajuda', 'gada',
-          'bakk', 'gongnori', 'jajeongeotada', 'kikbodeutada', 'swida', 'jada', 'gidarida', 'chupda', 'deopda', 'mateopda', 'otipgi']   # 2026-12-04 장면 묶음
+          'bakk', 'gongnori', 'jajeongeotada', 'kikbodeutada', 'swida', 'jada', 'gidarida', 'chupda', 'deopda', 'mateopda', 'otipgi', 'geumanmeokda-b', 'baegopeuda']   # 2026-12-04 장면 묶음
 UP = {'masida': (0, 0, 512)}   # 윗몸 낱말(장면 원본은 멈춘 그림보다 크게 찍혀 있어 통째로), 옷을 회색으로 하는 pop()도 같이
 _src = open('014/tools/mkcell.py', encoding='utf-8').read()
 exec(_src.split('import sys,glob,os')[0])   # pop() 가져오기
 _ns = {}; exec('UP=' + _src.split('UP=', 1)[1].split('}', 1)[0] + '}', _ns)
-for b in ('jollida', 'baegopeuda'): UP[b] = _ns['UP'][b]   # 멈춘 그림이 mkcell 윗몸 낱말인 장면은 같은 상자·회색 옷으로
+for b in ('jollida',): UP[b] = _ns['UP'][b]   # 멈춘 그림이 mkcell 윗몸 낱말인 장면은 같은 상자·회색 옷으로
+GREY = {'dowajuda'}
 NEW = set(SCENES[8:])   # 새 장면: 세 장 모두 들어가는 상자로 자르고 멈춘 그림 칸(-c)도 같은 상자로 다시 씀(손·공·문이 잘리지 않게)
 def white(p):
     a = Image.open(p).convert('RGBA'); w = Image.new('RGBA', a.size, 'white'); w.alpha_composite(a); return w.convert('RGB')
@@ -31,7 +32,11 @@ for b in sys.argv[1:] or SCENES + list(UP):
     bx = box(b)
     for i in (1, 2, 3):
         c = (white if b in UP else keep)(f'media/actions/{b}-{i}.webp').crop(bx)
-        if b in UP: c.resize((512, 512), Image.LANCZOS).save(f'media/actions/{b}-{i}-k.webp', quality=86); c = pop(c, 40 if b == 'baegopeuda' else 300)   # 원래 색 판(-k)도
+        if b in UP: c.resize((512, 512), Image.LANCZOS).save(f'media/actions/{b}-{i}-k.webp', quality=86); c = pop(c)   # 원래 색 판(-k)도
         c.resize((384, 384), Image.LANCZOS).save(f'media/actions/{b}-{i}-c.webp', quality=82)
     if b in NEW: keep(f'media/actions/{b}.webp').crop(bx).resize((384, 384), Image.LANCZOS).save(f'media/actions/{b}-c.webp', quality=82)
     print(b, [int(v) for v in bx], end=' | ')
+    if b in GREY:   # 네모 묶음(회색 옷)에서도 쓰는 온몸 그림: 옷을 회색으로 한 -g(투명한 곳은 -c와 같게)
+        for n in (b, f'{b}-1', f'{b}-2', f'{b}-3'):
+            q = Image.open(f'media/actions/{n}-c.webp').convert('RGBA'); g = pop(white(f'media/actions/{n}-c.webp').resize((512, 512), Image.LANCZOS)).resize((384, 384), Image.LANCZOS)
+            g.putalpha(q.getchannel('A')); g.save(f'media/actions/{n}-g.webp', quality=84)

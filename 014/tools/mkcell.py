@@ -47,7 +47,7 @@ import sys,glob,os
 from PIL import Image
 import numpy as np
 # 윗몸 낱말: (x0,y0,변) — 얼굴·손·물건만 남겨 키우고 옷은 회색
-UP={'apeuda':(60,10,390),'baegopeuda':(35,5,450),'boda':(67,0,346),'deutda':(100,10,340),
+UP={'apeuda':(60,10,390),'boda':(67,0,346),'deutda':(100,10,340),
 'gippeuda':(54,5,403),'hwanada':(75,5,360),'jollida':(120,10,300),'jota':(75,20,333),
 'masida':(95,10,320),'masitda':(140,10,300),'meokda':(50,5,415),'museopda':(85,5,360),'seulpeuda':(115,5,280),
 'silta':(133,0,294),'ssitda':(70,5,420),'tteugeopda':(75,5,410),'chagapda':(20,0,470),'dakda':(20,10,480),'geurida':(19,20,474)}
@@ -57,7 +57,7 @@ for f in sorted(glob.glob('media/actions/*.webp')):
     im=Image.open(f).convert('RGB')
     if b in UP:
         x,y,s=UP[b]; k=im.crop((x,y,x+s,y+s)); k.resize((512,512),Image.LANCZOS).save(f'media/actions/{b}-k.webp',quality=86)   # 같은 자리 원래 색(2026-12-05 선생님: 회색 옷은 네모 묶음에만, 다른 칸은 원래 색)
-        c=pop(k,40 if b=='baegopeuda' else 300)
+        c=pop(k)
     else:   # 온몸 낱말: 빈 곳만 잘라냄(색은 그대로)
         a=np.asarray(im).min(2)<235; ys,xs=np.where(a)
         s=min(512,max(xs.max()-xs.min(),ys.max()-ys.min())+20); cx=(xs.min()+xs.max())//2; cy=(ys.min()+ys.max())//2
