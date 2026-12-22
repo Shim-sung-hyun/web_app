@@ -991,7 +991,9 @@ const Meal = (() => {
   function put(c, d) {                                                        /* 카드 → 제자리 */
     const src = c.querySelector('img,b'), a = src.getBoundingClientRect(), e = d.at, z = e.getBoundingClientRect(), g = src.cloneNode(true); g.id = 'fly'; const old = $('#fly'); if (old) old.remove(); box().querySelectorAll('.fd.on').forEach(x => x.classList.remove('on'));
     if (g.tagName === 'B') g.className = 'pick in';
-    const nw = src.naturalWidth || a.width, nh = src.naturalHeight || a.height, f = Math.min(a.width / nw, a.height / nh), w = nw * f, h = nh * f, x = a.left + (a.width - w) / 2, y = a.top + (a.height - h) / 2, k = Math.min(z.width / w, z.height / h);
+    const nw = src.naturalWidth || a.width, nh = src.naturalHeight || a.height, f = Math.min(a.width / nw, a.height / nh), w = nw * f, h = nh * f, x = a.left + (a.width - w) / 2, y = a.top + (a.height - h) / 2, p = d.pic && PICS[d.pic];
+    const fill = !e.closest('.beside') || d.slot === 'soup' ? 1 : p && p.slot === 'drink' ? .77 : p && p.slot === 'snack' ? .56 : .64;   /* 그릇 안에서 음식이 차지하는 만큼 */
+    const k = Math.min(z.width / w, z.height / h) * fill;
     g.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px;margin:0;` + (g.tagName === 'B' ? 'font-size:22px;padding:.5em;display:flex;align-items:center;justify-content:center' : ''); document.body.append(g); c.classList.add('gone');
     requestAnimationFrame(() => requestAnimationFrame(() => g.style.transform = `translate(${z.left + z.width / 2 - x - w * k / 2}px,${z.top + z.height / 2 - y - h * k / 2}px) scale(${k})`));
     later(() => { e.classList.remove('wait'); e.classList.add('on'); g.style.opacity = 0; later(() => g.remove(), 260); }, 620);
