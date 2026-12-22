@@ -5635,14 +5635,20 @@ window.HomeLink = (function () {
     var lr = on ? a.getBoundingClientRect() : null;
     bars.forEach(function (sel) {
       document.querySelectorAll(sel).forEach(function (el) {
-        var fixed = /fixed|absolute|sticky/.test(getComputedStyle(el).position), was = +(el.dataset.hlPush || 0), need = 0;
+        var cs = getComputedStyle(el), fixed = /fixed|absolute|sticky/.test(cs.position), was = +(el.dataset.hlPush || 0), need = 0;
+        /* 화면 흐름에 놓인 줄은 한 번 내리면 그대로 둠(창 크기가 바뀔 때만 다시 잼) — 내림 → 안 겹침 → 올림을 되풀이해 화면이 오르내리던 것(2026-12-22) */
+        var key = lr ? [innerWidth, innerHeight, Math.round(lr.bottom)].join() : '';
+        if (!fixed && was && lr && el.dataset.hlKey === key) return;
         if (lr && visible(el)) {
-          var r = el.getBoundingClientRect(), top = r.top - (fixed ? was : 0), bot = r.bottom - (fixed ? was : 0);
+          var r = el.getBoundingClientRect(), top = r.top - was, bot = r.bottom - was;   /* 내리기 전 자리로 잼 */
           if (r.left < lr.right + 6 && r.right > lr.left && top < lr.bottom + 4 && bot > lr.top) need = Math.ceil(lr.bottom + 6 - top);
         }
         if (need === was) return;
         if (fixed) el.style.translate = need ? '0 ' + need + 'px' : '';
-        else el.style.marginTop = need ? need + 'px' : '';
+        else {
+          if (!was) el.dataset.hlBase = parseFloat(cs.marginTop) || 0;
+          el.style.marginTop = need ? (+el.dataset.hlBase + need) + 'px' : ''; el.dataset.hlKey = key;
+        }
         if (need) el.dataset.hlPush = need; else delete el.dataset.hlPush;
       });
     });

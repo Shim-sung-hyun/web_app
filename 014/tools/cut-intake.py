@@ -36,10 +36,12 @@ PAIRS.update({'board-a': [('bakk', 3), ('otipgi', 2)], 'board-b': [('gongnori', 
               'board-f': [('aniyo', 3), ('deopda', 3)], 'board-g': [('hwajangsil', 2), ('jajeongeotada', 3)]})
 # 바탕이 있는 곳 그림: 칸 테두리 안쪽만 꽉 차게 잘라 모서리를 둥글게(words/ 다른 곳 그림과 같은 꼴)
 PICS = {'board-place': {1: 'words/hwajangsil-l', 2: 'words/geupsiksil-l', 3: 'words/undongjang-l', 4: 'words/bogeonsil-l', 5: 'words/gil-l', 6: 'words/jipe-l'},
-        'board-thing': {1: 'words/masitneungeo', 2: 'words/gongwon-l'}}
+        'board-thing': {1: 'words/masitneungeo', 2: 'words/gongwon-l'},
+        'board-place2': {1: 'words/gyosil-l', 2: 'words/jip-l', 3: 'words/beoseu-l', 4: 'words/deuraibeu-l'}}
+QUAD = {'board-place2'}   # 2칸×2칸 그림판(흰 틈 있음)
 # 말길에도 쓰는 버스 장(2026-12-22): 사람이 작으니 문·창문 둘레만 크게, 여섯 칸 같은 자리로 잘라 둥근 네모로 → (말길 이름, 멈춘 그림 칸), 상자는 칸 크기에 견준 (왼쪽, 위, 변)
 BOARD = {'p4-scene-c': ([('tada', 2), ('naerida', 2)], (.17, .21, .75))}
-NOLOGO = {'p4-scene-b'}   # 제미나이 표시를 이미 지우고 고친 그림판
+NOLOGO = {'p4-scene-b', 'board-place2'}   # 제미나이 표시를 이미 지우고 고친 그림판
 # 넣는 이름이 <id>-l이 아닌 장면: 벗어요 기본은 모자(신발은 신어요와 똑같아 보임)라서 신발 장면은 '무엇을' 그림으로
 BASE = {'beotda': 'beotda-o-sinbal'}
 # 한 벌: 그림판 → {칸 번호: 넣을 곳}
@@ -59,7 +61,7 @@ SETS = {'who-set': {2: 'actions/chingu-l', 3: 'actions/eomma-l', 4: 'actions/app
         'p4-look-b': {1: 'actions/keuda-l', 2: 'actions/jakda-l', 3: 'actions/sikkeureopda-s2'},
         'p5-mood-a': {1: 'actions/mandeulda-o-keikeu', 2: 'actions/jeopda-o-jongi', 3: 'actions/sinnada-l', 4: 'actions/jeulgeopda-l', 5: 'actions/himdeulda-l', 6: 'actions/pigonhada-l'},
         'p5-mood-b': {1: 'actions/sinnada-s2', 2: 'actions/jeulgeopda-s2', 3: 'actions/himdeulda-s2', 4: 'actions/pigonhada-s2', 5: 'actions/ilhada-s3', 6: 'actions/yorihada-s2'},
-        'p345-things': {1: 'words/jul-l', 2: 'words/gong-l', 3: 'words/gyosil-l', 4: 'words/jihacheol-l', 5: 'words/gwaja-l'},
+        'p345-things': {1: 'words/jul-l', 2: 'words/gong-l', 4: 'words/jihacheol-l', 5: 'words/gwaja-l'},
         'var-obj-d': {1: 'actions/yeolda-o-changmun', 2: 'actions/datda-o-changmun', 3: 'actions/meokda-o-banana', 4: 'actions/deopda-s2', 5: 'actions/chupda-s2'},
         'things-b': {1: 'words/hoengdanbodo-l', 2: 'words/chaek-l', 3: 'words/sinbal-l', 4: 'words/uyu-l', 5: 'words/chaeksang-l'},
         'things-c': {1: 'words/mun-l', 2: 'words/eumak-l', 3: 'words/anjeonddi'},
@@ -85,9 +87,13 @@ def cell(im, k, size=512):
     return sq.resize((size, size), Image.LANCZOS), warn
 
 
-def pic(im, k, size=512, R0=44):
+def pic(im, k, size=512, R0=44, quad=False):
     from PIL import ImageDraw
     r, c = CELLS[k - 1]; W, H = im.size; cw, ch = W / 3, H / 2
+    if quad:                                                # 흰 틈(한 줄이 거의 다 흰색)을 뺀 칸 안쪽만 다시 3×2 첫 칸 자리로
+        r, c = divmod(k - 1, 2); q = im.convert('RGB').crop((c * W // 2, r * H // 2, (c + 1) * W // 2, (r + 1) * H // 2)); g = np.array(q).min(2) > 244
+        ys, xs = np.where(g.mean(1) < .97)[0], np.where(g.mean(0) < .97)[0]; q = q.crop((xs[0] + 1, ys[0] + 1, xs[-1], ys[-1]))
+        im = Image.new('RGB', (q.width * 3, q.height * 2), 'white'); im.paste(q, (0, 0)); r = c = 0; cw, ch = q.size
     x0, y0, x1, y1 = int(c * cw), int(r * ch), int((c + 1) * cw), int((r + 1) * ch)
     a = np.array(im.convert('RGB'))[y0:y1, x0:x1].max(2) < 90; n = 34   # 테두리선은 세 색이 모두 어두움(짙은 풀·나무와 가림)
     def inner(L):                                           # 가장자리 34점 안의 테두리선(60%↑ 어두움) 가운데 가장 안쪽 다음 줄
@@ -124,7 +130,7 @@ for n in names:
                 if card == i + 1: save(q, f'actions/{b}'); q.resize((384, 384), Image.LANCZOS).save(R + f'media/actions/{b}-c.webp', quality=86)
             prev.append((b, row, card))
     if n in PICS:
-        row = [pic(im, i) for i in PICS[n]]
+        row = [pic(im, i, quad=n in QUAD) for i in PICS[n]]
         for q, rel in zip(row, PICS[n].values()): save(q, rel)
         prev.append((n, [q.convert('RGB') for q in row], 0))
     elif n in PAIRS:
