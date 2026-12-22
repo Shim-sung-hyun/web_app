@@ -80,7 +80,7 @@ place     교실·복도·화장실·급식실·운동장·바깥·집·가게·
 colors    주된 색 2~3개(빨강·주황·노랑·초록·파랑·남색·보라·분홍·갈색·흰색·검정·회색·은색·베이지)
 shapes    또렷한 모양(원·세모·네모·원기둥·원뿔 …)
 tags      장소 + 주제 몇 개
-source    maker(제작자 사진·모으기) / donated(선생님 기증)
+source    maker(제작자 사진·모으기) / donated(선생님 기증) / free(남이 공개한 무료 사진 — rights.license에 이용 조건·찍은 사람·원본 주소를 꼭 적고, 쓰는 앱 설명서에 출처를 적음. 자료실로는 안 나누고 그림 당번도 건너뜀)
 added     넣은 날(한국 날짜)
 privacy   maker-checked
 check     gemini / none / maker

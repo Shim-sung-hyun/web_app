@@ -218,6 +218,7 @@
   const name = i => (i.names || []).find(n => /[가-힣]/.test(n)) || (i.names || [])[0] || i.path.split('/').pop();
   let PH = {};
   try { (await fetch('photos/photos.json', {cache:'no-cache'}).then(r => r.json())).photos.forEach(p => PH[p.id] = p); } catch (e) {}
+  all = all.filter(i => !(i.group === 'photos' && ((PH[i.path.split('/')[1]] || {}).rights || {}).license));   // 남이 공개한 무료 사진(CC BY 등)은 조건이 달라 나누지 않음
   const PV = {cartoon:'그림', photo:'사진', art:'일상 그림', line:'도안', square:'네모 사진'};
   const SRCS = ['차름 사진', '기증 사진', '선생님 그림'];
   const PORDER = ['cartoon', 'photo', 'art', 'line', 'square'];

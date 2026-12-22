@@ -120,6 +120,7 @@ def main():
     todo = []
     for p in items:
         if not p.get('files', {}).get('photo'): continue          # 그림만 나눈 사진(사진 없음)
+        if p.get('rights', {}).get('license'): continue             # 남이 찍은 무료 사진(CC BY)은 우리 그림으로 바꾸지 않음
         if a.id and p['id'] not in a.id: continue
         again = a.redo or p['id'] in redo
         if not again and (p.get('files', {}).get('cartoon') or log.get(p['id'], {}).get('tries', 0) >= TRIES): continue
