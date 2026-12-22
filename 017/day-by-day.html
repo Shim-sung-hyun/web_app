@@ -1,0 +1,1147 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>[차름 수학] 날짜 알기</title>
+<meta name="apple-mobile-web-app-title" content="날짜 알기">
+<meta name="application-name" content="날짜 알기">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#c4d1d2">
+<meta name="description" content="어제·오늘·내일, 이번 주, 이번 달, 몇 주 후를 달력으로 익힙니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=Jua&display=swap" rel="stylesheet">
+<style>
+:root{--wall:#c4d1d2;--ink:#1d2526;--sub:#41504f;--faint:#5d6d6c;--paper:#fdfdfa;--rule:#d5dcda;--red:#c2342b;--blue:#2459a6;--math:#17766F;--pen:#17766F;--vh:100vh;--pad:clamp(14px,3.4vw,64px)}
+@supports (height:100dvh){:root{--vh:100dvh}}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--wall);color:var(--ink);font-family:"IBM Plex Sans KR","Apple SD Gothic Neo","Noto Sans KR",sans-serif;min-height:var(--vh);overflow-x:hidden;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer;text-align:center;touch-action:manipulation}
+s{text-decoration:none}i,em{font-style:normal}
+:focus-visible{outline:3px solid var(--math);outline-offset:3px}
+[hidden]{display:none!important}
+.sun{--dc:var(--red)}.sat{--dc:var(--blue)}
+
+/* ── 보기 화면 ── */
+#main{height:var(--vh);min-height:330px;padding:calc(16px + env(safe-area-inset-top,0px)) var(--pad) 16px;display:flex;flex-direction:column;overflow:hidden;touch-action:pan-y pinch-zoom}
+.top{display:flex;justify-content:space-between;align-items:center;gap:20px;min-height:58px}
+.hd{display:flex;align-items:center;gap:4px;min-width:0}
+.hd h1{font-size:clamp(20px,2vw,31px);font-weight:500;color:var(--sub);white-space:nowrap}
+.hd h1 b{font-size:1.24em;font-weight:700;color:var(--ink);margin-right:.4em}
+.mv{min-width:44px;height:48px;font-size:28px;line-height:1;color:var(--sub)}
+.mv:hover{color:var(--ink)}
+#pv{margin-left:-14px}
+.mode{display:flex;gap:2px;white-space:nowrap}
+.mode button{padding:9px 13px 7px;font-size:clamp(17px,1.4vw,22px);color:var(--sub);border-bottom:3px solid transparent}
+.mode button[aria-pressed=true]{color:var(--ink);font-weight:700;border-color:var(--math)}
+#pane{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+.foot-row{display:flex;align-items:center;gap:20px;min-height:66px}
+.foot-row .foot{flex:1 1 0;font-size:15px;line-height:1.5;color:var(--sub);word-break:keep-all}
+.foot-row::after{content:"";flex:1 1 0}
+.bigbtn{font-family:Jua,"IBM Plex Sans KR",sans-serif;font-size:clamp(26px,2.3vw,38px);line-height:1;color:#fff;background:var(--math);border-radius:8px;padding:.5em 1.5em .52em}
+.bigbtn:active{background:#10544e}
+.hint1{display:none}
+@media (hover:none) and (pointer:coarse){.mv{display:none}.hint1{display:inline}}
+
+/* ── 일력(하루에 한 장) ── */
+.trio{--p:min(29vw,calc((var(--vh) - 276px)/1.36),440px);display:flex;align-items:center;justify-content:center;gap:clamp(12px,4vw,84px)}
+.slot{display:flex;flex-direction:column;align-items:center}
+.slot .nr{height:1.55em;font-size:clamp(20px,2.3vw,38px);font-weight:500;line-height:1.35;color:var(--sub);transition:opacity .4s}
+.slot.mid .nr{font-size:clamp(25px,3vw,50px);font-weight:700;color:var(--ink)}
+.pg{--w:calc(var(--p)*.74);position:relative;width:var(--w);height:calc(var(--w)*1.32);color:var(--dc,var(--ink));filter:drop-shadow(0 1px 1px rgba(28,42,44,.32)) drop-shadow(0 7px 9px rgba(28,42,44,.17));user-select:none;-webkit-user-select:none}
+.mid .pg{--w:var(--p)}
+.leaf{position:absolute;inset:0;background:var(--paper);display:flex;flex-direction:column;align-items:center;padding:calc(var(--w)*.13) calc(var(--w)*.05) 0}
+.leaf .mo{font-size:calc(var(--w)*.125);font-weight:500;line-height:1.2;color:var(--ink)}
+.leaf .no{font-size:calc(var(--w)*.62);font-weight:700;line-height:1.02;letter-spacing:-.02em}
+.leaf .wk{font-size:calc(var(--w)*.18);font-weight:700;line-height:1.2}
+.leaf .ev{margin-top:calc(var(--w)*.025);font-size:calc(var(--w)*.1);font-weight:500;line-height:1.25;color:var(--pen);text-align:center;word-break:keep-all;max-height:2.5em;overflow:hidden}
+.leaf .ev.hol{color:var(--red)}
+/* 걸린 일력: 위에 묶은 띠, 아래에 남은 종이 */
+.pg.pad::before{content:"";position:absolute;left:1.2%;right:1.2%;bottom:-2.2%;height:10%;background:#eef0ec;border-bottom:1px solid #b9c3c0;box-shadow:0 -2px 0 -1px #cfd6d3}
+.pg.pad::after{content:"";position:absolute;left:-1.2%;right:-1.2%;top:-1.5%;height:8%;background:#2c4a4c;border-radius:2px;z-index:3;box-shadow:0 1px 2px rgba(20,32,34,.35)}
+.pg.pad .stp{position:absolute;z-index:4;top:1.6%;width:9%;height:1.1%;background:#b7c3c2;border-radius:1px}
+.pg.pad .stp:first-of-type{left:22%}.pg.pad .stp+.stp{right:22%}
+/* 뜯어낸 종이: 윗변이 고르지 않음 */
+.torn .leaf,.leaf.torn{clip-path:polygon(0 1.1%,3% .5%,7% 1.5%,12% .8%,16% 1.7%,21% 1%,27% 1.9%,31% .9%,37% 1.4%,42% .4%,48% 1.2%,53% .6%,59% 1.8%,64% 1%,70% 1.6%,75% .7%,81% 1.3%,86% .5%,91% 1.6%,96% .9%,100% 1.4%,100% 100%,0 100%)}
+.pg.torn{transform:rotate(-1.4deg)}
+.pg.torn .leaf{background:#f4f5f1}
+
+/* ── 연필로 그은 것: 오늘 동그라미, 지난 날 사선, 몇 주 후 화살표 ── */
+.pen{position:absolute;pointer-events:none;overflow:visible;fill:none;stroke:var(--pen);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.ring{left:-.42em;right:-.42em;top:-.13em;bottom:-.13em;width:calc(100% + .84em);height:calc(100% + .26em)}
+.slash{left:-.3em;top:.05em;width:calc(100% + .6em);height:calc(100% - .1em);stroke:#7f8d8b;stroke-width:4.5}
+.draw path{stroke-dasharray:1;stroke-dashoffset:1;animation:draw .55s ease-out forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+
+/* ── 한 주 ── */
+.strip{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));width:min(100%,1560px);margin-top:clamp(30px,3.4vw,58px);background:var(--paper);filter:drop-shadow(0 1px 1px rgba(28,42,44,.3)) drop-shadow(0 7px 9px rgba(28,42,44,.15))}
+.strip .c{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;min-width:0;padding:clamp(8px,2vw,34px) 2px clamp(10px,2.2vw,38px);color:var(--dc,var(--ink))}
+.strip .c+.c{border-left:1px solid var(--rule)}
+.strip .nr{position:absolute;left:-20%;right:-20%;bottom:100%;font-size:clamp(17px,2.1vw,36px);font-weight:500;line-height:1.5;color:var(--sub);white-space:nowrap}
+.strip .today .nr{font-weight:700;color:var(--ink)}
+.strip .w{display:flex;align-items:center;justify-content:center;width:92%;height:1.6em;font-size:clamp(21px,3.75vw,64px);font-weight:700;line-height:1;white-space:nowrap}
+.strip .n{position:relative;display:flex;align-items:baseline;justify-content:center;height:1.3em;font-size:clamp(26px,5.3vw,94px);font-weight:700;line-height:1.3;margin-top:.12em;white-space:nowrap}
+.strip .n u{position:relative;display:flex;align-items:baseline;text-decoration:none;line-height:1}
+.strip .n .ring{left:-.3em;width:calc(100% + .6em);top:-.16em;height:calc(100% + .32em)}
+.strip .n b{position:relative;line-height:1}
+.strip .n s{font-size:.42em;font-weight:500;margin-left:.16em}
+.strip .m1{height:1.3em;font-size:clamp(14px,1.7vw,29px);font-weight:500;line-height:1.3;color:var(--ink);margin-top:.35em}
+.strip .ev{min-height:1.4em;margin-top:.7em;font-size:clamp(12px,1.35vw,23px);font-weight:500;line-height:1.35;color:var(--pen);word-break:keep-all;overflow-wrap:anywhere;padding:0 2px}
+.strip .ev.hol{color:var(--red)}
+.blank{background:#dbe8e5;border-radius:4px}
+.strip .n.blank{width:80%}
+.strip .past .w,.strip .past .n b{opacity:.62}
+.act .strip .past .w,.act .strip .past .n b{opacity:1}
+
+/* ── 한 달 ── */
+.cal{--cw:calc((min(100vw - 2*var(--pad),1240px) - 2*var(--ci))/7);--ci:clamp(6px,1.4vw,26px);--ch:calc((var(--vh) - 196px - var(--th) - var(--hh) - 28px)/var(--rows,6));--th:clamp(46px,5.4vw,84px);--hh:clamp(30px,3.1vw,46px);--nf:min(calc(var(--ch)*.5),calc(var(--cw)*.46),52px);position:relative;background:var(--paper);padding:14px var(--ci) 10px;filter:drop-shadow(0 1px 1px rgba(28,42,44,.3)) drop-shadow(0 7px 9px rgba(28,42,44,.15))}
+.cal::before{content:"";position:absolute;left:-4px;right:-4px;top:-7px;height:14px;background:#2c4a4c;border-radius:2px;box-shadow:0 1px 2px rgba(20,32,34,.35)}
+.cal .ct{display:flex;align-items:baseline;height:var(--th);padding-left:.4em}
+.cal .tt{font-size:calc(var(--th)*.78);font-weight:700;line-height:1.2;white-space:nowrap}
+.cal .tt.blank{width:2.3em;line-height:1.1}
+.cal .yy{margin-left:.7em;font-size:calc(var(--th)*.34);font-weight:500;color:var(--sub)}
+.cg{display:grid;grid-template-columns:repeat(7,var(--cw))}
+.cg .h{height:var(--hh);font-size:clamp(15px,1.5vw,22px);font-weight:500;line-height:calc(var(--hh) - 2px);text-align:center;color:var(--dc,var(--sub));border-bottom:2px solid #5d6d6c}
+.cg .d{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;height:var(--ch);min-width:0;color:var(--dc,var(--ink));border-bottom:1px solid var(--rule)}
+.cg .d+.d:not(.r){border-left:1px solid var(--rule)}
+.cg .n{position:relative;font-size:var(--nf);font-weight:700;line-height:1.12}
+.cg .n b{position:relative;display:inline-block}
+.cg .ev{max-width:100%;padding:0 3px;font-size:min(calc(var(--ch)*.2),17px);font-weight:500;line-height:1.25;color:var(--pen);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cg .ev.hol{color:var(--red)}
+.cg .past .n b{opacity:.62}
+.act .cg .past .n b{opacity:1}
+.cal .ring{left:-.36em;top:-.08em;width:calc(100% + .72em);height:calc(100% + .16em)}
+
+/* ── 아침 활동 ── */
+#act{position:fixed;inset:0;z-index:30;background:var(--wall);padding:calc(48px + env(safe-area-inset-top,0px)) var(--pad) 26px;-webkit-user-select:none;user-select:none;overflow:hidden}
+#box{height:100%}
+#prog{position:absolute;top:20px;left:50%;transform:translateX(-50%);display:flex;gap:6px}
+#prog i{display:block;width:clamp(18px,2.4vw,34px);height:9px;border-radius:5px;background:#a8b9b9}
+#prog i.d{background:var(--math)}#prog i.n{background:#73a8a1}
+.step{height:100%}
+.ask{font-size:clamp(28px,3.7vw,62px);font-weight:700;line-height:1.32;word-break:keep-all}
+.ask span{display:block}
+.stack{display:flex;flex-direction:column;align-items:center;justify-content:space-evenly}
+.stack>.ask{text-align:center;min-height:2.64em;display:flex;flex-direction:column;justify-content:center}
+.stack .strip{margin-top:clamp(26px,3vw,50px)}
+.stack .trio{--p:min(27vw,calc((var(--vh) - 48px - 26px - 2.9*clamp(28px,3.7vw,62px) - 90px)/1.36),460px)}
+.beside{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(18px,3.4vw,64px);align-items:center}
+.beside .cal{--cw:calc((min(60vw,1120px) - 2*var(--ci))/7);--ch:calc((var(--vh) - 74px - var(--th) - var(--hh) - 34px)/var(--rows,6))}
+.talk{display:flex;flex-direction:column;justify-content:center;gap:clamp(14px,3.4vh,40px)}
+.picks{display:flex;justify-content:center;gap:clamp(14px,3vw,52px);align-items:center;min-height:clamp(78px,15vh,170px)}
+.beside .picks{flex-direction:column;align-items:flex-start;gap:clamp(12px,2.6vh,28px)}
+.pick{background:var(--paper);font-size:clamp(30px,4.2vw,70px);font-weight:700;line-height:1;padding:.5em .62em .54em;border-radius:3px;box-shadow:0 1px 2px rgba(28,42,44,.36),0 6px 12px rgba(28,42,44,.15);white-space:nowrap;opacity:0;touch-action:none}
+.beside .pick{min-width:3.3em}
+.fade{transition:opacity .5s}.in{opacity:1!important}
+.pick.hint{outline:5px solid var(--math);outline-offset:4px}
+#fly{position:fixed;z-index:60;transform-origin:0 0;transition:transform .6s cubic-bezier(.3,.1,.3,1);pointer-events:none}
+.act .c,.act .d{touch-action:none}
+.act .c,.act .d,.act .pick,.act .stage{cursor:pointer}
+.act .c>*,.act .d>*{transition:opacity .4s}
+.dim .c:not(.lane)>*,.dim .d:not(.lane)>*{opacity:.22}
+.strip .hint,.cg .hint{box-shadow:inset 0 0 0 5px var(--math)}
+
+/* 여는 장면 */
+.flip .slot .nr.off,.flip .slot.off{opacity:0}
+.flip .slot{transition:opacity .5s}
+.flip .hold{position:relative}
+.flip .over{position:absolute;inset:0;z-index:2;--w:var(--p);touch-action:none;cursor:pointer;color:var(--dc,var(--ink));filter:drop-shadow(0 2px 3px rgba(28,42,44,.22))}
+.flip .mid .pg.pad{filter:none}
+.flip .mid .hold{filter:drop-shadow(0 1px 1px rgba(28,42,44,.32)) drop-shadow(0 7px 9px rgba(28,42,44,.17))}
+.flip .over.go{transition:transform .8s cubic-bezier(.35,.05,.25,1);transform-origin:0 0;z-index:9}
+.pg.only::before{display:none}
+.flip .bindtop{position:absolute;inset:0;z-index:3;pointer-events:none}
+.flip .over.peek{animation:peek 1s ease-in-out}
+@keyframes peek{0%,100%{transform:none}45%{transform:translateX(-7%) rotate(-2.2deg)}}
+
+/* 지난달 · 이번 달 · 다음 달 */
+.months{display:flex;align-items:center;justify-content:center;gap:clamp(10px,3vw,56px)}
+.months .nr{height:1.5em;text-align:center;font-size:clamp(18px,2.2vw,36px);font-weight:500;line-height:1.35;color:var(--sub)}
+.months .mid .nr{font-weight:700;color:var(--ink)}
+.months .cal,.beside .months .cal{--mw:min(24vw,calc((var(--vh) - 74px - 2.9*clamp(28px,3.7vw,62px) - clamp(78px,15vh,170px) - 136px)*1.02),380px);--ci:calc(var(--mw)*.05);--cw:calc((var(--mw) - 2*var(--ci))/7);--ch:calc(var(--mw)*.098);--th:calc(var(--mw)*.24);--hh:calc(var(--mw)*.11);--nf:calc(var(--mw)*.066);padding-top:calc(var(--mw)*.04)}
+.months .mid .cal{--mw:min(28vw,calc((var(--vh) - 74px - 2.9*clamp(28px,3.7vw,62px) - clamp(78px,15vh,170px) - 136px)*1.14),440px)}
+.months .cg .h{font-size:calc(var(--mw)*.055);border-bottom-width:1px}
+.months .cg .d{border:0!important}.months .cg .n{font-weight:500}
+.months .cal::before{height:8px;top:-4px;left:-2px;right:-2px}
+.months .slot{transition:opacity .5s}
+.months .cal{height:calc(var(--mw)*1.03)}
+
+/* 몇 주 후: 다음 달을 이어 붙인 달력 */
+.cal.long{--gut:clamp(44px,5vw,88px);--cw:calc((min(60vw,1120px) - 2*var(--ci) - var(--gut))/7);--ch:min(calc((var(--vh) - 74px - var(--hh) - 34px)/var(--rows,5)),170px);--nf:min(calc(var(--ch)*.42),calc(var(--cw)*.38),52px)}
+.long .cg{grid-template-columns:var(--gut) repeat(7,var(--cw))}
+.long .g{height:var(--ch);display:flex;align-items:center;justify-content:center;font-size:calc(var(--gut)*.4);font-weight:700;white-space:nowrap}
+.long .h.g{height:auto;border:0}
+.long .mt{position:absolute;left:7%;top:5%;font-size:min(calc(var(--ch)*.2),22px);font-weight:700;color:var(--ink);line-height:1.2}
+.long .next{background:#e9efe4}
+.long .next.t{border-top:3px solid #5d6d6c}
+.long .next.l{border-left:3px solid #5d6d6c!important}
+.long .k{position:absolute;left:0;right:0;bottom:4%;font-size:min(calc(var(--ch)*.19),calc(var(--cw)*.25),24px);font-weight:700;line-height:1.2;color:var(--pen)}
+.long .n.up{transform:translateY(-14%)}
+.hop{left:80%;top:56%;width:15%;height:calc(var(--ch)*.72);z-index:2}
+
+/* 끝 */
+.end{display:flex;align-items:center;justify-content:center;gap:clamp(24px,7vw,130px)}
+.end .pg{--p:min(30vw,calc((var(--vh) - 150px)/1.36),480px);--w:var(--p)}
+.end .bigbtn{margin-top:clamp(18px,5vh,54px)}
+.end .sm{font-size:.68em;color:var(--pen);margin-top:.35em}
+
+/* ── 설정 ── */
+#set{max-width:680px;margin:0 auto;padding:42px 20px 30px}
+#set .subj{font-size:16px;font-weight:700;color:var(--math)}
+#set h1{font-family:Jua,"IBM Plex Sans KR",sans-serif;font-weight:400;font-size:48px;line-height:1.2}
+#set .lead{margin:6px 0 34px;font-size:17px;line-height:1.65;color:var(--sub);word-break:keep-all}
+#set .lead b{color:var(--ink)}
+.sec{background:var(--paper);padding:18px 20px 20px;margin-bottom:14px;border-radius:3px;box-shadow:0 1px 2px rgba(28,42,44,.25)}
+.sec h2{font-size:19px;font-weight:700;margin-bottom:10px}
+.sec h2 i{font-family:Jua,sans-serif;font-weight:400;color:var(--math);margin-right:8px;font-size:22px}
+.sec .tip{font-size:15px;line-height:1.6;color:var(--sub);word-break:keep-all;margin-bottom:12px}
+.opt{display:block;width:100%;text-align:left;padding:11px 14px 12px;font-size:19px;font-weight:700;line-height:1.35;border-top:1px solid var(--rule)}
+.opt:last-child{border-bottom:1px solid var(--rule)}
+.opt span{display:block;font-size:15.5px;font-weight:400;color:var(--sub);word-break:keep-all}
+.opt.on{background:#dcebe7;box-shadow:inset 6px 0 var(--math);padding-left:22px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.two .opt{border-bottom:1px solid var(--rule)}
+.add{display:flex;flex-wrap:wrap;gap:8px}
+.add input{height:48px;padding:0 12px;font-size:18px;background:#fff;border:1px solid #8b9b99;border-radius:4px;min-width:0}
+.add input[type=text]{flex:1 1 150px}
+.add button{height:48px;padding:0 20px;font-size:18px;font-weight:700;color:#fff;background:var(--math);border-radius:4px}
+#evs{list-style:none;margin-top:8px}
+#evs li{display:flex;align-items:baseline;gap:12px;padding:9px 2px;border-bottom:1px solid var(--rule);font-size:17px}
+#evs li b{font-weight:500;color:var(--sub);white-space:nowrap}#evs li span{flex:1;font-weight:700;word-break:keep-all}
+#evs button{font-size:15px;color:var(--sub);text-decoration:underline;text-underline-offset:3px;padding:5px;white-space:nowrap}
+#more summary{cursor:pointer;font-size:17px;font-weight:500;color:var(--sub);padding:2px 0}
+#more[open] summary{margin-bottom:14px}
+#more h3{font-size:17px;font-weight:700;margin:16px 0 8px}
+.goWrap{position:sticky;bottom:0;background:var(--wall);padding:10px 0 16px}
+.goWrap .bigbtn{width:100%}
+
+/* ── 관리 메뉴 ── */
+#cover{display:none;position:fixed;inset:0;z-index:70;background:rgba(196,209,210,.5)}
+body.admin #cover{display:block}
+#dock{display:none;position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:80;max-width:calc(100vw - 24px);overflow-x:auto;touch-action:pan-x;white-space:nowrap;background:var(--paper);border-radius:6px;padding:6px;box-shadow:0 2px 10px rgba(20,35,36,.28)}
+body.admin #dock{display:block}
+#dock button{padding:9px 13px;border-radius:4px;font-size:16px}
+#dock button.main{background:var(--math);color:#fff}
+#help{display:none;position:fixed;top:76px;left:50%;transform:translateX(-50%);z-index:81;width:min(620px,94vw);max-height:calc(var(--vh) - 160px);overflow:auto;background:var(--paper);border-radius:6px;padding:18px 22px;font-size:16px;line-height:1.7;box-shadow:0 2px 10px rgba(20,35,36,.28);word-break:keep-all}
+body.admin #help.open{display:block}
+#help p+p{margin-top:8px}
+
+/* ── 세로 화면·휴대폰 ── */
+@media (max-aspect-ratio:1/1){
+  .top{flex-direction:column-reverse;align-items:stretch;gap:4px}
+  .mode{justify-content:center}.hd{justify-content:center}#pv{margin:0}
+  .foot-row{flex-direction:column;gap:6px;align-items:center;padding-bottom:4px}.foot-row .foot{flex:none;text-align:center;padding:0 40px}.foot-row::after{display:none}
+  .trio{--p:min(35vw,440px);gap:3vw}
+  .stack .trio{--p:min(35vw,440px)}
+  .cal{--ch:min(calc((var(--vh) - 262px - var(--th) - var(--hh))/var(--rows,6)),calc(var(--cw)*1.25))}
+  .beside{display:flex;flex-direction:column-reverse;justify-content:space-evenly;gap:10px}
+  .beside .cal{--cw:calc((min(100vw - 2*var(--pad),1000px) - 2*var(--ci))/7);--ch:min(calc((var(--vh) - 370px - var(--th))/var(--rows,6)),calc(var(--cw)*1.1))}
+  .cal.long{--cw:calc((min(100vw - 2*var(--pad),1000px) - 2*var(--ci) - var(--gut))/7);--ch:min(calc((var(--vh) - 330px)/var(--rows,5)),calc(var(--cw)*1.5))}
+  .talk{width:100%;align-items:center;text-align:center;gap:12px}
+  .beside .ask{min-height:3.96em;display:flex;flex-direction:column;justify-content:center}
+  .beside .picks{flex-direction:row;justify-content:center;min-height:84px}
+  .beside .pick{min-width:0}
+  .ask{font-size:clamp(27px,5.4vw,54px)}
+  .pick{font-size:clamp(28px,6.4vw,64px)}
+  .months{gap:2vw}.months .cal{--mw:29vw}.months .mid .cal{--mw:33vw}
+  .end{flex-direction:column;gap:4vh;text-align:center}.end .pg{--p:min(56vw,460px)}
+  .slot .nr{font-size:clamp(20px,3.6vw,40px)}.slot.mid .nr{font-size:clamp(25px,4.6vw,50px)}.strip{margin-top:clamp(30px,5vw,58px)}.strip .nr{font-size:clamp(17px,3.2vw,36px)}.strip .m1{font-size:clamp(13px,2.5vw,26px)}.months .nr{font-size:clamp(17px,3vw,34px)}
+  .strip .w{font-size:clamp(20px,4vw,44px)}.strip .n{font-size:clamp(24px,5.6vw,60px)}
+}
+@media (max-width:760px){.strip .w s{display:none}.strip .n s{display:none}.picks{gap:12px}.stack .strip .w{font-size:27px}.stack .strip .n{font-size:27px}
+  .cg .ev{font-size:10.5px}.two{grid-template-columns:1fr}.two .opt+.opt{border-top:0}}
+/* 눕힌 휴대폰 */
+@media (max-height:500px) and (min-aspect-ratio:1/1){
+  #main{padding-top:6px;padding-bottom:4px}.top{min-height:44px}.foot-row{min-height:48px}.bigbtn{font-size:22px}
+  .trio{--p:calc((var(--vh) - 176px)/1.36)}.stack .trio{--p:calc((var(--vh) - 192px)/1.36)}
+  .cal{--th:34px;--hh:26px;--ch:calc((var(--vh) - 118px - var(--th) - var(--hh) - 24px)/var(--rows,6))}.cg .h{font-size:13px}
+  #act{padding-top:30px;padding-bottom:10px}#prog{top:12px}
+  .beside .cal,.cal.long{--ch:calc((var(--vh) - 40px - var(--th) - var(--hh) - 26px)/var(--rows,6))}.cal.long{--th:0px}
+  .ask{font-size:25px}.pick{font-size:28px}.picks{min-height:62px}
+  .strip .w{font-size:24px}.strip .n{font-size:30px}
+  .months .cal{--mw:calc((var(--vh) - 244px)*.98)}.months .mid .cal{--mw:calc((var(--vh) - 244px)*1.08)}
+  .end .pg{--p:calc((var(--vh) - 70px)/1.36)}
+}
+@media (prefers-reduced-motion:reduce){.draw path{animation:none;stroke-dashoffset:0}.flip .over.peek{animation:none}}
+</style>
+</head>
+<body>
+
+<main id="main" hidden>
+  <div class="top">
+    <div class="hd"><button class="mv" id="pv" aria-label="앞으로">‹</button><h1 id="hd" aria-live="polite"></h1><button class="mv" id="nx" aria-label="뒤로">›</button></div>
+    <nav class="mode" id="mode" aria-label="보기"><button data-v="day">하루</button><button data-v="week">한 주</button><button data-v="month">한 달</button></nav>
+  </div>
+  <div id="pane"></div>
+  <div class="foot-row"><p class="foot"><span class="hint1" id="hint1"></span></p><button class="bigbtn" id="go">시작하기</button></div>
+</main>
+
+<section id="set" hidden>
+  <p class="subj">차름 수학</p>
+  <h1>날짜 알기</h1>
+  <p class="lead">아침마다 달력을 한 장 넘기고, 오늘이 며칠 무슨 요일인지 익힙니다.<br><span id="chk"></span></p>
+  <div class="sec" id="k1"><h2><i>1</i>수준</h2><div data-k="lv">
+    <button class="opt" data-v="1">수준 1 · 오늘<span>카드 한 장을 눌러 오늘 요일과 날짜를 채웁니다. 틀릴 일이 없습니다.</span></button>
+    <button class="opt" data-v="2">수준 2 · 이번 주<span>오늘과 어제(또는 내일)의 요일을 고르고, 이번 주에서 며칠인지 찾습니다.</span></button>
+    <button class="opt" data-v="3">수준 3 · 이번 달<span>달력에서 오늘을 찾고, 지난달·이번 달·다음 달이 몇 월인지 고릅니다.</span></button>
+    <button class="opt" data-v="4">수준 4 · 몇 주 후<span>같은 요일 줄을 내려가며 1주 후, 2주 후, 3주 후를 찾습니다.</span></button></div></div>
+  <div class="sec"><h2><i>2</i>우리 반 일</h2>
+    <p class="tip">생일, 현장학습, 방학처럼 기다리는 날을 적으면 달력에 함께 나옵니다. 학생 이름은 빼고 ‘생일’처럼 적어 주세요. 이 기기에만 남습니다.</p>
+    <div class="add"><input type="date" id="evD" aria-label="날짜"><input type="text" id="evT" maxlength="10" placeholder="예) 현장학습" aria-label="무슨 날"><button id="evAdd">넣기</button></div>
+    <ul id="evs"></ul></div>
+  <details class="sec" id="more"><summary>더 정하기</summary>
+    <h3>한 주의 시작</h3><div class="two" data-k="ws">
+      <button class="opt" data-v="0">일요일부터<span>벽에 거는 달력과 같습니다.</span></button>
+      <button class="opt" data-v="1">월요일부터<span>주간 시간표와 같습니다.</span></button></div>
+    <h3>목소리</h3><div class="two" data-k="snd">
+      <button class="opt" data-v="1">켜기<span>이 기기에 들어 있는 목소리로 읽어 줍니다.</span></button>
+      <button class="opt" data-v="0">끄기<span>선생님이 읽어 줍니다.</span></button></div>
+  </details>
+  <div class="goWrap"><button class="bigbtn" id="setGo">달력 보러 가기</button></div>
+</section>
+
+<section id="act" class="act" hidden><div id="prog"></div><div id="box"></div></section>
+<div id="cover"></div>
+<div id="dock">
+  <button class="main" data-a="resume">이어서</button><button data-a="1">수준 1</button><button data-a="2">수준 2</button><button data-a="3">수준 3</button><button data-a="4">수준 4</button><button data-a="home">달력 보기</button><button data-a="setup">설정</button><button data-a="help">도움말</button>
+</div>
+<div id="help">
+  <p>달력 화면은 옆으로 밀면 넘어갑니다. ‘하루’는 하루씩, ‘한 주’는 한 주씩, ‘한 달’은 한 달씩 넘어갑니다. 날짜를 누르면 읽어 줍니다.</p>
+  <p><b>이어서</b> — 멈춘 문제부터 계속합니다.</p>
+  <p><b>수준 1~4</b> — 그 수준의 문제를 바로 시작합니다. 학생이 번갈아 나올 때 쓰면 편합니다. 설정에서 고른 수준은 그대로 남습니다.</p>
+  <p><b>설정</b> — 수준, 우리 반 일, 한 주의 시작, 목소리를 바꿉니다.</p>
+  <p>처음에 나오는 어제 종이는 옆으로 밀거나 눌러서 넘깁니다.</p>
+  <p>다른 것을 누르면 아무 일도 일어나지 않습니다. 8초가 지나면 한 번 더 말하고 찾을 곳을 좁혀 주며, 16초가 지나면 맞는 곳에 테두리가 생깁니다.</p>
+</div>
+
+<script id="adminButton">
+/* 차름 공통 모듈: 관리 버튼 모양(adminButton) — 원본은 common/adminButton.js. 앱 안의 <script id="adminButton">는 tools/sync-modules.py가 복사해 넣은 것이라 손으로 고치지 않는다.
+   오른쪽 아래 파란 물방울 버튼(닫혀 있으면 "charum", 관리 메뉴가 열리면 검은 바탕에 "심"), 누르는 동안 도는 고리까지 모양을 한곳에(2026-11-25 선생님 —
+   007만 옛 모양이라 글자가 넘치던 것 때문). 다른 모듈과 달리 이것은 모양까지 맡는다(모든 앱이 똑같은 버튼이어야 해서).
+   누르는 동작은 adminHold 모듈: 3초 누르기 앱은 AdminButton.hold({...}), 한 번 누르는 앱(004·005·006)은 AdminButton.tap(fn).
+
+   AdminButton.put({ z, open, hide })   — 버튼을 놓을 자리(body 안)에서 부름. 버튼(#adminBtn)을 돌려줌.
+     z     z-index(없으면 50)
+     open  관리 메뉴가 열려 있는지 () => 참/거짓 (없으면 body에 admin이 붙었을 때) — 열리면 검은 바탕·"심"
+     hide  버튼을 숨길 때 () => 참/거짓 (없으면 body에 setup이 붙었을 때 — 처음 설정 화면에는 필요 없음)
+   AdminButton.hold({isOpen, canOpen, open, close, ms, holding, bubble})  = AdminHold.bind(버튼, …)
+   AdminButton.tap(fn)   한 번 누르면 fn(e) — 눌리는 자리는 AdminHold.pad로 화면 구석까지
+   AdminButton.sync()    열림·숨김을 바로 다시 봄(앱이 메뉴를 열고 닫은 바로 뒤에 부르면 0.25초 기다리지 않음) */
+window.AdminButton = (function () {
+  'use strict';
+  var o = { z: 50, open: null, hide: null }, btn = null;
+  var CSS = '#adminBtn{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom,0px));width:43px;height:43px;border-radius:50%;'
+    + 'z-index:var(--ab-z,50);touch-action:none;--p:0;padding:0;margin:0;opacity:.4;transition:opacity .3s;cursor:pointer;display:flex;align-items:center;justify-content:center;'
+    + '-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;'
+    + 'border:1px solid rgba(14,92,170,.55);'
+    + 'background:radial-gradient(ellipse 70% 45% at 50% 88%,rgba(170,245,255,.95),rgba(170,245,255,0) 70%),radial-gradient(circle at 50% 40%,#4FC4F5 0%,#1E8BE0 55%,#0D5FB8 100%);'
+    + 'box-shadow:inset 0 -4px 10px rgba(150,240,255,.55),inset 0 3px 6px rgba(0,40,100,.45),0 4px 10px rgba(0,60,130,.35),0 1px 2px rgba(0,30,70,.4)}'
+    + '#adminBtn::before{content:"";position:absolute;left:14%;right:14%;top:5%;height:44%;border-radius:50% 50% 45% 45%/60% 60% 40% 40%;'
+    + 'background:linear-gradient(to bottom,rgba(255,255,255,.95),rgba(255,255,255,.35) 60%,rgba(255,255,255,.05));pointer-events:none}'
+    + '#adminBtn::after{content:"";position:absolute;inset:-5px;border-radius:50%;background:conic-gradient(#22AFBC calc(var(--p)*360deg),transparent 0);'
+    + '-webkit-mask:radial-gradient(circle,transparent 22px,#000 23px);mask:radial-gradient(circle,transparent 22px,#000 23px);opacity:.9;pointer-events:none}'
+    + '#adminBtn .ab-label{position:relative;display:block;text-align:center;font-family:"Noto Sans KR","Apple SD Gothic Neo",sans-serif;font-weight:700;font-size:8.5px;'
+    + 'letter-spacing:.02em;line-height:1;color:#fff;text-shadow:0 1px 1.5px rgba(0,50,110,.65);pointer-events:none;white-space:nowrap}'
+    + '#adminBtn.ab-on{opacity:.6;border-color:rgba(10,20,26,.8);'
+    + 'background:radial-gradient(ellipse 70% 45% at 50% 88%,rgba(110,230,240,.85),rgba(110,230,240,0) 70%),radial-gradient(circle at 50% 40%,#3D4F5A 0%,#17242C 60%,#05090C 100%);'
+    + 'box-shadow:inset 0 -4px 10px rgba(90,220,235,.45),inset 0 3px 6px rgba(0,0,0,.6),0 4px 10px rgba(0,0,0,.4),0 0 0 3px rgba(63,207,210,.35)}'
+    + '#adminBtn.ab-on .ab-label{font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400;font-size:17px;letter-spacing:0;color:#9FF3F5;text-shadow:0 0 6px rgba(63,207,210,.7),0 1px 1px rgba(0,0,0,.6)}'
+    + '#adminBtn.ab-hide{display:none}'
+    + '@media print{#adminBtn{display:none!important}}';
+  function isOpen() { try { return o.open ? !!o.open() : document.body.classList.contains('admin'); } catch (e) { return false; } }
+  function isHidden() { try { return o.hide ? !!o.hide() : document.body.classList.contains('setup'); } catch (e) { return false; } }
+  function sync() {
+    if (!btn) return;
+    var on = isOpen();
+    btn.classList.toggle('ab-on', on);
+    btn.classList.toggle('ab-hide', isHidden());
+    var t = on ? '심' : 'charum', l = btn.querySelector('.ab-label');
+    if (l && l.textContent !== t) l.textContent = t;
+  }
+  function put(x) {
+    for (var k in (x || {})) o[k] = x[k];
+    if (!document.getElementById('abStyle')) {
+      var st = document.createElement('style'); st.id = 'abStyle'; st.textContent = CSS; document.head.appendChild(st);
+    }
+    btn = document.getElementById('adminBtn');
+    if (!btn) {
+      btn = document.createElement('button'); btn.id = 'adminBtn'; btn.type = 'button';
+      btn.setAttribute('aria-label', '교사 모드: 3초 동안 누르기');
+      btn.innerHTML = '<span class="ab-label" id="abLabel">charum</span>';
+      var s = document.currentScript;
+      if (s && s.parentNode && s.parentNode !== document.head) s.parentNode.insertBefore(btn, s); else document.body.appendChild(btn);
+    }
+    btn.style.setProperty('--ab-z', o.z);
+    sync(); setInterval(sync, 250);
+    return btn;
+  }
+  function hold(h) {
+    var x = {}; for (var k in h) x[k] = h[k];
+    var oo = x.open, oc = x.close;
+    x.open = function () { var r = oo && oo.apply(this, arguments); sync(); return r; };
+    x.close = function () { var r = oc && oc.apply(this, arguments); sync(); return r; };
+    window.AdminHold.bind(btn, x);
+  }
+  function tap(fn) {
+    btn.setAttribute('aria-label', '관리');
+    window.AdminHold.pad(btn);
+    btn.addEventListener('click', function (e) { fn(e); sync(); });
+  }
+  return { put: put, hold: hold, tap: tap, sync: sync, el: function () { return btn; } };
+})();
+</script><script>AdminButton.put({ z: 85 });</script>
+<script id="adminHold">
+/* 차름 공통 모듈: 관리 버튼 누르기(adminHold) — 원본은 common/adminHold.js. 앱 안의 <script id="adminHold">는 tools/sync-modules.py가 복사해 넣은 것이라 손으로 고치지 않는다.
+   버튼의 모양·색·자리는 앱마다(CSS), 누르는 동작만 여기서 한곳에.
+
+   AdminHold.pad(버튼)
+     눌리는 자리를 넓힘: 버튼에서 화면 구석까지, 안쪽으로도 조금(보이는 것은 그대로).
+     전자칠판은 화면 가장자리의 터치를 조금 어긋나게 잡아서 작은 버튼(43px)이 "눌러도 반응 없음"이 되곤 함(2026-11-11 선생님).
+   AdminHold.bind(버튼, {isOpen, canOpen, open, close, ms, unit, holding, bubble})
+     닫혀 있을 때: ms(3초) 동안 누르면 AdminGate.ask(open) — 왼쪽 위 점을 눌러야 열림.
+     열려 있을 때: 한 번 누르면 close().
+     isOpen()  관리 메뉴가 열려 있는지          canOpen()  지금 열어도 되는지(없으면 늘 됨)
+     unit      고리 진행(--p)을 적는 꼴: ''(0~1) 또는 '%'   holding  누르는 동안 버튼에 붙일 class
+     bubble    true면 이벤트를 위로 흘려보냄(앱이 화면 전체에서 듣는 것이 있을 때)
+     누르는 동안 터치가 아주 잠깐(GRACE) 끊겨도 처음으로 돌아가지 않고 이어짐(칠판이 긴 누름을 잠깐 놓칠 때). */
+window.AdminHold = (function () {
+  'use strict';
+  var GRACE = 250;
+  function pad(btn) {
+    if (!btn || btn.querySelector('.ah-pad')) return;
+    if (!document.getElementById('ahStyle')) {
+      var st = document.createElement('style'); st.id = 'ahStyle';
+      st.textContent = '.ah-pad{position:absolute;left:-16px;top:-16px;right:-60px;bottom:-60px;border-radius:0;background:transparent}';
+      document.head.appendChild(st);
+    }
+    var p = document.createElement('span'); p.className = 'ah-pad'; p.setAttribute('aria-hidden', 'true'); p.style.pointerEvents = 'auto';
+    btn.insertBefore(p, btn.firstChild);
+  }
+  function bind(btn, o) {
+    o = o || {}; pad(btn);
+    var MS = o.ms || 3000, unit = o.unit || '', raf = 0, t0 = 0, on = false, lost = 0, justOpened = false, ignoreUntil = 0;
+    function setP(p) { btn.style.setProperty('--p', unit === '%' ? (p * 100) + '%' : p); }
+    function stop() { on = false; clearTimeout(lost); lost = 0; cancelAnimationFrame(raf); setP(0); if (o.holding) btn.classList.remove(o.holding); }
+    function tick() {
+      if (!on) return;
+      var p = Math.min(1, (performance.now() - t0) / MS); setP(p);
+      if (p >= 1) { stop(); justOpened = true; window.AdminGate.ask(o.open); return; }
+      raf = requestAnimationFrame(tick);
+    }
+    btn.addEventListener('pointerdown', function (e) {
+      e.preventDefault(); if (!o.bubble) e.stopPropagation();
+      if (o.isOpen()) return;                       /* 닫기는 click에서 바로 */
+      if (o.canOpen && !o.canOpen()) return;
+      try { btn.setPointerCapture(e.pointerId); } catch (x) {}
+      if (on && lost) { clearTimeout(lost); lost = 0; return; }   /* 잠깐 끊겼다 다시 닿음 — 이어서 */
+      on = true; t0 = performance.now(); if (o.holding) btn.classList.add(o.holding);
+      cancelAnimationFrame(raf); raf = requestAnimationFrame(tick);
+    });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (ev) {
+      btn.addEventListener(ev, function () {
+        if (justOpened) { justOpened = false; ignoreUntil = performance.now() + 500; }
+        if (on && !lost) lost = setTimeout(stop, GRACE);
+      });
+    });
+    btn.addEventListener('click', function (e) {
+      if (!o.bubble) e.stopPropagation();
+      if (performance.now() < ignoreUntil) return;  /* 3초 눌러 연 직후 손을 뗄 때 생기는 click은 무시 */
+      if (o.isOpen()) o.close();
+    });
+    btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    return { cancel: stop };
+  }
+  return { pad: pad, bind: bind };
+})();
+</script>
+<script id="holdBubble">
+/* 차름 공통 모듈: 관리 버튼 — 누르는 동안 표시(holdBubble). 원본은 common/holdBubble.js. 앱 안의 <script id="holdBubble">는 tools/sync-modules.py가 복사해 넣은 것이라 손으로 고치지 않는다. */
+/* 관리 버튼을 3초 누르는 동안: (휴대폰·태블릿을 손가락으로 누를 때만) 버튼 조금 위(손가락에 가리지 않는 곳)에 투명한 아쿠아 원이 1초에 한 번씩 부드럽게 세 번 깜빡. 전자칠판·PC는 버튼 둘레 고리만. 손을 떼면 바로 사라짐 */
+(function(){
+  const btn = document.querySelector('#adminBtn, #aqua'); if (!btn) return;
+  const st = document.createElement('style');
+  st.textContent = '.hb-dot{position:fixed;width:40px;height:40px;border-radius:50%;pointer-events:none;z-index:2147483000;opacity:0;'
+    + 'background:radial-gradient(circle at 50% 40%,rgba(200,250,252,.75),rgba(120,225,232,.35) 60%,rgba(80,200,210,.2));'
+    + 'border:1.5px solid rgba(70,185,200,.55);box-shadow:0 0 10px rgba(130,230,238,.55)}';
+  document.head.appendChild(st);
+  const dot = document.createElement('div'); dot.className = 'hb-dot'; document.body.appendChild(dot);
+  let down = false, raf = 0, useDot = false;
+  const mobileOS = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const prog = () => { const v = getComputedStyle(btn).getPropertyValue('--p').trim(); const n = parseFloat(v) || 0; return /%$/.test(v) ? n / 100 : n; };
+  const hide = () => { dot.style.opacity = 0; btn.style.opacity = ''; };
+  const loop = () => {
+    const p = prog();
+    if (down && p > 0.01 && p < 1) {
+      const r = btn.getBoundingClientRect(), S = 40;
+      dot.style.left = Math.max(4, Math.min(innerWidth - S - 4, r.left + r.width / 2 - S / 2)) + 'px';
+      dot.style.top = Math.max(4, r.top - S - 34) + 'px';
+      btn.style.opacity = '.75';
+      if (!useDot) return void (raf = requestAnimationFrame(loop));
+      dot.style.opacity = (0.9 * Math.sin(Math.PI * ((p * 3) % 1))).toFixed(3);   /* 1초마다 한 번: 천천히 나타났다 사라짐 */
+    } else hide();
+    if (down) raf = requestAnimationFrame(loop); else hide();
+  };
+  btn.addEventListener('pointerdown', e => { useDot = e.pointerType !== 'mouse' && (mobileOS || Math.min(screen.width, screen.height) < 1040); down = true; cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); }, true);
+  const up = () => { down = false; cancelAnimationFrame(raf); hide(); };
+  ['pointerup', 'pointercancel', 'blur'].forEach(t => addEventListener(t, up, true));
+})();
+</script>
+<script id="adminGate">
+/* 차름 공통 모듈: 관리 버튼 — 왼쪽 위 점(adminGate). 원본은 common/adminGate.js. 앱 안의 <script id="adminGate">는 tools/sync-modules.py가 복사해 넣은 것이라 손으로 고치지 않는다. */
+/* 관리 메뉴 열기 2단계: 관리 버튼을 3초 누른 뒤, 왼쪽 위에 3초 동안 나타나는 작은 점을 눌러야 열림(학생이 보고 따라 하기 어렵게) */
+window.AdminGate = (function () {
+  const st = document.createElement('style');
+  st.textContent = '#agDot{position:fixed;left:18px;top:18px;width:62px;height:62px;border-radius:50%;z-index:2147483600;display:none;cursor:pointer;touch-action:none;'
+    + 'background:radial-gradient(circle at 50% 38%,rgba(210,252,253,.9),rgba(120,225,232,.55) 60%,rgba(70,190,205,.4));border:2px solid rgba(34,175,188,.75);box-shadow:0 0 10px rgba(120,225,232,.6)}'
+    + '#agDot svg{position:absolute;left:50%;top:50%;width:74px;height:74px;transform:translate(-50%,-50%) rotate(-90deg);pointer-events:none}'
+    + '#agDot circle{fill:none;stroke:#22AFBC;stroke-width:4;stroke-linecap:round}';
+  document.head.appendChild(st);
+  const dot = document.createElement('div'); dot.id = 'agDot'; dot.setAttribute('aria-label', '관리 열기');
+  dot.innerHTML = '<svg viewBox="0 0 74 74"><circle cx="37" cy="37" r="34"/></svg>';
+  document.body.appendChild(dot);
+  const ring = dot.querySelector('circle'), L = 2 * Math.PI * 34;
+  ring.style.strokeDasharray = L;
+  let cb = null, t0 = 0, raf = 0, WAIT = 3000;
+  const hide = () => { dot.style.display = 'none'; cancelAnimationFrame(raf); cb = null; };
+  const tick = () => { const p = (performance.now() - t0) / WAIT; if (p >= 1 || !cb) return hide(); ring.style.strokeDashoffset = L * p; raf = requestAnimationFrame(tick); };
+  let armed = false;
+  dot.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (!cb) return; armed = true; cancelAnimationFrame(raf); try { dot.setPointerCapture(e.pointerId); } catch (x) {} });
+  const done = e => { e.preventDefault(); e.stopPropagation(); if (!armed) return; armed = false; const f = cb; cb = null; setTimeout(() => { dot.style.display = 'none'; }, 60); if (f) f(); };
+  dot.addEventListener('pointerup', done); dot.addEventListener('pointercancel', done);   /* 전자칠판은 손을 뗄 때 pointercancel이 오기도 함 */
+  dot.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); });
+  return { ask(fn) { cb = fn; t0 = performance.now(); ring.style.strokeDashoffset = 0; dot.style.display = 'block'; cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); }, cancel: hide };
+})();
+</script>
+<script id="voiceKit">
+/* 차름 공통 모듈: 말하기 부품(voiceKit) — 원본은 common/voiceKit.js. 앱 안의 <script id="voiceKit">는 tools/sync-modules.py가 복사해 넣은 것이라 손으로 고치지 않는다.
+   앱마다 똑같이 복사해 쓰던 말하기의 밑바탕을 한곳에(2026-11-25). 무엇을 언제 말할지·소리 고르기·끊긴 말 다시 하기는 앱마다(말하는 차례가 앱마다 달라서).
+   VoiceKit.sha16(글)       미리 만든 목소리 파일 이름(문장 조각 SHA-1 앞 16자리 — media/voice/<묶음>/<이름>.mp3). https가 아니어도 됨(sha1Bytes로 셈)
+   VoiceKit.splitSay(글)    문장 조각으로 나눔(. ! ? , 뒤에서)
+   VoiceKit.pickKoVoice()   기기 한국어 목소리 가운데 가장 나은 것(프리미엄·향상·Google·유나 순)
+   VoiceKit.fsAsk()         전체 화면을 청할 때 부름(청하기가 실패하면 fsAsk(0)) — 말 끊김 막기(2026-10-25, 003에서 옮김): 전체 화면으로 바뀌는 동안(기기에 따라 소리가 끊기거나 잠깐 "안 보임")은
+   VoiceKit.fsBusy()        말을 시작하지 않음(청한 뒤 1.5초 안에 아직 안 바뀜, 또는 바뀐 지 0.6초 안이면 true)
+   VoiceKit.afterFull(fn)   바뀜이 끝나면(늦어도 2초) fn */
+window.VoiceKit = (function () {
+  'use strict';
+function sha1Bytes(msg){
+  const l=msg.length, w=[], H=[0x67452301,0xEFCDAB89,0x98BADCFE,0x10325476,0xC3D2E1F0];
+  const m=new Uint8Array(((l+9+63)>>6)<<6); m.set(msg); m[l]=0x80; const bl=l*8; const dv=new DataView(m.buffer); dv.setUint32(m.length-4,bl>>>0); dv.setUint32(m.length-8,Math.floor(bl/4294967296));
+  for(let i=0;i<m.length;i+=64){
+    for(let t=0;t<16;t++) w[t]=dv.getUint32(i+t*4);
+    for(let t=16;t<80;t++){ const x=w[t-3]^w[t-8]^w[t-14]^w[t-16]; w[t]=(x<<1)|(x>>>31); }
+    let [a,b,c,d,e]=H;
+    for(let t=0;t<80;t++){ const f=t<20?(b&c)|(~b&d):t<40?b^c^d:t<60?(b&c)|(b&d)|(c&d):b^c^d, k=t<20?0x5A827999:t<40?0x6ED9EBA1:t<60?0x8F1BBCDC:0xCA62C1D6;
+      const tmp=(((a<<5)|(a>>>27))+f+e+k+w[t])>>>0; e=d; d=c; c=(b<<30)|(b>>>2); b=a; a=tmp; }
+    H[0]=(H[0]+a)>>>0; H[1]=(H[1]+b)>>>0; H[2]=(H[2]+c)>>>0; H[3]=(H[3]+d)>>>0; H[4]=(H[4]+e)>>>0;
+  }
+  const out=new Uint8Array(20); const ov=new DataView(out.buffer); H.forEach((h,i)=>ov.setUint32(i*4,h)); return out;
+}
+async function sha16(t){ const u=new TextEncoder().encode(t); const d=window.crypto&&crypto.subtle?new Uint8Array(await crypto.subtle.digest('SHA-1',u)):sha1Bytes(u); return [...d].map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,16); }
+function splitSay(t){ return String(t||'').split(/(?<=[.!?,])\s+/).map(x=>x.trim()).filter(Boolean); }
+function pickKoVoice(){ const vs=('speechSynthesis' in window)?speechSynthesis.getVoices().filter(v=>v.lang&&v.lang.replace('_','-').toLowerCase().startsWith('ko')):[];
+  if(!vs.length) return null;
+  const score=v=>(/premium|프리미엄/i.test(v.name)?4:0)+(/enhanced|향상/i.test(v.name)?3:0)+(/google/i.test(v.name)?2:0)+(/yuna|유나/i.test(v.name)?1:0)+(v.localService?0.5:0);
+  return vs.sort((a,b)=>score(b)-score(a))[0]; }
+  var fsAskAt = 0, fsChangeAt = 0;
+  ['fullscreenchange', 'webkitfullscreenchange'].forEach(function (ev) { document.addEventListener(ev, function () { fsChangeAt = performance.now(); }); });
+  function fsAsk(t) { fsAskAt = t == null ? performance.now() : t; }   /* 청하기가 실패하면 fsAsk(0) */
+  function fsBusy() { var now = performance.now(); return (fsAskAt > fsChangeAt && now - fsAskAt < 1500) || (fsChangeAt > 0 && now - fsChangeAt < 600); }
+  function afterFull(fn) { var t0 = performance.now(); var chk = function () { if (performance.now() - t0 > 2000 || !fsBusy()) fn(); else setTimeout(chk, 100); }; chk(); }
+  return { sha1Bytes: sha1Bytes, sha16: sha16, splitSay: splitSay, pickKoVoice: pickKoVoice, fsAsk: fsAsk, fsBusy: fsBusy, afterFull: afterFull };
+})();
+</script>
+<script id="progBar">
+/* 차름 공통 모듈: 진행 표시(progBar) — 원본은 common/progBar.js. 앱 안의 <script id="progBar">는 tools/sync-modules.py가 복사해 넣은 것이라 손으로 고치지 않는다.
+   지침 3절: 학생 화면 맨 위 가운데, 숫자 없이 칸 막대(10칸 넘으면 이어진 막대). 칸·막대를 짜는 일만 여기서, 색·크기·자리는 앱 CSS 그대로(2026-11-25).
+   ProgBar.draw(넣을 곳, 모두, 한 것, 고를 것)
+     모두 ≤ max(10)이면 칸: <i class="d">(한 것) <i class="n">(지금) <i>(남은 것)
+     넘으면 이어진 막대: <b style="width:…%">  — 같은 막대를 다시 그리면 너비만 바꿈(부드럽게 늘어나게)
+   고를 것: tag 칸 태그('i')  done 한 칸 class('d')  now 지금 칸 class('n')  wrap 칸을 감쌀 span class('')
+            max 칸으로 그릴 최대(10, Infinity면 늘 칸)  bar 막대 틀(HTML, 안쪽 너비 줄 자리에 %W — 없으면 '<b style="width:%W%"></b>')
+            pct 막대 너비(없으면 (한 것+next)/모두)  next 지금 칸까지 채움(true/false)  min 막대 최소 너비%(0)
+            cellsClass / barClass  칸·막대일 때 넣을 곳에 붙일 class(주지 않으면 그대로) */
+window.ProgBar = (function () {
+  'use strict';
+  function draw(el, n, k, o) {
+    o = o || {};
+    if (!el) return;
+    var max = o.max == null ? 10 : o.max;
+    if (n <= max) {
+      var tag = o.tag || 'i', dn = o.done == null ? 'd' : o.done, nw = o.now == null ? 'n' : o.now, h = '';
+      for (var i = 0; i < n; i++) h += '<' + tag + (i < k ? ' class="' + dn + '"' : i === k ? ' class="' + nw + '"' : '') + '></' + tag + '>';
+      el.innerHTML = o.wrap ? '<span class="' + o.wrap + '">' + h + '</span>' : h;
+      if (o.cellsClass != null) el.className = o.cellsClass;
+      el.removeAttribute('data-pg');
+      return 'cells';
+    }
+    var p = o.pct != null ? o.pct : (k + (o.next ? 1 : 0)) / Math.max(1, n) * 100;
+    p = Math.max(o.min || 0, Math.min(100, Math.round(p)));
+    var tpl = o.bar || '<b style="width:%W%"></b>';
+    if (o.barClass != null) el.className = o.barClass;
+    if (el.getAttribute('data-pg') === tpl) {
+      var w = el.querySelector('[style*="width"]');
+      if (w) { w.style.width = p + '%'; return 'bar'; }
+    }
+    el.innerHTML = tpl.replace('%W', p);
+    el.setAttribute('data-pg', tpl);
+    return 'bar';
+  }
+  return { draw: draw };
+})();
+</script>
+<script>
+(() => {
+  'use strict';
+  const $ = q => document.querySelector(q), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+  const store = { get: k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+  const opt = Object.assign({ lv: '', ws: '0', snd: '1' }, store.get('webapp.days.opt')), saveOpt = () => store.set('webapp.days.opt', opt);
+
+  /* ══ 날짜 ══ 'YYYYMMDD' 글로 다룸 */
+  const two = n => (n < 10 ? '0' : '') + n, D = s => new Date(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8), 12), key = d => d.getFullYear() + two(d.getMonth() + 1) + two(d.getDate());
+  const FAKE = (location.search.match(/[?&]day=(\d{8})\b/) || [])[1];                     /* 시험용: ?day=20270104 */
+  const today = () => FAKE || key(new Date());
+  const add = (s, n) => { const d = D(s); d.setDate(d.getDate() + n); return key(d); }, gap = (a, b) => Math.round((D(b) - D(a)) / 864e5);
+  const Y = s => +s.slice(0, 4), M = s => +s.slice(4, 6), dd = s => +s.slice(6, 8), dow = s => D(s).getDay(), WD = '일월화수목금토', wd = s => WD[dow(s)] + '요일', md = s => M(s) + '월 ' + dd(s) + '일', dn = s => M(s) === M(now) ? dd(s) + '일' : md(s);   /* 달이 다르면 몇 월까지 */
+  const weekOf = s => { const a = add(s, -((dow(s) - opt.ws + 7) % 7)); return [0, 1, 2, 3, 4, 5, 6].map(i => add(a, i)); };
+  const first = s => s.slice(0, 6) + '01', addM = (s, n) => { const d = D(first(s)); d.setMonth(d.getMonth() + n); return key(d); }, len = s => gap(first(s), addM(s, 1)), gapM = (a, b) => (Y(b) - Y(a)) * 12 + M(b) - M(a);
+  let now = today();
+  const near = s => ({ '-1': '어제', 0: '오늘', 1: '내일' })[gap(now, s)] || '', nearM = s => ({ '-1': '지난달', 0: '이번 달', 1: '다음 달' })[gapM(now, s)] || '';
+
+  /* 빨간 날: 양력은 날마다 같고, 음력 명절은 표로(2026~2030). 토·일이나 다른 공휴일과 겹치면 대체공휴일.
+     2026년부터 노동절·제헌절도 공휴일. 선거일·임시공휴일은 넣지 않음(선생님이 '우리 반 일'에 적음) */
+  const LUNAR = { 2026: ['0217', '0524', '0925'], 2027: ['0207', '0513', '0915'], 2028: ['0127', '0502', '1003'], 2029: ['0213', '0520', '0922'], 2030: ['0203', '0509', '0912'] }, HOL = {};
+  function holidays(y) {
+    if (HOL[y]) return HOL[y]; const h = {}, put = (k, n) => { h[k] = h[k] ? h[k] + ' · ' + n : n; }, L = LUNAR[y], sub = [];
+    [['0101', '새해 첫날', 0], ['0301', '삼일절', 1], ['0501', '노동절', 1], ['0505', '어린이날', 1], ['0606', '현충일', 0], ['0717', '제헌절', 1], ['0815', '광복절', 1], ['1003', '개천절', 1], ['1009', '한글날', 1], ['1225', '성탄절', 1]].forEach(([k, n, s]) => { put(y + k, n); if (s) sub.push([y + k, y + k, 1]); });
+    if (L) { put(y + L[1], '부처님오신날'); sub.push([y + L[1], y + L[1], 1]); [[L[0], '설날'], [L[2], '추석']].forEach(([k, n]) => { const c = y + k; put(add(c, -1), n + ' 연휴'); put(c, n); put(add(c, 1), n + ' 연휴'); sub.push([add(c, -1), add(c, 1), 0]); }); }
+    sub.sort().forEach(([a, z, sat]) => { let hit = false; for (let d = a; d <= z; d = add(d, 1)) if (dow(d) === 0 || sat && dow(d) === 6 || h[d].includes(' · ')) hit = true; if (hit) { let d = add(z, 1); while (h[d] || dow(d) % 6 === 0) d = add(d, 1); h[d] = '대체공휴일'; } });
+    return HOL[y] = h;
+  }
+  const hol = s => holidays(Y(s))[s] || '', tone = s => dow(s) === 0 || hol(s) ? 'sun' : dow(s) === 6 ? 'sat' : '';
+  /* 우리 반 일 */
+  let evs = (store.get('webapp.days.events') || []).filter(e => e && /^\d{8}$/.test(e.d) && e.t && gap(e.d, now) < 400);
+  const evOf = s => evs.filter(e => e.d === s).map(e => e.t);
+
+  /* ══ 말 ══ */
+  const batchim = w => { const c = w.charCodeAt(w.length - 1) - 0xAC00; return c >= 0 && c < 11172 && c % 28 !== 0; }, nun = w => w + (batchim(w) ? '은' : '는'), be = (w, past) => w + (batchim(w) ? '이' : past ? '였' : '예') + (past ? batchim(w) ? '었어요.' : '어요.' : batchim(w) ? '에요.' : '요.');
+  const isDay = s => be(wd(s), s < now), tell = s => near(s) ? [nun(near(s)) + ' ' + md(s), isDay(s)] : [md(s) + '은', isDay(s)];
+  const tellEv = s => evOf(s).map(t => nun(near(s) || md(s)) + ' ' + be(t, s < now));
+
+  /* ══ 그리기 ══ */
+  const NS = 'http://www.w3.org/2000/svg';
+  function pen(cls, box, d, anim) { const s = document.createElementNS(NS, 'svg'); s.setAttribute('class', 'pen ' + cls + (anim ? ' draw' : '')); s.setAttribute('viewBox', box); s.setAttribute('preserveAspectRatio', 'none'); s.setAttribute('aria-hidden', 'true'); [].concat(d).forEach((x, i) => { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', x); p.setAttribute('pathLength', 1); if (anim && i) p.style.animationDelay = '.45s'; s.append(p); }); return s; }
+  const RINGS = ['M84 9C52-1 14 14 8 47C3 80 38 98 72 96C107 94 127 72 123 43C119 14 88 2 55 9', 'M46 7C15 15 1 42 8 66C16 92 52 99 82 94C113 88 128 62 121 36C113 9 74-1 38 11', 'M97 13C68-3 25 5 10 34C-2 62 20 91 58 96C96 100 126 78 124 48C122 22 100 5 66 5'];
+  const ring = (n, s, anim) => { if (!n.querySelector('.ring')) n.append(pen('ring', '0 0 130 100', RINGS[dd(s) % 3], anim)); };
+  const slash = n => n.append(pen('slash', '0 0 100 100', 'M4 93C30 68 62 35 97 8'));
+
+  /* 일력 한 장. kind: pad 걸려 있는 것 · torn 뜯어낸 것 · next 아직 안 온 것 */
+  function leaf(s, bare) {
+    const f = el('div', 'leaf'); f.append(el('span', 'mo', M(s) + '월'), el('b', 'no', dd(s)), el('span', 'wk', wd(s)));
+    const e = evOf(s).join(' · '), h = hol(s); if (!bare && (e || h)) f.append(el('span', 'ev' + (e ? '' : ' hol'), e || h)); return f;
+  }
+  function page(s, kind) { const p = el('div', 'pg ' + kind + ' ' + tone(s)); if (kind === 'pad') p.append(el('i', 'stp'), el('i', 'stp')); p.append(leaf(s)); return p; }
+  const kindOf = s => s < now ? 'torn' : s === now ? 'pad' : 'next';
+
+  /* 한 주. o: blank 비울 날 · what 'w'|'n' · plain 표시 없이 */
+  function strip(days, o) {
+    o = o || {}; const box = el('div', 'strip'), cell = {};
+    days.forEach((s, i) => {
+      const c = cell[s] = el('button', 'c ' + tone(s) + (s < now ? ' past' : s === now ? ' today' : '')), w = el('span', 'w'), n = el('span', 'n'), b = el('u'), nr = near(s), nb = el('b', '', dd(s)); c.dataset.d = s; c.setAttribute('aria-label', md(s) + ' ' + wd(s));
+      if (nr) c.append(el('i', 'nr', nr)); w.append(wd(s)[0], el('s', '', '요일')); b.append(nb, el('s', '', '일')); n.append(b);
+      if (o.blank === s) { const x = o.what === 'w' ? w : n; x.textContent = ''; x.classList.add('blank'); c.removeAttribute('aria-label'); }
+      c.append(w); if (days.some(x => dd(x) === 1)) c.append(el('em', 'm1', i === 0 || dd(s) === 1 ? M(s) + '월' : '')); c.append(n); if (!o.plain) { if (s === now) ring(b, s); else if (s < now) slash(nb); }
+      const e = evOf(s).join(' · '), h = hol(s); if (!o.plain) c.append(el('span', 'ev' + (e ? '' : ' hol'), e || h)); box.append(c);
+    });
+    return { box, cell };
+  }
+  const heads = g => weekOf(now).forEach(s => g.append(el('div', 'h ' + (dow(s) === 0 ? 'sun' : dow(s) === 6 ? 'sat' : ''), WD[dow(s)])));
+  function dayCell(s, plain) {
+    const c = el('button', 'd ' + tone(s) + (s < now ? ' past' : '')), n = el('span', 'n'), b = el('b', '', dd(s)); c.dataset.d = s; c.setAttribute('aria-label', md(s) + ' ' + wd(s)); n.append(b); c.append(n);
+    if (!plain) { if (s === now) ring(b, s); else if (s < now) slash(b); const e = evOf(s).join(' · '), h = hol(s); if (e || h) c.append(el('span', 'ev' + (e ? '' : ' hol'), e || h)); } return c;
+  }
+  /* 한 달. o: plain 표시 없이 · blank 몇 월 비움 */
+  function month(s, o) {
+    o = o || {}; const a = first(s), n = len(s), lead = (dow(a) - opt.ws + 7) % 7, box = el('div', 'cal'), t = el('div', 'ct'), g = el('div', 'cg'), cell = {}, tt = el('b', 'tt' + (o.blank ? ' blank' : ''), o.blank ? '\u00a0' : M(s) + '월');
+    box.style.setProperty('--rows', Math.ceil((lead + n) / 7)); t.append(tt, el('small', 'yy', Y(s) + '년')); heads(g);
+    for (let i = 0; i < lead; i++) g.append(el('div', 'd'));
+    for (let i = 0; i < n; i++) { const d = add(a, i), c = cell[d] = dayCell(d, o.plain); if ((lead + i) % 7 === 0) c.classList.add('r'); g.append(c); }
+    for (let i = (lead + n) % 7; i && i < 7; i++) g.append(el('div', 'd'));
+    box.append(t, g); return { box, cell, tt };
+  }
+  /* 몇 주 후: 오늘이 든 주(앞에 한 주 더)부터 3주 뒤까지 이어 붙임 */
+  function long() {
+    const w0 = weekOf(now), from = M(add(w0[0], -1)) === M(now) ? add(w0[0], -7) : w0[0], rows = gap(from, w0[0]) / 7 + 4, box = el('div', 'cal long'), g = el('div', 'cg'), cell = {}; box.style.setProperty('--rows', rows);
+    g.append(el('div', 'h g')); heads(g);
+    for (let r = 0; r < rows; r++) {
+      const w = weekOf(add(from, r * 7)), up = gapM(now, w[0]) > 0, lab = el('div', 'g' + (up ? ' next' : '') + (up && dd(w[0]) <= 7 ? ' t' : ''), up ? dd(w[0]) <= 7 ? M(w[0]) + '월' : '' : r === 0 ? M(now) + '월' : ''); g.append(lab);
+      w.forEach((s, i) => { const c = cell[s] = dayCell(s, true); if (!i) c.classList.add('r'); if (gapM(now, s) < 0) { c.style.visibility = 'hidden'; } if (gapM(now, s) > 0) { c.classList.add('next'); if (dd(s) <= 7) c.classList.add('t'); if (dd(s) === 1 && i) { c.classList.add('l'); c.prepend(el('em', 'mt', M(s) + '월')); } } g.append(c); });
+    }
+    box.append(g); return { box, cell };
+  }
+
+  /* ══ 보기 화면 ══ */
+  let view = 'day', day = now;
+  const pane = $('#pane'), hd = (a, b) => { const h = $('#hd'); h.textContent = ''; if (a) h.append(el('b', '', a)); h.append(b); };
+  function show(w) { ['main', 'set'].forEach(k => $('#' + k).hidden = k !== w); document.body.classList.toggle('setup', w === 'set'); if (w === 'main') scrollTo(0, 0); }
+  function draw() {
+    pane.textContent = ''; document.querySelectorAll('#mode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === view));
+    $('#hint1').textContent = { day: '옆으로 밀면 다른 날이 나옵니다.', week: '옆으로 밀면 다른 주가 나옵니다.', month: '옆으로 밀면 다른 달이 나옵니다.' }[view];
+    if (view === 'day') {
+      hd(near(day), md(day) + ' ' + wd(day)); const t = el('div', 'trio');
+      [-1, 0, 1].forEach(i => { const s = add(day, i), v = el('div', 'slot' + (i ? '' : ' mid')), p = page(s, kindOf(s)); v.dataset.d = p.dataset.d = s; v.append(el('span', 'nr', near(s)), p); t.append(v); }); pane.append(t);
+    } else if (view === 'week') {
+      const w = weekOf(day), k = Math.round(gap(weekOf(now)[0], w[0]) / 7); hd(({ '-1': '지난주', 0: '이번 주', 1: '다음 주' })[k] || '', md(w[0]) + ' ~ ' + (M(w[0]) === M(w[6]) ? dd(w[6]) + '일' : md(w[6]))); pane.append(strip(w).box);
+    } else { hd(nearM(day), Y(day) + '년 ' + M(day) + '월'); pane.append(month(day).box); }
+  }
+  const shift = n => view === 'day' ? add(day, n) : view === 'week' ? add(day, n * 7) : gapM(now, addM(day, n)) ? addM(day, n) : now;
+  const still = matchMedia('(prefers-reduced-motion:reduce)'), moveX = (e, x, ms, o) => { e.style.transition = ms ? `transform ${ms}ms ease-out,opacity ${ms}ms` : 'none'; e.style.transform = x ? `translateX(${x}px)` : ''; e.style.opacity = o == null ? '' : o; };
+  const nap = ms => new Promise(f => setTimeout(f, ms)); let sliding = false;
+  async function turn(n) {
+    if (sliding) return; sliding = true; hush();
+    try {
+      if (still.matches) { day = shift(n); draw(); }
+      else if (view === 'day') {                                                             /* 종이가 한 자리씩 옮겨 감: 오늘이 어제 자리로 */
+        const old = {}; pane.querySelectorAll('.slot').forEach(v => old[v.dataset.d] = v.querySelector('.leaf').getBoundingClientRect()); moveX(pane, 0); day = shift(n); draw();
+        pane.querySelectorAll('.slot').forEach(v => { const z = v.querySelector('.leaf').getBoundingClientRect(), a = old[v.dataset.d]; v.style.transformOrigin = '50% 100%'; if (a) { const k = a.width / z.width; v.style.transform = `translate(${a.left + a.width / 2 - z.left - z.width / 2}px,${a.bottom - z.bottom}px) scale(${k})`; } else { v.style.transform = `translateX(${n * z.width}px)`; v.style.opacity = 0; } });
+        void pane.offsetWidth; pane.querySelectorAll('.slot').forEach(v => { v.style.transition = 'transform .38s cubic-bezier(.3,.1,.25,1),opacity .38s'; v.style.transform = ''; v.style.opacity = ''; }); await nap(390);
+      } else { const W = innerWidth; moveX(pane, -n * W * .6, 170, 0); await nap(170); day = shift(n); draw(); moveX(pane, n * W * .35, 0, 0); void pane.offsetWidth; moveX(pane, 0, 200); await nap(200); }
+    } finally { moveX(pane, 0, 0); sliding = false; }
+    if (!store.get('webapp.days.slid')) { store.set('webapp.days.slid', 1); $('#hint1').hidden = true; }
+  }
+  $('#hint1').hidden = !!store.get('webapp.days.slid');
+  let dr = null; const mainEl = $('#main');
+  mainEl.addEventListener('touchstart', e => { const t = e.touches[0]; dr = e.touches.length === 1 && !sliding && !S.admin && t.clientX > 20 && t.clientX < innerWidth - 20 && !e.target.closest('.bigbtn,.mode') ? { x: t.clientX, y: t.clientY, t: Date.now() } : null; }, { passive: true });
+  mainEl.addEventListener('touchmove', e => {
+    if (!dr) return; const x = e.touches[0].clientX - dr.x, y = e.touches[0].clientY - dr.y;
+    if (!dr.on) { if (Math.abs(y) > 12 && Math.abs(y) > Math.abs(x)) { dr = null; return; } if (Math.abs(x) < 12 || Math.abs(x) < Math.abs(y) * 1.3) return; dr.on = true; }
+    if (e.cancelable) e.preventDefault();                                                  /* 밀고 난 바로 다음 누름이 먹지 않는 일을 막음 */
+    if (!still.matches) moveX(pane, x, 0);
+  }, { passive: false });
+  const letGo = e => { if (!dr || !dr.on) { dr = null; return; } const x = e.changedTouches[0].clientX - dr.x, fast = Math.abs(x) / (Date.now() - dr.t) > .4; dr = null; if (e.type === 'touchend' && (Math.abs(x) > Math.min(110, innerWidth * .2) || fast && Math.abs(x) > 30)) turn(x < 0 ? 1 : -1); else moveX(pane, 0, 160); };
+  mainEl.addEventListener('touchend', letGo, { passive: true }); mainEl.addEventListener('touchcancel', letGo, { passive: true });
+  $('#pv').onclick = () => turn(-1); $('#nx').onclick = () => turn(1);
+  addEventListener('keydown', e => { if (mainEl.hidden || !$('#act').hidden || S.admin) return; if (e.key === 'ArrowRight') turn(1); if (e.key === 'ArrowLeft') turn(-1); });
+  $('#mode').onclick = e => { const v = e.target.dataset.v; if (!v || v === view) return; if (sliding) { setTimeout(() => e.target.click(), 150); return; } hush(); view = v; day = now; draw(); };
+  /* 날짜를 누르면 읽어 줌 */
+  pane.addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (!b || S.admin || sliding) return; const s = b.dataset.d; say([tell(s).join(' '), ...tellEv(s)]); pane.querySelectorAll('.now').forEach(x => x.remove()); if (s !== now && view !== 'day') { const r = pen('ring now', '0 0 130 100', RINGS[dd(s) % 3], true); r.style.stroke = '#8a9a98'; (b.querySelector('.n u') || b.querySelector('.n b')).append(r); } });
+  setInterval(() => { if (today() !== now && $('#act').hidden && !S.admin) { now = today(); day = now; if (!mainEl.hidden) draw(); else openSet(); } }, 20000);
+
+  /* ══ 아침 활동 ══ */
+  const S = { run: 0, admin: false, timers: [], gen: 0, q: [], i: 0 };
+  const box = $('#box'), shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  function later(fn, ms) { const run = S.run; S.timers.push(setTimeout(() => { if (run === S.run && !S.admin) fn(); }, ms)); }
+  const calm = () => { S.timers.forEach(clearTimeout); S.timers = []; }, stop = () => { S.run++; calm(); hush(); const f = $('#fly'); if (f) f.remove(); };
+  let voice = null; if (window.speechSynthesis) speechSynthesis.onvoiceschanged = () => { voice = null; };
+  function hush() { S.gen++; if (window.speechSynthesis) speechSynthesis.cancel(); }
+  function say(text, done) {
+    hush(); const list = [].concat(text), run = S.run, gen = S.gen, ok = () => run === S.run && gen === S.gen && !S.admin;
+    const one = i => {
+      if (!ok()) return; if (i >= list.length) { if (done) done(); return; }
+      const t = list[i].replace(/\u00a0/g, ' '); let end = false; const next = () => { if (end || !ok()) return; end = true; later(() => one(i + 1), 320); };
+      if (opt.snd === '0' || !window.speechSynthesis) { later(next, 500 + t.length * 110); return; }
+      later(next, 2600 + t.length * 300);                                                    /* 끝 알림이 오지 않는 기기 대비 */
+      const u = new SpeechSynthesisUtterance(t); u.lang = 'ko-KR'; u.rate = .9; voice = voice || VoiceKit.pickKoVoice(); if (voice) u.voice = voice; u.onend = u.onerror = next; speechSynthesis.speak(u);
+    };
+    if (VoiceKit.fsBusy()) VoiceKit.afterFull(() => one(0)); else one(0);
+  }
+  /* 전자칠판: 60px 안에서 떼거나 pointercancel이어도 누름 */
+  function onTap(e, fn) {
+    let x = 0, y = 0, dn = false; e.addEventListener('pointerdown', v => { dn = true; x = v.clientX; y = v.clientY; });
+    const up = v => { if (!dn) return; dn = false; if (v.type === 'pointercancel' || Math.hypot(v.clientX - x, v.clientY - y) < 60) fn(v); };
+    e.addEventListener('pointerup', up); e.addEventListener('pointercancel', up); e.addEventListener('click', v => { v.preventDefault(); if (v.detail === 0) fn(v); });
+  }
+  const setAsk = (q, L) => { q.textContent = ''; [].concat(L).forEach(x => q.append(el('span', '', x))); };
+  /* 화면 틀. kind: stack 위아래(한 주) · beside 달력 옆에 물음 */
+  function frame(kind, L, stage) {
+    box.textContent = ''; const s = el('div', 'step ' + kind), q = el('p', 'ask'), pk = el('div', 'picks'), st = el('div', 'stage'); setAsk(q, L); st.append(stage); if (kind === 'stack') { st.style.width = '100%'; s.append(q, st, pk); } else { const t = el('div', 'talk'); t.append(q, pk); s.append(st, t); } box.append(s); return { s, q, pk, st };
+  }
+  function begin(lv, skip) {
+    stop(); S.admin = false; document.body.classList.remove('admin'); now = today(); $('#act').hidden = false; VoiceKit.fsAsk();
+    const R = document.documentElement, rq = R.requestFullscreen || R.webkitRequestFullscreen; if (rq && !document.fullscreenElement && !document.webkitFullscreenElement) { try { const p = rq.call(R); if (p && p.catch) p.catch(() => VoiceKit.fsAsk(0)); } catch (e) { VoiceKit.fsAsk(0); } } else VoiceKit.fsAsk(0);
+    S.q = (skip ? [] : [flip]).concat(LV[lv]()); S.i = 0; run();
+  }
+  function run() { const p = $('#prog'); if (S.i >= S.q.length) { p.hidden = true; end(); return; } p.hidden = false; ProgBar.draw(p, S.q.length, S.i, { cellsClass: '', barClass: 'bar' }); S.q[S.i](); }
+  const next = () => { S.i++; run(); };
+  function home() { stop(); S.q = []; $('#act').hidden = true; box.textContent = ''; now = today(); view = 'day'; day = now; show('main'); draw(); }
+
+  /* 정답 자리: 바로 앞(어제 한 것까지)과 같은 자리는 피함 */
+  function place(ans, others) { const n = others.length + 1, last = store.get('webapp.days.slot'), can = [...Array(n).keys()].filter(i => n < 2 || i !== last), i = can[Math.random() * can.length | 0], L = shuffle(others); L.splice(i, 0, ans); if (n > 1) store.set('webapp.days.slot', i); return L; }
+  /* 카드 고르기 → 빈칸으로 */
+  function askPick(f, o) {
+    let done = false; const L = place(o.ans, o.others || []), one = L.length === 1, ask = [o.ask.join(' '), one ? '눌러 봐요.' : null].filter(Boolean), els = L.map(t => { const c = el('button', 'pick fade', t); f.pk.append(c); onTap(c, () => { if (done || S.admin || t !== o.ans || !c.classList.contains('in')) return; done = true; calm(); fly(c, o.blank, () => { o.fill(); setAsk(f.q, o.after); say(o.after.join(' '), () => later(next, 1100)); }); }); return c; });
+    later(() => say(o.ask.join(' '), () => { els.forEach(c => c.classList.add('in')); if (one) later(() => say('눌러 봐요.'), 600); later(() => say(ask), 8600); later(() => els[L.indexOf(o.ans)].classList.add('hint'), 16600); }), 500);
+  }
+  function fly(c, to, done) {
+    const a = c.getBoundingClientRect(), z = to.getBoundingClientRect(), g = c.cloneNode(true), k = Math.min(z.width / a.width, z.height / a.height); g.id = 'fly'; g.className = 'pick in'; g.style.cssText = `left:${a.left}px;top:${a.top}px;width:${a.width}px;height:${a.height}px;min-width:0`; document.body.append(g); c.style.visibility = 'hidden';
+    [...c.parentNode.children].forEach(x => { x.classList.remove('in', 'hint'); }); hush();
+    requestAnimationFrame(() => requestAnimationFrame(() => g.style.transform = `translate(${z.left + (z.width - a.width * k) / 2 - a.left}px,${z.top + (z.height - a.height * k) / 2 - a.top}px) scale(${k})`)); later(() => { g.remove(); done(); }, 640);
+  }
+  /* 달력에서 찾아 누르기. lane: 8초 뒤 좁혀 줄 칸 */
+  function askTap(f, o) {
+    let done = false; Object.keys(o.cell).forEach(s => onTap(o.cell[s], () => { if (done || S.admin || s !== o.ans) return; done = true; calm(); hush(); f.st.classList.remove('dim'); o.cell[s].classList.remove('hint'); ring(o.cell[s].querySelector('.n u') || o.cell[s].querySelector('.n b'), s, true); if (o.on) o.on(); setAsk(f.q, o.after); later(() => say(o.said || o.after.join(' '), () => later(next, o.rest || 1200)), 250); }));
+    later(() => say(o.say || o.ask.join(' ')), 500);
+    later(() => { say(o.say || o.ask.join(' ')); o.lane.forEach(s => o.cell[s] && o.cell[s].classList.add('lane')); f.st.classList.add('dim'); }, 10000); later(() => o.cell[o.ans].classList.add('hint'), 18000);
+  }
+
+  /* ── 여는 장면: 어제 종이를 넘기면 오늘 ── */
+  function flip() {
+    box.textContent = ''; const y = add(now, -1), t = add(now, 1), s = el('div', 'step stack flip'), q = el('p', 'ask'), tr = el('div', 'trio'), mk = (n, c, d, k) => { const v = el('div', 'slot ' + c), l = el('span', 'nr', n), h = el('div', 'hold'); h.append(page(d, k)); v.append(l, h); tr.append(v); return { v, l, h }; };
+    const L = mk('어제', 'off', y, 'torn'), C = mk('어제', 'mid', now, 'pad'), R = mk('내일', 'off', t, 'next'), pad = C.h.firstChild, over = el('div', 'over pg ' + tone(y)); over.append(leaf(y));
+    const bind = el('div', 'bindtop pg pad'); bind.style.cssText = '--w:var(--p);filter:none'; bind.append(el('i', 'stp'), el('i', 'stp')); bind.classList.add('only'); C.h.append(over, bind); s.append(q, tr); box.append(s); void pad;
+    setAsk(q, tell(y)); let gone = false, p = null; const peek = () => { over.classList.remove('peek'); void over.offsetWidth; over.classList.add('peek'); }, lift = x => { over.style.transform = `translate(${x}px,${Math.abs(x) * .06}px) rotate(${x * .02}deg)`; };
+    const tear = () => {
+      if (gone || S.admin) return; gone = true; calm(); hush(); over.classList.remove('peek'); over.firstChild.classList.add('torn'); const a0 = over.style.transform; over.style.transform = ''; const a = over.getBoundingClientRect(), z = L.h.getBoundingClientRect(); over.style.transform = a0; void over.offsetWidth; over.classList.add('go'); C.l.classList.add('off'); q.style.visibility = 'hidden';
+      over.style.transform = `translate(${z.left - a.left}px,${z.top - a.top}px) scale(${z.width / a.width}) rotate(-1.4deg)`; later(() => { C.l.textContent = '오늘'; C.l.classList.remove('off'); setAsk(q, tell(now)); q.style.visibility = ''; say([tell(now).join(' '), ...tellEv(now)], () => later(() => { R.v.classList.remove('off'); setAsk(q, tell(t)); say([tell(t).join(' '), ...tellEv(t)], () => later(next, 1300)); }, 700)); }, 820);
+      later(() => { L.v.style.transition = 'none'; L.v.classList.remove('off'); over.remove(); }, 860);
+    };
+    over.addEventListener('pointerdown', e => { if (gone || S.admin) return; p = { x: e.clientX, y: e.clientY }; over.classList.remove('peek'); try { over.setPointerCapture(e.pointerId); } catch (x) {} });
+    over.addEventListener('pointermove', e => { if (!p || gone) return; const x = e.clientX - p.x; if (Math.abs(x) > 8) { p.m = true; over.firstChild.classList.add('torn'); lift(x); } });
+    const up = e => { if (!p || gone) return; const x = e.clientX - p.x, y1 = e.clientY - p.y, m = p.m; p = null; if (!m || Math.hypot(x, y1) > Math.min(110, over.offsetWidth * .25)) tear(); else { over.firstChild.classList.remove('torn'); over.style.transition = 'transform .2s'; over.style.transform = ''; setTimeout(() => { over.style.transition = ''; }, 210); } };
+    over.addEventListener('pointerup', up); over.addEventListener('pointercancel', up);
+    later(() => say([tell(y).join(' '), ...tellEv(y)], () => { if (gone) return; setAsk(q, '한 장 넘겨요.'); say('한 장 넘겨요.'); peek(); later(() => { say('한 장 넘겨요.'); peek(); }, 8000); later(peek, 12000); later(() => { say('한 장 넘겨요.'); peek(); }, 16000); }), 500);
+  }
+
+  /* ── 수준마다 문제 ── */
+  const wk = s => wd(s), pickW = (s, w) => shuffle(w.filter(x => x !== s)).slice(0, 2).map(wk), fillW = (c, s) => () => { const w = c.querySelector('.w'); w.classList.remove('blank'); w.append(wd(s)[0], el('s', '', '요일')); }, odd = () => Math.abs(gap('20260104', now)) % 2;
+  const qWeekday = (s, many) => () => {
+    const w = weekOf(s), T = strip(w, { plain: true, blank: s, what: 'w' }), a = [nun(near(s)) + ' ' + be(dn(s), s < now), '무슨 요일이' + (s < now ? '었어요?' : '에요?')], f = frame('stack', a, T.box);
+    askPick(f, { ask: a, ans: wd(s), others: many ? pickW(s, w) : [], blank: T.cell[s].querySelector('.w'), fill: fillW(T.cell[s], s), after: [nun(near(s)) + ' ' + isDay(s)] });
+  };
+  const LV = {
+    1: () => [qWeekday(now), () => {
+      const T = strip(weekOf(now), { plain: true, blank: now, what: 'n' }), a = ['오늘은 ' + isDay(now), '며칠이에요?'], f = frame('stack', a, T.box), n = T.cell[now].querySelector('.n');
+      askPick(f, { ask: a, ans: dd(now) + '일', blank: n, fill: () => { n.classList.remove('blank'); const b = el('u'); b.append(el('b', '', dd(now)), el('s', '', '일')); n.append(b); ring(b, now, true); }, after: ['오늘은 ' + dd(now) + '일이에요.'] });
+    }],
+    2: () => {
+      const w = weekOf(now), can = [add(now, -1), add(now, 1)].filter(s => w.includes(s)), other = can.length > 1 ? can[odd()] : can[0], last = store.get('webapp.days.seek');
+      let far = w.filter(s => dow(s) && !near(s)); if (far.length > 1) far = far.filter(s => dow(s) !== last); const s = far[Math.random() * far.length | 0];
+      return [qWeekday(now, 1), qWeekday(other, 1), () => {
+        store.set('webapp.days.seek', dow(s)); const T = strip(w, { plain: true }), a = ['이번 주 ' + nun(wd(s)), '며칠이에요?'.replace('이에요', s < now ? '이었어요' : '이에요')], f = frame('stack', a, T.box);
+        askTap(f, { ask: a, say: [a.join(' '), wd(s) + '을 찾아요.'], cell: T.cell, ans: s, lane: [s, ...shuffle(w.filter(x => x !== s)).slice(0, 2)], after: [nun(wd(s)) + ' ' + be(dn(s), s < now)] });
+      }];
+    },
+    3: () => [() => {
+      const T = month(now, { plain: true, blank: true }), a = ['이번 달은', '몇 월이에요?'], f = frame('beside', a, T.box);
+      askPick(f, { ask: a, ans: M(now) + '월', others: [M(addM(now, -1)) + '월', M(addM(now, 1)) + '월'], blank: T.tt, fill: () => { T.tt.classList.remove('blank'); T.tt.textContent = M(now) + '월'; }, after: ['이번 달은', M(now) + '월이에요.'] });
+    }, () => {
+      const T = month(now, { plain: true }), a = ['오늘은', md(now) + '이에요.', '찾아봐요.'], f = frame('beside', a, T.box);
+      askTap(f, { ask: a, say: ['오늘은 ' + md(now) + '이에요.', '달력에서 찾아봐요.'], cell: T.cell, ans: now, lane: weekOf(now), after: ['오늘은', md(now), isDay(now)] });
+    }, months],
+    4: () => { const last = store.get('webapp.days.weeks'), k = shuffle([1, 2, 3].filter(x => x !== last))[0]; return [weeks(1, 1), weeks(2), weeks(3), weeks(k, 0, 1)]; }
+  };
+  function months() {
+    const prev = addM(now, -1), nx = addM(now, 1), aim = odd() ? prev : nx, w = el('div', 'months'), past = aim < now, C = {};
+    [prev, first(now), nx].forEach((s, i) => { const v = el('div', 'slot' + (i === 1 ? ' mid' : '')), T = month(s, { plain: true }); T.box.querySelectorAll('button').forEach(b => { b.tabIndex = -1; }); v.append(el('div', 'nr', nearM(s)), T.box); v.style.opacity = i === 1 ? 1 : 0; w.append(v); C[s] = { v, T }; });
+    const line = s => nun(nearM(s)) + ' ' + be(M(s) + '월', s < first(now)), f = frame('stack', line(first(now)), w);
+    const look = (L, done) => { if (!L.length) return done(); C[L[0]].v.style.opacity = 1; setAsk(f.q, line(L[0])); say(line(L[0]), () => later(() => look(L.slice(1), done), 700)); };
+    later(() => look([first(now), prev, nx], () => {
+      const t = C[aim].T.tt, a = [nun(nearM(aim)), past ? '몇 월이었어요?' : '몇 월이에요?']; t.classList.add('blank'); t.textContent = '\u00a0'; setAsk(f.q, a.join(' '));
+      askPick(f, { ask: a, ans: M(aim) + '월', others: [M(past ? nx : prev) + '월', M(now) + '월'], blank: t, fill: () => { t.classList.remove('blank'); t.textContent = M(aim) + '월'; }, after: [line(aim)] });
+    }), 600);
+  }
+  /* k주 후. lead: 화살표를 미리 보여 줌 · again: 앞의 표시 없이 다시 찾기 */
+  const weeks = (k, lead, again) => () => {
+    const T = long(), K = k + '주\u00a0후', a = [K + '는', '며칠이에요?'], f = frame('beside', a, T.box), at = j => add(now, 7 * j), aim = at(k), num = s => T.cell[s].querySelector('.n');
+    const mark = (j, anim) => { const c = T.cell[at(j)]; num(at(j)).classList.add('up'); c.append(el('span', 'k', j ? j + '주 후' : '오늘')); ring(num(at(j)).querySelector('b'), at(j), anim); }, hop = (j, anim) => T.cell[at(j)].append(pen('hop', '0 0 40 100', ['M5 4C36 24 38 66 9 95', 'M34 86L8 96L6 75'], anim));
+    mark(0); if (!again) for (let j = 1; j < k; j++) { mark(j); hop(j - 1); } if (lead) later(() => hop(0, true), 1800); if (again) store.set('webapp.days.weeks', k);
+    const over = gapM(now, aim) > 0, ev = evOf(aim).map(t => nun(t) + ' ' + K + '예요.'), after = [K + '는', md(aim), isDay(aim)];
+    askTap(f, { ask: a, say: again ? [K + '를 다시 찾아봐요.'] : lead ? [a.join(' '), '한 칸 아래를 봐요.'] : a.join(' '), cell: T.cell, ans: aim, lane: Object.keys(T.cell).filter(s => dow(s) === dow(now)), after: ev.length ? after.concat(ev) : after, rest: 1500,
+      said: [after.join(' '), ...(over && (k === 1 || M(at(k - 1)) === M(now)) && !again ? ['다음 달이에요.'] : []), ...ev],
+      on: () => { mark(k, true); if (again) { for (let j = 0; j < k; j++) hop(j, true); } else if (!lead || !T.cell[now].querySelector('.hop')) hop(k - 1, true); } });
+    if (again) setAsk(f.q, [K + '를', '다시 찾아봐요.']);
+  };
+  function end() {
+    if (window.Usage) Usage.done(); box.textContent = ''; const s = el('div', 'step end'), r = el('div'), q = el('p', 'ask'), b = el('button', 'bigbtn', '처음으로'); setAsk(q, ['오늘은', md(now), isDay(now)]); tellEv(now).forEach(t => q.append(el('span', 'sm', t))); r.append(q, b); s.append(page(now, 'pad'), r); box.append(s); onTap(b, () => { if (!S.admin) home(); }); later(() => say([tell(now).join(' '), ...tellEv(now)]), 600);
+  }
+
+  /* ══ 관리 메뉴 ══ */
+  function setAdmin(v) { S.admin = v; document.body.classList.toggle('admin', v); if (v) { calm(); hush(); const f = $('#fly'); if (f) f.remove(); const x = document.exitFullscreen || document.webkitExitFullscreen; if (x && (document.fullscreenElement || document.webkitFullscreenElement)) { try { const q = x.call(document); if (q && q.catch) q.catch(() => {}); } catch (e) {} } } else $('#help').classList.remove('open'); }
+  function resume() { setAdmin(false); if ($('#act').hidden) return; stop(); run(); }
+  $('#dock').addEventListener('click', e => { const a = (e.target.closest('button') || { dataset: {} }).dataset.a; if (!a) return; if (a === 'resume') resume(); else if (a === 'help') $('#help').classList.toggle('open'); else if (a === 'home') { setAdmin(false); home(); } else if (a === 'setup') { setAdmin(false); stop(); $('#act').hidden = true; openSet(); } else { setAdmin(false); begin(a, true); } });
+  AdminButton.hold({ isOpen: () => S.admin, canOpen: () => !document.body.classList.contains('setup'), open: () => setAdmin(true), close: resume });
+  $('#go').onclick = () => begin(opt.lv || '1');
+
+  /* ══ 설정 ══ */
+  function openSet() {
+    show('set'); now = today(); $('#chk').textContent = ''; $('#chk').append('이 기기의 오늘은 ', el('b', '', Y(now) + '년 ' + md(now) + ' ' + wd(now)), '입니다. 다르면 기기의 날짜를 맞춰 주세요.');
+    document.querySelectorAll('#set .opt').forEach(b => { const v = opt[b.parentNode.dataset.k] === b.dataset.v; b.classList.toggle('on', v); b.setAttribute('aria-pressed', v); }); $('#setGo').disabled = false; listEv(); if (!$('#evD').value) $('#evD').value = now.replace(/(....)(..)(..)/, '$1-$2-$3');
+  }
+  $('#set').addEventListener('click', e => { const b = e.target.closest('.opt'); if (!b) return; opt[b.parentNode.dataset.k] = b.dataset.v; saveOpt(); openSet(); });
+  function listEv() { const u = $('#evs'); u.textContent = ''; evs.sort((a, b) => a.d < b.d ? -1 : 1).filter(e => e.d >= now).forEach(e => { const li = el('li'), x = el('button', '', '지우기'); x.setAttribute('aria-label', md(e.d) + ' ' + e.t + ' 지우기'); x.onclick = () => { evs = evs.filter(z => z !== e); store.set('webapp.days.events', evs); listEv(); }; li.append(el('b', '', (Y(e.d) !== Y(now) ? Y(e.d) + '년 ' : '') + md(e.d) + ' ' + wd(e.d)), el('span', '', e.t), x); u.append(li); }); }
+  const addEv = () => { const d = $('#evD').value.replace(/-/g, ''), t = $('#evT').value.trim(); if (!/^\d{8}$/.test(d)) { $('#evD').focus(); return; } if (!t) { $('#evT').focus(); return; } if (!evs.some(e => e.d === d && e.t === t)) evs.push({ d, t }); store.set('webapp.days.events', evs); $('#evT').value = ''; listEv(); };
+  $('#evAdd').onclick = addEv; $('#evT').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) addEv(); });
+  $('#setGo').onclick = () => { if (!opt.lv) opt.lv = '1'; saveOpt(); view = 'day'; day = now; show('main'); draw(); };
+
+  if (!opt.lv) { opt.lv = '1'; openSet(); } else { show('main'); draw(); }
+})();
+</script>
+<script id="reportLink">
+/* 차름 공통 모듈: 오류·의견 알리기(reportLink) — 원본은 common/reportLink.js. 앱 안의 <script id="reportLink">는 tools/sync-modules.py가 복사해 넣은 것이라 손으로 고치지 않는다.
+   선생님 화면(설정·관리 메뉴)에서만 왼쪽 아래에 작게 "💬 오류·의견 알리기". 누르면 차름 게시판 이 앱 글의 댓글 칸이 새 탭으로(로그인 없이 댓글 가능).
+   휴대폰처럼 좁으면 💬 동그라미만. 수업 끝내기(endLesson)와 같은 왼쪽 아래 묶음(#chCorner)에 들어가 서로 겹치지 않음(맨 아래가 이것).
+   앱이 넘겨 줌: ReportLink.set({ board: 'https://www.charum.org/webapp/59784', color: '#17766F', when: () => 참/거짓 })
+     board  이 앱 게시판 글 주소(없으면 게시판 목록)      color  앱 영역 색(글자·테두리)
+     when   언제 보일지(없으면 body에 setup 또는 admin이 붙었을 때)   2026-10-22 처음, 2026-11-25 모듈로 */
+window.ReportLink = (function () {
+  var o = { board: 'https://www.charum.org/webapp', color: '#4E6A80', when: null };
+  var css = document.createElement('style');
+  css.textContent = '#chCorner{position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:2147480001;display:flex;flex-direction:column-reverse;align-items:flex-start;gap:8px;pointer-events:none}'
+    + '#chCorner>*{pointer-events:auto}'
+    + '#reportBtn{display:none;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.92);border:1px solid var(--rb-c55);color:var(--rb-c);font:600 13px/1.2 "Noto Sans KR","Apple SD Gothic Neo",sans-serif;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.08);cursor:pointer}'
+    + '#reportBtn:hover{background:#fff;border-color:var(--rb-c)}#reportBtn.on{display:inline-flex}'
+    + '@media (max-width:600px){#reportBtn{width:40px;height:40px;padding:0;justify-content:center;font-size:18px}#reportBtn .rbTxt{display:none}}'
+    + '@media print{#chCorner{display:none!important}}';
+  document.head.appendChild(css);
+  function corner() {
+    var c = document.getElementById('chCorner');
+    if (!c) { c = document.createElement('div'); c.id = 'chCorner'; document.body.appendChild(c); }
+    return c;
+  }
+  function url() { return o.board + (/\/\d+$/.test(o.board) ? '#write' : ''); }
+  function make() {
+    var a = document.getElementById('reportBtn'); if (a) return a;
+    a = document.createElement('a'); a.id = 'reportBtn'; a.target = '_blank'; a.rel = 'noopener'; a.title = '이 앱의 오류나 의견을 게시판 댓글로 남겨요';
+    a.setAttribute('aria-label', '오류·의견 알리기'); a.innerHTML = '<span aria-hidden="true">💬</span><span class="rbTxt">오류·의견 알리기</span>';
+    var c = corner(); c.insertBefore(a, c.firstChild);   /* column-reverse: 첫 자식이 맨 아래 */
+    return a;
+  }
+  function show() {
+    try { if (o.when) return !!o.when(); var c = document.body.classList; return c.contains('setup') || c.contains('admin'); } catch (e) { return false; }
+  }
+  function tick() {
+    if (!document.body) return;
+    var a = make(); a.href = url();
+    a.style.setProperty('--rb-c', o.color); a.style.setProperty('--rb-c55', o.color + '55');
+    a.classList.toggle('on', show());
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tick); else tick();
+  setInterval(tick, 700);
+  return {
+    set: function (x) { for (var k in x) o[k] = x[k]; tick(); },
+    corner: corner
+  };
+})();
+</script>
+<script>ReportLink.set({ board: 'https://www.charum.org/webapp', color: '#17766F' });</script>
+<script id="endLesson">
+/* 차름 공통 모듈: 수업 끝내기(endLesson) — 원본은 common/endLesson.js. 앱 안의 <script id="endLesson">는 tools/sync-modules.py가 복사해 넣은 것이라 손으로 고치지 않는다.
+   전자칠판엔 Esc가 없음 → 관리 메뉴를 열면 전체 화면에서 나오고(잠깐 나가기),
+   관리 메뉴에 있는 동안 왼쪽 아래 "⏻ 수업 끝내기"(두 번 눌러야)로 앱을 아예 끝냄: 소리 멈춤 → 저장 신호 → 전체 화면 나감 → 탭 닫기 → 안 닫히면 "수업을 마쳤어요".
+   오류·의견 알리기(reportLink)와 같은 왼쪽 아래 묶음(#chCorner)에서 그 위에 놓여 서로 겹치지 않음.
+   앱이 넘겨 줌: EndLesson.set({ board: 'https://www.charum.org/webapp/59784', when: () => 참/거짓 })
+     board  "차름 게시판으로" 주소     when  관리 메뉴가 열려 있는지(없으면 body에 admin이 붙었을 때)   2026-10-22 처음, 2026-11-25 모듈로 */
+window.EndLesson = (function () {
+  var o = { board: 'https://www.charum.org/webapp', when: null };
+  var ctxs = []; ['AudioContext', 'webkitAudioContext'].forEach(function (n) {
+    var C = window[n]; if (!C || C.__endWrap) return;
+    var W = function () { var c = new (Function.prototype.bind.apply(C, [null].concat([].slice.call(arguments))))(); ctxs.push(c); return c; };
+    W.prototype = C.prototype; W.__endWrap = true; try { window[n] = W; } catch (e) {}
+  });
+  var css = document.createElement('style');
+  css.textContent = '#endBtn{display:none;align-items:center;gap:6px;padding:7px 14px;border-radius:999px;background:#fff;border:1.5px solid #B4473B;color:#9A3328;font:700 14px/1.2 "Noto Sans KR","Apple SD Gothic Neo",sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.1);cursor:pointer;touch-action:none}#endBtn.on{display:inline-flex}#endBtn.sure{background:#B4473B;color:#fff}'
+    + '#endCover{position:fixed;inset:0;z-index:2147483600;background:#F3F1EC;display:flex;align-items:center;justify-content:center;font-family:"Noto Sans KR","Apple SD Gothic Neo",sans-serif;color:#2B3236}'
+    + '#endCover .c{text-align:center;display:flex;flex-direction:column;gap:18px;align-items:center}#endCover h1{font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400;font-size:44px;margin:0}#endCover p{margin:0;color:#5E676B;font-size:16px}'
+    + '#endCover .r{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}#endCover button,#endCover a{font:700 18px/1 "Noto Sans KR",sans-serif;padding:14px 26px;border-radius:14px;border:1.5px solid #8B979B;background:#fff;color:#2B3236;text-decoration:none;cursor:pointer}#endCover .p{background:#2B3236;color:#fff;border-color:#2B3236}@media print{#endBtn{display:none!important}}';
+  document.head.appendChild(css);
+  function admin() { try { return o.when ? !!o.when() : document.body.classList.contains('admin'); } catch (e) { return false; } }
+  function exitFull() { try { if (document.fullscreenElement) document.exitFullscreen().catch(function () {}); else if (document.webkitFullscreenElement) document.webkitExitFullscreen(); } catch (e) {} }
+  function hush() { try { speechSynthesis.cancel(); } catch (e) {} document.querySelectorAll('audio,video').forEach(function (m) { try { m.pause(); } catch (e) {} }); ctxs.forEach(function (c) { try { c.suspend(); } catch (e) {} }); }
+  function end() {
+    hush(); try { window.dispatchEvent(new Event('pagehide')); } catch (e) {} exitFull();
+    var cv = document.createElement('div'); cv.id = 'endCover';
+    cv.innerHTML = '<div class="c"><h1>수업을 마쳤어요</h1><p>이 창(탭)을 닫아도 됩니다. 하던 것은 이 기기에 저장되어 있습니다.</p><div class="r"><button type="button" class="p" id="endAgain">다시 시작</button><a href="' + o.board + '">차름 게시판으로</a></div></div>';
+    document.body.appendChild(cv);
+    cv.querySelector('#endAgain').onclick = function () { location.reload(); };
+    ['pointerdown', 'click', 'touchstart', 'keydown'].forEach(function (t) { cv.addEventListener(t, function (e) { e.stopPropagation(); });   /* 단추가 받은 뒤 막음(잡는 단계에서 막으면 "다시 시작"까지 막힘, 2026-10-26) */ });
+    setTimeout(function () { try { window.close(); } catch (e) {} }, 150);
+    setInterval(hush, 1000);   /* 늦게 시작한 소리도 멈춤 */
+  }
+  function corner() {
+    if (window.ReportLink) return window.ReportLink.corner();
+    var c = document.getElementById('chCorner');
+    if (!c) { c = document.createElement('div'); c.id = 'chCorner'; c.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:2147480001;display:flex;flex-direction:column-reverse;align-items:flex-start;gap:8px'; document.body.appendChild(c); }
+    return c;
+  }
+  var was = false, sureT = 0;
+  function tick() {
+    if (!document.body) return;
+    var b = document.getElementById('endBtn');
+    if (!b) {
+      b = document.createElement('button'); b.id = 'endBtn'; b.type = 'button'; b.title = '앱을 끝내요(전체 화면에서 나가고 탭을 닫아요)';
+      b.innerHTML = '<span aria-hidden="true">⏻</span><span class="t">수업 끝내기</span>';
+      b.addEventListener('pointerdown', function (e) {
+        e.preventDefault(); e.stopPropagation();
+        if (!b.classList.contains('sure')) {
+          b.classList.add('sure'); b.querySelector('.t').textContent = '한 번 더 누르면 끝나요'; clearTimeout(sureT);
+          sureT = setTimeout(function () { b.classList.remove('sure'); b.querySelector('.t').textContent = '수업 끝내기'; }, 3000); return;
+        }
+        end();
+      });
+      ['click', 'pointerup'].forEach(function (t) { b.addEventListener(t, function (e) { e.stopPropagation(); }); });
+      corner().appendChild(b);
+    }
+    var a = admin();
+    b.classList.toggle('on', a);
+    if (a && !was) exitFull();   /* 관리 메뉴를 열면 전체 화면에서 나옴(잠깐 나가기) */
+    was = a;
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tick); else tick();
+  setInterval(tick, 400);
+  return { set: function (x) { for (var k in x) o[k] = x[k]; tick(); } };
+})();
+</script>
+<script>EndLesson.set({ board: 'https://www.charum.org/webapp' });</script>
+<script id="usage">
+/* 차름 공통 모듈: 사용 횟수(usage) — 원본은 common/usage.js. 앱 안에서 고치지 말고 고친 뒤 python3 tools/sync-modules.py (2026-11-23)
+   앱 번호와 '열림'·'다 함' 횟수만 charum.org/charum-api/usage.php로 보냄. 학생 이름·기록·기기 정보는 보내지 않음.
+   Usage.open('005')  앱을 열 때 한 번 — 같은 기기·같은 날(한국 시간)은 한 번만 셈(새로고침해도 늘지 않음)
+   Usage.done()       한 판을 마쳤을 때(앱마다 정한 순간, 앱 README) — 모아 두었다가 1분마다·창을 닫을 때 한꺼번에 보냄
+   내 컴퓨터 파일(file:)·localhost·자동 시험 브라우저에서는 보내지 않음. 보는 곳: charum.org/charum-api/usage-admin.php(관리자) */
+(function () {
+  var ON = true;   /* 서버 usage.php ?ping ok 확인 뒤 켬(2026-11-23). 서버 파일이 없어지면 false로 — 없는 주소로 보내면 라이믹스가 DB를 열어 연결 한도를 먹음 */
+  var URL = 'https://www.charum.org/charum-api/usage.php', app = '', n = 0, timer = 0;
+  function off() {
+    var h = location.hostname;
+    return location.protocol === 'file:' || !h || h === 'localhost' || /^127\./.test(h) || navigator.webdriver;
+  }
+  function today() { return new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); }
+  function send(o) {
+    if (!ON || !app || off()) return;
+    o.app = app;
+    var body = JSON.stringify(o);
+    try { if (navigator.sendBeacon && navigator.sendBeacon(URL, new Blob([body], { type: 'text/plain' }))) return; } catch (e) {}
+    try { fetch(URL, { method: 'POST', mode: 'no-cors', keepalive: true, headers: { 'Content-Type': 'text/plain' }, body: body }); } catch (e) {}
+  }
+  function later(fn) {   /* 앱이 다 뜬 뒤(load) 3초 있다가 — 앱 불러오기와 겹치지 않게 (2026-11-23) */
+    var go = function () { setTimeout(fn, 3000); };
+    if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true });
+  }
+  function flush() { clearTimeout(timer); timer = 0; if (n > 0) { var k = n; n = 0; send({ done: k }); } }
+  window.Usage = {
+    open: function (id) {
+      app = String(id || '');
+      var key = 'charum.usage.' + app, t = today(), seen = '';
+      try { seen = localStorage.getItem(key) || ''; } catch (e) {}
+      if (seen === t) return;
+      try { localStorage.setItem(key, t); } catch (e) {}
+      later(function () { send({ open: 1 }); });
+    },
+    done: function () {
+      if (!app) return;
+      n++;
+      if (!timer) timer = setTimeout(flush, 60000);
+    }
+  };
+  addEventListener('pagehide', flush);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flush(); });
+})();
+</script>
+<script>Usage.open('017');</script>
+<script id="homeLink">
+/* 차름 공통 모듈: 차름 홈페이지 링크(homeLink) — 원본은 common/homeLink.js. 앱 안의 <script id="homeLink">는 tools/sync-modules.py가 복사해 넣은 것이라 손으로 고치지 않는다.
+   선생님 화면(처음 설정 화면·학습 중 관리 메뉴)에서만 차름 로고를 두고, 누르면 charum.org가 새 탭으로 열림(수업 화면은 그대로).
+   - 처음 설정 화면: HomeLink.setup('첫 카드 선택자') — 첫 카드(①)의 왼쪽 위 모서리 바로 위에 붙음(제목 아래 줄과 같은 높이).
+     그 자리에 글자(설명 줄)가 겹치면(휴대폰처럼 좁을 때) 로고가 한 줄을 차지하고 카드가 그만큼 내려감.
+   - 학습 중 관리 메뉴: 화면 왼쪽 위에 고정. HomeLink.bar('위 메뉴 줄 선택자', …) — 그 줄이 로고와 겹치면(좁은 화면) 로고가 맨 위,
+     메뉴 줄은 로고 아래로 내려감(아래쪽에서 수업 끝내기·오류 알리기가 맨 아래, 메뉴가 그 위로 올라가는 것과 같은 짜임).
+   - 언제 보일지는 앱이 정함: HomeLink.when(() => 참/거짓). 정하지 않으면 body에 setup 또는 admin이 붙었을 때.
+     setup() 카드가 보이는 동안에는 고정 로고 대신 카드 위 로고가 나옴.
+   - 고정 로고 자리를 옮길 앱만 HomeLink.at(왼쪽px, 위px)(004·006: 왼쪽 끝까지 닿는 위 메뉴 줄 아래). 2026-11-21 */
+window.HomeLink = (function () {
+  var URL = 'https://www.charum.org/';
+  /* 로고(2026-11-22): 저장소 사본(media/brand/charum-logo.png)을 먼저, 없으면 charum.org 원본 — 서버 주소가 바뀌어도 깨지지 않게 */
+  var LOGO = 'https://shim-sung-hyun.github.io/web_app/media/brand/charum-logo.png';
+  var LOGO2 = 'https://www.charum.org/files/attach/images/59600/cdff757386e72b62ba5fb17ea83df99e.png';
+  var st = document.createElement('style');
+  st.textContent = '.chHomeA{display:inline-flex;align-items:center;line-height:0;padding:4px;border-radius:8px;text-decoration:none;opacity:.9;transition:opacity .15s}'
+    + '.chHomeA:hover,.chHomeA:focus-visible{opacity:1}.chHomeA:focus-visible{outline:2px solid currentColor;outline-offset:2px}'
+    + '.chHomeA img{height:30px;width:auto;display:block}'
+    + '.chHomeA .hlTxt{display:none;font:700 14px/1 "Noto Sans KR","Apple SD Gothic Neo",sans-serif;color:#555;letter-spacing:.02em}'
+    + '.chHomeA.noimg img{display:none}.chHomeA.noimg .hlTxt{display:inline;line-height:22px}'
+    + '#chHome{position:fixed;left:var(--hl-left,14px);top:var(--hl-top,12px);z-index:2147480000;display:none}#chHome.on{display:inline-flex}'
+    + '.chHomeSlot{position:relative;height:0;margin:0}.chHomeSlot .chHomeA{position:absolute;left:-4px;bottom:6px}'
+    + '.chHomeSlot.flow{height:auto;margin:0 0 6px}.chHomeSlot.flow .chHomeA{position:static;margin-left:-4px}'
+    + '@media (max-width:600px){.chHomeA img{height:24px}}@media print{#chHome,.chHomeSlot{display:none!important}}';
+  document.head.appendChild(st);
+  var show = function () { var c = document.body.classList; return c.contains('setup') || c.contains('admin'); };
+  var setupSel = null, bars = [];
+  function link(id) {
+    var a = document.createElement('a'); if (id) a.id = id; a.className = 'chHomeA'; a.href = URL; a.target = '_blank'; a.rel = 'noopener';
+    a.title = '차름 홈페이지(charum.org) — 새 탭으로 열려요'; a.setAttribute('aria-label', '차름 홈페이지 charum.org');
+    var img = new Image(); img.alt = ''; img.src = LOGO; img.onerror = function () { if (img.src !== LOGO2) { img.src = LOGO2; return; } a.classList.add('noimg'); };
+    img.onload = function () { tick(); };
+    var t = document.createElement('span'); t.className = 'hlTxt'; t.textContent = 'charum.org';
+    a.appendChild(img); a.appendChild(t); return a;
+  }
+  function make() { if (!document.getElementById('chHome')) document.body.appendChild(link('chHome')); }
+  function visible(el) { if (!el || !el.isConnected) return false; var r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden'; }
+  function hit(a, b) { return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; }
+  /* 처음 설정 화면: 첫 카드 바로 위에 로고 자리(높이 0)를 두고, 글자와 겹치면 한 줄을 차지하게 */
+  function placeSetup() {
+    var card = setupSel && document.querySelector(setupSel);
+    var on = false; try { on = !!show(); } catch (e) {}
+    var slot = document.querySelector('.chHomeSlot');
+    if (!card || !visible(card) || !on) { if (slot) slot.style.display = 'none'; return false; }
+    if (!slot || slot.nextElementSibling !== card) {
+      if (slot) slot.remove();
+      slot = document.createElement('div'); slot.className = 'chHomeSlot'; slot.appendChild(link());
+      card.parentNode.insertBefore(slot, card);
+    }
+    slot.style.display = '';
+    slot.classList.remove('flow');
+    var a = slot.firstChild, ar = a.getBoundingClientRect(), pad = { left: ar.left - 2, right: ar.right + 2, top: ar.top - 2, bottom: ar.bottom + 2 };
+    /* 카드 앞에 있는 글자·그림만 봄(글 상자 전체가 아니라 실제 글줄) */
+    var box = card.parentNode, over = false, rg = document.createRange(), n;
+    var before = function (x) { return !!(x.compareDocumentPosition(slot) & 4); };
+    var tw = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+    while (!over && (n = tw.nextNode())) {
+      if (!before(n)) break;
+      if (!n.nodeValue.trim()) continue;
+      rg.selectNodeContents(n); var rs = rg.getClientRects();
+      for (var i = 0; i < rs.length && !over; i++) if (rs[i].width > 1 && hit(pad, rs[i])) over = true;
+    }
+    if (!over) box.querySelectorAll('img,svg,canvas,button,input,select').forEach(function (x) { if (!over && before(x) && !x.closest('.chHomeSlot') && hit(pad, x.getBoundingClientRect())) over = true; });
+    if (!over && ar.top < 0) over = true;
+    slot.classList.toggle('flow', over);
+    return true;
+  }
+  /* 관리 메뉴: 위 메뉴 줄이 고정 로고와 겹치면 로고 아래로 내림 */
+  function pushBars(a, on) {
+    var lr = on ? a.getBoundingClientRect() : null;
+    bars.forEach(function (sel) {
+      document.querySelectorAll(sel).forEach(function (el) {
+        var fixed = /fixed|absolute|sticky/.test(getComputedStyle(el).position), was = +(el.dataset.hlPush || 0), need = 0;
+        if (lr && visible(el)) {
+          var r = el.getBoundingClientRect(), top = r.top - (fixed ? was : 0), bot = r.bottom - (fixed ? was : 0);
+          if (r.left < lr.right + 6 && r.right > lr.left && top < lr.bottom + 4 && bot > lr.top) need = Math.ceil(lr.bottom + 6 - top);
+        }
+        if (need === was) return;
+        if (fixed) el.style.translate = need ? '0 ' + need + 'px' : '';
+        else el.style.marginTop = need ? need + 'px' : '';
+        if (need) el.dataset.hlPush = need; else delete el.dataset.hlPush;
+      });
+    });
+  }
+  function tick() {
+    make(); var a = document.getElementById('chHome'); if (!a) return;
+    var on = false; try { on = !!show(); } catch (e) {}
+    var inSetup = placeSetup();
+    on = on && !inSetup;
+    a.classList.toggle('on', on);
+    pushBars(a, on);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tick); else tick();
+  setInterval(tick, 400);
+  addEventListener('resize', tick);
+  return {
+    when: function (fn) { show = fn; tick(); },
+    setup: function (sel) { setupSel = sel; tick(); },
+    bar: function () { bars = bars.concat([].slice.call(arguments)); tick(); },
+    keepTop: function () {},
+    at: function (left, top) { var r = document.documentElement.style; if (left != null) r.setProperty('--hl-left', left + 'px'); if (top != null) r.setProperty('--hl-top', top + 'px'); }
+  };
+})();
+</script>
+<script>HomeLink.setup('#k1'); HomeLink.bar('#dock');</script>
+</body>
+</html>
