@@ -110,7 +110,7 @@ const APPS = {
   '013': ['우리 반 노래', '끝까지 들음·완성곡'],
   '014': ['다음 말 그림판·차름 말길', '관문 판정·문장 하나'],
   '015': ['어디에서 났을까', '정리하기 끝'],
-  '016': ['오늘 뭐먹?', '열어 봄만']
+  '016': ['오늘 뭐먹?', '학습 한 번 끝']
 };
 const shift = (d, n) => { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
 const ym = d => d.slice(0, 7);
