@@ -96,6 +96,17 @@ header .sp{flex:1}
 .sp0.sel{border-color:var(--sel);border-style:solid}
 .hd{position:absolute;right:-10px;top:-10px;width:20px;height:20px;border-radius:50%;background:#fff;border:3px solid var(--sel);cursor:nesw-resize;touch-action:none}
 .sp0 .hd{top:auto;bottom:-10px;cursor:nwse-resize}
+.o .hd.dn{top:auto;bottom:-10px}
+.hd.w{top:50%;margin-top:-10px;border-radius:5px;cursor:ew-resize}
+.hd.r{left:50%;right:auto;top:-36px;margin-left:-10px;border-color:var(--ac);cursor:grab}
+.hd.r::after{content:"";position:absolute;left:6px;top:17px;height:14px;border-left:2px solid var(--ac)}
+.hd.r.dn{bottom:-36px}.hd.r.dn::after{top:-17px}
+.hd.r.in{top:10px}.hd.r.in::after{display:none}
+.sl{display:inline-flex;align-items:center;gap:6px;color:var(--soft)}
+.sl input{width:104px;accent-color:var(--ac);padding:0}
+.sl output{min-width:34px;color:var(--ink)}
+.lkq{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px;font-size:14px}
+.lkq input{flex:1 1 130px;padding:3px 8px}
 #bar{min-height:46px;display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;padding-top:8px;font-size:14px}
 #bar .b{padding:4px 10px}
 #bar .b.on{background:var(--ink);border-color:var(--ink);color:#fff}
@@ -106,7 +117,7 @@ header .sp{flex:1}
 #pick .none{color:var(--soft);margin-top:40px;text-align:center}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .lk{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0 2px;font-size:14px}
-.lk button{border:1px solid #c3cac1;background:#fff;border-radius:6px;padding:2px 9px}
+.lk button,.lkq button{border:1px solid #c3cac1;background:#fff;border-radius:6px;padding:2px 9px}
 .lk button.on{background:var(--ink);border-color:var(--ink);color:#fff}
 .how{display:flex;border-bottom:2px solid var(--ink);margin:14px 0 12px}
 .how button{flex:1;border:0;background:none;padding:6px 2px;color:var(--soft);border-radius:4px 4px 0 0}
@@ -571,9 +582,10 @@ window.AiKey = (function () {
  addEventListener('resize',fit);fit();
  function place(o){o.el.style.left=o.x*100+'%';o.el.style.top=o.y*100+'%'}
  D.scenes.forEach(function(s,i){var e=document.createElement('div');e.className='sc'+(i?'':' on');if(s.bg!=null){var b=document.createElement('img');b.className='bg';b.src=D.imgs[s.bg];b.draggable=false;e.appendChild(b)}
-  s.objs.forEach(function(o){o.home={x:o.x,y:o.y};o.el=document.createElement('div');o.el.className='ob'+(o.flip?' flip':'');o.el.style.height=o.h*100+'%';o.im=document.createElement('img');o.im.alt=o.name;o.im.draggable=false;o.el.appendChild(o.im);setLook(o,o.look);place(o);e.appendChild(o.el);made.push({s:i,o:o})});
+  s.objs.forEach(function(o){o.home={x:o.x,y:o.y};o.el=document.createElement('div');o.el.className='ob'+(o.flip?' flip':'');o.el.style.height=o.h*100+'%';o.im=document.createElement('img');o.im.alt=o.name;o.im.draggable=false;o.el.appendChild(o.im);setLook(o,o.look);turn(o);place(o);e.appendChild(o.el);made.push({s:i,o:o})});
   s.el=e;g.insertBefore(e,bar)});
- function setLook(o,n){var L=o.looks.filter(function(l){return l.name===n})[0]||o.looks[0];o.look=L.name;o.im.src=D.imgs[L.img];o.el.style.width=o.h*L.ratio/R*100+'%'}
+ function setLook(o,n){var L=o.looks.filter(function(l){return l.name===n})[0]||o.looks[0];o.look=L.name;o.im.src=D.imgs[L.img];o.el.style.width=o.h*L.ratio/R*(o.wx||1)*100+'%'}
+ function turn(o){o.el.style.transform='translate(-50%,-100%) rotate('+(o.r||0)+'deg)'}
  function find(n){var a=made.filter(function(m){return m.o.name===n}),b=a.filter(function(m){return m.s===cur});var m=b[0]||a[0];if(!m)throw new Error('무대에 "'+n+'"이(가) 없습니다. 있는 것: '+made.map(function(m){return m.o.name}).join(', '));return m.o}
  function spot(n){var a=[];D.scenes.forEach(function(s,i){s.spots.forEach(function(p){if(p.name===n)a.push([i,p])})});var h=a.filter(function(x){return x[0]===cur})[0]||a[0];return h&&h[1]}
  function wait(ms){return new Promise(function(r){setTimeout(r,ms)})}
@@ -586,6 +598,7 @@ window.AiKey = (function () {
   look:function(n,l){setLook(find(n),l);return wait(150)},
   show:function(n){find(n).el.classList.remove('off');return wait(100)},hide:function(n){find(n).el.classList.add('off');return wait(100)},
   move:function(n,to,ms){var o=find(n),p=typeof to==='string'?spot(to):null,x,y;if(ms==null)ms=1400;if(p){x=p.x+p.w/2;y=p.y+p.h*.92}else if(typeof to==='string'){var q=find(to);x=q.x;y=q.y+.01}else{x=to.x;y=to.y}o.el.style.transition='left '+ms+'ms ease-in-out,top '+ms+'ms ease-in-out';o.x=x;o.y=y;place(o);return wait(ms+40).then(function(){o.el.style.transition=''})},
+  turn:function(n,deg,ms){var o=find(n);if(ms==null)ms=600;o.el.style.transition='transform '+ms+'ms ease-in-out';o.r=deg;turn(o);return wait(ms+40).then(function(){o.el.style.transition=''})},
   home:function(n){var o=find(n);return S.move(n,o.home,600)},
   say:function(t){line(t);return speak(t).then(function(){line('')})},
   ask:function(t,c){return new Promise(function(r){line(t);speak(t);var d=document.createElement('div');c.forEach(function(k){var b=document.createElement('button');b.textContent=k;b.onclick=function(){line('');r(k)};d.appendChild(b)});bar.appendChild(d)})},
@@ -690,6 +703,7 @@ const libBgs=async()=>(await lib()).filter(i=>i.kind==='배경');
 function drawTabs(){$('#tabs').innerHTML=S.scenes.map((s,i)=>`<button class="tab${i===at?' on':''}" data-i="${i}">${esc(s.name)}</button>`).join('')+'<button class="t" id="addSc">장면 더하기</button>';
  $$('#tabs .tab').forEach(b=>{b.onclick=()=>{if(+b.dataset.i===at){const n=prompt('장면 이름',SC().name);if(n&&n.trim())change(()=>SC().name=n.trim());return}at=+b.dataset.i;sel=null;pick=null;draw()}});
  $('#addSc').onclick=()=>{const n=prompt('새 장면 이름 (예: 주문하는 곳, 앉아 먹는 곳)','장면 '+(S.scenes.length+1));if(!n)return;change(()=>{S.scenes.push(newScene(n.trim()));at=S.scenes.length-1;sel=null;pick={need:'bg',look:0}})}}
+const OW=(o,im)=>o.h*im.w/im.h/RATIO*(o.wx||1);   /* 놓인 폭(무대 폭 대비) — wx는 폭만 늘린 배율, r은 돌린 각도 */
 const useCount=id=>SC().objs.filter(o=>o.need===id).length;
 function drawNeeds(){const s=SC(),row=(id,ko,img,note,has,wide)=>`<button class="need${pick&&pick.need===id?' on':''}${wide?' wide':''}" data-id="${id}"><span class="th${img?'':' empty'}">${img?`<img alt="" src="${img.src}">`:''}</span><span class="nm">${esc(ko)}<small class="${has?'has':''}">${note}</small></span></button>`;
  const G=(kind,t)=>{const L=s.needs.filter(n=>n.kind===kind);return `<div class="grp"><h3>${t}</h3></div>${L.map(n=>{const im=imgOf(n.looks[0].img),c=useCount(n.id);return row(n.id,n.ko,im,im?(c?`놓음${c>1?' '+c:''}`:'눌러서 놓기'):n.rec===true?'자료실에 있습니다':n.rec===false?'그려야 합니다':'그림 고르기',!im&&n.rec===true)}).join('')}<div class="add"><input type="text" data-add="${kind}" placeholder="${kind==='person'?'인물':'물건'} 더하기" aria-label="${t} 더하기"></div>`};
@@ -701,7 +715,7 @@ function drawNeeds(){const s=SC(),row=(id,ko,img,note,has,wide)=>`<button class=
  if($('#fill'))$('#fill').onclick=fillAll}
 const split=t=>String(t).split(/[,\n，、]/).map(x=>x.trim()).filter(Boolean);
 function put(n){const s=SC(),nh=n.h||.6,im=imgOf(n.looks[0].img),wall=n.at==='wall',back=n.kind!=='person'&&(nh>=1.4||wall),half=n.kind==='person'&&im.w/im.h>.62,h=clamp(nh/M_HIGH*(back?.86:1)*(half?.5:1),.05,.94),w=h*im.w/im.h/RATIO;let hh=h;if(w>.92)hh=h*.92/w;
- const ww=hh*im.w/im.h/RATIO,boxes=s.objs.map(o=>{const N=needOf(o.need),I=N&&imgOf(N.looks[0].img);return I?{x:o.x,w:o.h*I.w/I.h/RATIO,k:(N.kind!=='person'&&N.h>=1.4)===back?1:.35}:null}).filter(Boolean);let best=.5,bo=1e9;
+ const ww=hh*im.w/im.h/RATIO,boxes=s.objs.map(o=>{const N=needOf(o.need),I=N&&imgOf(N.looks[0].img);return I?{x:o.x,w:OW(o,I),k:(N.kind!=='person'&&N.h>=1.4)===back?1:.35}:null}).filter(Boolean);let best=.5,bo=1e9;
  for(let k=0;k<=20;k++){const x=clamp(ww/2+.02,0,.5)+(1-2*clamp(ww/2+.02,0,.5))*k/20,ov=boxes.reduce((a,b)=>a+b.k*Math.max(0,(b.w+ww)/2-Math.abs(b.x-x)),0)+Math.abs(x-.5)*.02;if(ov<bo){bo=ov;best=x}}
  const tb=n.at==='table'&&s.objs.filter(o=>/식탁|책상|탁자|테이블|계산대|카운터|접수대/.test((needOf(o.need)||{}).ko||'')).pop(),used=tb?s.objs.filter(o=>o.on===tb.id).length:0;
  const o=tb?{id:uid(),need:n.id,x:clamp(tb.x+(used%2?1:-1)*(.02+.05*Math.ceil(used/2)),.03,.97),y:tb.y-tb.h*.8,h:hh,flip:false,look:0,on:tb.id}:{id:uid(),need:n.id,x:best,y:wall?clamp(.34+hh/2,.2,.62):n.kind==='person'?.95:back?.68:nh>=.5?.84:.9,h:hh,flip:false,look:0};s.objs.push(o);sel={t:'obj',id:o.id}}
@@ -709,30 +723,40 @@ function fitStage(){const f=$('#fit'),m=matchMedia('(max-width:820px)').matches,
 new ResizeObserver(()=>S&&fitStage()).observe($('#fit'));
 function drawStage(){const s=SC(),st=$('#st'),b=imgOf(s.bg.img);let h=b?`<img class="bg" alt="" src="${b.src}">`:'<div class="nobg"></div>';
  if(!b&&!s.objs.length&&!s.spots.length)h+='<div class="hint"><p>왼쪽 준비물을 누르면 그림을 고르고 여기에 놓을 수 있습니다.</p></div>';
- for(const o of s.objs){const n=needOf(o.need),L=n&&(n.looks[o.look]||n.looks[0]),im=L&&(imgOf(L.img)||imgOf(n.looks[0].img));if(!im)continue;const on=sel&&sel.t==='obj'&&sel.id===o.id;h+=`<div class="o${o.flip?' flip':''}${on?' sel':''}" data-o="${o.id}" style="left:${o.x*100}%;top:${o.y*100}%;height:${o.h*100}%;width:${o.h*im.w/im.h/RATIO*100}%"><img alt="${esc(n.ko)}" src="${im.src}">${on?'<div class="hd" data-h="1"></div>':''}</div>`}
+ for(const o of s.objs){const n=needOf(o.need),L=n&&(n.looks[o.look]||n.looks[0]),im=L&&(imgOf(L.img)||imgOf(n.looks[0].img));if(!im)continue;const on=sel&&sel.t==='obj'&&sel.id===o.id;h+=`<div class="o${o.flip?' flip':''}${on?' sel':''}" data-o="${o.id}" style="left:${o.x*100}%;top:${o.y*100}%;height:${o.h*100}%;width:${OW(o,im)*100}%${o.r?`;transform:translate(-50%,-100%) rotate(${o.r}deg)`:''}"><img alt="${esc(n.ko)}" src="${im.src}">${on?`<div class="hd${o.y-o.h<.02?' dn':''}" data-h="1" title="크기"></div><div class="hd w" data-h="w" title="폭"></div><div class="hd r${o.y-o.h>=.09?'':o.y<=.9?' dn':' in'}" data-h="r" title="돌리기"></div>`:''}</div>`}
  for(const p of s.spots){const on=sel&&sel.t==='spot'&&sel.id===p.id;h+=`<div class="sp0${on?' sel':''}" data-s="${p.id}" style="left:${p.x*100}%;top:${p.y*100}%;width:${p.w*100}%;height:${p.h*100}%"><span>${esc(p.name)}</span>${on?'<div class="hd" data-h="1"></div>':''}</div>`}
  st.innerHTML=h;fitStage()}
-function drawBar(){const e=$('#bar'),s=SC();if(!sel){e.innerHTML=s.objs.length?'<span class="msg">놓은 것을 끌어 옮기고, 노란 점을 끌어 크기를 바꿉니다.</span>':'';return}
+function drawBar(){const e=$('#bar'),s=SC();if(!sel){e.innerHTML=s.objs.length?'<span class="msg">놓은 것을 누르면 옮기고, 크기를 바꾸고, 돌릴 수 있습니다.</span>':'';return}
  if(sel.t==='spot'){const p=s.spots.find(p=>p.id===sel.id);if(!p){sel=null;return drawBar()}e.innerHTML=`<input type="text" id="spN" aria-label="자리 이름" value="${esc(p.name)}"><button class="b" data-a="del">빼기</button>`;$('#spN').onchange=x=>{const v=x.target.value.trim();if(v)change(()=>p.name=v)}}
- else{const o=objOf(sel.id),n=o&&needOf(o.need);if(!n){sel=null;return drawBar()}e.innerHTML=(n.looks.length>1?n.looks.map((l,i)=>`<button class="b${o.look===i?' on':''}" data-l="${i}"${l.img?'':' title="아직 그림이 없습니다"'}>${esc(l.name)}</button>`).join('')+'<span style="width:10px"></span>':'')+'<button class="b" data-a="up">앞으로</button><button class="b" data-a="down">뒤로</button><button class="b" data-a="flip">뒤집기</button><button class="b" data-a="dup">하나 더</button><button class="b'+(hole?' on':'')+'" id="holeB" title="의자 다리 사이처럼 갇힌 흰 곳을 눌러 지웁니다">흰 틈 지우기</button><button class="b" data-a="del">빼기</button>';$('#holeB').onclick=()=>{hole=!hole;drawBar();if(hole)toast('그림에서 흰 곳을 누르세요')};
+ else{const o=objOf(sel.id),n=o&&needOf(o.need);if(!n){sel=null;return drawBar()}e.innerHTML=(n.looks.length>1?n.looks.map((l,i)=>`<button class="b${o.look===i?' on':''}" data-l="${i}"${l.img?'':' title="아직 그림이 없습니다"'}>${esc(l.name)}</button>`).join('')+'<span style="width:10px"></span>':'')+`<label class="sl">크기<input type="range" id="slH" min="3" max="160" value="${Math.round(o.h*100)}"></label><label class="sl">돌리기<input type="range" id="slR" min="-180" max="180" value="${Math.round(o.r||0)}"><output id="slO">${Math.round(o.r||0)}°</output></label>${o.r||(o.wx||1)!==1?'<button class="b" data-a="plain">처음 모양</button>':''}<button class="b" data-a="flip">뒤집기</button><button class="b" data-a="up">앞으로</button><button class="b" data-a="down">뒤로</button><button class="b" data-a="dup">하나 더</button><button class="b" data-a="many">여러 개</button>`+'<button class="b'+(hole?' on':'')+'" id="holeB" title="의자 다리 사이처럼 갇힌 흰 곳을 눌러 지웁니다">흰 틈 지우기</button><button class="b" data-a="del">빼기</button>';let sn=null;const live=(id,f)=>{const i=$(id);i.oninput=()=>{sn=sn||shot();f(+i.value);drawStage()};i.onchange=()=>{if(sn){undoL.push(sn);sn=null;$('#undo').disabled=false;keep();drawBar()}}};
+  live('#slH',v=>sizeTo(o,v/100));live('#slR',v=>{o.r=Math.abs(v)<3?0:v;$('#slO').textContent=o.r+'°'});$('#holeB').onclick=()=>{hole=!hole;drawBar();if(hole)toast('그림에서 흰 곳을 누르세요')};
   $$('#bar [data-l]').forEach(b=>b.onclick=()=>change(()=>{o.look=+b.dataset.l;pick={need:n.id,look:o.look}}))}
  $$('#bar [data-a]').forEach(b=>b.onclick=()=>act(b.dataset.a))}
-function act(a){const s=SC();if(!sel)return;change(()=>{if(sel.t==='spot'){if(a==='del'){s.spots=s.spots.filter(p=>p.id!==sel.id);sel=null}return}const i=s.objs.findIndex(o=>o.id===sel.id),o=s.objs[i];if(!o)return;
- if(a==='up'&&i<s.objs.length-1)[s.objs[i],s.objs[i+1]]=[s.objs[i+1],o];if(a==='down'&&i>0)[s.objs[i],s.objs[i-1]]=[s.objs[i-1],o];if(a==='flip')o.flip=!o.flip;if(a==='dup'){const c={...o,id:uid(),x:clamp(o.x+.08,.03,.97)};s.objs.splice(i+1,0,c);sel={t:'obj',id:c.id}}if(a==='del'){s.objs.splice(i,1);sel=null}})}
+/* 크기: 서 있으면 밑동을, 돌려 놓았으면 가운데를 붙박음 */
+function sizeTo(o,h){h=clamp(h,.03,1.6);if(Math.abs(o.r||0)>1)o.y+=(h-o.h)/2;o.h=h}
+/* 여러 개: 옆으로 줄지어, 넘치면 앞줄로(앞줄은 조금 크게) */
+function many(){const s=SC(),o=sel&&sel.t==='obj'&&objOf(sel.id),n=o&&needOf(o.need);if(!n)return;const k=Math.round(+prompt('모두 몇 개로 할까요? (2~20)','4'));if(!(k>=2))return;const N=Math.min(20,k),im=imgOf((n.looks[o.look]||n.looks[0]).img)||imgOf(n.looks[0].img),w=OW(o,im);let gap=w*1.1,cols=Math.max(1,Math.floor((.98-w)/gap)+1);if(Math.ceil(N/cols)>3){cols=Math.ceil(N/3);gap=(.96-w)/Math.max(1,cols-1)}const rows=Math.ceil(N/cols);cols=Math.ceil(N/rows);const fit=rows===1&&o.x-w/2+gap*(N-1)+w<=1,x0=fit?o.x:rows===1?.5-gap*(N-1)/2:.5-gap*(Math.min(cols,N)-1)/2,y0=rows>1?Math.min(o.y,1-.11*(rows-1)):o.y;
+ change(()=>{const L=[];for(let i=0;i<N;i++){const r=Math.floor(i/cols),z=1+.08*r,c=i?{...o,id:uid()}:o;L.push([c,.5+(x0-.5+(i%cols)*gap)*z,y0+.11*r,o.h*z])}const at0=s.objs.indexOf(o);s.objs.splice(at0,1,...L.map(([c,x,y,h])=>Object.assign(c,{x,y,h})));sel={t:'obj',id:o.id}});toast(N+'개를 놓았습니다. 하나씩 옮기거나 뺄 수 있습니다.')}
+function act(a){const s=SC();if(!sel)return;if(a==='many')return many();change(()=>{if(sel.t==='spot'){if(a==='del'){s.spots=s.spots.filter(p=>p.id!==sel.id);sel=null}return}const i=s.objs.findIndex(o=>o.id===sel.id),o=s.objs[i];if(!o)return;
+ if(a==='up'&&i<s.objs.length-1)[s.objs[i],s.objs[i+1]]=[s.objs[i+1],o];if(a==='down'&&i>0)[s.objs[i],s.objs[i-1]]=[s.objs[i-1],o];if(a==='flip')o.flip=!o.flip;if(a==='plain'){const c=o.y-o.h/2;o.r=0;o.wx=1;o.y=c+o.h/2}if(a==='dup'){const c={...o,id:uid(),x:clamp(o.x+.08,.03,.97)};s.objs.splice(i+1,0,c);sel={t:'obj',id:c.id}}if(a==='del'){s.objs.splice(i,1);sel=null}})}
 /* 흰 틈 지우기: 누른 곳과 이어진 밝은 무채색만 투명하게 */
 let hole=false;
-async function punch(o,e,r){const n=needOf(o.need),L=n.looks[o.look].img?n.looks[o.look]:n.looks[0],im=imgOf(L.img),w=o.h*im.w/im.h/RATIO,px=(e.clientX-r.left)/r.width,py=(e.clientY-r.top)/r.height;let u=(px-(o.x-w/2))/w;const v=(py-(o.y-o.h))/o.h;if(o.flip)u=1-u;if(u<0||v<0||u>=1||v>=1)return;
+async function punch(o,e,r){const n=needOf(o.need),L=n.looks[o.look].img?n.looks[o.look]:n.looks[0],im=imgOf(L.img),t=-(o.r||0)*Math.PI/180,X0=e.clientX-r.left-o.x*r.width,Y0=e.clientY-r.top-(o.y-o.h/2)*r.height;let u=(X0*Math.cos(t)-Y0*Math.sin(t))/(OW(o,im)*r.width)+.5;const v=(X0*Math.sin(t)+Y0*Math.cos(t))/(o.h*r.height)+.5;if(o.flip)u=1-u;if(u<0||v<0||u>=1||v>=1)return;
  const i=await loadImg(im.src),c=document.createElement('canvas');c.width=im.w;c.height=im.h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(i,0,0);const D=x.getImageData(0,0,im.w,im.h),d=D.data,W=im.w,N=W*im.h,seen=new Uint8Array(N),q=[Math.floor(v*im.h)*W+Math.floor(u*W)],ok=p=>d[p*4+3]>20&&Math.min(d[p*4],d[p*4+1],d[p*4+2])>=205&&Math.max(d[p*4],d[p*4+1],d[p*4+2])-Math.min(d[p*4],d[p*4+1],d[p*4+2])<=28;
  if(!ok(q[0]))return toast('흰 곳을 눌러 주세요');seen[q[0]]=1;while(q.length){const p=q.pop(),X=p%W;d[p*4+3]=0;for(const t of [X?p-1:-1,X<W-1?p+1:-1,p-W,p+W<N?p+W:-1])if(t>=0&&!seen[t]&&ok(t)){seen[t]=1;q.push(t)}}
  x.putImageData(D,0,0);const id=uid();S.imgs[id]={...im,src:c.toDataURL('image/webp',.92)};change(()=>L.img=id)}
 /* 끌기·크기 */
 let dragging=null;
 $('#st').addEventListener('pointerdown',e=>{const st=$('#st'),t=e.target.closest('[data-o],[data-s]'),r=st.getBoundingClientRect();st.focus({preventScroll:true});if(!t){if(sel){sel=null;draw()}return}e.preventDefault();if(hole&&t.dataset.o){hole=false;const o=objOf(t.dataset.o);sel={t:'obj',id:o.id};punch(o,e,r);drawBar();return}hole=false;
- const isO=!!t.dataset.o,id=t.dataset.o||t.dataset.s,s=SC(),it=isO?objOf(id):s.spots.find(p=>p.id===id);dragging={it,isO,r,sx:e.clientX,sy:e.clientY,a:{...it},rs:!!e.target.dataset.h,snap:shot(),moved:false};sel={t:isO?'obj':'spot',id};if(isO)pick={need:it.need,look:it.look};drawStage();drawBar();drawNeeds();drawPick();st.setPointerCapture(e.pointerId)});
+ const isO=!!t.dataset.o,id=t.dataset.o||t.dataset.s,s=SC(),it=isO?objOf(id):s.spots.find(p=>p.id===id);dragging={it,isO,r,sx:e.clientX,sy:e.clientY,a:{...it},rs:e.target.dataset.h||'',snap:shot(),moved:false};sel={t:isO?'obj':'spot',id};if(isO)pick={need:it.need,look:it.look};drawStage();drawBar();drawNeeds();drawPick();st.setPointerCapture(e.pointerId)});
 $('#st').addEventListener('pointermove',e=>{const d=dragging;if(!d)return;const dx=(e.clientX-d.sx)/d.r.width,dy=(e.clientY-d.sy)/d.r.height;if(!d.moved&&Math.hypot(dx,dy)<.006)return;d.moved=true;const o=d.it,a=d.a;
- if(d.isO){if(d.rs)o.h=clamp(a.h-dy,.03,1.6);else{o.x=clamp(a.x+dx,-.05,1.05);o.y=clamp(a.y+dy,.03,1.15)}}else if(d.rs){o.w=clamp(a.w+dx,.04,1);o.h=clamp(a.h+dy,.04,1)}else{o.x=clamp(a.x+dx,0,1-o.w);o.y=clamp(a.y+dy,0,1-o.h)}drawStage()});
-const drop=()=>{const d=dragging;dragging=null;if(d&&d.moved){undoL.push(d.snap);$('#undo').disabled=false;keep()}};$('#st').addEventListener('pointerup',drop);$('#st').addEventListener('pointercancel',drop);
-addEventListener('keydown',e=>{if(!S||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||document.querySelector('dialog[open]'))return;if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();$('#undo').click();return}if(!sel)return;if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();act('del')}
+ if(d.isO){const r=d.r,P=(x,y)=>[x-r.left,y-r.top],p=P(e.clientX,e.clientY),q=P(d.sx,d.sy),C=[a.x*r.width,(a.y-a.h/2)*r.height],B=Math.abs(a.r||0)>1?C:[C[0],a.y*r.height],D=(u,v)=>Math.hypot(u[0]-v[0],u[1]-v[1]);
+  if(d.rs==='1'){Object.assign(o,{h:a.h,y:a.y});sizeTo(o,a.h*D(p,B)/Math.max(8,D(q,B)))}
+  else if(d.rs==='w'){const t=(a.r||0)*Math.PI/180,g=u=>Math.abs((u[0]-C[0])*Math.cos(t)+(u[1]-C[1])*Math.sin(t));let w=clamp((a.wx||1)*g(p)/Math.max(6,g(q)),.25,4);o.wx=Math.abs(w-1)<.05?1:w}
+  else if(d.rs==='r'){const g=u=>Math.atan2(u[0]-C[0],C[1]-u[1])*180/Math.PI;let t=(a.r||0)+g(p)-g(q);t=((t+540)%360)-180;const z=Math.round(t/15)*15;o.r=Math.round(Math.abs(t-z)<3?z:t);if(o.r===-180)o.r=180;if($('#slR')){$('#slR').value=o.r;$('#slO').textContent=o.r+'°'}}
+  else{o.x=clamp(a.x+dx,-.05,1.05);o.y=clamp(a.y+dy,.03,1.15)}}else if(d.rs){o.w=clamp(a.w+dx,.04,1);o.h=clamp(a.h+dy,.04,1)}else{o.x=clamp(a.x+dx,0,1-o.w);o.y=clamp(a.y+dy,0,1-o.h)}drawStage()});
+const drop=()=>{const d=dragging;dragging=null;if(d&&d.moved){undoL.push(d.snap);$('#undo').disabled=false;keep();drawBar()}};$('#st').addEventListener('pointerup',drop);$('#st').addEventListener('pointercancel',drop);
+addEventListener('keydown',e=>{if(!S||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||document.querySelector('dialog[open]'))return;if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();$('#undo').click();return}if(!sel)return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='d'){e.preventDefault();act('dup');return}if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();act('del')}
  const v={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(v){e.preventDefault();const it=sel.t==='obj'?objOf(sel.id):SC().spots.find(p=>p.id===sel.id),k=e.shiftKey?.03:.005;change(()=>{it.x+=v[0]*k;it.y+=v[1]*k})}});
 
 /* ── 그림풍과 그려 달라는 글 ── */
@@ -743,9 +767,9 @@ function bareBg(s){const N=s.needs.filter(n=>n.kind==='thing'&&n.en).map(n=>n.en
  return (s.bg.en.match(/[^.!]+[.!]?/g)||[]).map(x=>x.trim()).filter(Boolean).map(q=>{const P=q.split(/,\s*(?:and\s+)?|\s+with\s+|\s+and\s+/);return P.filter((x,i)=>i===0&&P.length>1||!has.test(x)).join(', ')}).filter(Boolean).join(' ').replace(/([^.!])$/,'$1')}
 function promptOf(){const s=SC(),st=styleOf();
  if(pick.need==='bg'){const things=s.needs.filter(n=>n.kind==='thing').map(n=>n.en?n.en.replace(/^(an?|the)\s+/i,'').replace(/[.]\s*$/,''):n.ko).slice(0,14).join(', ');return `Draw a wide 4:3 background picture for a learning app: ${(bareBg(s)||s.bg.ko||s.name).replace(/[.\s]+$/,'')}${s.bg.en?'':' (Korean place name)'}. It is an EMPTY place.${things?`\nIMPORTANT: do NOT draw any of these, not even small, partly hidden or far away: ${things}. They are added later as separate pictures. Leave bare wall and bare floor where they would be.`:''}\nStyle: ${st}.\nSeen from the front at a child's standing eye level. The lower 40% of the picture is open, empty floor or ground, so people and objects can be placed there later. Set in present-day Korea.\nDraw only the place itself (walls, floor or ground, windows, sky): no people, no animals, and as little furniture as possible. No text, letters or signs with writing, no frame, no watermark. Calm and uncluttered.`}
- const n=needOf(pick.need),l=n.looks[pick.look],what=n.en||n.ko,again=pick.look>0?`\nThe attached picture shows the same ${n.kind==='person'?'person':'object'}. Keep it exactly the same in every way and change only this: "${l.name}".`:'';
- if(n.kind==='person')return `Draw ONE person for a learning app: ${what}${n.does?`, ${n.doesEn||n.does}`:''}.${again}\nStyle: ${st}.\nThe whole body from head to feet is visible, seen from the front or slightly from the side at eye level, with natural proportions, a calm friendly face, and two complete hands with five fingers each. Present-day Korean clothing.\nPlain pure white background (#FFFFFF) with clear margins on all sides: no floor, no shadow, no objects other than what the person holds, no other people, no text.`;
- return `Draw ONE object for a learning app: ${what}${n.h?` (about ${n.h>=1?n.h+' m':Math.round(n.h*100)+' cm'} tall in real life)`:''}.${again}\nStyle: ${st}.\nThe whole object is visible, seen from the front at a child's eye level, simple and easy to recognise.\nPlain pure white background (#FFFFFF) with clear margins on all sides: no floor, no shadow, no other objects, no people, no hands, no text. No part of it looks like a face.`}
+ const n=needOf(pick.need),l=n.looks[pick.look],what=n.en||n.ko,view=/옆/.test(l.name)?'exactly from the side (profile view)':/뒤|뒷/.test(l.name)?'from directly behind':/위에서/.test(l.name)?'from above':'',again=pick.look>0?`\nThe attached picture shows the same ${n.kind==='person'?'person':'object'}. Keep it exactly the same in every way and change only this: "${l.name}".`:'';
+ if(n.kind==='person')return `Draw ONE person for a learning app: ${what}${n.does?`, ${n.doesEn||n.does}`:''}.${again}\nStyle: ${st}.\nThe whole body from head to feet is visible, seen ${view||'from the front or slightly from the side'} at eye level, with natural proportions, a calm friendly face, and two complete hands with five fingers each. Present-day Korean clothing.\nPlain pure white background (#FFFFFF) with clear margins on all sides: no floor, no shadow, no objects other than what the person holds, no other people, no text.`;
+ return `Draw ONE object for a learning app: ${what}${n.h?` (about ${n.h>=1?n.h+' m':Math.round(n.h*100)+' cm'} tall in real life)`:''}.${again}\nStyle: ${st}.\nThe whole object is visible, seen ${view||"from the front at a child's eye level"}, simple and easy to recognise.\nPlain pure white background (#FFFFFF) with clear margins on all sides: no floor, no shadow, no other objects, no people, no hands, no text. No part of it looks like a face.`}
 
 /* ── 그림 고르기(오른쪽) ── */
 const AIS=[['챗GPT','https://chatgpt.com/'],['제미나이','https://gemini.google.com/app'],['클로드','https://claude.ai/new']],DRAW=[['챗GPT','https://chatgpt.com/'],['제미나이','https://gemini.google.com/app'],['빙 이미지','https://www.bing.com/images/create']];
@@ -756,7 +780,7 @@ function drawPick(){const e=$('#pick');if(!pick){e.classList.remove('open');e.in
  const l=bg?null:n.looks[pick.look],name=bg?(s.bg.ko||s.name):n.ko;
  e.innerHTML=`<button class="t" id="pickX" style="float:right">닫기</button><h2>${esc(name)}</h2>`
  +(bg?`<div class="fld"><label for="pKo">어떤 배경인가요?</label><input type="text" id="pKo" value="${esc(s.bg.ko)}" placeholder="예: 밝은 교실"></div>`
-  :`<div class="lk">${n.looks.map((x,i)=>`<button data-k="${i}" class="${i===pick.look?'on':''}">${esc(x.name)}</button>`).join('')}<button class="t" id="addLook" style="border:0">다른 모습 더하기</button></div>`
+  :`<div class="lk">${n.looks.map((x,i)=>`<button data-k="${i}" class="${i===pick.look?'on':''}">${esc(x.name)}</button>`).join('')}<button class="t" id="addLook" style="border:0">다른 모습 더하기</button></div><div class="lkq" id="lkq" hidden>${(n.kind==='person'?['옆모습','뒷모습','앉은 모습','손 든 모습']:['옆에서 본 모습','위에서 본 모습','열린 모습','켜진 모습']).filter(t=>!n.looks.some(l=>l.name===t)).map(t=>`<button data-t="${t}">${t}</button>`).join('')}<input type="text" id="lkT" aria-label="다른 모습 이름" placeholder="다른 모습 적기"></div>`
   +(n.kind==='person'?`<div class="fld"><label for="pDoes">하는 일·표정</label><input type="text" id="pDoes" value="${esc(n.does)}" placeholder="예: 웃으며 주문을 받아요"></div>`:'')+`<div class="fld"><label for="pH">${n.kind==='person'?'키':'사람과 견주어 얼마나 큰가요?'}</label><select id="pH">${n.h?'':'<option value="" selected>골라 주세요</option>'}${(()=>{const L=n.kind==='person'?AGES:SIZES,k=n.h?L.reduce((a,b,i)=>Math.abs(Math.log(b[0]/n.h))<Math.abs(Math.log(L[a][0]/n.h))?i:a,0):-1;return L.map((x,i)=>`<option value="${x[0]}"${i===k?' selected':''}>${x[1]}${x[2]?` (${x[2]})`:''}</option>`).join('')})()}</select></div>`)
  +`<div class="how" role="tablist"><button data-w="lib" class="${how==='lib'?'on':''}">자료실</button><button data-w="ai" class="${how==='ai'?'on':''}">AI 그림</button><button data-w="my" class="${how==='my'?'on':''}">내 그림</button></div><div id="hb"></div>`
  +(bg?'':`<p class="row" style="margin-top:18px">${n.looks[0].img?'<button class="b" id="putOne">무대에 하나 더 놓기</button>':''}<button class="t" id="delNeed">준비물에서 빼기</button></p>`);
@@ -764,7 +788,7 @@ function drawPick(){const e=$('#pick');if(!pick){e.classList.remove('open');e.in
  $$('.how button').forEach(b=>b.onclick=()=>{how=b.dataset.w;drawPick()});
  if(bg)$('#pKo').onchange=x=>change(()=>{s.bg.ko=x.target.value.trim();s.bg.en=''});
  else{$$('.lk [data-k]').forEach(b=>b.onclick=()=>{pick.look=+b.dataset.k;const o=sel&&sel.t==='obj'&&objOf(sel.id);if(o&&o.need===n.id&&n.looks[pick.look].img)change(()=>o.look=pick.look);else drawPick()});
-  $('#addLook').onclick=()=>{const t=prompt(n.kind==='person'?'어떤 모습인가요? (예: 앉음, 손 흔듦)':'어떤 모습인가요? (예: 문 열림, 불 켜짐)');if(t&&t.trim())change(()=>{n.looks.push({name:t.trim(),img:null});pick.look=n.looks.length-1;how='ai'})};
+  const addL=t=>{if(t&&t.trim())change(()=>{n.looks.push({name:t.trim(),img:null});pick.look=n.looks.length-1;how='ai'})};$('#addLook').onclick=()=>{const q=$('#lkq');q.hidden=!q.hidden;if(!q.hidden)$('#lkT').focus()};$$('#lkq [data-t]').forEach(b=>b.onclick=()=>addL(b.dataset.t));$('#lkT').onkeydown=x=>{if(x.key==='Enter'&&!x.isComposing)addL(x.target.value)};
   if($('#pDoes'))$('#pDoes').onchange=x=>change(()=>{n.does=x.target.value.trim();n.doesEn=''});$('#pH').onchange=x=>{const h=+x.target.value;if(!h)return;change(()=>{const k=clamp(h/M_HIGH,.05,.94)/clamp((n.h||.6)/M_HIGH,.05,.94);n.h=h;s.objs.filter(o=>o.need===n.id).forEach(o=>o.h=clamp(o.h*k,.03,1.6))})};
   if($('#putOne'))$('#putOne').onclick=()=>change(()=>put(n));$('#delNeed').onclick=()=>change(()=>{s.needs=s.needs.filter(x=>x!==n);s.objs=s.objs.filter(o=>o.need!==n.id);sel=null;pick=null})}
  const h=$('#hb');
@@ -780,7 +804,10 @@ function drawPick(){const e=$('#pick');if(!pick){e.classList.remove('open');e.in
 const dropHtml=()=>'<div class="drop" id="dz" tabindex="0"><button class="b" id="dzB">그림 고르기</button><p class="msg" style="margin-top:6px">끌어다 놓거나, 복사한 그림을 붙여 넣어도(Ctrl+V) 됩니다.</p></div>';
 function wireDrop(){const z=$('#dz');$('#dzB').onclick=()=>$('#fImg').click();z.ondragover=e=>{e.preventDefault();z.classList.add('over')};z.ondragleave=()=>z.classList.remove('over');z.ondrop=e=>{e.preventDefault();z.classList.remove('over');const f=[...e.dataTransfer.files].find(f=>/^image\//.test(f.type));if(f)takeFile(f)}}
 $('#fImg').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)takeFile(f)};
-addEventListener('paste',e=>{if(!S||!pick||document.querySelector('dialog[open]')||/INPUT|TEXTAREA/.test(e.target.tagName))return;const f=[...(e.clipboardData?.files||[])].find(f=>/^image\//.test(f.type));if(f){e.preventDefault();takeFile(f)}});
+let clip=null;const CLIP='무대 만들기에서 복사한 것';
+addEventListener('copy',e=>{if(!S||!sel||sel.t!=='obj'||document.querySelector('dialog[open]')||/INPUT|TEXTAREA/.test(e.target.tagName)||!getSelection().isCollapsed)return;const o=objOf(sel.id);clip={o:{...o},n:JSON.stringify(needOf(o.need)),from:S.id};e.clipboardData.setData('text/plain',CLIP);e.preventDefault();toast('복사했습니다. Ctrl+V로 놓습니다. 다른 장면에도 됩니다.')});
+function pasteObj(){const s=SC(),n0=JSON.parse(clip.n);change(()=>{let n=needOf(n0.id)||s.needs.find(n=>n.kind===n0.kind&&n.ko===n0.ko&&n.looks[0].img);if(!n){n={...n0,id:uid()};s.needs.push(n)}clip.o.x=clamp(clip.o.x+.05,.04,.96);const o={...clip.o,id:uid(),need:n.id,look:n.looks[clip.o.look]?clip.o.look:0};delete o.on;s.objs.push(o);sel={t:'obj',id:o.id}})}
+addEventListener('paste',e=>{if(!S||document.querySelector('dialog[open]')||/INPUT|TEXTAREA/.test(e.target.tagName))return;if(clip&&clip.from===S.id&&e.clipboardData?.getData('text/plain')===CLIP){e.preventDefault();pasteObj();return}if(!pick)return;const f=[...(e.clipboardData?.files||[])].find(f=>/^image\//.test(f.type));if(f){e.preventDefault();takeFile(f)}});
 function takeFile(f){const u=URL.createObjectURL(f);useImage(u,'').finally(()=>URL.revokeObjectURL(u))}
 async function useImage(src,from){const p={...pick},s=SC(),bg=p.need==='bg',w=$('#wh');try{const id=await ingest(src,{bg,white:!w||w.checked,from});change(()=>{if(bg){s.bg.img=id;return}const n=needOf(p.need);n.looks[p.look].img=id;if(p.look===0)S.scenes.forEach(q=>q.needs.forEach(m=>{if(m!==n&&m.ko===n.ko&&!m.looks[0].img)m.looks[0].img=id}));if(p.look===0&&!useCount(n.id))put(n);else{const o=sel&&sel.t==='obj'&&objOf(sel.id)||s.objs.find(o=>o.need===n.id);if(o&&o.need===n.id&&p.look>0)o.look=p.look}});toast(bg?'배경을 넣었습니다':'무대에 놓았습니다')}catch(e){toast(e.message)}}
 async function showLib(q,bg){const g=$('#lg');try{const r=await findLib(q,bg),me=$('#lg');if(me!==g)return;const L=r.slice(0,48),card=i=>`<button data-p="${esc(i.path)}" title="${esc((i.names||[]).find(x=>/[가-힣]/.test(x))||'')}"><img loading="lazy" alt="${esc((i.names||[]).find(x=>/[가-힣]/.test(x))||'')}" src="${MEDIA}${encodeURI(i.path)}"></button>`;let h=L.map(card).join('')||`<p class="sep">‘${esc(q)}’ 그림이 자료실에 없습니다. <button class="t" id="toAi">AI에 그려 달라고 하기</button></p>`;
@@ -872,7 +899,7 @@ $('#more').onclick=async()=>{if(!AiKey.has('gemini'))return openAsk();const b=$(
 
 /* ── 가져가기 ── */
 function pack(T){const imgs=[],ix=new Map(),use=id=>{if(!id||!T.imgs[id])return null;if(!ix.has(id)){ix.set(id,imgs.length);imgs.push(T.imgs[id].src)}return ix.get(id)};let charum=false;
- const scenes=T.scenes.map(s=>{const seen={};if(s.bg.img&&T.imgs[s.bg.img]?.from==='charum')charum=true;return {name:s.name,bg:use(s.bg.img),spots:s.spots.map(({name,x,y,w,h})=>({name,x,y,w,h})),objs:s.objs.map(o=>{const n=s.needs.find(n=>n.id===o.need);if(!n)return null;const L=n.looks.filter(l=>T.imgs[l.img]);if(!L.length)return null;if(L.some(l=>T.imgs[l.img].from==='charum'))charum=true;seen[n.ko]=(seen[n.ko]||0)+1;const now=n.looks[o.look]&&T.imgs[n.looks[o.look].img]?n.looks[o.look]:L[0];return {name:n.ko+(seen[n.ko]>1?' '+seen[n.ko]:''),person:n.kind==='person',x:o.x,y:o.y,h:o.h,flip:o.flip,look:now.name,looks:L.map(l=>({name:l.name,img:use(l.img),ratio:T.imgs[l.img].w/T.imgs[l.img].h}))}}).filter(Boolean)}});
+ const scenes=T.scenes.map(s=>{const seen={};if(s.bg.img&&T.imgs[s.bg.img]?.from==='charum')charum=true;return {name:s.name,bg:use(s.bg.img),spots:s.spots.map(({name,x,y,w,h})=>({name,x,y,w,h})),objs:s.objs.map(o=>{const n=s.needs.find(n=>n.id===o.need);if(!n)return null;const L=n.looks.filter(l=>T.imgs[l.img]);if(!L.length)return null;if(L.some(l=>T.imgs[l.img].from==='charum'))charum=true;seen[n.ko]=(seen[n.ko]||0)+1;const now=n.looks[o.look]&&T.imgs[n.looks[o.look].img]?n.looks[o.look]:L[0];return {name:n.ko+(seen[n.ko]>1?' '+seen[n.ko]:''),person:n.kind==='person',x:o.x,y:o.y,h:o.h,r:o.r||0,wx:o.wx||1,flip:o.flip,look:now.name,looks:L.map(l=>({name:l.name,img:use(l.img),ratio:T.imgs[l.img].w/T.imgs[l.img].h}))}}).filter(Boolean)}});
  return {name:T.name||'무대',scenes,imgs,credit:charum?'그림 일부: 차름(charum.org) CC BY-NC 4.0':''}}
 function pageHtml(code){const D=pack(S);return `<!doctype html>\n<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(D.name)}</title></head><body>\n<script id="stage-data" type="application/json">${JSON.stringify(D).replace(/</g,'\\u003c')}<\/script>\n<script id="activity" type="text/plain">${String(code||'').replace(/<\/script/gi,'<\\/script')}<\/script>\n<script>${$('#runtime').textContent}<\/script>\n</body></html>`}
 const fname=()=>(S.name||'무대').replace(/[\\/:*?"<>|]/g,' ').trim();
@@ -895,6 +922,7 @@ await Stage.drag("이름")               학생이 끌어다 놓게 함. 놓은 
 await Stage.move("이름", "자리나 이름")    그리로 옮겨 감
 await Stage.home("이름")               처음 자리로 돌아감
 await Stage.look("이름", "모습")         모습을 바꿈
+await Stage.turn("이름", 90)            그 각도로 돌림(0이면 바로 섬)
 await Stage.show("이름") / await Stage.hide("이름")
 await Stage.go("장면 이름")             장면을 바꿈
 await Stage.wait(1000)                잠깐 기다림(천분의 1초)
@@ -932,7 +960,7 @@ $('#appGo').onclick=async()=>{const b=$('#appGo'),m=$('#appMsg');if(!AiKey.has('
 $('#pageSave').onclick=()=>save(new Blob([pageHtml('')],{type:'text/html'}),fname()+'.html');
 $('#fileSave').onclick=()=>{const used=new Set(S.scenes.flatMap(s=>[s.bg.img,...s.needs.flatMap(n=>n.looks.map(l=>l.img))])),T={...S,thumb:undefined,imgs:Object.fromEntries(Object.entries(S.imgs).filter(([k])=>used.has(k)))};save(new Blob([JSON.stringify(T)],{type:'application/json'}),fname()+' 무대.json')};
 async function paint(T,s,W){const c=document.createElement('canvas');c.width=W;c.height=Math.round(W/RATIO);const x=c.getContext('2d'),H=c.height;x.fillStyle='#eef0ec';x.fillRect(0,0,W,H);x.fillStyle='#dfe3dc';x.fillRect(0,H*.62,W,H);const b=T.imgs[s.bg.img];if(b){const i=await loadImg(b.src),k=Math.max(W/i.naturalWidth,H/i.naturalHeight);x.drawImage(i,(W-i.naturalWidth*k)/2,(H-i.naturalHeight*k)/2,i.naturalWidth*k,i.naturalHeight*k)}
- for(const o of s.objs){const n=s.needs.find(n=>n.id===o.need),L=n&&(n.looks[o.look]||n.looks[0]),im=L&&(T.imgs[L.img]||T.imgs[n.looks[0].img]);if(!im)continue;const i=await loadImg(im.src),h=o.h*H,w=h*im.w/im.h;x.save();x.translate(o.x*W,o.y*H);if(o.flip)x.scale(-1,1);x.drawImage(i,-w/2,-h,w,h);x.restore()}return c}
+ for(const o of s.objs){const n=s.needs.find(n=>n.id===o.need),L=n&&(n.looks[o.look]||n.looks[0]),im=L&&(T.imgs[L.img]||T.imgs[n.looks[0].img]);if(!im)continue;const i=await loadImg(im.src),h=o.h*H,w=OW(o,im)*W;x.save();x.translate(o.x*W,(o.y-o.h/2)*H);x.rotate((o.r||0)*Math.PI/180);if(o.flip)x.scale(-1,1);x.drawImage(i,-w/2,-h/2,w,h);x.restore()}return c}
 $('#pngSave').onclick=async()=>(await paint(S,SC(),1600)).toBlob(b=>save(b,fname()+'.png'),'image/png');
 
 /* ── 처음 화면 ── */
