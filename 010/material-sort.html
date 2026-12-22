@@ -1394,7 +1394,8 @@ const MATPC={wood:4,metal:4,plastic:4,paper:4,cloth:4,rubber:4,glass:4,ceramic:4
 const MATTX={wood:4,cloth:4,stone:4};
 const MATDIR=GH+'media/materials/';
 const pick=(n,k)=>k==null?Math.floor(Math.random()*n):k%n;
-function texOf(m,k){ const n=MATPC[m]||0; if(!n) return TEX[m]; return 'url("'+MATDIR+m+'-s'+(pick(n,k)+1)+'.webp")'; }   /* 조각 */
+const MATPK={glass:[3,4]};   /* 유리 1·2번은 가운데가 밋밋한 회색 네모로 보여 3·4번만(2026-12-22) */
+function texOf(m,k){ const L=MATPK[m], n=L?L.length:MATPC[m]||0; if(!n) return TEX[m]; return 'url("'+MATDIR+m+'-s'+(L?L[pick(n,k)]:pick(n,k)+1)+'.webp")'; }   /* 조각 */
 function flatOf(m,k){ const n=MATTX[m]||0; if(!n) return texOf(m,k); return 'url("'+MATDIR+m+'-'+(pick(n,k)+1)+'.webp")'; }   /* 결(없으면 조각) */
 const lidTex=m=>flatOf(m,RUN&&RUN.lid?RUN.lid[m]:0);
 /* 보기 단계: 조각을 보여 준 뒤 결이 있으면 카드 그림을 결로 천천히 바꿈("가까이 보면 이런 결") */
@@ -2363,18 +2364,26 @@ function partView(key,set,maxW,maxH){ const k=Math.min(maxW/set.w,maxH/set.h), w
 const PV_MASK={};
 function pvMask(src,fine){ const ck=src+(fine?'#f':''); return PV_MASK[ck]||(PV_MASK[ck]=new Promise((res,rej)=>{ const im=new Image(); im.crossOrigin='anonymous'; im.onerror=rej; im.onload=()=>{ try{
   const W=im.naturalWidth, H=im.naturalHeight, c=document.createElement('canvas'); c.width=W; c.height=H; const x=c.getContext('2d'); x.drawImage(im,0,0); const d=x.getImageData(0,0,W,H).data;
-  const box=(a,r)=>{ const I=new Int32Array((W+1)*(H+1)); for(let y=0;y<H;y++){ let s=0; for(let xx=0;xx<W;xx++){ s+=a[y*W+xx]; I[(y+1)*(W+1)+xx+1]=I[y*(W+1)+xx+1]+s; } }
-    return (xx,y)=>{ const x0=Math.max(0,xx-r), y0=Math.max(0,y-r), x1=Math.min(W,xx+r+1), y1=Math.min(H,y+r+1); return [I[y1*(W+1)+x1]-I[y0*(W+1)+x1]-I[y1*(W+1)+x0]+I[y0*(W+1)+x0],(x1-x0)*(y1-y0)]; }; };
-  const nw=new Uint8Array(W*H); for(let i=0;i<W*H;i++){ const r=d[4*i], g=d[4*i+1], b=d[4*i+2], mx=Math.max(r,g,b), mn=Math.min(r,g,b); nw[i]=d[4*i+3]>=128&&(mn<246||mx-mn>14)?1:0; }   /* 투명 바탕(2026-12-16)도 흰 바탕처럼 */ 
-  const A=box(nw,fine?2:3), core=new Uint8Array(W*H); for(let y=0;y<H;y++) for(let xx=0;xx<W;xx++){ const [n,t]=A(xx,y); core[y*W+xx]=n>=t*0.8?1:0; }
-  const B=box(core,fine?2:3), mask=new Uint8Array(W*H); for(let y=0;y<H;y++) for(let xx=0;xx<W;xx++){ const i=y*W+xx; mask[i]=nw[i]&&B(xx,y)[0]>0?1:0; }
+  /* 선명하게 키운 그림(tools/upscale.py, 2026-12-22): index.json의 w·h는 키우기 전 크기 그대로 — 덩어리 고르기는 그 크기에서 하고(가는 점선 거르는 셈이 같게) 마지막에 제 크기로 */
+  const up=pvUp(src,W), w=up>1?Math.max(1,Math.round(W/up)):W, h=up>1?Math.max(1,Math.round(H/up)):H; let s=d;
+  if(up>1){ const c2=document.createElement('canvas'); c2.width=w; c2.height=h; const x2=c2.getContext('2d'); x2.imageSmoothingQuality='high'; x2.drawImage(im,0,0,w,h); s=x2.getImageData(0,0,w,h).data; }
+  const box=(a,r)=>{ const I=new Int32Array((w+1)*(h+1)); for(let y=0;y<h;y++){ let s=0; for(let xx=0;xx<w;xx++){ s+=a[y*w+xx]; I[(y+1)*(w+1)+xx+1]=I[y*(w+1)+xx+1]+s; } }
+    return (xx,y)=>{ const x0=Math.max(0,xx-r), y0=Math.max(0,y-r), x1=Math.min(w,xx+r+1), y1=Math.min(h,y+r+1); return [I[y1*(w+1)+x1]-I[y0*(w+1)+x1]-I[y1*(w+1)+x0]+I[y0*(w+1)+x0],(x1-x0)*(y1-y0)]; }; };
+  const nw=new Uint8Array(w*h); for(let i=0;i<w*h;i++){ const r=s[4*i], g=s[4*i+1], b=s[4*i+2], mx=Math.max(r,g,b), mn=Math.min(r,g,b); nw[i]=s[4*i+3]>=128&&(mn<246||mx-mn>14)?1:0; }   /* 투명 바탕(2026-12-16)도 흰 바탕처럼 */ 
+  const A=box(nw,fine?2:3), core=new Uint8Array(w*h); for(let y=0;y<h;y++) for(let xx=0;xx<w;xx++){ const [n,t]=A(xx,y); core[y*w+xx]=n>=t*0.8?1:0; }
+  const B=box(core,fine?2:3), mask=new Uint8Array(w*h); for(let y=0;y<h;y++) for(let xx=0;xx<w;xx++){ const i=y*w+xx; mask[i]=nw[i]&&B(xx,y)[0]>0?1:0; }
   /* 작은 티(점선 글자 조각)는 빼고, 덩어리 안 작은 구멍(옅은 유리 빛)은 메움 — 큰 구멍(테두리 안)은 그대로 */
-  const lab=(want,keep)=>{ const seen=new Uint8Array(W*H), st=[]; for(let i0=0;i0<W*H;i0++){ if(seen[i0]||mask[i0]!==want) continue; const comp=[]; let edge=false; st.push(i0); seen[i0]=1;
-      while(st.length){ const i=st.pop(); comp.push(i); const x=i%W, y=(i-x)/W; if(x===0||y===0||x===W-1||y===H-1) edge=true;
-        for(const j of [x>0?i-1:-1,x<W-1?i+1:-1,y>0?i-W:-1,y<H-1?i+W:-1]) if(j>=0&&!seen[j]&&mask[j]===want){ seen[j]=1; st.push(j); } }
+  const lab=(want,keep)=>{ const seen=new Uint8Array(w*h), st=[]; for(let i0=0;i0<w*h;i0++){ if(seen[i0]||mask[i0]!==want) continue; const comp=[]; let edge=false; st.push(i0); seen[i0]=1;
+      while(st.length){ const i=st.pop(); comp.push(i); const x=i%w, y=(i-x)/w; if(x===0||y===0||x===w-1||y===h-1) edge=true;
+        for(const j of [x>0?i-1:-1,x<w-1?i+1:-1,y>0?i-w:-1,y<h-1?i+w:-1]) if(j>=0&&!seen[j]&&mask[j]===want){ seen[j]=1; st.push(j); } }
       if(!keep(comp.length,edge)) comp.forEach(i=>mask[i]=1-want); } };
-  lab(1,n=>n>=W*H*(fine?0.0004:0.004));   /* fine(깜빡임): 손잡이·경첩 같은 가는 부분도 남김 */ lab(0,(n,edge)=>edge||n>=W*H*0.04);
-  res({W,H,d,mask}); }catch(e){ rej(e); } }; im.src=src; })); }
+  lab(1,n=>n>=w*h*(fine?0.0004:0.004));   /* fine(깜빡임): 손잡이·경첩 같은 가는 부분도 남김 */ lab(0,(n,edge)=>edge||n>=w*h*0.04);
+  let M=mask; if(up>1){ M=new Uint8Array(W*H); const at=(a,b)=>a<0||b<0||a>=w||b>=h?0:mask[b*w+a];   /* 안쪽은 그대로(메운 유리 빛 포함), 가장자리만 큰 그림의 흰 바탕으로 다듬음 */
+    for(let y=0;y<H;y++){ const sy=Math.min(h-1,((y+.5)*h/H)|0); for(let xx=0;xx<W;xx++){ const sx=Math.min(w-1,((xx+.5)*w/W)|0), i=y*W+xx; if(!at(sx,sy)) continue;
+      if(at(sx-1,sy)&&at(sx+1,sy)&&at(sx,sy-1)&&at(sx,sy+1)){ M[i]=1; continue; }
+      const r=d[4*i], g=d[4*i+1], b=d[4*i+2], mx=Math.max(r,g,b), mn=Math.min(r,g,b); if(d[4*i+3]>=128&&(mn<246||mx-mn>14)) M[i]=1; } } }
+  res({W,H,d,mask:M}); }catch(e){ rej(e); } }; im.src=src; })); }
+function pvUp(src,W){ let n=decodeURIComponent(src).split('/parts/')[1]; if(!n) return 1; n=n.replace(/\.webp$/,''); const set=PARTS[n]||PARTS[n.replace(/-[^-]+$/,'')]; return set&&set.w&&W>set.w*1.2?W/set.w:1; }
 /* 제미나이로 그린 물질 묶음 그림이 있으면 자료실 사진·만화풍 그림보다 먼저 씀(2026-12-14 선생님) */
 function partKey(scid,o){ const k=String(scid).replace(/~a$/,'')+'-'+o.oi; return o.oi!=null&&PARTS&&PARTS[k]&&o.parts.every(pt=>!pt.box||PARTS[k].m.includes(pt.m))?k:null; }
 function objView(sc,o,maxW,maxH){ const sk=soloKey(sc,o), pkey=sk?null:partKey(sc.id,o); if(pkey) return partView(pkey,PARTS[pkey],maxW,maxH);
@@ -2657,14 +2666,17 @@ function playTap(tok){
   const heard=new Set(); let nudge=0, lastM='', rep=0;
   const toQuiz=()=>{ if(quiz||finished||!alive(tok)) return; if(!S.sound||mset.length<2) return finish(4000); wave(); later(startQuiz,1300+cards.length*110); };
   const idle=()=>{ clearTimeout(nudge); nudge=setTimeout(()=>{ if(!alive(tok)||quiz||finished) return;   /* 20초 동안 안 두드리면 아직 안 들어 본 물질의 물체가 빛남 */
-    cards.forEach((c,j)=>{ if(cmats[j].some(m=>!heard.has(m))) c.classList.add('glow'); }); },20000); };
+    hintNew(); },20000); };
+  /* 아직 안 들어 본 물질: 그 물체가 빛나고, 묶음 그림(물질 둘 이상인 한 물체)이면 그 물질 자리도 잠깐 밝힘 — 어디를 두드릴지(2026-12-22) */
+  const hintNew=()=>cards.forEach((c,j)=>{ const q=cmats[j].find(m=>!heard.has(m)); if(!q) return; c.classList.add('glow');
+    if(VS&&VS[j]&&cmats[j].length>1){ litMat(VS[j],q); clearTimeout(VS[j]._t); VS[j]._t=setTimeout(()=>litMat(VS[j],null),2500); } });
   cards.forEach((c,i)=>tapper(c,e=>{ if(!alive(tok)||!c.dataset.m) return; const m=c.dataset.m; matSound(m); tapFx(c,m,e); badge(c,m);
     if(quiz){ if(quiz.lock) return; const t=quiz.T[quiz.k];
       if(m===t){ quiz.lock=true; later(()=>{ chime(); c.classList.add('glow'); later(()=>{ c.classList.remove('glow'); quiz.lock=false; quiz.next(); },1100); },500); }
       else { quiz.miss++; quiz.lock=true; later(()=>{ quiz.lock=false; quiz.play(); if(quiz.miss>=2) cards.forEach((x,j)=>{ if(!cmats[j].includes(t)) return; x.classList.add('glow'); if(VS){ litMat(VS[j],t); clearTimeout(VS[j]._t); VS[j]._t=setTimeout(()=>litMat(VS[j],null),2500); } });   /* 묶음 그림은 그 물질 자리만 잠깐 보임 */ },1000); }
       return; }
     rep=m===lastM?rep+1:1; lastM=m;   /* 이미 들은 물질만 세 번 이어 두드리면 아직 안 들어 본 물질의 물체가 빛남(2026-12-18 선생님) */
-    if(rep>=3&&heard.has(m)) cards.forEach((x,j)=>{ if(cmats[j].some(q=>!heard.has(q))) x.classList.add('glow'); });
+    if(rep>=3&&heard.has(m)){ rep=0; hintNew(); }
     hit.add(i); heard.add(m); c.classList.remove('glow'); idle(); if(mset.every(x=>heard.has(x))){ clearTimeout(nudge); cards.forEach(x=>x.classList.remove('glow')); later(toQuiz,1500); } }));   /* 물질마다 한 번씩 들어 보면 */
   speak(TAP_INTRO); idle();
 }
