@@ -28,11 +28,7 @@ def draw(name,W,H,outer,comps,D=30,wall=30,lip=4,seed=3):
     Image.fromarray(np.dstack([np.clip(rgb,0,255),a*255]).astype(np.uint8),'RGBA').save(name)
 W,H,P=920,690,20; L=T=P+30; iw=W-2*L; g=20; cw=(iw-2*g)/3; ch=218
 C=[['side',L+cw/2+i*(cw+g),T+ch/2,cw,ch,44] for i in range(3)]
-by=T+ch+g; bh=H-T-by; rw=iw*.53; sw=iw-rw-g
-C+=[['rice',L+rw/2,by+bh/2,rw,bh,56],['soup',L+rw+g+sw/2,by+bh/2,sw,bh,bh*.46]]
+by=T+ch+g; bh=H-T-by; sw=bh; rw=iw-sw-g   # 국 자리는 완전한 원(2026-12-22 선생님: 위가 찌그러져 보임)
+C+=[['rice',L+rw/2,by+bh/2,rw,bh,56],['soup',L+rw+g+sw/2,by+bh/2,sw,bh,bh/2]]
 draw('tray.png',W,H,(W/2,H/2,W-2*P,H-2*P,58),C)
-draw('dish.png',250,250,(125,125,230,230,115),[['side',125,125,196,196,98]],D=34,wall=34,seed=5)       # 특별반찬: 둥근 그릇
-draw('plate.png',250,230,(125,115,234,206,52),[['side',125,115,200,172,40]],D=17,wall=26,seed=8)      # 간식: 얕은 네모 접시
-draw('bowl.png',360,360,(180,180,340,340,170),[['side',180,180,312,312,156]],D=62,wall=66,lip=6,seed=12)   # 국그릇: 국 자리에 올림, 국물은 지름 250쯤
 json.dump({'size':[W,H],'comps':[[k]+[round(v,1) for v in c] for k,*c in C]},open('tray.json','w'))
-json.dump([[k]+[round(v,1) for v in c] for k,*c in C],open('comps.json','w'))

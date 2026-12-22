@@ -23,6 +23,8 @@
                    비슷한 말·파일 이름 한글은 media/synonyms.json. 그림·소리를 넣거나 옮긴 뒤 돌림
   hooks/media-guard.py  Claude Code hook(.claude/settings.json) — 세션 시작·프롬프트 글 쓸 때 위 둘을 저절로 돌려 알려 줌(사람이 돌릴 일 없음)
  [그림 자르기 — 받은 jpg에서 투명 webp로]
+  meal-food.py     016 급식 음식(2026-12-22): 여러 조각 한 장(--cells 2x2)을 오려 식판 칸에 꼭 맞게 담음(벽에 닿게 채우고 닿은 자리에만 그늘, 국물은 국그릇에)
+                   · --kind side|rice|soup · --film 국물 번짐 · --pale 흰 테 · --refit 식판이 바뀌면 모두 다시 · --look 식판에 올린 모습 한 장
   media/materials/parts/originals.html  010 그림판 원본 목록 — 충분히 된 것 · 모자란 것 · 새로 분해할 것(제안) · 자료실 사진 전체(물체마다 그림판·물질별로 떼어 그린 그림판·앱 조각·앱 그림·자료실 사진, sheets/main.json·scenes-010.json — 앱 SCENES를 옮긴 것이라 자료실을 바꾸면 다시 만듦, 2026-12-17)
   media/materials/parts/small-pics.html  010 혼자 크게 나오는 그림 — 장면에서 잘라 크게 보이는 물체 중 깨질 염려 큼·조금 흐림·괜찮음(앱에서 보이는 모습 + 같은 자리 원 사진(잘라 낸 곳 저장) + 장면). 자료는 페이지 안에 넣어 둠 — 앱 장면을 바꾸면 다시 뽑음(앱에서 libScenes·lvObjs·partKey로)
   parts-extend.py  010 묶음 그림의 잘린 위·아래 끝을 sheets/ 원본에서 이어 붙임(2026-12-16, 우쿨렐레·주차 표지판·학교 버스·벽시계2)
