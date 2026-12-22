@@ -12,24 +12,47 @@ SH = R + 'media/actions/sheets/'
 CELLS = [(0, 0), (0, 1), (0, 2), (1, 0), (1, 1), (1, 2)]  # 칸 차례: 윗줄 셋 → 아랫줄 셋(오른쪽 아래는 보통 비움 — 쓸 때는 제미나이 표시를 지움)
 # 장면 말: (칸 수, 카드로 쓸 칸 번호 1부터)
 SCENES = {'ireonada': (4, 4), 'ssitda': (4, 3), 'dakda': (4, 2), 'ipda': (4, 2), 'sinda': (4, 3), 'meokda': (4, 2), 'masida': (4, 3),
-          'boda': (3, 3), 'deutda': (3, 3), 'yeolda': (3, 3), 'datda': (3, 3), 'beotda': (4, 3), 'utda': (3, 3), 'ulda': (3, 3), 'jada': (3, 3),
-          'gidarida': (3, 2), 'geonneoda': (4, 2), 'japda': (3, 3), 'maeda': (4, 3), 'dowajuda': (4, 3), 'bureuda': (3, 2),
+          'boda': (3, 3), 'deutda': (3, 3), 'yeolda': (3, 3), 'datda': (3, 3), 'beotda': (4, 4), 'utda': (3, 3), 'ulda': (3, 3), 'jada': (3, 3),
+          'gidarida': (3, 2), 'geonneoda': (4, 2), 'japda': (3, 3), 'maeda': (4, 3), 'dowajuda': (4, 3),
           'meomchuda': (3, 2), 'josimhada': (3, 2)}
 # 한 말에 여러 그림(2026-12-21) — 장면 두 개를 한 장에: 그림판 → [(윗줄 장면 이름, 카드 칸), (아랫줄 장면 이름, 카드 칸)]
 #   셋째 값 1 = 카드 칸만 씀(장면 안 만듦), None = 안 씀: 젖은 바닥 2칸은 물을 밟음 · 가위 1·2칸은 날이 벌어져 있음(2026-12-22)
 PAIRS = {'var-scene-a': [('meomchuda-s2', 2), ('meomchuda-s3', 2)], 'var-scene-b': [('meomchuda-s4', 2), ('dowajuda-s2', 3)],
-         'var-scene-c': [('josimhada-s2', 2), ('josimhada-s3', 1, 1)], 'var-scene-d': [None, ('gidarida-s2', 2)],
-         'var-scene-e': [('gidarida-s3', 2), ('dowajuda-s3', 3)]}
+         'var-scene-c': [('josimhada-s2', 2), None], 'var-scene-d': [None, ('gidarida-s2', 2)],
+         'var-scene-e': [('gidarida-s3', 2), ('dowajuda-s3', 3)],
+         'var-scene-f': [('josimhada-s3', 2), ('josimhada-s4', 2)], 'var-scene-g': [('beotda-l', 2), ('bureuda-l', 2)],
+         # 3~5편(2026-12-22) — PROMPTS-014-learn-3·4·5-gemini.txt
+         'p3-scene-a': [('oda-l', 2), ('gada-l', 2)], 'p3-scene-b': [('geotda-l', 1), ('dallida-l', 2)], 'p3-scene-c': [('anda-s2', 3), ('ireoseoda-s2', 3)],
+         'p3-scene-d': [('insahada-l', 2), ('sondeulda-l', 3)], 'p3-scene-e': [('gongbuhada-l', 3), ('ilkda-l', 2)], 'p3-scene-f': [('sseuda-l', 2), ('geurida-l', 3)],
+         'p3-scene-g': [('jareuda-l', 2), ('buchida-l', 2)], 'p3-scene-h': [('jiuda-l', 2), ('jeongrihada-l', 2)], 'p3-scene-i': [('nolda-l', 2), ('danggida-l', 2)],
+         'p3-scene-j': [('deonjida-l', 2), ('chada-l', 2)], 'p3-scene-k': [('chumchuda-l', 1), ('noraehada-l', 2)], 'p3-scene-l': [('nolda-s2', 1), ('insahada-s2', 2)],
+         'p4-scene-a': [('sada-l', 3), ('goreuda-l', 2)], 'p4-scene-b': [('juda-l', 2), ('billida-l', 3)], 'p4-scene-c': [('tada-l', 2), ('naerida-l', 2)],
+         'p4-scene-d': [('beorida-l', 2), ('naerida-s2', 2)],
+         'p5-scene-a': [('ilhada-l', 2), ('nareuda-l', 2)], 'p5-scene-b': [('cheongsohada-l', 2), ('jeopda-l', 2)], 'p5-scene-c': [('swida-l', 3), ('ilhada-s2', 2)],
+         'p5-scene-d': [('mandeulda-l', 2), ('yorihada-l', 2)], 'p5-scene-e': [('seoljeogihada-l', 1), ('swida-s2', 3)]}
+# 넣는 이름이 <id>-l이 아닌 장면: 벗어요 기본은 모자(신발은 신어요와 똑같아 보임)라서 신발 장면은 '무엇을' 그림으로
+BASE = {'beotda': 'beotda-o-sinbal'}
 # 한 벌: 그림판 → {칸 번호: 넣을 곳}
 SETS = {'who-set': {2: 'actions/chingu-l', 3: 'actions/eomma-l', 4: 'actions/appa-l', 5: 'actions/seonsaengnim-l'},
         'na-cut': {3: 'actions/na-l'},
         'things-set': {1: 'words/son-l', 2: 'words/eolgul-l', 3: 'words/bal-l', 4: 'words/sugeon-l', 5: 'words/kkot-l'},
         'moods-a': {1: 'actions/jota-l', 2: 'actions/silta-l', 3: 'actions/gippeuda-l', 4: 'actions/seulpeuda-l', 5: 'actions/hwanada-l'},
         'moods-b': {1: 'actions/museopda-l', 2: 'actions/apeuda-l', 3: 'actions/baegopeuda-l', 4: 'actions/mongmareuda-l'},
-        'moods-c': {1: 'actions/nollada-l', 2: 'actions/wiheomhada-l', 3: 'actions/gwaenchanta-l', 4: 'words/sonjabi', 5: 'words/anjeonddi'},
-        'var-obj-a': {1: 'actions/ssitda-o-eolgul', 2: 'actions/ssitda-o-bal', 3: 'actions/dakda-o-geoul', 4: 'actions/sinda-o-yangmal', 5: 'actions/beotda-o-moja'},
+        'moods-c': {1: 'actions/nollada-l', 2: 'actions/wiheomhada-l', 3: 'actions/gwaenchanta-l', 4: 'words/sonjabi'},
+        'var-obj-a': {1: 'actions/ssitda-o-eolgul', 2: 'actions/ssitda-o-bal', 3: 'actions/dakda-o-geoul', 4: 'actions/sinda-o-yangmal'},
         'var-obj-b': {1: 'actions/meokda-o-ppang', 2: 'actions/meokda-o-sagwa', 3: 'actions/masida-o-uyu', 4: 'actions/masida-o-juseu', 5: 'actions/boda-o-chaek'},
         'var-obj-c': {3: 'actions/japda-o-son'},
+        'p3-obj': {1: 'actions/ilkda-o-gyogwaseo', 2: 'actions/geurida-o-namu', 3: 'actions/jareuda-o-saekjongi', 4: 'actions/buchida-o-teipeu', 5: 'actions/jeongrihada-o-gabang', 6: 'actions/gongbuhada-s2'},
+        'p3-mood': {1: 'actions/bukkeureopda-l', 2: 'actions/bukkeureopda-s2', 3: 'actions/sogsanghada-l', 4: 'actions/sogsanghada-s2', 5: 'actions/geokjeongdoeda-l', 6: 'actions/geokjeongdoeda-s2'},
+        'p4-obj': {1: 'actions/sada-o-gwaja', 2: 'actions/sada-o-uyu', 3: 'actions/goreuda-o-gwaja', 4: 'actions/juda-o-don', 5: 'actions/juda-o-kadeu', 6: 'actions/tada-o-jihacheol'},
+        'p4-look-a': {1: 'actions/tada-o-taeksi', 2: 'actions/tteugeopda-l', 3: 'actions/chagapda-l', 4: 'actions/masitda-l', 5: 'actions/mateopda-l', 6: 'actions/sikkeureopda-l'},
+        'p4-look-b': {1: 'actions/keuda-l', 2: 'actions/jakda-l', 3: 'actions/sikkeureopda-s2'},
+        'p5-mood-a': {1: 'actions/mandeulda-o-keikeu', 2: 'actions/jeopda-o-jongi', 3: 'actions/sinnada-l', 4: 'actions/jeulgeopda-l', 5: 'actions/himdeulda-l', 6: 'actions/pigonhada-l'},
+        'p5-mood-b': {1: 'actions/sinnada-s2', 2: 'actions/jeulgeopda-s2', 3: 'actions/himdeulda-s2', 4: 'actions/pigonhada-s2', 5: 'actions/ilhada-s3', 6: 'actions/yorihada-s2'},
+        'p345-things': {1: 'words/jul-l', 2: 'words/gong-l', 3: 'words/gyosil-l', 4: 'words/jihacheol-l', 5: 'words/gwaja-l'},
+        'var-obj-d': {1: 'actions/yeolda-o-changmun', 2: 'actions/datda-o-changmun', 3: 'actions/meokda-o-banana', 4: 'actions/deopda-s2', 5: 'actions/chupda-s2'},
+        'things-b': {1: 'words/hoengdanbodo-l', 2: 'words/chaek-l', 3: 'words/sinbal-l', 4: 'words/uyu-l', 5: 'words/chaeksang-l'},
+        'things-c': {1: 'words/mun-l', 2: 'words/eumak-l', 3: 'words/anjeonddi'},
         'var-mood-a': {1: 'actions/wiheomhada-s2', 2: 'actions/wiheomhada-s3', 3: 'actions/gwaenchanta-s2', 4: 'actions/apeuda-s2', 5: 'actions/apeuda-s3'},
         'var-mood-b': {1: 'actions/gippeuda-s2', 2: 'actions/seulpeuda-s2', 3: 'actions/hwanada-s2', 4: 'actions/museopda-s2', 5: 'actions/nollada-s2'}}
 
@@ -62,10 +85,11 @@ for n in names:
     src = SH + n + ('-cut' if n in SCENES else '') + '.webp'
     if not os.path.exists(src): print('그림판 없음:', n); continue
     im = Image.open(src)
-    if n in PAIRS:                                           # 아랫줄 오른쪽 칸까지 쓰므로 제미나이 표시를 먼저 지움
+    if n in PAIRS or 6 in SETS.get(n, {}):                   # 아랫줄 오른쪽 칸까지 쓰므로 제미나이 표시를 먼저 지움
         tmp = '/tmp/cut-intake-' + n + '.png'; im.convert('RGB').save(tmp)
         subprocess.run([sys.executable, R + 'tools/gemini-logo.py', tmp, '--inplace', '--force'], stdout=subprocess.DEVNULL)
         im = Image.open(tmp)
+    if n in PAIRS:
         for r0, it in enumerate(PAIRS[n]):
             if not it: continue
             base, card = it[:2]; row = []
@@ -76,11 +100,11 @@ for n in names:
                 if w: print('주의(칸 끝에 닿음):', base, i)
             out.append(save(row[card - 1], f'actions/{base}')); prev.append((base, row, card))
     elif n in SCENES:
-        k, card = SCENES[n]; row = []
+        k, card = SCENES[n]; row = []; base = BASE.get(n, n + '-l')
         for i in range(1, k + 1):
-            c, w = cell(im, i); out.append(save(c, f'actions/{n}-l-{i}')); row.append(c)
+            c, w = cell(im, i); out.append(save(c, f'actions/{base}-{i}')); row.append(c)
             if w: print('주의(칸 끝에 닿음):', n, i)
-        out.append(save(row[card - 1], f'actions/{n}-l')); prev.append((n, row, card))
+        out.append(save(row[card - 1], f'actions/{base}')); prev.append((n, row, card))
     else:
         row = []
         for i, rel in SETS[n].items():
@@ -93,7 +117,7 @@ for k in range(1, 5):                                        # 옛 판이 4칸�
 N = os.cpu_count() or 2                                     # 흰 바탕 지우기는 한 장에 몇 초 — 나눠서 한꺼번에
 ps = [subprocess.Popen([sys.executable, R + 'tools/white-bg.py'] + out[k::N], stdout=subprocess.DEVNULL) for k in range(N) if out[k::N]]
 if any(q.wait() for q in ps): sys.exit('흰 바탕 지우기 실패')
-T = 150; pv = Image.new('RGB', (5 * T, len(prev) * T), (60, 60, 60))
+T = 150; pv = Image.new('RGB', (6 * T, len(prev) * T), (60, 60, 60))
 for y, (n, row, card) in enumerate(prev):
     for x, c in enumerate(row):
         t = c.resize((T - 6, T - 6)); pv.paste(t, (x * T + 3, y * T + 3))
