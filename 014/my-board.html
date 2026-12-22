@@ -221,7 +221,8 @@ body.setup #stage{display:none}
 .fam .mid b{font-size:clamp(13px,1.5vw,20px)!important}
 .k-pl{--kc:#E2E6EA}.cell.k-pl.guess{--kc:#9DB8DE}
 /* 장소 고르기도 판 틀 그대로(2026-12-04 선생님): 위 줄 = "지금 어디예요?", 카드 자리 = 장소, 오른쪽 네모·예아니요 그대로 */
-#boardB.pick #s1,#boardB.pick #s2,#boardB.pick #sClr{display:none}
+#boardB.pick #s2,#boardB.pick #sClr{display:none}
+#boardB.pick #s1{display:block;visibility:hidden;width:0;min-width:0;padding:0;margin:0;border-left:0;border-right:0}   /* 자리만 지킴 — 위 줄 높이가 같아야 오른쪽 네모가 곳 고르기에서도 같은 자리(2026-12-22) */
 /* 곳 칸은 말이 아님(2026-12-04 선생님): 작게, 옅은 회색 바탕, 글자 없음, 오른쪽에 세로선 — 위 줄이 '곳 표시 | 말'로 읽히게 */
 #boardB.cy #placeBtn{width:calc(var(--rowH,96px) * .7);align-self:center;height:calc(var(--rowH,96px) * .7);background-color:#fff;background-size:80%;border:2px solid #B9C6D2;box-shadow:0 1px 3px rgba(40,60,80,.12);margin-right:8px;position:relative;overflow:visible}
 #boardB.cy #placeBtn::after{content:'';position:absolute;right:-11px;top:-14%;bottom:-14%;width:2px;border-radius:2px;background:#D5DBE1}
@@ -384,6 +385,9 @@ body.kmode .sub>h3.kh{font-family:var(--k-sans);font-weight:700;font-size:20px;m
 .kprep{margin:4px 0 12px;padding:0;list-style:none}
 .kprep li{font-size:15px;line-height:1.6;padding:2px 0}
 .kprep b{display:inline-block;min-width:54px;color:var(--k-green);font-weight:600}
+#kGen{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+#kGen .gf{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}#kGen .gf input{flex:1 1 150px;min-width:0;max-width:240px}
+#kGen .gl{margin:12px 0 0;padding:0;list-style:none;font-size:15px}#kGen .gl li{display:flex;gap:10px;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--line)}#kGen .gl small{color:var(--ink-2);flex:none;min-width:64px}#kGen .gl button{margin-left:auto;flex:none;border:0;background:none;color:#9A3328;font-size:13.5px;cursor:pointer}
 #kUseBox .gres{margin:4px 4px 0 0}
 #kBack{display:none;margin:0 0 16px;border:0;background:none;padding:4px 0;color:var(--k-sub);font-size:15px;cursor:pointer}
 body.kmode:not([data-kv="home"]) #kBack{display:inline-block}
@@ -481,7 +485,7 @@ body:not(.admin) #admin{display:none}
     <div id="aacSave" class="sub hide"><b>인터넷 없이 쓰기</b><div class="hint">인터넷 없이 쓰시려면 그림과 목소리를 이 기기에 저장해야 합니다.</div>
       <div class="row"><button class="mini pri" id="saveBtn" type="button">이 기기에 그림·목소리 저장</button></div>
       <div id="saveState"></div></div>
-    <div id="aacReg" class="sub hide"><b>등록(선생님·보호자만)</b><div class="hint">하나씩 더해 적습니다. 말 옆 네모를 누르면 사진을 넣을 수 있고, 넣으면 판에 그림 대신 그 사진이 나옵니다(넣지 않아도 됩니다).</div>
+    <div id="aacReg" class="sub hide"><b>등록(선생님·보호자만)</b><div class="hint">하나씩 더해 적습니다. 관문 2에서 쓴 사진 6장은 적지 않아도 '주세요' 맨 앞에 나옵니다. 말 옆 네모를 누르면 사진을 넣을 수 있고, 넣으면 판에 그림 대신 그 사진이 나옵니다(넣지 않아도 됩니다).</div>
       <div id="regBox"><label>좋아하는 음식 — '먹어요·주세요'에 나옵니다</label><div class="regph" data-rk="food"></div><button class="mini regadd" type="button" data-ra="food">+ 음식 더하기</button>
       <label>좋아하는 곳 — 집 '밖에 나가요'에 나옵니다</label><div class="regph" data-rk="place"></div><button class="mini regadd" type="button" data-ra="place">+ 곳 더하기</button>
       <label class="tidy hide"><input type="checkbox" id="tidyOn"> 음식·곳 사진을 차름에 보내 다듬어 받기<small>배경을 지워 물건만 남기거나 알맞게 잘라 다음에 켤 때 바꿔 줍니다. 그동안은 넣은 사진 그대로 나옵니다. 사람이 나온 사진은 넣지 마세요.</small></label>
@@ -489,7 +493,7 @@ body:not(.admin) #admin{display:none}
       <div id="famMainRow" class="hide"><label>주 보호자 — 가족 칸 맨 앞(5명이면 가운데 동그라미)</label><div class="row" id="famMain"></div></div>
       <label>집 주소 — 길 '집에 가요'를 누르면 크게 보입니다</label><input class="field" data-reg="addr" placeholder="예: ○○시 ○○로 12"></div>
       </div>
-    <div id="aacVr" class="sub hide"><h3 class="kh">학생 목소리</h3><div class="hint">'떡볶이'처럼 학생에게 필요한 낱말을 등록하면, 앱이 차름에 그 말을 학생 목소리로 만들어 달라고 저절로 부탁합니다(학생 이름은 보내지 않습니다). 다 만들어지면 다음에 켤 때 이 기기에 저절로 받아집니다. 그전까지는 기기 목소리로 말합니다.</div><div class="hint" id="vrNote"></div></div>
+    <div id="aacVr" class="sub hide"><h3 class="kh">학생 목소리</h3><div class="hint">'떡볶이'처럼 학생에게 필요한 낱말을 등록하면(관문 2에서 쓴 물건 이름도 함께), 앱이 차름에 그 말을 학생 목소리로 만들어 달라고 저절로 부탁합니다(학생 이름은 보내지 않습니다). 다 만들어지면 다음에 켤 때 이 기기에 저절로 받아집니다. 그전까지는 기기 목소리로 말합니다.</div><div class="hint" id="vrNote"></div></div>
     <div id="aacFull" class="sub hide"><b>늘 전체화면으로</b><div class="hint">이 말판이 시작되면 전체화면으로 전환됩니다. 중간에 꺼져도 학생이 판을 한 번 누르면 다시 전체화면이 됩니다.</div>
       <div class="hint" style="margin-top:8px"><b style="display:inline;font-size:inherit">가장 좋은 사용 방법은 홈 화면에 추가(앱처럼 설치)입니다.</b> 설치하면 기기 홈 화면에 <b style="display:inline;font-size:inherit">말길</b> 아이콘이 생기고, 아이콘을 누르면 주소창 없이 바로 말판이 열립니다.</div>
       <div class="row hide" id="instRow" style="margin-top:8px"><button class="mini pri" id="instBtn" type="button">설치하기</button></div><div class="hint" id="instNote" style="margin-top:10px"></div></div>
@@ -509,7 +513,7 @@ body:not(.admin) #admin{display:none}
       <div id="askWrap"><b style="margin-top:12px">시작할 때 "지금 어디예요?" 묻기</b><div class="row" id="askOpt"></div></div>
       <div id="gapWrap"><b style="margin-top:12px">곳마다 머무는 시간</b><div class="hint">마지막으로 쓴 뒤 설정한 시간이 지나면 "지금 어디예요?"라며 사용하는 장소를 묻습니다.</div><div id="dwellBox" class="rows"></div></div>
       <div id="lvWrap"><b style="margin-top:12px">이 학생의 단계 <span style="font-weight:400;color:var(--ink-2);font-size:14px">— 칸 자리는 단계가 올라가도 그대로입니다</span></b><div class="row" id="lvOpt"></div></div></div>
-    <div class="sub hide" id="kUse"><b>이 학생이 쓴 말</b><div id="kUseBox"></div></div>
+    <div class="sub hide" id="kUse"><b>이 학생이 쓴 말</b><div id="kUseBox"></div><div id="kGen"></div></div>
     <div class="sub"><b>학생 목소리</b><div class="row" id="voices"></div><div class="hint" id="voiceNote" style="margin-top:8px"></div></div>
     <details class="more"><summary id="moreSum">더 정하기 — 숨길 낱말 · 칸 색 · 사진 이름</summary>
       <div class="sub" id="hideSub" style="border:0;margin-top:6px"><b>숨길 낱말(누르면 숨김 — 칸은 빈자리로 남아 다른 칸이 움직이지 않습니다)</b>
@@ -1250,19 +1254,19 @@ const SUG={
    중심 말을 누르면 늘 같은 다음 말이 열림(어디서 눌러도 같음). 깊이 2까지. 오른쪽 고정 줄 = 아파요·화장실·도와주세요.
    선생님·가족(부르는 말)은 문장 앞에 붙기만 하고 화면은 그대로. 모든 말은 누르는 순간 말함, 다 말하면 1.5초 뒤 첫 화면.
    다음 말 적는 법: '밥' = 이름(중심 말의 fmt로 말함) · '배고파요' = 서술어(그대로) · ['물','물 마셔요'] = [보이는 글, 하는 말]
-   · '#food' '#place' = 등록한 좋아하는 음식·곳(관리 설정) */
+   · '#food' '#place' = 등록한 좋아하는 음식·곳(관리 설정) · '#like' = 관문 2에서 쓴 사진 6장(2026-12-22: 관문에서 쓰던 사진 그대로 말판에서 이어 씀) */
 const BODY=['머리','배','이','목','다리','팔','눈','귀','코','입','등','손','발','엉덩이','성기'];
 const CYH={
   아파요:{next:BODY,fmt:w=>w+' 아파요'},
   먹어요:{next:['배고파요',['물','물 마셔요'],'밥','과자','빵','#food'],fmt:w=>w+' 먹어요'},
-  주세요:{next:['밥','물','과자','빵','#food'],fmt:w=>w+' 주세요'},
+  주세요:{next:['#like','밥','물','과자','빵','#food'],fmt:w=>w+' 주세요'},
   도와주세요:{next:[['옷 입기','옷 입기 도와주세요'],['신발','신발 신게 도와주세요'],['물','물 주세요'],'배고파요','아파요','시끄러워요','졸려요','피곤해요','없어졌어요'],help:1},
   없어졌어요:{next:['옷','학용품','돈','휴대폰','태블릿'],fmt:w=>w+' 없어졌어요'},
   화장실:{next:[['가요','화장실 가요'],['가고 싶어요','화장실 가고 싶어요']]},
   피곤해요:{next:['쉬고 싶어요']},
   졸려요:{next:['자고 싶어요']},
   온도:{next:['추워요','더워요'],silent:1},
-  가요:{next:[['밖으로','밖으로 가요','밖에 나가요'],['집에','집에 가요'],'보건실','화장실'],fmt:w=>w+' 가요',silent:1},   /* 밖으로 = 집 '밖에 나가요'와 같은 문 여는 그림, 집에 = 집 그림(2026-12-06 선생님: 글자만 나왔음) */
+  가요:{next:[['밖으로','밖으로 가요','밖에 나가요'],['집에','집에 가요'],'보건실','화장실'],fmt:w=>w+' 가요'},   /* 밖으로 = 집 '밖에 나가요'와 같은 문 여는 그림, 집에 = 집 그림(2026-12-06 선생님: 글자만 나왔음) */
   놀아요:{next:[['공','공놀이 해요'],['자전거','자전거 타요'],['킥보드','킥보드 타요']]},
   '밖에 나가요':{next:['공원 산책','드라이브','궁궐','#place'],fmt:w=>w+' 가요'},
   쉬어요:{next:['피곤해요'],after:1},   /* 까닭이 먼저: 피곤해요, 쉬어요(2026-12-06) */
@@ -1277,8 +1281,8 @@ const CALL_NEXT={선생님:['아파요','먹어요','가요','도와주세요','
 const CY_FIX=['싫어요','아파요','화장실','도와주세요'];   /* 오른쪽 고정 칸. 싫어요(2026-12-04): 맨 위 — 아래 끝의 작은 예·아니요와 가장 멀리(손이 헷갈리지 않게).
    아니요 = 묻는 말에 대한 대답(고개 젓기), 싫어요 = 학생이 먼저 하는 거부(손바닥 밀기) — 자리·크기·그림·색이 모두 다름 */
 const CY={
-  room:{name:'교실',place:'교실',img:'gyosil',cells:['선생님','친구','먹어요','주세요','온도','가요']},
-  meal:{name:'식당',place:'식당',img:'geupsiksil',cells:['맛있어요','맛없어요']},
+  room:{name:'교실',place:'교실',img:'gyosil',cells:['선생님','친구','먹어요','주세요','온도','가요','쉬고 싶어요']},
+  meal:{name:'식당',place:'식당',img:'geupsiksil',cells:['맛있어요','맛없어요','주세요']},
   play:{name:'운동장',place:'운동장',img:'undongjang',cells:['놀아요','쉬어요']},
   help:{name:'보건실',place:'보건실',img:'bogeonsil',cells:['추워요','피곤해요','졸려요']},
   home:{name:'집',place:'집',img:'jip',cells:['가족','먹어요','주세요','밖에 나가요','피곤해요','온도']},
@@ -1316,13 +1320,13 @@ function shown(w,side){
    판 열기 까닭 두 가지(set.gopen.why): symbol = 이미 그림·글자·몸짓으로 뜻을 나타내는 학생, grow = 판을 쓰면서 키울 학생(옛 teacher·old도 읽음).
    관문 1·2 사이(2026-12-08 선생님): 바로 이어 하지 않고 쉬는 시간·다른 활동을 둔 '다른 때'(같은 날 가능) — 이어 하면 지침·보상 없는 관문 1 뒤 의욕 저하·규칙 바뀜(같은 것 누르기 → 갖고 싶은 것 누르기)으로 관문 2가 낮게 나옴.
    관문 1을 넘은 날 관문 2를 못 넘으면 잠그지 않고(r.retry) '다른 날 한 번 더' — 그날은 관문 2를 다시 못 함(시험 중 GATE_TEST면 됨). 다른 날 또 못 넘으면 그때 일주일.
-   관문 1은 누른 사진 이름을 말하지 않음(말을 알아듣는 학생에게 맞다·틀렸다가 드러나고 시험 중에 가르치게 되므로). 관문 2도 말하지 않음(2026-12-08 선생님 — 소리를 들으면 아무렇게나 누른 것도 말소리로 맞힐 수 있음, 누른 이름은 선생님 휴대폰에 나옴).
+   관문 1은 누른 사진 이름을 말하지 않음(말을 알아듣는 학생에게 맞다·틀렸다가 드러나고 시험 중에 가르치게 되므로). 관문 2도 말하지 않음(2026-12-08 선생님 — 소리를 들으면 아무렇게나 누른 것도 말소리로 맞힐 수 있음, 누른 이름은 끝난 뒤 결과에만 나옴 — 2026-12-22).
    못 넘으면 그 관문은 7일 뒤에 다시. 기준은 앱에 박혀 있어 시작한 뒤 바꿀 수 없음.
    내 말판은 관문 1·2를 넘어야 판이 열림 — 선생님 판단으로 열 수 있지만 그 사실은 지워지지 않게 남음. 관문은 1·2까지(2026-12-07 — 닮지 않은 칸·잇기는 말판에 이미 있음). */
 const GATE_TEST=true;   /* 2026-12-07 선생님: 시험하는 동안 — 일주일 잠금 끔, 관문 화면에 '관문 1부터 다시'·'관문 기록 지우기'. 시험이 끝나면 false로 */
-const GATE={door1:{n:3,trials:8,pass:7,name:'관문 1 실물 보고 알아보기'},door2:{n:3,trials:6,pass:4,total:10,name:'관문 2 사진으로 가리키기'},nudge:20000,maxNone:3,lockDays:7};
+const GATE={door1:{n:3,trials:8,pass:7,name:'관문 1 실물 보고 알아보기'},door2:{n:3,trials:6,pass:4,total:10,same:5,name:'관문 2 사진으로 대신하기'},nudge:20000,maxNone:3,lockDays:7};
 /* 관문 2는 2회(2026-12-09 선생님): 1회째·2회째는 다른 물건 3가지(사진 p.like 1·2), 2회째는 다른 어른이 진행.
-   넘는 기준: 각 회 6번 가운데 4번 이상 + 합계 12번 가운데 10번 이상(우연히 넘을 확률 0.1% 아래). 한 회 6번을 모두 같은 사진만 누르면(r.same) 그 회는 세지 않고 다른 날 다시.
+   넘는 기준: 각 회 6번 가운데 4번 이상 + 합계 12번 가운데 10번 이상(우연히 넘을 확률 0.1% 아래). 한 회 6번 가운데 같은 사진을 5번 이상 누르면(r.same = 그 횟수, 2026-12-22 전 기록은 1 = 6번 모두) 그 회는 세지 않고 다른 날 다시.
    까닭: 한 번만 하면 가장 좋아하는 것 하나만 눌러도 넘을 수 있음 → 새 물건 묶음에서도 되는지(일반화), 다른 어른에게서도 되는지(진행자 단서 줄임) 봄. */
 
 /* ══════════ 두 앱(2026-12-03 선생님: 학습과 사용을 겉으로 완전히 나눔, 자원·판은 함께) ══════════
@@ -1445,7 +1449,7 @@ async function loadPack(){
 /* 순환판에서 나올 수 있는 말(등록한 말은 빼고 — 그 말은 기기 목소리). 부르는 말·도와주세요는 따로 한 파일씩 이어 붙여 말함 */
 function cyLines(sit){ const L=new Set(['예.','아니요.','도와주세요.','선생님.','엄마.','아빠.']);
   const walk=(hub,depth)=>{ const h=CYH[hub]; if(!h||depth>2) return; if(!h.silent) L.add(hub+'.');
-    h.next.forEach(x=>{ if(typeof x==='string'&&x[0]==='#'){ if(x==='#food') L.add('맛있는 거 '+(hub==='주세요'?'주세요':'먹어요')+'.'); return; }
+    h.next.forEach(x=>{ if(typeof x==='string'&&x[0]==='#'){ if(x==='#food') L.add('맛있는 거 '+(hub==='주세요'?'주세요':'먹어요')+'.'); return; }   /* #like는 등록한 말처럼 따로 받음 */
       const it=cyItem(x,hub); if(it.hub) walk(it.hub,depth+1); else L.add(it.say+'.'); }); };
   const cells=CY[sit].cells; if(cells.includes('선생님')) CALL_NEXT.선생님.forEach(h=>walk(h,1)); if(cells.includes('가족')) CALL_NEXT.family.forEach(h=>walk(h,1));
   cells.concat(CY_FIX).forEach(x=>{ if(Array.isArray(x)) L.add(x[1]+'.'); else if(CYH[x]) walk(x,1); else if(!CALL.has(x)) L.add(x+'.'); });
@@ -1491,13 +1495,19 @@ function speakDev(text){
   u.rate=.92; u.pitch=set.voice==='orus'?1.0:1.12; speechSynthesis.speak(u);
 }
 const REGW=()=>[...(set.reg.food||[]),...(set.reg.place||[]),...(set.reg.family||[])];
-const hasReg=p=>REGW().some(w=>p.includes(w));
+const hasReg=p=>REGW().some(w=>p.includes(w))||likeWords().some(w=>!BASEW.has(w)&&p===w+' 주세요.');
+const BASEW=new Set(['밥','물','과자','빵']);   /* '주세요'의 기본 낱말 — 이미 녹음이 있음 */
+/* 관문 2 사진의 이름(1회째 3 + 2회째 3): '주세요' 맨 앞에 그 사진 그대로 나옴 */
+function likeWords(){ return [...new Set([1,2].flatMap(k=>likePhotos(k)).filter(p=>!p.src).map(p=>(p.name||'').trim()).filter(Boolean))].slice(0,6); }
+/* 같은 이름의 사진이 여럿이면: 등록한 사진 → 관문 2 사진 → 그 밖 */
+const phOf=n=>PH.find(p=>p.name===n&&p.reg)||PH.find(p=>p.like&&(p.name||'').trim()===n)||PH.find(p=>p.name===n);
 /* ══ 학생 목소리 부탁(2026-12-04) ══ 등록한 말의 문장을 charum.org로 보냄(학생 이름 없음) → 관리자가 확인하고 만듦 → 이 기기가 받아 저장 → 서버에서 지움.
    받기 전까지는 기기 목소리. 서버: server/charum-api/voice-req.php */
 const VR_API='https://www.charum.org/charum-api/voice-req.php';
 const VC=new Map(); const vk=t=>set.voice+'|'+t;
 function regLines(){ const r=set.reg, L=new Set(), ok=s=>s.length<=30&&/^[가-힣0-9A-Za-z ,]+\.$/.test(s);
   (r.food||[]).forEach(w=>{ L.add(w+' 먹어요.'); L.add(w+' 주세요.'); }); (r.place||[]).forEach(w=>L.add(w+' 가요.')); (r.family||[]).forEach(w=>L.add(w+'.'));
+  if(boardOpen(set.who)) likeWords().forEach(w=>{ if(!BASEW.has(w)) L.add(w+' 주세요.'); });   /* 판이 열린 뒤에만 부탁 */
   return [...L].filter(ok); }
 async function vcLoad(){ try{ (await DB.vcAll()).forEach(v=>{ if(!VC.has(v.k)) VC.set(v.k,URL.createObjectURL(v.blob)); }); }catch(e){} }
 async function vrPost(b){ const r=await fetch(VR_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({dev:set.dev},b))}); return r.json(); }
@@ -1578,6 +1588,7 @@ function drawSetup(){
     ?'<ul class="knote"><li>학생 한 명이 자기 생각을 말로 나타내는 <b>차름 말길</b>입니다(1인 1기기). 그림을 누르면 <b>학생의 목소리</b>로 말합니다.</li>'
       +'<li>선생님은 처음 화면의 <b>2. 관문</b> → <b>3. 판 설정</b>을 한 번 마치고 <b>4. 학생에게 건네기</b>를 눌러 학생에게 전달합니다.</li>'
       +'<li>앱을 켜면 <b>"지금 어디예요?"</b>라고 사용 장소를 묻고 시작합니다. 그다음부터는 학생이 켜자마자 <b>차름 말길</b>이 작동합니다.</li>'
+      +'<li><b>학생이 그림을 눌러 말하면, 어른이 바로 응해 주세요.</b> 달라고 하면 주고, 줄 수 없을 때는 "지금은 없어요"처럼 답해 줍니다. 눌렀는데 아무 일도 일어나지 않으면 학생은 더 누르지 않습니다.</li>'
       +'<li>이 화면으로 다시 오려면: 주소 끝에 <b>#01</b>을 붙여 열거나(예: my-board.html#01), 또는 말판 <b>위 줄 오른쪽 빈자리</b>(‘다시 말하기’ 바로 왼쪽)를 <b>3초</b> 누른 뒤 왼쪽 위에 3초 동안 나타나는 동그라미를 누릅니다. 그 자리는 학생에게 보이지 않습니다.</li>'
       +'<li>학생이 사용한 말은 이 기기에만 저장됩니다. 앱을 연 횟수와 말한 횟수(어떤 말인지는 빼고)만 앱을 더 좋게 만들려고 차름으로 보냅니다.</li>'
       +'<li>휴대폰에서는 가로로 사용할 수 있습니다.</li>'
@@ -1753,10 +1764,10 @@ const PREP={
     say:'이것과 같은 사진을 찾아 눌러요',
     how:[PAIR_HOW,['물건 보여 주기','선생님 기기에 나온 물건을 학생에게 보여 준 상태에서, 선생님 기기의 "보여 줬어요"를 누릅니다.'],['기다리기','학생용 기기에 사진 3장이 나옵니다. "이것과 같은 사진을 찾아 눌러요" 한마디만 하고 충분히 기다립니다. 20초가 지나면 선생님 기기가 떨리며 알려 줍니다.'],['다음으로','학생이 선택하면 다음 차례로 넘어갑니다. 끝내 누르지 않으면 선생님 기기의 "반응 없음"을 눌러 주세요. "반응 없음" 물건은 나중에 다시 한 번 나옵니다.']],
     chk:['보여 줄 물건이 손 닿는 곳에 있고, 사진과 같은 물건입니다.','말은 "이것과 같은 사진을 찾아 눌러요"만 합니다 — 손가락·눈짓으로 알려 주지 않습니다.','학생이 다른 것을 골라도 고쳐 주지 않고 그대로 다음으로 갑니다.']},
-  door2:{q:'물건이 안 보일 때, 사진을 눌러 그 물건을 가리키나요?',
+  door2:{q:'물건이 안 보일 때, 사진으로 그 물건을 달라고 하나요?',
     need:['학생이 평소 좋아하는 먹거리 3가지 또는 물건 3가지 — 먹거리와 물건을 섞지 마세요. 먹거리 3가지든 물건 3가지든, 학생이 좋아하는 것으로 골라 주세요. 셋을 비슷하게 좋아하는 것으로요','그 사진 3장 — \'관문 2 물건 사진\' 단계에서 찍고 이름을 적습니다','물건을 학생 눈에 안 보이게 둘 상자나 가방, 꺼내서 나란히 놓을 쟁반이나 책상','먹을 것이면 알레르기와 학교 간식 규칙을 먼저 확인','조용한 자리와 10~15분, 함께할 어른 한 사람'],
     say:'뭐 줄까요?',
-    how:[PAIR_HOW,['숨겨 두기','물건 3가지를 <span style="color:#B3392C;font-weight:700">학생이 볼 수 없게</span> 숨기고 선생님 기기의 "이번 차례 시작"을 누릅니다.'],['누르기 기다리기','학생용 기기에 사진 3장이 나옵니다. "뭐 줄까요?" 한마디만 하고 충분히 기다립니다. 끝내 누르지 않으면 선생님 기기의 "반응 없음"을 누릅니다.'],['함께 내놓기','학생이 누르면 물건 3가지를 자리를 섞어 나란히 놓고 "가져가세요"라고 말합니다. 무엇을 집었는지 선생님 기기에서 본 대로 누릅니다.']],
+    how:[PAIR_HOW,['숨겨 두기','물건 3가지를 <span style="color:#B3392C;font-weight:700">학생이 볼 수 없게</span> 숨기고 선생님 기기의 "이번 차례 시작"을 누릅니다.'],['누르기 기다리기','학생용 기기에 사진 3장이 나옵니다. "뭐 줄까요?" 한마디만 하고 충분히 기다립니다. 끝내 누르지 않으면 선생님 기기의 "반응 없음"을 누릅니다.'],['함께 내놓기','학생이 누르면 물건 3가지를 자리를 섞어 나란히 놓고 "가져가세요"라고 말합니다. 학생이 집은 물건의 이름을 선생님 기기에서 누릅니다.']],
     chk:['물건 3가지가 학생 눈에 보이지 않습니다.','물건을 내놓을 때마다 자리를 섞습니다 — 늘 같은 자리면 자리만 보고 집을 수 있습니다.','학생이 다른 것을 집어도 고쳐 주지 않고 그대로 줍니다.']}
 };
 /* 하는 법 그림 3장(선 그림) */
@@ -1774,7 +1785,7 @@ const GSVG=(()=>{ const st='fill="none" stroke="#6B747C" stroke-width="2" stroke
 })();
 function gPanel(html){ $('gbox').innerHTML=html; $('gpanel').classList.remove('hide'); $('gpanel').scrollTop=0; }
 $('gpanel').addEventListener('click',e=>{ if(e.target.id==='gpanel'||e.target.dataset.gclose!=null) $('gpanel').classList.add('hide'); });
-const ACC_HELP='<ul class="kwul"><li><b>○○ 집음</b> — 누른 사진과 같은 물건을 집었습니다.</li><li><b>다른 것 집음</b> — 다른 물건을 집었습니다. 그대로 주고 다음으로 갑니다.</li><li><b>아무것도 안 집음</b> — 판정에 넣지 않고 다시 합니다.</li></ul>';
+const ACC_HELP='<ul class="kwul"><li><b>물건 이름 3개</b> — 학생이 집은 물건의 이름을 누릅니다. 누른 사진과 같은지는 앱이 봅니다.</li><li><b>아무것도 안 집음</b> — 판정에 넣지 않고 다시 합니다.</li><li>학생이 어떤 사진을 눌렀는지는 끝난 뒤 결과에서 봅니다.</li></ul>';
 const gTestBar=()=>GATE_TEST&&set.who?'<div class="gtest">시험 중 — 지금 관문을 못 넘어도 일주일 기다리지 않고 바로 다시 할 수 있습니다.<button class="mini" type="button" data-kgo="3">관문 1부터 다시</button><button class="mini" type="button" data-greset>이 학생 관문 기록 지우기</button></div>':'';
 function gatePrep(d){
   const why=gWhy(d); if(why) return alert(why);
@@ -1839,7 +1850,7 @@ $('pairBox').addEventListener('click',e=>{
 /* 휴대폰에 보일 상태 — 학생 이름은 보내지 않음 */
 function gSync(extra){ const g=S.g; if(!g) return; const G=GATE[g.d], c=g.cur||{}; if(g.ph!==g.lp){ g.pid=(g.pid||0)+1; g.lp=g.ph; }   /* pid: 단계가 바뀔 때마다 — 늦게 온 단추가 다음 단계에 먹히지 않게 */
   Pair.push({seq:++g.seq,pid:g.pid,d:g.d,name:G.name+(g.rd?' · '+g.rd+'회째':''),n:G.trials,i:g.i,ph:g.ph,say:PREP[g.d].say,due:!!g.due,msg:g.msg||'',
-    tgt:c.tgt&&g.d==='door1'?c.tgt.name:'',list:c.list&&g.d==='door2'?c.list.map(p=>p.name):[],pick:g.pick||'',res:g.res||null,...(extra||{})}); }
+    tgt:c.tgt&&g.d==='door1'?c.tgt.name:'',list:c.set?c.set.map(p=>p.name):[],res:g.res||null,...(extra||{})}); }
 /* 휴대폰 단추 — 지금 차례·단계와 맞을 때만 */
 function gAct(m){ const g=S.g; if(!g||!m) return;
   if(m.k==='hi') return gSync();
@@ -1847,18 +1858,18 @@ function gAct(m){ const g=S.g; if(!g||!m) return;
   if(m.i!==g.i||m.p!==g.pid) return;
   if(m.k==='show'&&g.ph==='ready') return gShowNow();
   if(m.k==='none'&&g.ph==='wait') return gPress(null,null);
-  if(m.k==='acc'&&g.ph==='pick') return gAcc(m.a); }
+  if(m.k==='acc'&&g.ph==='pick') return gAcc(m.a,m.o); }
 function gTrial(){
   const g=S.g, G=GATE[g.d]; clearTimeout(g.timer);
   if(g.i>=G.trials) return gFinish();
   ProgBar.draw($('prog'),G.trials,g.i);
   const L=g1Photos();
-  if(g.d==='door2'){ const S3=likePhotos(g.rd).slice(0,3); g.cur={tgt:S3[0],list:shuffle(S3),press:null,start:0}; }   /* 관문 2: 좋아하는 물건 3장, 자리만 섞음 */
+  if(g.d==='door2'){ const S3=likePhotos(g.rd).slice(0,3); g.cur={tgt:S3[0],set:S3,list:shuffle(S3),press:null,start:0}; }   /* 관문 2: 좋아하는 물건 3장, 자리만 섞음. set = 선생님 단추 차례(늘 같음) */
   else { if(!g.bag.length) g.bag=shuffle(L.map(p=>p.id));   /* 물건이 고르게 돌아가도록 주머니에서 하나씩 */
     const rid=!g.skip&&g.redo.length?g.redo.shift():g.bag.pop(); g.skip=0;   /* 반응 없던 물건은 한 차례 뒤에 다시 */
     const t0=L.find(p=>p.id===rid)||L[0]; g.cur={tgt:t0,list:shuffle([t0,...shuffle(L.filter(p=>p.id!==t0.id)).slice(0,G.n-1)]),press:null,start:0}; }
   $('photoArea').classList.add('hide'); S.busy=true;
-  g.ph='ready'; g.due=false; g.pick=''; gSync(); g.msg='';
+  g.ph='ready'; g.due=false; gSync(); g.msg='';
 }
 function gShowNow(){ const g=S.g; if(!g||g.ph!=='ready') return;
   photoGrid(g.cur.list); g.cur.start=Date.now(); S.busy=false; g.ph='wait'; gSync();
@@ -1868,18 +1879,18 @@ function gPress(p,el){
   clearTimeout(g.timer); c.press=p||false; S.busy=true;
   const sec=p?Math.round((Date.now()-c.start)/100)/10:''; c.sec=sec;
   g.due=false;
-  if(p){ el&&el.classList.add('lit'); }   /* 맞든 다르든 똑같이 테두리만. 관문 1·2 모두 말하지 않음(2026-12-08 선생님: 관문 2도 소리를 들으면 아무렇게나 누른 것을 말소리로 맞힐 수 있어서 — 누른 이름은 선생님 휴대폰에 나옴) */
+  if(p){ el&&el.classList.add('lit'); }   /* 맞든 다르든 똑같이 테두리만. 관문 1·2 모두 말하지 않음(2026-12-08 선생님: 관문 2도 소리를 들으면 아무렇게나 누른 것을 말소리로 맞힐 수 있어서 — 누른 이름은 끝난 뒤 결과에만 나옴) */
   if(!p){ const r={i:'',w:g.d==='door1'?c.tgt.name:'',pick:'',ok:0,sec:'',none:1};   /* 반응 없음: 판정에 넣지 않고 그 물건을 나중에 다시 */
     g.rows.push(r); log({...r,adult:g.adult}); g.redo.push(c.tgt.id); g.skip=1; g.none++; g.msg='반응 없음 — 나중에 다시 보여 줍니다.';
     return setTimeout(g.none>=GATE.maxNone?gRest:gTrial,200); }
   if(g.d==='door1'){ const r={i:g.i+1,w:c.tgt.name,pick:p.name,ok:p.id===c.tgt.id?1:0,sec};
     g.rows.push(r); log({...r,adult:g.adult}); g.msg='학생이 사진을 눌렀습니다.'; g.ph='next'; gSync(); return setTimeout(gNext,1300); }
-  g.ph='pick'; g.pick=p.name; gSync();
+  g.ph='pick'; gSync();   /* 무엇을 눌렀는지는 보내지 않음 — 선생님은 집은 물건만 누르고 맞았는지는 앱이 봄(2026-12-22) */
 }
-function gAcc(a){ const g=S.g, c=g&&g.cur, p=c&&c.press; if(!p||g.ph!=='pick') return; const sec=c.sec;
+function gAcc(a,o){ const g=S.g, c=g&&g.cur, p=c&&c.press; if(!p||g.ph!=='pick') return; const sec=c.sec, got=(c.set||[])[o]; if(a!=='none'&&!got) return;   /* o = 집은 물건의 차례 */
   if(a==='none'){ const r={i:'',w:p.name,pick:p.name,ok:0,sec,acc:'반응 없음',none:1};   /* 아무것도 안 집음: 판정에 넣지 않고 다시 */
     g.rows.push(r); log({...r,adult:g.adult}); g.none++; g.msg='반응 없음 — 나중에 다시 합니다.'; return g.none>=GATE.maxNone?gRest():gTrial(); }
-  const r={i:g.i+1,w:p.name,pick:p.name,ok:a==='same'?1:0,sec,acc:a==='same'?'같은 것':'다른 것'};   /* 누른 사진과 같은 물건을 집으면 맞음 */
+  const r={i:g.i+1,w:p.name,pick:p.name,ok:got.id===p.id?1:0,sec,acc:got.name};   /* 누른 사진과 같은 물건을 집으면 맞음 */
   g.rows.push(r); log({...r,adult:g.adult}); gNext();
 }
 function gNext(){ if(!S.g) return; S.g.i++; gTrial(); }
@@ -1887,8 +1898,8 @@ function gEnd(fin){ const g=S.g; if(g){ clearTimeout(g.timer); if(Pair.code){ g.
 function gFinish(){
   const g0=S.g, G=GATE[g0.d], ok=g0.rows.filter(r=>r.ok).length; let passed=ok>=G.pass;
   const x={};   /* 관문 2: 회차·같은 사진만·1회째 통과·합계 */
-  if(g0.d==='door2'){ x.rd=g0.rd; x.set=likePhotos(g0.rd).map(p=>p.name); const pk=g0.rows.filter(r=>!r.none).map(r=>r.pick);
-    if(pk.length>=G.trials&&pk.every(v=>v===pk[0])){ x.same=1; passed=false; }
+  if(g0.d==='door2'){ x.rd=g0.rd; x.set=likePhotos(g0.rd).map(p=>p.name); const cn={}; g0.rows.forEach(r=>{ if(!r.none) cn[r.pick]=(cn[r.pick]||0)+1; }); const top=Object.entries(cn).sort((a,b)=>b[1]-a[1])[0];
+    if(top&&top[1]>=G.same){ x.same=top[1]; x.sameW=top[0]; passed=false; }
     else if(g0.rd===1){ if(ok>=G.pass) x.r1ok=1; passed=false; }
     else { const r1=gR1(set.who); x.r1=r1?r1.ok:0; x.r1adult=r1?r1.adult:''; passed=!!r1&&ok>=G.pass&&r1.ok+ok>=G.total; } }
   g0.res={ok,n:G.trials,pass:G.pass,passed,...x}; const g=gEnd('done');
@@ -1916,13 +1927,13 @@ const TIPS={door1:['날마다 쓰는 물건과 그 사진을 나란히 두고, �
   door2:['처음엔 물건 하나와 그 사진 하나로 합니다 — 사진을 누르면 곧바로 그 물건을 줍니다.','익숙해지면 사진 2장 가운데 하나를 누르게 하고, 누른 것을 줍니다. 다른 것을 원하면 그 사진을 다시 누르도록 도와주세요.','물건이 눈앞에 있으면 손으로 가리키는 것도 좋은 말입니다. 사진은 물건이 안 보일 때 씁니다 — 상자에 넣어 두고 사진으로 달라고 해 보세요.','어른이 사진을 함께 짚으며 그 물건 이름을 말해 주면, 사진과 물건을 잇는 데 도움이 됩니다.']};
 function gResult(r){
   const G=GATE[r.d], A=set.use==='aac', lk=gLock(set.who,r.d), d1=r.d==='door1';
-  const next=r.passed?(d1?'다음은 <b>관문 2 — 사진으로 가리키기</b>입니다. 학생이 평소 좋아하는 먹거리 3가지 또는 물건 3가지로 합니다. 관문 2는 바로 이어 하지 말고, 쉬는 시간과 다른 활동을 사이에 둔 <b>다른 때</b>(예: 간식 전)에 합니다 — 같은 날도 괜찮습니다.':A?'관문 1·2를 모두 넘어 <b>말판이 열렸어요</b>. 관문은 물건으로만 확인했습니다. 판을 쓰면서 아파요·화장실 같은 칸을 알맞게 누르는지 지켜봐 주세요.':'판 B로 문장 만들기를 시작해도 좋습니다.')
+  const next=r.passed?(d1?'다음은 <b>관문 2 — 사진으로 대신하기</b>입니다. 학생이 평소 좋아하는 먹거리 3가지 또는 물건 3가지로 합니다. 관문 2는 바로 이어 하지 말고, 쉬는 시간과 다른 활동을 사이에 둔 <b>다른 때</b>(예: 간식 전)에 합니다 — 같은 날도 괜찮습니다.':A?'관문 1·2를 모두 넘어 <b>말판이 열렸어요</b>. 관문은 물건으로만 확인했습니다. 판을 쓰면서 아파요·화장실 같은 칸을 알맞게 누르는지 지켜봐 주세요.':'판 B로 문장 만들기를 시작해도 좋습니다.')
     :r.retry?'<b>다른 날 한 번 더</b> 해 보고 판단합니다.'
     :d1?`아직은 손가락으로 가리키기를 더 키우는 때입니다. 일주일 뒤(<b>${md(lk||r.t+GATE.lockDays*864e5)}</b>) 다시 해 보세요.`
-    :'다음 기회에 한 번 더 해 보세요.';
+    :r.r1ok?'':'다음 기회에 한 번 더 해 보세요.';
   gPanel(`<h3>${G.name}${r.rd?' · '+r.rd+'회째':''} — 결과</h3><div class="hint" style="margin:0">${esc(Roster.nameOf(set.who)||'')} · ${new Date(r.t).toLocaleString('ko-KR')}${r.adult?' · 함께한 어른 '+esc(r.adult):''}</div>
     ${r.rest?`<p class="gbig">오늘은 여기까지</p><p style="margin:4px 0 0;line-height:1.6">반응 없음이 ${GATE.maxNone}번이라 멈췄습니다. 아직 관문을 통과 중입니다. 학생 컨디션이 좋을 때 다시 시도해도 됩니다.</p>`
-    :`<p class="gbig${r.passed||r.r1ok?' ok':''}">${r.passed?(r.d==='door1'?'관문 1을':'관문 2를')+' 넘었습니다':r.r1ok?'1회째가 됐습니다':r.same?'이번 회는 세지 않습니다(모두 같은 사진)':'아직입니다'} — ${r.n}번 가운데 ${r.ok}번 (넘는 기준 ${r.pass}번)${r.rd===2&&!r.same?` · 두 회 합계 ${r.r1+r.ok}번(기준 ${G.total}번)`:''}</p><p style="margin:4px 0 0;line-height:1.6">${next}</p>`}
+    :`<p class="gbig${r.passed||r.r1ok?' ok':''}">${r.passed?(r.d==='door1'?'관문 1을':'관문 2를')+' 넘었습니다':r.r1ok?'1회째가 됐습니다':r.same?'이번 회는 세지 않습니다(거의 같은 사진만 누름)':'아직입니다'} — ${r.n}번 가운데 ${r.ok}번 (넘는 기준 ${r.pass}번)${r.rd===2&&!r.same?` · 두 회 합계 ${r.r1+r.ok}번(기준 ${G.total}번)`:''}</p><p style="margin:4px 0 0;line-height:1.6">${next}</p>`}
     ${r.rest?'':r.passed?(d1?'<p class="hint" style="margin:8px 0 0">다른 어른(실무사·보호자)도 한 번 해 보면 더 믿을 수 있습니다 — 결과가 나란히 보입니다.</p>':''):r.r1ok?'<p style="margin:4px 0 0;line-height:1.6">다음은 2회째입니다 — 1회째와 다른 물건 3가지로, 다른 어른이 진행합니다.</p>':!d1?'':`<h4>그동안 해 볼 것</h4><ul>${TIPS[r.d].map(x=>`<li>${x}</li>`).join('')}</ul>`}
     <h4>차례마다</h4><table class="gt"><tr><th>차례</th>${d1?'<th>보여 준 물건</th><th>누른 사진</th>':'<th>누른 사진</th><th>집은 것</th>'}<th>걸린 시간</th></tr>
     ${r.rows.map(x=>`<tr><td>${x.none?'다시':x.i}</td>${d1?`<td>${esc(x.w)}</td><td>${x.none?'반응 없음 — 나중에 다시':esc(x.pick)+(x.ok?' ✓':'')}</td>`:`<td>${x.pick?esc(x.pick):'반응 없음 — 다시'}</td><td>${x.none&&x.pick?'반응 없음 — 다시':esc(x.acc||'')}${x.ok?' ✓':''}</td>`}<td>${x.sec===''?'':x.sec+'초'}</td></tr>`).join('')}</table>
@@ -1999,7 +2010,7 @@ function kwResBody(d){ const r=kwL(d), w=set.who, op=set.gopen[w];
     ${r.passed?(d==='door1'?'<p class="kwp">다음은 관문 2입니다. 관문 2는 바로 이어 하지 말고, 쉬는 시간과 다른 활동 등으로 <b>어느 정도 시간이 지난 뒤</b>에 합니다. 같은 날도, 그다음 날도 괜찮습니다. 준비되면 <b>다음</b>을 누르세요.</p>':'<p class="kwp"><b>완료 — 관문 1·2를 모두 넘어 말판이 열렸습니다.</b> <b>다음</b>을 눌러 3. 판 설정으로 갑니다.</p><p class="kwp" style="color:var(--ink-2)">관문은 물건으로만 확인했습니다. 판을 쓰면서 아파요·화장실 같은 칸을 알맞게 누르는지 지켜봐 주세요.</p>')
       :d==='door2'?(f2>=2?`<p class="kwp"><b>${esc(Roster.nameOf(w)||'이')} 학생에게는 아직 이 말판이 어울리지 않습니다.</b> 사진과 말은 말 공부로 먼저 익힙니다 — <a href="next-word.html" target="_blank" rel="noopener">다음 말 그림판</a>에서 할 수 있습니다.</p>${boardOpen(w)?`<p class="kwp" style="color:var(--ink-2)">선생님 재량으로 말길이 열려 있습니다.</p>`:`<button class="mini" type="button" data-kopen="teacher">선생님 재량으로 ${esc(Roster.nameOf(w)||'')} 학생 말길 열기</button><p class="hint" style="margin:6px 0 0">이 말판을 사용하는 게 더 유용하다는 선생님의 판단에 따라 ${esc(Roster.nameOf(w)||'')} 학생의 관문은 열리게 됩니다.</p>`}`
         :r.retry?'<p class="kwp"><b>다른 날 한 번 더</b> 해 보고 판단합니다.</p>':`<p class="kwp">다음 기회에 한 번 더 해 보세요.${lk?` <b>${md(lk)}</b>부터 할 수 있습니다.`:''}</p>`)
-      :`<p class="kwp">${d==='door1'?'아직은 손가락으로 가리키기를 더 키우는 때입니다.':'안 보이는 물건을 사진으로 가리키는 힘이 아직 자라는 중입니다.'} 실패가 아니라 지금 키울 것을 알려 주는 결과입니다.${lk?` <b>${md(lk)}</b>부터 다시 할 수 있습니다.`:''}</p>${boardOpen(w)?'':'<p class="kwp">판을 쓰면서 키울 수도 있습니다. <button class="mini" type="button" data-kopen>판을 열어 써 보며 키우기</button></p>'}<h4 class="kwh">그동안 해 볼 것</h4><ul class="kwul">${TIPS[d].map(x=>`<li>${x}</li>`).join('')}</ul>`}
+      :`<p class="kwp">${d==='door1'?'아직은 손가락으로 가리키기를 더 키우는 때입니다.':'안 보이는 물건을 사진으로 대신 나타내는 힘이 아직 자라는 중입니다.'} 실패가 아니라 지금 키울 것을 알려 주는 결과입니다.${lk?` <b>${md(lk)}</b>부터 다시 할 수 있습니다.`:''}</p>${boardOpen(w)?'':'<p class="kwp">판을 쓰면서 키울 수도 있습니다. <button class="mini" type="button" data-kopen>판을 열어 써 보며 키우기</button></p>'}<h4 class="kwh">그동안 해 볼 것</h4><ul class="kwul">${TIPS[d].map(x=>`<li>${x}</li>`).join('')}</ul>`}
     <div class="row" style="margin-top:12px"><button class="mini" type="button" data-kres="${d}">차례마다 자세히</button>${lk||(d==='door2'&&!r.passed&&f2>=2)?'':`<button class="mini" type="button" data-kgo="${d==='door1'?3:6}">${r.passed?'다른 어른도 한 번 더':'다시 하기'}</button>`}</div>
     ${r.passed?'<p class="hint" style="margin:8px 0 0">다른 어른(실무사·보호자)도 한 번 해 보면 더 믿을 수 있습니다 — 결과가 나란히 쌓입니다.</p>':''}${gTestBar()}`; }
 /* 관문 2 결과 — 1회째(rd 1)·마지막(rd 2) */
@@ -2014,7 +2025,7 @@ function kwRes2(rd){ const w=set.who, op=set.gopen[w], nm=esc(Roster.nameOf(w)||
     :r.retry?'<p class="kwp"><b>다른 날 한 번 더</b> 해 보고 판단합니다.</p>':`<p class="kwp">다음 기회에 한 번 더 해 보세요(1회째부터).${lk?` <b>${md(lk)}</b>부터 할 수 있습니다.`:''}</p>`;
   const body=r.passed?'<p class="kwp"><b>완료 — 관문 1·2를 모두 넘어 말판이 열렸습니다.</b> <b>다음</b>을 눌러 3. 판 설정으로 갑니다.</p><p class="kwp" style="color:var(--ink-2)">관문은 물건으로만 확인했습니다. 판을 쓰면서 아파요·화장실 같은 칸을 알맞게 누르는지 지켜봐 주세요.</p>'
     :r.r1ok&&rd===1?'<p class="kwp">다음은 <b>2회째</b>입니다. 1회째와 <b>다른 물건 3가지</b>로, <b>다른 어른</b>(실무사·보호자 등)이 진행합니다. 쉬었다가 해도 되고, 같은 날도 괜찮습니다. 준비되면 <b>다음</b>을 누르세요.</p>'
-    :r.same?`<p class="kwp">6번 모두 같은 사진(${esc(r.rows.find(x=>!x.none)?.pick||'')})만 눌렀습니다. 가장 좋아하는 것 하나만 고른 것일 수 있어 이번 회는 세지 않습니다. 다른 날 ${r.rd===2?'2회째를':'1회째를'} 다시 합니다.${lk?` <b>${md(lk)}</b>부터 할 수 있습니다.`:''}</p>`
+    :r.same?`<p class="kwp">6번 가운데 ${r.same>1?r.same:6}번 같은 사진(${esc(r.sameW||r.rows.find(x=>!x.none)?.pick||'')})을 눌렀습니다. 가장 좋아하는 것 하나만 고른 것일 수 있어 이번 회는 세지 않습니다. 다른 날 ${r.rd===2?'2회째를':'1회째를'} 다시 합니다.${lk?` <b>${md(lk)}</b>부터 할 수 있습니다.`:''}</p>`
     :fail;
   const again=r.passed||(r.r1ok&&rd===1)||lk||f2>=2?'':`<button class="mini" type="button" data-kgo="${r.same&&r.rd===2?9:6}">다시 하기</button>`;
   return top+date+body+`<div class="row" style="margin-top:12px"><button class="mini" type="button" data-kres="door2">차례마다 자세히</button>${again}</div>${gTestBar()}`; }
@@ -2154,12 +2165,12 @@ $('famAdd').onclick=()=>{ const F=set.reg.family||[], i=F.length; if(i>=5||$('fa
   $('famList').appendChild(d); d.querySelector('input').focus(); };
 $('famFile').onchange=async e=>{ const f=e.target.files[0]; e.target.value='';
   if(e.target.dataset.reg){ delete e.target.dataset.reg; const r=regPick; regPick=null; if(!f||!r) return;
-    const old=PH.find(x=>x.name===r.n); if(old){ if(old.tidy==='wait') ptPost({a:'drop',pid:old.id}).catch(()=>{}); await DB.del(old.id); PH=PH.filter(x=>x!==old); } await addPhoto(f,r.n,null,r.k); regPhDraw(); return; }
+    const old=PH.find(x=>x.name===r.n&&x.reg===r.k); if(old){ if(old.tidy==='wait') ptPost({a:'drop',pid:old.id}).catch(()=>{}); await DB.del(old.id); PH=PH.filter(x=>x!==old); } await addPhoto(f,r.n,null,r.k); regPhDraw(); return; }
   const n=(set.reg.family||[])[famPick]; if(!f||!n) return;
   const old=PH.find(x=>x.name===n); if(old){ await DB.del(old.id); PH=PH.filter(x=>x!==old); } await addPhoto(f,n,null,'fam'); famDraw(); };
 /* 좋아하는 음식·곳(2026-12-09 선생님): 가족처럼 하나씩 더하고, 줄마다 사진 네모 — 사진 그대로 씀 */
 let regPick=null; const REG_MAX=8, REG_EX={food:'예: 떡볶이',place:'예: 도서관'};
-const regRow=(k,i,n)=>{ const p=n&&PH.find(x=>x.name===n), w=p&&p.tidy==='wait';
+const regRow=(k,i,n)=>{ const p=n&&phOf(n), w=p&&p.tidy==='wait';
   return `<div class="famr"><span class="fp${p?' has':''}${w?' wait':''}" data-rp="${k}" data-ri="${i}" title="${w?'다듬는 중 — 다 되면 저절로 바뀝니다':'눌러서 사진 넣기'}" style="${p?`background-image:url('${esc(phUrl(p))}')`:''}">사진</span><input class="field" data-rk2="${k}" data-ri="${i}" value="${esc(n||'')}" maxlength="12" placeholder="${REG_EX[k]}"><button class="x" type="button" data-rx="${k}" data-ri="${i}">빼기</button></div>`; };
 function regPhDraw(){ if(set.use!=='aac') return;
   document.querySelectorAll('.regph').forEach(b=>{ const k=b.dataset.rk, L=set.reg[k]||[];
@@ -2175,13 +2186,25 @@ $('regBox').addEventListener('click',e=>{
   if(!set.who) return alert('먼저 2. 관문에서 이 기기의 주인을 정해 주세요.'); const n=(set.reg[f.dataset.rp]||[])[+f.dataset.ri]; if(!n) return alert('먼저 이름을 적어 주세요.');
   regPick={k:f.dataset.rp,n}; $('famFile').dataset.reg='1'; $('famFile').click(); });
 $('regBox').addEventListener('change',async e=>{ const k=e.target.dataset.rk2; if(!k) return; const L=set.reg[k]=set.reg[k]||[], i=+e.target.dataset.ri, old=L[i], v=e.target.value.trim().replace(/[,，、]/g,' ').trim();
-  if(!v){ if(i<L.length) L.splice(i,1); } else if(L.some((x,j)=>x===v&&j!==i)){ alert('이미 적은 말입니다.'); } else { L[i]=v; const p=old&&PH.find(x=>x.name===old); if(p&&old!==v){ p.name=v; await DB.put(Object.fromEntries(Object.entries(p).filter(([q])=>q!=='_t'))); } }
+  if(!v){ if(i<L.length) L.splice(i,1); } else if(L.some((x,j)=>x===v&&j!==i)){ alert('이미 적은 말입니다.'); } else { L[i]=v; const p=old&&PH.find(x=>x.name===old&&x.reg===k); if(p&&old!==v){ p.name=v; await DB.put(Object.fromEntries(Object.entries(p).filter(([q])=>q!=='_t'))); } }
   set.reg[k]=L.filter(Boolean); save(); vrAsk(); e.target.blur(); regPhDraw(); drawPhotos(); });
 function boardWords(){ const W=new Set();
   Object.values(CY).forEach(p=>p.cells.forEach(x=>W.add(Array.isArray(x)?x[0]:x)));
   Object.keys(CYH).forEach(h=>cyExpand(CYH[h].next).forEach(x=>W.add(Array.isArray(x)?x[0]:x&&x.call?x.call:x)));
   CY_FIX.forEach(w=>W.add(w)); if(set.yn){ W.add('예'); W.add('아니요'); } return [...W].filter(Boolean); }
-function kUse(){ if(set.use!=='aac') return; $('kUse').classList.remove('hide');
+/* 다른 사람·다른 곳에서 쓴 것(일반화, 2026-12-22 선생님): 앱이 알 수 없어 어른이 한 줄씩 적음 — [{s,t,w,who,at}] */
+let GEN=Roster.purge(RecordKit.json(KEY+'gen',[]),r=>r.s);
+function kGen(){ const box=$('kGen'); if(!box||set.use!=='aac') return; if(!set.who){ box.innerHTML=''; return; } if(box.contains(document.activeElement)&&document.activeElement.value) return;
+  const L=GEN.filter(r=>r.s===set.who), n=k=>new Set(L.map(r=>r[k]).filter(Boolean)).size;
+  box.innerHTML=`<b>다른 사람, 다른 곳에서 쓴 것</b><div class="hint">늘 같은 어른, 같은 곳에서만 쓰면 그 자리에서만 통하는 말이 됩니다. 새로운 사람에게, 새로운 곳에서 말한 것을 보면 한 줄 적어 주세요.</div>
+    <div class="gf"><input class="field" data-g="w" maxlength="20" list="kGenW" placeholder="한 말 — 예: 물 주세요"><input class="field" data-g="who" maxlength="12" placeholder="누구에게 — 예: 보건 선생님"><input class="field" data-g="at" maxlength="12" placeholder="어디서 — 예: 보건실"><button class="mini pri" type="button" data-gadd>적기</button></div><datalist id="kGenW">${boardWords().map(w=>`<option value="${esc(w)}">`).join('')}</datalist>
+    ${L.length?`<div style="margin-top:12px">지금까지 <b style="display:inline">사람 ${n('who')}명, 곳 ${n('at')}곳</b>에서 쓴 것을 적었습니다.</div><ul class="gl">${L.slice(-8).reverse().map(r=>`<li><small>${md(r.t)}</small><span>${esc(r.w)}${r.who?' — '+esc(r.who)+'에게':''}${r.at?', '+esc(r.at)+'에서':''}</span><button type="button" data-gdel="${r.t}">지우기</button></li>`).join('')}</ul>`:''}`; }
+$('kGen').addEventListener('click',e=>{ const d=e.target.closest('[data-gdel]');
+  if(d){ GEN=GEN.filter(r=>!(r.s===set.who&&r.t===+d.dataset.gdel)); RecordKit.save(KEY+'gen',GEN); return kGen(); }
+  if(!e.target.closest('[data-gadd]')) return; const v=k=>$('kGen').querySelector(`[data-g="${k}"]`).value.trim(), r={s:set.who,t:Date.now(),w:v('w'),who:v('who'),at:v('at')};
+  if(!r.w||!(r.who||r.at)) return alert('한 말과, 누구에게 또는 어디서 썼는지를 적어 주세요.');
+  GEN.push(r); RecordKit.save(KEY+'gen',GEN); kGen(); });
+function kUse(){ if(set.use!=='aac') return; $('kUse').classList.remove('hide'); kGen();
   const t=TALLY[set.who]; if(!t){ $('kUseBox').innerHTML='<div class="hint">학생이 말판을 쓰기 시작하면 여기에 많이 쓴 말과 아직 쓰지 않은 말이 보입니다.</div>'; return; }
   const m=t[ymNow()]||{}, top=Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,10), never=boardWords().filter(w=>!tallyAll(w));
   $('kUseBox').innerHTML=`<div class="hint" style="margin:0 0 6px">${md(t.from)}부터 센 것입니다.</div>
@@ -2368,10 +2391,11 @@ function cyItem(x,hubKey){
 function cyExpand(list){ const out=[];
   list.forEach(x=>{ const m=/^#(\w+)/.exec(typeof x==='string'?x:'');
     if(!m){ out.push(x); return; }
+    if(m[1]==='like'){ likeWords().forEach(n=>out.push(n)); return; }
     const r=set.reg[m[1]]||[];
     if(m[1]==='family'){ famList().forEach(n=>out.push({call:n})); return; }
-    if(r.length) r.forEach(n=>out.push(n)); else if(m[1]==='food') out.push(['맛있는 거','맛있는 거 '+(list===CYH.주세요.next?'주세요':'먹어요')]); });
-  return out; }
+    if(r.length) r.forEach(n=>out.push(n)); else if(m[1]==='food'&&!(list===CYH.주세요.next&&likeWords().length)) out.push(['맛있는 거','맛있는 거 '+(list===CYH.주세요.next?'주세요':'먹어요')]); });
+  return out.filter((x,i)=>typeof x!=='string'||out.indexOf(x)===i); }   /* 관문 2 사진과 기본 낱말이 같으면(과자) 한 칸만 */
 function cyList(){   /* 지금 크게 보일 카드들 */
   if(C.pick){ const L=C.pick.last, ord=['room','home','help','meal','play','bus','road'].filter(k=>CY[k]&&k!==L), g=L?null:guessPlace();
     const it=k=>({label:CY[k].place,place:k,img:CY[k].img,guess:k===g});
@@ -2393,7 +2417,7 @@ function cySentence(){
   if(C.item) body=[hubLead(),C.item.say,hubTrail(),helpTail()].filter(Boolean).join(', '); else if(C.hub&&!(CYH[C.hub]||{}).silent) body=C.hub;
   return [pre,body].filter(Boolean).join(' ').replace(/[,.]$/,'');
 }
-function cyImg(label){ const ph=PH.find(p=>p.name===label); return ph?phUrl(ph):imgOf(label); }
+function cyImg(label){ const ph=phOf(label); return ph?phUrl(ph):imgOf(label); }
 function famList(){ const r=(set.reg.family||[]).slice(0,5), L=r.length?r:['엄마','아빠'], m=set.reg.famMain; return m&&L.includes(m)?[m,...L.filter(x=>x!==m)]:L; }   /* 주 보호자가 맨 앞 */
 function famCell(i,extra){ const L=famList(), n=L.length;
   const part=(nm,c)=>{ const ph=PH.find(p=>p.name===nm), img=ph?phUrl(ph):IMG[nm]?MEDIA+'words/'+IMG[nm]+'.webp':null; return `<div class="fp ${c}${img?'':' noimg'}" data-f="${esc(nm)}">${img?`<img src="${esc(img)}" alt="">`:''}<b>${esc(nm)}</b></div>`; };
@@ -2430,12 +2454,11 @@ function cyGrid(){ const sg=$('sug'), n=CYCUR.length; if(!n) return;
 function fitFix(col,want){ const box=col&&col.querySelector('.fixbox'); if(!box||!col.offsetParent) return; const yn=col.querySelector('.yn');
   const sz=Math.floor(Math.min(want||1e4,col.clientWidth,col.clientHeight-(yn?yn.offsetHeight+8:0))); box.style.width=box.style.height=sz+'px'; box.style.fontSize=Math.max(11,Math.min(24,sz*.078))+'px';   /* 글자도 네모 크기에 맞춤(도와주세요 다섯 글자가 칸에 들어가게) */ if(yn) yn.style.width=sz+'px'; }
 /* 판: 네모 = 가운데 큰 칸 하나 크기(네 칸 하나 = 큰 칸의 1/2) — 기둥 너비를 큰 칸에 맞춰 몇 번 다시 잼(2026-12-04 선생님) */
+/* 오른쪽 네모(싫어요·아파요·화장실·도와주세요)와 예·아니요: 한 기기에서는 어느 화면이든 같은 크기·같은 자리(2026-12-22 선생님 — 손이 자리를 기억하게.
+   예전에는 큰 칸 크기를 따라 화면마다 달라졌음). 크기는 판 너비의 1/5, 휴대폰 150·그 밖 190보다 작아지지 않고(글자가 잘림) 300보다 커지지 않음 */
 function cySide(){ if(!CYON()||$('boardB').classList.contains('hide')) return; const R=document.documentElement.style, padR=parseFloat(R.getPropertyValue('--padR'))||76;
-  const cap=Math.round($('boardB').getBoundingClientRect().width*.382);   /* 네모·예아니요가 너무 커지지 않게: 판 너비의 0.382(황금비 1/φ²) 위로는 안 큼 — 큰 칸이 둘뿐일 때(추워요·더워요)도 왼쪽 칸이 주인공(2026-12-05 선생님) */
-  const low=isCompact()?150:190;   /* 네모가 이보다 작아지면 싫어요·도와주세요 글자가 잘림 — 아픈 곳처럼 칸이 많은 화면에서도 누를 수 있는 크기(2026-12-22) */
-  let cw=0; for(let k=0;k<4;k++){ cyGrid(); const c=$('sug').querySelector('.cell:not(.bigpl)'); if(!c) return; cw=Math.max(low,Math.min(cap,Math.round(c.getBoundingClientRect().width))); const cur=$('side').getBoundingClientRect().width;
-    if(Math.abs(cur-cw)<6) break; R.setProperty('--side',Math.max(60,cw-padR)+'px'); }
-  fitFix($('side'),cw); }
+  const cw=Math.round(Math.max(isCompact()?150:190,Math.min(300,$('boardB').getBoundingClientRect().width*.2)));
+  R.setProperty('--side',Math.max(60,cw-padR)+'px'); cyGrid(); fitFix($('side'),cw); }
 addEventListener('resize',()=>{ cySide(); pickCenter(); });
 function cyBar(){
   if(C.pick){ $('sTxt').textContent='지금 어디예요?'; return; }
@@ -2503,6 +2526,7 @@ $('aCsv').onclick=()=>{
   if(set.use==='aac'){ const c=COUNT[set.who]||{}; const rows=Object.entries(c).sort((a,b)=>b[1]-a[1]).map(([w,n])=>[Roster.nameOf(set.who)||'',w,n]);
     RecordKit.download('내말판-쓴말-'+new Date().toISOString().slice(0,10)+'.csv',RecordKit.csv(['학생','말','횟수'],rows));
     const T=TALLY[set.who]; if(T) setTimeout(()=>RecordKit.download('내말판-달별-쓴말-'+new Date().toISOString().slice(0,10)+'.csv',RecordKit.csv(['학생','달','말','횟수'],Object.keys(T).filter(k=>k!=='from').sort().flatMap(k=>Object.entries(T[k]).sort((a,b)=>b[1]-a[1]).map(([w,n])=>[Roster.nameOf(set.who)||'',k,w,n])))),1200);
+    const N=GEN.filter(r=>r.s===set.who); if(N.length) setTimeout(()=>RecordKit.download('내말판-다른-사람-다른-곳-'+new Date().toISOString().slice(0,10)+'.csv',RecordKit.csv(['날짜','학생','한 말','누구에게','어디서'],N.map(r=>[new Date(r.t).toLocaleDateString('ko-KR'),Roster.nameOf(r.s)||'',r.w,r.who,r.at]))),1800);
     const G=LOG.filter(r=>r.s===set.who);   /* 관문 기록은 따로 한 장 */
     if(G.length) setTimeout(()=>RecordKit.download('내말판-관문-'+new Date().toISOString().slice(0,10)+'.csv',RecordKit.csv(GCSV,G.map(r=>[new Date(r.t).toLocaleString('ko-KR'),Roster.nameOf(r.s)||r.s,gStep(r.m),r.i||'',r.w||'',r.pick||'',gOk(r),r.sec==null?'':r.sec,r.acc||'',r.adult||'']))),600);
     return; }
