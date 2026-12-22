@@ -1,6 +1,9 @@
 # 014 장면 칸 그림: <이름>-1·-2·-3.webp를 멈춘 그림(<이름>-c.webp)과 같은 자리로 잘라 <이름>-1-c… 를 만든다(2026-12-04).
 # 내 말판은 누른 큰 칸에서 장면을 넘기므로, 크기가 같아야 그림이 커졌다 작아졌다 하지 않는다.
 # 장면을 새로 넣으면 SCENES에 더하고 돌림: python3 014/tools/mkscene.py
+# 그림 하나만: python3 014/tools/mkscene.py jada (이름을 안 쓰면 모두)
+# 2026-12-22: 원본이 투명 그림이 된 뒤로 그냥 RGB로 바꾸면 투명한 곳의 찌꺼기 색(회색 조각)이 드러남(자다 1·2) → 흰 바탕에 얹어 재고, 칸 그림은 투명한 채로 자름
+import sys
 import numpy as np
 from PIL import Image
 SCENES = ['tada', 'naerida', 'sinda', 'beotda', 'yeolda', 'datda', 'ireoseoda', 'anda',
@@ -12,19 +15,23 @@ exec(_src.split('import sys,glob,os')[0])   # pop() 가져오기
 _ns = {}; exec('UP=' + _src.split('UP=', 1)[1].split('}', 1)[0] + '}', _ns)
 for b in ('jollida', 'baegopeuda'): UP[b] = _ns['UP'][b]   # 멈춘 그림이 mkcell 윗몸 낱말인 장면은 같은 상자·회색 옷으로
 NEW = set(SCENES[8:])   # 새 장면: 세 장 모두 들어가는 상자로 자르고 멈춘 그림 칸(-c)도 같은 상자로 다시 씀(손·공·문이 잘리지 않게)
+def white(p):
+    a = Image.open(p).convert('RGBA'); w = Image.new('RGBA', a.size, 'white'); w.alpha_composite(a); return w.convert('RGB')
+def keep(p):   # 투명한 곳의 색도 흰색으로 — 줄일 때 가장자리에 찌꺼기 색이 번지지 않게
+    a = Image.open(p).convert('RGBA'); w = white(p); w.putalpha(a.getchannel('A')); return w
 def box(b):
     if b in UP: x, y, s = UP[b]; return (x, y, x + s, y + s)
     names = [b] + ([f'{b}-{i}' for i in (1, 2, 3)] if b in NEW else [])
     a = np.zeros((512, 512), bool)
-    for n in names: a |= np.asarray(Image.open(f'media/actions/{n}.webp').convert('RGB')).min(2) < 235   # mkcell.py 온몸 낱말과 같은 셈
+    for n in names: a |= np.asarray(white(f'media/actions/{n}.webp')).min(2) < 235   # mkcell.py 온몸 낱말과 같은 셈
     ys, xs = np.where(a)
     s = min(512, max(xs.max() - xs.min(), ys.max() - ys.min()) + 20); cx = (xs.min() + xs.max()) // 2; cy = (ys.min() + ys.max()) // 2
     x = max(0, min(512 - s, cx - s // 2)); y = max(0, min(512 - s, cy - s // 2)); return (x, y, x + s, y + s)
-for b in SCENES + list(UP):
+for b in sys.argv[1:] or SCENES + list(UP):
     bx = box(b)
     for i in (1, 2, 3):
-        c = Image.open(f'media/actions/{b}-{i}.webp').convert('RGB').crop(bx)
+        c = (white if b in UP else keep)(f'media/actions/{b}-{i}.webp').crop(bx)
         if b in UP: c.resize((512, 512), Image.LANCZOS).save(f'media/actions/{b}-{i}-k.webp', quality=86); c = pop(c, 40 if b == 'baegopeuda' else 300)   # 원래 색 판(-k)도
         c.resize((384, 384), Image.LANCZOS).save(f'media/actions/{b}-{i}-c.webp', quality=82)
-    if b in NEW: Image.open(f'media/actions/{b}.webp').convert('RGB').crop(bx).resize((384, 384), Image.LANCZOS).save(f'media/actions/{b}-c.webp', quality=82)
+    if b in NEW: keep(f'media/actions/{b}.webp').crop(bx).resize((384, 384), Image.LANCZOS).save(f'media/actions/{b}-c.webp', quality=82)
     print(b, [int(v) for v in bx], end=' | ')
