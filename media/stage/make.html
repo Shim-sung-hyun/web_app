@@ -794,6 +794,9 @@ ${S.scenes.some(s=>s.needs.length)?'이미 있는 것(다시 적지 마세요): 
 - people: 활동에 필요한 사람 1~3명. 학생이 맡는 사람도 넣기.
 - spots: 학생이 서거나 앉거나 물건을 놓는, 활동에 뜻이 있는 자리 1~3개.
 - 무섭거나 위험한 물건은 빼기.`;
+/* 챗GPT에서 복사하면 줄 앞 빈칸이 &#x20;, 줄 끝이 \\, 밑줄·괄호가 \\_ \\[ 로 바뀌어 붙음(2026-12-24 선생님 캡처) → 먼저 걷어 냄 */
+const ENT={quot:'"',apos:"'",lt:'<',gt:'>',nbsp:' ',amp:'&'};
+const unmark=t=>String(t||'').replace(/\r\n?/g,'\n').replace(/&(?:#x([0-9a-f]+)|#(\d+)|(quot|apos|lt|gt|nbsp|amp));/gi,(m,h,d,n)=>n?ENT[n.toLowerCase()]:String.fromCodePoint(Math.min(0x10ffff,parseInt(h||d,h?16:10)))).replace(/\\[ \t]*(?=\n|$)/g,'').replace(/\\([_*\[\]{}()#~`>|.!+\-<&])/g,'$1');
 /* 답 읽기(2026-12-24 선생님: 챗GPT 답을 못 읽음) — AI마다 답 꼴이 조금씩 달라 너그럽게 읽음: 말 속 따옴표·빠진 쉼표·끊긴 답·부탁 글까지 붙임·여러 답·목록·표 */
 const QD='"“”„‟',QS="'‘’`";
 function looseJson(t,i){const N=t.length,ws=()=>{for(;;){while(i<N&&/[\s\u00a0\u200b-\u200d\ufeff,，;]/.test(t[i]))i++;if(t.startsWith('//',i)){while(i<N&&t[i]!=='\n')i++;continue}if(t.startsWith('/*',i)){const e=t.indexOf('*/',i);i=e<0?N:e+2;continue}return}};
@@ -821,7 +824,7 @@ function readList(t){const out=[],now=()=>out[out.length-1]||(out.push({name:'',
   cols=null;l=l.replace(/\*\*|__|`/g,'').replace(/^\s*#+\s*/,'').replace(/^\s*(?:[-*•·▪◦]|\d+[.)]|[①-⑳])\s*/,'').trim();if(!l)continue;const sc=l.match(/^(?:장면|scene)\s*\d*\s*[:：.)\-–—]*\s*(.*)$/i);if(sc&&!catOf(l)){out.push({name:sc[1].replace(/["“”]/g,'').slice(0,20),bg:'',things:[],people:[],spots:[]});cat='';continue}
   const m=l.match(/^([^:：]{1,12})[:：]\s*(.*)$/),c=m&&catOf(m[1]);if(c){cat=c;if(m[2])add(c,m[2]);continue}const h=catOf(l);if(h){cat=h;continue}if(cat)add(cat,l)}
  const S1=out.filter(s=>s.things.length||s.people.length);return S1.length?{name:'',scenes:S1}:null}
-function readAnswer(t){t=String(t||'');const found=[];let i=0;while((i=t.indexOf('{',i))>=0){const [v,e]=looseJson(t,i),g=tidy(v);if(g)found.push(g);i=g||e<=i?Math.max(e,i+1):i+1}
+function readAnswer(t){t=unmark(t);const found=[];let i=0;while((i=t.indexOf('{',i))>=0){const [v,e]=looseJson(t,i),g=tidy(v);if(g)found.push(g);i=g||e<=i?Math.max(e,i+1):i+1}
  const n=g=>g.scenes.reduce((a,s)=>a+s.things.length+s.people.length,0);if(found.length)return found.reduce((a,b)=>n(b)>=n(a)?b:a);return /물건 이름.*인물 이름/s.test(t)&&!/\n\s*\*{0,2}(물건|소품)\*{0,2}\s*[:：\n]/.test(t)?null:readList(t)}
 function applyAnswer(j){undoL.push(shot());if(j.name&&!S.name)S.name=String(j.name).slice(0,30);const str=v=>typeof v==='string'?v.trim():'';
  j.scenes.slice(0,4).forEach((a,i)=>{let s=S.scenes[i];if(!s)S.scenes.push(s=newScene('장면 '+(i+1)));if(str(a.name)&&(/^장면 \d+$/.test(s.name)))s.name=str(a.name).slice(0,20);if(str(a.bg)&&!s.bg.ko){s.bg.ko=str(a.bg);s.bg.en=str(a.bg_en)}
@@ -883,7 +886,9 @@ Stage.at("이름", "자리")               그 자리에 있으면 true
 
 답은 이 대화 안에 자바스크립트 코드 블록 하나로만 주세요. HTML, 그림, 파일, 함수 정의로 감싸기, 설명은 필요 없습니다.`}
 const okCode=c=>{try{new (Object.getPrototypeOf(async function(){}).constructor)('Stage',c);return ''}catch(e){return e.message||'잘못된 곳'}};
-function codeOf(t){t=String(t||'');const me=t.lastIndexOf('답은 이 대화 안에 자바스크립트');if(me>=0)t=t.slice(t.indexOf('\n',me)<0?t.length:t.indexOf('\n',me));t=t.replace(/[\u200b-\u200d\ufeff]/g,'').replace(/\u00a0/g,' ');let L=[...t.matchAll(/```[a-zA-Z]*[ \t]*\n([\s\S]*?)(?:```|$)/g)].map(m=>m[1]).filter(c=>/Stage\s*\./.test(c)),c=L.sort((a,b)=>b.length-a.length)[0];
+const MARKED=/&#x?[0-9a-f]+;|&(?:quot|lt|gt|nbsp|amp);|\\[ \t]*\n|\\[_*[\]{}()`]/i;   /* 코드에는 \\를 쓰는 일이 있어, 그 흔적이 있을 때만 걷어 냄 */
+function codeOf(t){t=String(t||'');if(MARKED.test(t)){const c=codeRead(t);if(c&&!okCode(c)&&!/&#x?[0-9a-f]+;/i.test(c))return c;return codeRead(unmark(t))}return codeRead(t)}
+function codeRead(t){const me=t.lastIndexOf('답은 이 대화 안에 자바스크립트');if(me>=0)t=t.slice(t.indexOf('\n',me)<0?t.length:t.indexOf('\n',me));t=t.replace(/[\u200b-\u200d\ufeff]/g,'').replace(/\u00a0/g,' ');let L=[...t.matchAll(/```[a-zA-Z]*[ \t]*\n([\s\S]*?)(?:```|$)/g)].map(m=>m[1]).filter(c=>/Stage\s*\./.test(c)),c=L.sort((a,b)=>b.length-a.length)[0];
  if(!c||/<script/i.test(c)){const h=[...(c||t).matchAll(/<script(?![^>]*src)[^>]*>([\s\S]*?)<\/script>/gi)].map(m=>m[1]).find(x=>/Stage\s*\./.test(x));if(h)c=h}
  if(!c){const R=t.split('\n'),a=R.findIndex(l=>/^\s*(await |const |let |var |async |function |Stage\.|for\s*\(|while\s*\(|do\s*\{|if\s*\(|\(async|\/\/|\/\*|"use strict"|'use strict')/.test(l));let z=R.length-1;while(z>a&&!/[;{})\]]\s*(\/\/.*)?$/.test(R[z]))z--;c=a<0?'':R.slice(a,z+1).join('\n')}
  c=c.trim();if(c&&okCode(c)){const q=c.replace(/[“”„]/g,'"').replace(/[‘’]/g,"'");if(!okCode(q))c=q}return c}
