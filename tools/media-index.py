@@ -152,6 +152,9 @@ for fn in sorted(os.listdir(os.path.join(M, 'materials/parts'))) if os.path.isdi
     obj, photo = OBJ[mm.group(1)]
     nm = [obj, photo, '물질'] + ([MAT_KO[mm.group(2)]] if mm.group(2) in MAT_KO else [])
     put('materials/parts/' + fn, nm, '그림', '물질 묶음 그림(010)', 'materials', {'part': mm.group(2) or ''})
+# 급식 그림(016, meal/index.json — 2026-12-22)
+for k, e in (J('meal/index.json', {}) or {}).items():
+    put('meal/' + e['file'], [e['name'], *e.get('names', [])], '그림', '사진풍 급식(위에서 본 모습, 바탕 투명)', 'meal', {'part': e.get('kind', '')})
 # 남은 파일 — 폴더 그림풍 + 파일 이름
 for r, ds, fs in os.walk(M):
     rel_r = os.path.relpath(r, M).replace(os.sep, '/')
