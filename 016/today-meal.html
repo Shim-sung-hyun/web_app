@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{--table:#cfdad3;--ink:#14231d;--sub:#475a52;--faint:#6b7d75;--line:#b0c0b8;--deep:#1f4f41;--math:#17766F;--vh:100vh;--tw:min(55vw,calc((var(--vh) - 178px)*1.3333),1180px)}
+:root{--table:#cfdad3;--ink:#14231d;--sub:#475a52;--faint:#6b7d75;--line:#b0c0b8;--deep:#1f4f41;--math:#17766F;--vh:100vh;--tw:min(55vw,calc((var(--vh) - 204px)*1.3333),1180px)}
 @supports (height:100dvh){:root{--vh:100dvh}}
 *{box-sizing:border-box;margin:0;padding:0}
 html{-webkit-text-size-adjust:100%}
@@ -28,10 +28,18 @@ button{background:none;border:0;cursor:pointer;text-align:left;touch-action:mani
 .week button{position:relative;min-width:clamp(46px,4.7vw,78px);padding:0 6px 7px;text-align:center;font-size:clamp(21px,1.95vw,32px);font-weight:500;line-height:1.25;color:var(--faint);border-bottom:3px solid #a9bab1;white-space:nowrap}
 .week button i{display:block;font-style:normal;font-size:13px;font-weight:500;line-height:18px;height:18px;color:var(--deep)}
 .week button[aria-current=true]{padding:0 20px 6px;font-size:clamp(27px,2.6vw,42px);line-height:1.2;font-weight:700;color:var(--ink);border-bottom:5px solid var(--deep)}
+.week button small{display:block;font-size:clamp(15px,1.15vw,20px);font-weight:400;line-height:1.35}
+.week button[aria-current=true] small{font-size:clamp(20px,1.75vw,29px);font-weight:500;line-height:1.3}
+.week button:disabled{cursor:default;opacity:.8}
+.week .wt{padding:0 14px 9px;font-size:clamp(20px,1.9vw,30px);font-weight:500;color:var(--sub);white-space:nowrap}
+.week .wt b{font-size:clamp(25px,2.4vw,39px);font-weight:700;color:var(--ink);margin-right:.36em}
 .week .mv{min-width:44px;border:0;padding-bottom:9px;font-size:26px;color:var(--faint)}
 .who{display:flex;align-items:baseline;gap:18px;padding-bottom:8px;font-size:17px;white-space:nowrap}
 .who button{color:var(--sub);padding:9px 0;border-bottom:1px solid #93a69c;line-height:1.2}
 .who #school{max-width:17em;overflow:hidden;text-overflow:ellipsis}
+.mode{display:flex;gap:4px}
+.mode button{padding:9px 9px 8px;color:var(--faint);border-bottom:3px solid transparent}
+.mode button[aria-pressed=true]{color:var(--ink);font-weight:700;border-color:var(--deep)}
 .who button:hover{color:var(--ink);border-color:var(--ink)}
 
 #day{flex:1;display:grid;grid-template-columns:var(--tw) calc(var(--tw)*.272) minmax(0,1fr);column-gap:clamp(12px,1.5vw,28px);align-content:center;align-items:center;padding:20px 0 10px}
@@ -73,7 +81,9 @@ button{background:none;border:0;cursor:pointer;text-align:left;touch-action:mani
 #wk{flex:1;display:grid;grid-template-columns:repeat(var(--n,5),minmax(0,1fr));gap:0 clamp(14px,1.7vw,34px);align-content:start;padding:clamp(20px,4vh,44px) 0 16px;--tw:calc((100vw - clamp(32px,6.8vw,128px) - 4*clamp(14px,1.7vw,34px))/5)}
 #wk section{min-width:0}
 #wk h2{font-size:clamp(20px,1.8vw,29px);font-weight:500;color:var(--sub);padding-bottom:8px;margin-bottom:12px;border-bottom:3px solid #a9bab1;display:flex;justify-content:space-between;align-items:baseline}
-#wk h2 small{font-size:.62em;font-weight:400}
+#wk h2 small{font-size:.8em;font-weight:500}
+#wk h2 i{font-style:normal;font-size:.62em;font-weight:500;line-height:1.5;height:1.5em;color:var(--deep);flex:0 0 100%}
+#wk h2{flex-wrap:wrap}
 #wk section.now h2{color:var(--ink);font-weight:700;border-color:var(--deep)}
 #wk .open{display:block;width:100%}
 #wk .tray{width:100%;filter:drop-shadow(0 4px 5px rgba(30,45,40,.24))}
@@ -81,6 +91,11 @@ button{background:none;border:0;cursor:pointer;text-align:left;touch-action:mani
 #wk ul{list-style:none;margin-top:14px}
 #wk li{font-size:clamp(17px,1.45vw,24px);font-weight:500;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}
 #wk .nil{font-size:18px;color:var(--faint);padding:6px 0}
+
+/* 터치: 옆으로 밀어서 넘김. 화살표는 마우스로 쓰는 기기에만 */
+#main{touch-action:pan-y pinch-zoom}
+.hint1{display:none}
+@media (hover:none) and (pointer:coarse){.week .mv{display:none}.hint1{display:inline}}
 
 /* ── 학교 찾기 ── */
 #find{position:relative;min-height:var(--vh);overflow:hidden;padding:clamp(60px,8vh,116px) clamp(20px,6.4vw,120px) 84px}
@@ -106,7 +121,13 @@ button{background:none;border:0;cursor:pointer;text-align:left;touch-action:mani
 #back{margin-top:22px;font-size:17px;color:var(--sub);border-bottom:1px solid #93a69c;padding:8px 0}
 
 /* ── 학습용 ── */
-body.learn{--tw:min(54vw,calc((var(--vh) - 226px)*1.3333),1120px)}
+body.learn{--tw:min(54vw,calc((var(--vh) - 264px)*1.3333),1120px)}
+body.learn .week button i{font-size:clamp(16px,1.35vw,23px);line-height:1.4;height:1.4em}
+body.learn .week button{min-width:clamp(46px,5.6vw,108px);font-size:clamp(21px,1.95vw,40px)}
+body.learn .week button[aria-current=true]{font-size:clamp(27px,2.6vw,50px)}
+body.learn .week .mv{min-width:44px}
+body.learn .week button small{font-size:clamp(16px,1.35vw,23px)}
+body.learn .week button[aria-current=true] small{font-size:clamp(21px,1.95vw,33px)}
 body.learn #school,#go{display:none}
 body.learn #go{display:block}
 .bigbtn{font-family:Jua,"Noto Sans KR",sans-serif;font-size:clamp(26px,2.3vw,38px);line-height:1;color:#fff;background:var(--math);border-radius:8px;padding:.5em 1.5em .52em;text-align:center}
@@ -126,13 +147,16 @@ body.learn .foot-row::after{content:"";flex:1 1 0}
 
 /* 요일 */
 .sday{display:flex;flex-direction:column;align-items:center;justify-content:space-evenly}
-.sday .ask{font-size:clamp(30px,4vw,68px);text-align:center;min-height:1.3em}
+.sday .ask{font-size:clamp(28px,3.7vw,64px);text-align:center;min-height:2.6em;display:flex;flex-direction:column;justify-content:center}
 .strip{display:grid;grid-template-columns:repeat(var(--n,5),1fr);gap:clamp(8px,1.4vw,24px);width:min(100%,1500px)}
-.strip div{position:relative;text-align:center;font-size:clamp(22px,4vw,68px);font-weight:500;color:var(--faint);line-height:1.2;height:1.62em;display:flex;align-items:center;justify-content:center;border-bottom:5px solid #a9bab1;white-space:nowrap}
+.strip div{position:relative;text-align:center;color:var(--faint);font-weight:500;border-bottom:5px solid #a9bab1;padding-bottom:.2em;white-space:nowrap}
+.strip b{display:flex;align-items:center;justify-content:center;font-weight:inherit;font-size:clamp(22px,3.7vw,64px);line-height:1.2;height:1.45em}
+.strip small{display:block;font-size:clamp(19px,2.4vw,42px);line-height:1.35}
 .strip .now{border-color:var(--deep);border-bottom-width:9px;color:var(--ink);font-weight:700}
-.strip .now::before{content:attr(data-t);position:absolute;left:0;right:0;top:-1.5em;font-size:max(17px,.42em);font-weight:500;color:var(--deep)}
-.strip .now.empty{background:rgba(255,255,255,.34)}
-.picks{display:flex;justify-content:center;flex-wrap:wrap;gap:clamp(14px,3vw,52px);min-height:clamp(84px,17vh,190px)}
+.strip div[data-t]::before{content:attr(data-t);position:absolute;left:0;right:0;top:-1.6em;font-size:clamp(18px,1.9vw,32px);font-weight:500;color:var(--deep)}
+.strip .now.empty b{background:rgba(255,255,255,.5)}
+.strip .lit{background:#fbfbf7;color:var(--ink);border-color:var(--math)}
+.picks{display:flex;justify-content:center;flex-wrap:wrap;gap:clamp(14px,3vw,52px);align-items:center;min-height:clamp(84px,17vh,190px)}
 .pick{font-size:clamp(30px,4.4vw,74px);font-weight:700;line-height:1;background:#fbfbf7;border-radius:8px;padding:.52em .62em .56em;box-shadow:0 1px 2px rgba(25,35,30,.3),0 6px 12px rgba(25,35,30,.14);opacity:0;white-space:nowrap}
 
 /* 식판 채우기 */
@@ -235,6 +259,8 @@ body.admin #help.open{display:block}
   .foot-row{flex-direction:column;align-items:stretch;gap:0}
   .goWrap{padding-left:46px}
   body.learn .foot-row{position:sticky;bottom:0;flex-direction:column-reverse;align-items:center;padding:10px 0 12px;background:var(--table)}
+  body.learn .foot-row.solo{position:static}
+  body.learn .week button[aria-current=true] small{font-size:clamp(19px,3vw,28px)}
   body.learn .foot-row::after{display:none}
   body.learn .foot-row .foot{flex:none}
   #act{padding:calc(46px + env(safe-area-inset-top,0px)) 12px 84px;--tw:min(calc(100vw - 24px),calc((var(--vh) - 130px)*.62),760px);overflow-y:auto}
@@ -247,16 +273,17 @@ body.admin #help.open{display:block}
   body.learn .foot-row .foot{padding:6px 72px 0;text-align:center}
   .choices{flex-direction:row}
   .say{text-align:center;align-items:center}.say .bigbtn{align-self:center;margin-top:14px}.say .a{min-height:2.6em;margin-top:.3em}
-  .strip{gap:8px}.strip div{font-size:clamp(24px,4.7vw,48px)}
+  .strip{gap:8px}.strip b{font-size:clamp(23px,4.7vw,48px)}.strip small{font-size:clamp(16px,3.2vw,32px)}
+  .week .wt{flex:1;text-align:center;padding:18px 0 9px}
 }
-@media (max-width:600px){.strip{display:flex}.strip div{flex:1 1 0}.strip .now{flex:2.6 1 0}.strip div:not(.now) s{display:none}.picks{flex-direction:column;align-items:center}}
+@media (max-width:600px){.strip{display:flex}.strip div{flex:1 1 0}.strip .now{flex:2.6 1 0}.strip div:not(.now) s{display:none}.strip{gap:5px}.picks{flex-direction:column;align-items:center}}
 @media (min-width:600px) and (max-aspect-ratio:1/1){.menu ol{columns:2;column-gap:36px}.menu li{break-inside:avoid}#wk{--tw:210px}#wk section{grid-template-columns:210px 1fr}#wk li{font-size:20px}}
 /* 눕힌 휴대폰 */
 @media (max-height:500px) and (min-width:641px){
-  :root{--tw:min(52vw,calc((var(--vh) - 112px)*1.3333))}body.learn{--tw:min(48vw,calc((var(--vh) - 168px)*1.3333))}
+  :root{--tw:min(52vw,calc((var(--vh) - 130px)*1.3333))}body.learn{--tw:min(48vw,calc((var(--vh) - 186px)*1.3333))}
   #main{padding-top:10px;padding-bottom:6px}
   .menu ol{columns:2;column-gap:18px}.menu li{break-inside:avoid}.menu h1{font-size:18px;padding-bottom:5px}.menu li small{font-size:max(.55em,13px)}
-  body.learn .foot-row{min-height:0}.foot-row .foot{font-size:14px}.bigbtn{font-size:22px}
+  .hint1{display:none!important}body.learn .foot-row{min-height:0}.foot-row .foot{font-size:14px}.bigbtn{font-size:22px}
   #act{padding:34px 16px 8px;--tw:min(50vw,calc((var(--vh) - 56px)*1.3333))}
   #prog{top:14px}
   .foods .item{width:calc((100% - 2*var(--gx))/3)}.item span{font-size:15px;line-height:1.2}
@@ -284,11 +311,11 @@ body.admin #help.open{display:block}
 <main id="main" hidden>
   <div class="top">
     <nav class="week" id="week" aria-label="요일"></nav>
-    <div class="who"><button id="school" title="다른 학교 찾기"></button><button id="mode">한 주 보기</button></div>
+    <div class="who"><button id="school" title="다른 학교 찾기"></button><span class="mode" id="mode" role="group" aria-label="보기"><button data-v="day">하루</button><button data-v="week">한 주</button></span></div>
   </div>
   <div id="day"></div>
   <div id="wk" hidden></div>
-  <div class="foot-row"><p class="foot" id="foot">그림은 비슷한 음식으로 보여 줍니다. 실제 급식과 다를 수 있습니다.</p><button class="bigbtn" id="go">시작하기</button></div>
+  <div class="foot-row"><p class="foot" id="foot"><span class="hint1" id="hint1">옆으로 밀면 다른 날이 나옵니다. </span>그림은 비슷한 음식으로 보여 줍니다. 실제 급식과 다를 수 있습니다.</p><button class="bigbtn" id="go">시작하기</button></div>
 </main>
 
 <section id="find" hidden>
@@ -315,7 +342,7 @@ body.admin #help.open{display:block}
     <button class="opt" data-v="1">수준 1<span>음식을 누르면 제자리로 들어가고 이름이 들립니다. 틀릴 일이 없습니다.</span></button>
     <button class="opt" data-v="2">수준 2<span>이름을 듣고 둘이나 셋 가운데에서 고릅니다.</span></button></div></div>
   <div class="sec"><h2><i>3</i>오늘 할 것</h2><div class="opts" data-m="acts">
-    <button class="opt" data-v="day">요일<span>월요일부터 금요일 가운데 오늘 찾기</span></button>
+    <button class="opt" data-v="day">요일<span>오늘 요일을 찾고 어제·오늘·내일 날짜 보기</span></button>
     <button class="opt" data-v="fill">식판 채우기<span>음식을 제자리에 담기</span></button>
     <button class="opt" data-v="talk">말하기<span>“점심에 미역국을 먹어요.”</span></button></div></div>
   <div class="sec"><h2><i>4</i>소리</h2><div class="opts" data-k="snd">
@@ -331,6 +358,7 @@ body.admin #help.open{display:block}
   <button class="main" data-a="resume">이어서</button><button data-a="day">요일</button><button data-a="fill">식판 채우기</button><button data-a="talk">말하기</button><button data-a="home">급식 보기</button><button data-a="print">출력</button><button data-a="setup">설정</button><button data-a="help">도움말</button>
 </div>
 <div id="help">
+  <p>급식 화면은 옆으로 밀면 다음 날로, 요일 줄을 밀면 다음 주로 넘어갑니다. 위의 ‘한 주’를 누르면 한 주 급식이 함께 보입니다.</p>
   <p><b>이어서</b> — 멈춘 곳부터 계속합니다.</p>
   <p><b>요일 · 식판 채우기 · 말하기</b> — 그 활동을 처음부터 합니다.</p>
   <p><b>출력</b> — 오늘 식판과 오려 붙일 음식 카드가 두 장 나옵니다. 식판 칸의 흐린 글자 위에 카드를 붙이거나 글자를 따라 씁니다.</p>
@@ -807,7 +835,7 @@ const Meal = (() => {
     const menu = el('div', 'menu');
     if (note) menu.append(el('p', 'note', note));
     if (ks.length > 1) { const k = el('div', 'kinds'); ks.forEach(c => { const b = el('button', '', KIND[c]); b.setAttribute('aria-pressed', c === kind); b.onclick = () => { kind = c; draw(); }; k.append(b); }); menu.append(k); }
-    const h = el('h1'), w = when(day); h.append(el('b', '', (w ? w + ' ' : '') + (KIND[kind] || '점심')), el('span', '', md(day) + ' ' + wd(day) + '요일')); menu.append(h);
+    const h = el('h1'), w = when(day); h.append(el('b', '', (w || md(day)) + ' ' + (KIND[kind] || '점심'))); menu.append(h);
     if (ds.length) {
       const ol = el('ol');
       ds.forEach((d, i) => { const li = el('li', d.slot ? '' : 'low'), b = el('button'); li.dataset.i = i; if (d.pre) b.append(el('small', '', d.pre)); b.append(d.head); li.append(b); ol.append(li); });
@@ -827,10 +855,14 @@ const Meal = (() => {
     return n;
   }
   const days = () => { const v = weeks[wkey(mon)] || [], n = v.some(x => x.d === add(mon, 6)) ? 7 : v.some(x => x.d === add(mon, 5)) ? 6 : 5; return Array.from({ length: n }, (_, i) => add(mon, i)); };
+  const learning = () => document.body.classList.contains('learn'), near = d => learning() || d === today() ? when(d) : '';
+  /* 학습용 요일 줄: 월요일이면 앞에 일요일, 금요일이면 뒤에 토요일을 붙여 어제·오늘·내일이 늘 함께 보이게 */
+  const strip = () => { const L = days(), t = today(); return learning() && mon === monOf(t) ? [...new Set([...L, add(t, -1), t, add(t, 1)])].sort() : L; };
+  const dd = d => +d.slice(6) === 1 ? md(d) : +d.slice(6) + '일';
   function drawWeek() {
     const box = $('#wk'), ds = days(); box.textContent = ''; box.style.setProperty('--n', ds.length);
     ds.forEach(d => {
-      const s = el('section', d === today() ? 'now' : ''), h = el('h2', '', wd(d) + '요일'), c = on(d, 2) ? 2 : kinds(d)[0]; h.append(el('small', '', md(d))); s.append(h);
+      const s = el('section', d === today() ? 'now' : ''), h = el('h2'), c = on(d, 2) ? 2 : kinds(d)[0]; h.append(el('i', '', near(d)), wd(d) + '요일', el('small', '', md(d))); s.append(h);
       if (c) {
         const L = Meal.parse(on(d, c).m), b = el('button', 'open'); b.setAttribute('aria-label', wd(d) + '요일 급식 크게 보기');
         const t = tray(L).t; t.querySelectorAll('button').forEach(x => { const y = el('span', x.className); y.style.cssText = x.style.cssText; y.append(...x.childNodes); x.replaceWith(y); }); b.append(t); b.onclick = () => { view = 'day'; go(d); };
@@ -843,13 +875,14 @@ const Meal = (() => {
     const n = $('#week'); n.textContent = ''; const t = today();
     const mv = (s, l, k) => { const b = el('button', 'mv', s); b.setAttribute('aria-label', l); b.onclick = () => goWeek(k); return b; };
     n.append(mv('‹', '지난주', -7));
-    days().forEach(d => { const b = el('button'), cur = view === 'day' && d === day; b.append(el('i', '', d === t ? '오늘' : ''), wd(d) + (cur ? '요일' : '')); b.setAttribute('aria-label', md(d) + ' ' + wd(d) + '요일'); if (cur) b.setAttribute('aria-current', 'true'); b.onclick = () => { view = 'day'; go(d); }; n.append(b); });
+    if (view === 'day') { const L = days(); strip().forEach(d => { const b = el('button'), cur = d === day; b.append(el('i', '', near(d)), wd(d) + (cur ? '요일' : ''), el('small', '', cur ? md(d) : dd(d))); b.setAttribute('aria-label', md(d) + ' ' + wd(d) + '요일'); if (cur) b.setAttribute('aria-current', 'true'); if (L.includes(d)) b.onclick = () => go(d); else b.disabled = true; n.append(b); }); }
+    else { const L = days(), a = L[0], z = L[L.length - 1], k = Math.round((D(mon) - D(monOf(t))) / 6048e5), w = el('p', 'wt'); if (Math.abs(k) < 2) w.append(el('b', '', ['지난주', '이번 주', '다음 주'][k + 1])); w.append(md(a) + ' ~ ' + (a.slice(4, 6) === z.slice(4, 6) ? +z.slice(6) + '일' : md(z))); n.append(w); }
     n.append(mv('›', '다음 주', 7));
-    $('#school').textContent = school.n; $('#mode').textContent = view === 'day' ? '한 주 보기' : '하루 보기';
+    $('#school').textContent = school.n; document.querySelectorAll('#mode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === view));
   }
   function draw() {
     show('main'); drawTop(); $('#day').hidden = view !== 'day'; $('#wk').hidden = view !== 'week'; $('#foot').hidden = false;
-    view === 'day' ? drawDay() : drawWeek(); $('#go').hidden = view !== 'day' || !on(day, kind);
+    view === 'day' ? drawDay() : drawWeek(); $('#go').hidden = view !== 'day' || !on(day, kind); $('.foot-row').classList.toggle('solo', $('#go').hidden); $('#hint1').textContent = view === 'day' ? '옆으로 밀면 다른 날이 나옵니다. ' : '옆으로 밀면 다른 주가 나옵니다. ';
   }
   function trouble(again) {
     show('main'); drawTop(); $('#wk').hidden = true; const b = $('#day'); b.hidden = false; b.textContent = '';
@@ -864,17 +897,41 @@ const Meal = (() => {
     try { await week(mon); } catch (e) { if (my === turn) trouble(() => go(d, c)); return; }
     if (my !== turn) return; const k = kinds(d); kind = c || (k.includes(kind) ? kind : k.includes(2) ? 2 : k[0] || 2); draw();
   }
-  function goWeek(n) { const m = add(mon, n), i = Math.min(4, (D(day).getDay() + 6) % 7), t = today(); go(view === 'day' && monOf(t) === m && D(t).getDay() % 6 ? t : add(m, i)); }
+  function goWeek(n) { const m = add(mon, n), i = Math.min(4, (D(day).getDay() + 6) % 7), t = today(); return go(view === 'day' && monOf(t) === m && D(t).getDay() % 6 ? t : add(m, i)); }
   async function start() {
     const my = ++turn; note = ''; lastToday = today(); day = lastToday; mon = monOf(day); const slow = setTimeout(waiting, 500);
     try { const f = await first(); clearTimeout(slow); if (my !== turn) return; if (f) { [day, kind] = f; mon = monOf(day); if (!kinds(lastToday).length && day !== lastToday) note = '오늘은 급식이 없어요.'; } else { const t = D(lastToday).getDay(); day = t % 6 ? lastToday : add(monOf(lastToday), 7); mon = monOf(day); kind = 2; } draw(); }
     catch (e) { clearTimeout(slow); if (my === turn) trouble(start); }
   }
-  const step = n => { if (view === 'week') return goWeek(n * 7); const L = days(), i = L.indexOf(day) + n; if (L[i]) go(L[i]); else go(add(monOf(add(mon, n * 7)), n > 0 ? 0 : 4)); };
+  const step = n => { if (view === 'week') return goWeek(n * 7); const L = days(), i = L.indexOf(day) + n; return go(L[i] || add(monOf(add(mon, n * 7)), n > 0 ? 0 : 4)); };
   $('#day').addEventListener('click', e => { const b = e.target.closest('.fd,li'); if (b && b.dataset.i != null) pick(b.dataset.i); else pick(-1); });
-  $('#mode').onclick = () => { view = view === 'day' ? 'week' : 'day'; draw(); scrollTo(0, 0); };
-  let sx = 0, sy = 0; $('#main').addEventListener('touchstart', e => { sx = e.touches.length === 1 ? e.touches[0].clientX : NaN; sy = e.touches[0].clientY; }, { passive: true });
-  $('#main').addEventListener('touchend', e => { const x = e.changedTouches[0].clientX - sx, y = e.changedTouches[0].clientY - sy; if (Math.abs(x) > 60 && Math.abs(x) > Math.abs(y) * 2) step(x < 0 ? 1 : -1); }, { passive: true });
+  $('#mode').onclick = e => { const v = e.target.dataset.v; if (!v || v === view) return; view = v; draw(); scrollTo(0, 0); };
+  /* 밀어서 넘기기: 손가락을 따라오다가 놓으면 넘어감. 요일 줄을 밀면 한 주씩 */
+  let dr = null, sliding = false; const still = matchMedia('(prefers-reduced-motion:reduce)');
+  const pane = () => $(view === 'day' ? '#day' : '#wk'), moveX = (e, x, ms, o) => { e.style.transition = ms ? `transform ${ms}ms ease-out,opacity ${ms}ms` : 'none'; e.style.transform = x ? `translateX(${x}px)` : ''; e.style.opacity = o == null ? '' : o; };
+  const nap = ms => new Promise(f => setTimeout(f, ms));
+  async function slide(n, whole) {
+    if (sliding) return; sliding = true; const es = whole ? [pane(), $('#week')] : [pane()], W = innerWidth, ms = still.matches ? 0 : 170;
+    try {
+      es.forEach(e => moveX(e, still.matches ? 0 : -n * W * .6, ms, 0)); await nap(ms);
+      const slow = setTimeout(() => es.forEach(e => moveX(e, 0, 0, .3)), 350);                /* 급식표를 받는 동안은 흐리게 */
+      await (whole ? goWeek(n * 7) : step(n)); clearTimeout(slow);
+      es.forEach(e => moveX(e, still.matches ? 0 : n * W * .35, 0, 0)); void pane().offsetWidth; es.forEach(e => moveX(e, 0, ms && 200)); await nap(ms && 200);
+    } finally { es.forEach(e => moveX(e, 0, 0)); sliding = false; }
+    if (!store.get('webapp.meal.slid')) { store.set('webapp.meal.slid', 1); $('#hint1').hidden = true; }
+  }
+  $('#hint1').hidden = !!store.get('webapp.meal.slid');
+  $('#main').addEventListener('touchstart', e => { const t = e.touches[0]; dr = e.touches.length === 1 && !sliding && t.clientX > 20 && t.clientX < innerWidth - 20 ? { x: t.clientX, y: t.clientY, t: Date.now(), whole: !!e.target.closest('#week') } : null; }, { passive: true });
+  $('#main').addEventListener('touchmove', e => {
+    if (!dr) return; const x = e.touches[0].clientX - dr.x, y = e.touches[0].clientY - dr.y;
+    if (!dr.on) { if (Math.abs(y) > 12 && Math.abs(y) > Math.abs(x)) { dr = null; return; } if (Math.abs(x) < 12 || Math.abs(x) < Math.abs(y) * 1.3) return; dr.on = true; }
+    if (!still.matches) (dr.whole ? [pane(), $('#week')] : [pane()]).forEach(q => moveX(q, x, 0));
+  }, { passive: true });
+  const letGo = e => {
+    if (!dr || !dr.on) { dr = null; return; } const x = e.changedTouches[0].clientX - dr.x, fast = Math.abs(x) / (Date.now() - dr.t) > .4, d = dr; dr = null;
+    if (e.type === 'touchend' && (Math.abs(x) > Math.min(110, innerWidth * .2) || fast && Math.abs(x) > 30)) slide(x < 0 ? 1 : -1, d.whole || view === 'week'); else [pane(), $('#week')].forEach(q => moveX(q, 0, 160));
+  };
+  $('#main').addEventListener('touchend', letGo, { passive: true }); $('#main').addEventListener('touchcancel', letGo, { passive: true });
   addEventListener('keydown', e => { if ($('#main').hidden || !$('#act').hidden) return; if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1); });
   let rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (!$('#main').hidden && view === 'day' && weeks[wkey(mon)]) drawDay(); }, 150); });
   const wake = () => { if (school && !$('#main').hidden && $('#act').hidden && lastToday !== today()) { view = 'day'; start(); } }; document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); }); setInterval(wake, 60000);
@@ -932,10 +989,11 @@ const Meal = (() => {
     e.addEventListener('pointerup', up); e.addEventListener('pointercancel', up); e.addEventListener('click', v => { v.preventDefault(); if (v.detail === 0) fn(v); });
   }
 
-  /* 날과 때를 말로: 오늘은 화요일이에요 / 어제는 월요일이었어요, 먹어요 / 먹었어요 */
+  /* 날과 때를 말로: 오늘은 12월 22일 화요일이에요 / 어제는 …이었어요, 먹어요 / 먹었어요 */
   const T = () => {
     const w = when(day), n = new Date(), hm = n.getHours() * 60 + n.getMinutes(), past = day < today() || day === today() && hm >= [0, 540, 810, 1170][kind], y = wd(day) + '요일';
-    return { y, label: w || md(day), day: (w ? w + '은' : md(day) + '은').replace('어제은', '어제는') + ' ' + y + (day < today() ? '이었어요.' : '이에요.'), at: KIND[kind] + '에', eat: past ? '먹었어요' : '먹어요', q: (w || y + '에') + ' 뭐 ' + (past ? '먹었어요?' : '먹어요?') };
+    const was = day < today(), nn = w === '어제' ? '는' : '은';
+    return { y, label: w || md(day), day: (w ? w + nn + ' ' + md(day) + ' ' : md(day) + '은 ') + y + (was ? '이었어요.' : '이에요.'), ask: w ? [w + nn + ' ' + md(day) + (was ? '이었어요.' : '이에요.'), '무슨 요일이' + (was ? '었어요?' : '에요?')] : [md(day) + '은', '무슨 요일이' + (was ? '었어요?' : '에요?')], at: KIND[kind] + '에', eat: past ? '먹었어요' : '먹어요', q: (w || y + '에') + ' 뭐 ' + (past ? '먹었어요?' : '먹어요?') };
   };
   const box = () => $('#box'), prog = (n, k) => { const p = $('#prog'); p.hidden = false; ProgBar.draw(p, n, k, { cellsClass: '', barClass: 'bar' }); };
   /* 고르지 않으면 8초 뒤 한 번 더 말하고, 16초 뒤 테두리 */
@@ -952,24 +1010,27 @@ const Meal = (() => {
 
   /* ── 요일 ── */
   function stepDay() {
-    const t = T(), ds = days(), b = box(); b.textContent = ''; $('#prog').hidden = true;
-    const s = el('div', 'step sday'), q = el('p', 'ask', t.label + (t.label === '어제' ? '는' : '은') + ' 무슨 요일이' + (day < today() ? '었어요?' : '에요?')), st = el('div', 'strip'), pk = el('div', 'picks'); st.style.setProperty('--n', ds.length);
-    ds.forEach(d => { const c = el('div', d === day ? 'now empty' : ''); if (d === day) c.dataset.t = t.label; else c.append(wd(d), el('s', '', '요일')); st.append(c); });
-    const near = shuffle(ds.filter(d => d !== day)).slice(0, 2), list = opt.lv === '2' ? shuffle([day, ...near]) : [day];
+    const t = T(), ds = strip(), b = box(); b.textContent = ''; $('#prog').hidden = true;
+    const s = el('div', 'step sday'), q = el('p', 'ask'), st = el('div', 'strip'), pk = el('div', 'picks'), cell = {}, tell = L => { q.textContent = ''; [].concat(L).forEach(x => q.append(el('span', '', x))); }; st.style.setProperty('--n', ds.length); tell(t.ask);
+    ds.forEach(d => { const c = cell[d] = el('div', d === day ? 'now empty' : ''), w = el('b'); if (when(d) || d === day) c.dataset.t = when(d); if (d !== day) w.append(wd(d), el('s', '', '요일')); c.append(w, el('small', '', dd(d))); st.append(c); });
+    /* 날짜 가는 것: 어제 → 오늘 → 내일을 차례로 짚으며 말함(오늘 급식일 때만) */
+    const flow = day === today() ? [-1, 0, 1].map(k => { const d = add(day, k), m = d.slice(4, 6) === day.slice(4, 6) && k ? +d.slice(6) + '일' : md(d); return [d, ['어제는 ', '오늘은 ', '내일은 '][k + 1] + m + ' ' + wd(d) + '요일이' + (k < 0 ? '었어요.' : '에요.')]; }) : [[day, t.day]];
+    const walk = i => { Object.values(cell).forEach(c => c.classList.remove('lit')); if (i >= flow.length) return later(next, 700); const [d, x] = flow[i]; if (cell[d]) cell[d].classList.add('lit'); tell(x); say(x, () => later(() => walk(i + 1), 500)); };
+    const others = shuffle(days().filter(d => d !== day)).slice(0, 2), list = opt.lv === '2' ? shuffle([day, ...others]) : [day];
     let done = false;
     list.forEach(d => {
       const c = el('button', 'pick fade', wd(d) + '요일'); if (d === day) c.dataset.ok = 1; pk.append(c);
       onTap(c, () => {
         if (done || S.admin || d !== day || !c.classList.contains('in')) return; done = true; S.timers.forEach(clearTimeout); S.timers = [];
-        const now = st.querySelector('.now'), a = c.getBoundingClientRect(), z = now.getBoundingClientRect(), g = c.cloneNode(true); g.id = 'fly'; g.className = 'pick in';
+        const now = cell[day], w = now.querySelector('b'), a = c.getBoundingClientRect(), z = w.getBoundingClientRect(), g = c.cloneNode(true); g.id = 'fly'; g.className = 'pick in';
         g.style.cssText = `left:${a.left}px;top:${a.top}px;width:${a.width}px;height:${a.height}px`; document.body.append(g); c.style.visibility = 'hidden'; const k = Math.min(z.width / a.width, z.height / a.height);
         requestAnimationFrame(() => requestAnimationFrame(() => g.style.transform = `translate(${z.left + z.width / 2 - a.left - a.width * k / 2}px,${z.top + z.height / 2 - a.top - a.height * k / 2}px) scale(${k})`));
-        later(() => { now.textContent = t.y; now.classList.remove('empty'); g.remove(); q.textContent = t.day; }, 640);
-        say([t.y + '.', t.day], () => later(next, 1100));
+        later(() => { w.textContent = t.y; now.classList.remove('empty'); g.remove(); tell(t.day); pk.style.visibility = 'hidden'; }, 640);
+        say(t.y + '.', () => later(() => walk(0), 700));
       });
     });
     s.append(q, st, pk); b.append(s);
-    later(() => say(q.textContent, () => { pk.querySelectorAll('.pick').forEach(c => c.classList.add('in')); const w = opt.lv === '2' ? [t.day, t.y + '을 찾아요.'] : [t.day, '눌러 봐요.']; later(() => say(w), 700); nudge(w, () => [...pk.querySelectorAll('[data-ok]')]); }), 500);
+    later(() => say(t.ask, () => { pk.querySelectorAll('.pick').forEach(c => c.classList.add('in')); const w = opt.lv === '2' ? [t.day, t.y + '을 찾아요.'] : [t.day, '눌러 봐요.']; later(() => say(w), 700); nudge(w, () => [...pk.querySelectorAll('[data-ok]')]); }), 500);
   }
 
   /* ── 식판 채우기 ── */
@@ -1052,7 +1113,7 @@ const Meal = (() => {
   }
   function stepEnd() {
     const t = T(), { sd } = board(false); $('#prog').hidden = true; sd.classList.add('say', 'end'); if (window.Usage) Usage.done();
-    const b = el('button', 'bigbtn', '처음으로'); sd.append(el('p', 'ask q', t.label === md(day) ? md(day) + ' ' + t.y : t.label + ' ' + t.y), el('p', 'ask a', '다 했어요.'), b); onTap(b, () => { if (!S.admin) home(); });
+    const b = el('button', 'bigbtn', '처음으로'); sd.append(el('p', 'ask q', md(day) + ' ' + t.y), el('p', 'ask a', '다 했어요.'), b); onTap(b, () => { if (!S.admin) home(); });
     later(() => say('다 했어요.'), 600);
   }
 
