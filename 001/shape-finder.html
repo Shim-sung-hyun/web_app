@@ -75,7 +75,8 @@ body.admin:not(.setup) .admin-panel{display:block}
 .coach-nav button.pri{background:var(--accent);border-color:var(--accent);color:#fff}
 
 /* 일정표 */
-.top{grid-row:1;display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--surface);border-bottom:2px solid var(--line)}
+.top{grid-row:1;display:flex;align-items:center;gap:12px;padding:10px 16px 10px 116px;background:var(--surface);border-bottom:2px solid var(--line)}   /* 왼쪽은 차름 로고 자리 */
+@media (max-width:600px){.top{padding:44px 12px 10px}}
 .schedule{display:flex;gap:6px;list-style:none;margin:0;padding:0;flex:1;min-width:0}
 .schedule li{flex:1;display:flex;border-radius:12px;color:var(--muted);font-family:var(--f-display);font-size:19px;min-width:0;position:relative}
 .stage-btn{all:unset;box-sizing:border-box;flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 6px;border-radius:12px;cursor:pointer;font:inherit;color:inherit}
@@ -184,8 +185,13 @@ body.setup main{overflow:auto}
 .feedback svg{width:44px;height:44px;flex:none}
 .find-panel{justify-content:flex-start}
 /* 무엇일까요?: 흐린 사진에 둘레 하나, 물건 조각 3개 가운데 고르기 */
-.photo-wrap img.blur{filter:blur(16px) saturate(.7);opacity:.8}
+.photo-wrap img.blur{filter:blur(var(--gb,16px)) saturate(.85);opacity:.85}
 .guess-row{flex:1;min-height:0;width:100%;display:flex;gap:clamp(8px,1.2vw,14px);justify-content:center;align-items:center}
+.admin-panel .btn{word-break:keep-all}
+.guess-box{flex:1;min-height:0;width:100%;container-type:size}
+.guess-box .guess-row{height:100%}
+.guess-box .pick-crop{flex:0 0 auto;width:min(31cqw,100cqh,230px)}
+@container (max-aspect-ratio:1/1){.guess-box .guess-row{flex-direction:column}.guess-box .pick-crop{width:min(94cqw,31cqh,230px)}}
 .pick-crop{background:#fff;border:3px solid var(--line);border-radius:16px;padding:6px;cursor:pointer;flex:0 1 clamp(110px,18vmin,190px);min-width:0;aspect-ratio:1;display:grid;place-items:center;touch-action:manipulation;transition:opacity .4s ease,border-color .3s ease,box-shadow .4s ease}
 .pick-crop .crop{width:100%;height:100%;display:block;background:#E9EEED;border-radius:10px}
 .pick-crop.ok{border-color:var(--ok);box-shadow:0 0 0 5px var(--ok-soft)}
@@ -2095,7 +2101,7 @@ function zoomTo(id, pbox, animate){
   wrap.style.transform=`translate(${tx}px,${ty}px) scale(${k})`;
   S.zoom[id]={k,pbox};
 }
-function refit(){ fitIds.forEach(id=>{fitPhoto(id); const z=S.zoom[id]; if(z) zoomTo(id,z.pbox,false);}); }
+function refit(){ fitIds.forEach(id=>{fitPhoto(id); const z=S.zoom[id]; if(z) zoomTo(id,z.pbox,false);}); softBlur(); }
 window.addEventListener('resize',refit);
 /* 화면 좌표 → 사진 픽셀 좌표 (확대해도 맞음) */
 function toImg(id,e){
@@ -3418,7 +3424,7 @@ function showParts(t, mode){
 function isTarget(s,task){return task.kind==='type'?kindOf(s)===task.type:hasRight(s);}
 /* 조각으로 보여 줄 네모(물건 둘레 조금 넉넉히, 정사각형 쪽으로). 사진 밖으로 나가 흰 띠가 생기지 않게 안쪽으로 밀어 넣음 */
 function cropBox(s,img){ return withImg(img,()=>{
-  const b=pxBounds(s), w=b.x1-b.x0, h=b.y1-b.y0, side=Math.max(w,h)*1.6;
+  const b=pxBounds(s), w=b.x1-b.x0, h=b.y1-b.y0, side=Math.max(w,h,Math.min(Math.max(w,h)*1.6,img.w,img.h));   /* 큰 물건도 사진 밖(회색 띠)이 안 보이게 정사각형으로 */
   const fit=(a,len,max)=>{ const L=Math.min(Math.max(side,len),max), x=Math.max(0,Math.min(max-L,a+len/2-L/2)); return [x,x+L]; };
   const [x0,x1]=fit(b.x0,w,img.w), [y0,y1]=fit(b.y0,h,img.h); return {x0,y0,x1,y1}; }); }
 function cropHTML(s,img,op,bare){   /* bare: 도형 둘레 없이 사진 조각만 */
@@ -3542,6 +3548,9 @@ async function prepGuess(){
   const choices=mix(out); choices.splice(at,0,{s:t,img:S.img});
   return {target:t, choices};
 }
+/* 흐림은 물건 크기에 맞춤 — 당긴 만큼 흐림도 커져 색만 남던 것을 막음(무엇인지 어림할 수 있을 만큼만) */
+function softBlur(){ const im=document.querySelector('#ph img.blur'), z=S.zoom.ph; if(!im||!z) return; const b=z.pbox, sc=im.clientWidth/S.img.w, m=Math.min(b.x1-b.x0,b.y1-b.y0)*sc;
+  im.style.setProperty('--gb',Math.max(3/z.k,Math.min(im.clientWidth*.015/z.k,m*.05)).toFixed(2)+'px'); }
 const GUESS_WAIT=4000;   /* 인터넷이 느려 다른 사진이 안 오면 기다리지 않고 바로 사진 보기로 */
 function startGuess(){
   const tk=token, myImg=S.img;
@@ -3557,13 +3566,14 @@ function showGuess(g){
     <div class="stage-split">${photoHTML('ph',false)}
       <div class="panel find-panel">
         <div class="feedback" id="fb"><span>${esc(name)}</span></div>
-        <div class="guess-row" id="gRow">${g.choices.map((c,i)=>`<button class="pick-crop" type="button" data-i="${i}" aria-label="${esc(c.s.obj)}">${face(c,false)}</button>`).join('')}</div>
+        <div class="guess-box"><div class="guess-row" id="gRow">${g.choices.map((c,i)=>`<button class="pick-crop" type="button" data-i="${i}" aria-label="${esc(c.s.obj)}">${face(c,false)}</button>`).join('')}</div></div>
       </div>
     </div>`, '', {next:showReveal});
   sayIfHas('무엇일까요?',name+'.'); prefetchVoice(g.choices.map(c=>line(c.s)));
   fitIds=['ph']; fitPhoto('ph');
   document.querySelector('#ph img').classList.add('blur');
   zoomTo('ph',pxBounds(t),false);   /* 작은 물건도 둘레가 잘 보이게 당겨서 */
+  softBlur();
   drawOverlay('ph',[{s:t,style:'outline'}]);
   let wrong=0, hinted=false, done=false;
   const btns=[...document.querySelectorAll('#gRow .pick-crop')];
@@ -4303,14 +4313,20 @@ window.HomeLink = (function () {
     var lr = on ? a.getBoundingClientRect() : null;
     bars.forEach(function (sel) {
       document.querySelectorAll(sel).forEach(function (el) {
-        var fixed = /fixed|absolute|sticky/.test(getComputedStyle(el).position), was = +(el.dataset.hlPush || 0), need = 0;
+        var cs = getComputedStyle(el), fixed = /fixed|absolute|sticky/.test(cs.position), was = +(el.dataset.hlPush || 0), need = 0;
+        /* 화면 흐름에 놓인 줄은 한 번 내리면 그대로 둠(창 크기가 바뀔 때만 다시 잼) — 내림 → 안 겹침 → 올림을 되풀이해 화면이 오르내리던 것(2026-12-22) */
+        var key = lr ? [innerWidth, innerHeight, Math.round(lr.bottom)].join() : '';
+        if (!fixed && was && lr && el.dataset.hlKey === key) return;
         if (lr && visible(el)) {
-          var r = el.getBoundingClientRect(), top = r.top - (fixed ? was : 0), bot = r.bottom - (fixed ? was : 0);
+          var r = el.getBoundingClientRect(), top = r.top - was, bot = r.bottom - was;   /* 내리기 전 자리로 잼 */
           if (r.left < lr.right + 6 && r.right > lr.left && top < lr.bottom + 4 && bot > lr.top) need = Math.ceil(lr.bottom + 6 - top);
         }
         if (need === was) return;
         if (fixed) el.style.translate = need ? '0 ' + need + 'px' : '';
-        else el.style.marginTop = need ? need + 'px' : '';
+        else {
+          if (!was) el.dataset.hlBase = parseFloat(cs.marginTop) || 0;
+          el.style.marginTop = need ? (+el.dataset.hlBase + need) + 'px' : ''; el.dataset.hlKey = key;
+        }
         if (need) el.dataset.hlPush = need; else delete el.dataset.hlPush;
       });
     });
@@ -4335,7 +4351,7 @@ window.HomeLink = (function () {
   };
 })();
 </script>
-<script>HomeLink.setup('#levelCard');HomeLink.bar('header.top');</script>
+<script>HomeLink.setup('#levelCard');</script>
 <script id="endLesson">
 /* 차름 공통 모듈: 수업 끝내기(endLesson) — 원본은 common/endLesson.js. 앱 안의 <script id="endLesson">는 tools/sync-modules.py가 복사해 넣은 것이라 손으로 고치지 않는다.
    전자칠판엔 Esc가 없음 → 관리 메뉴를 열면 전체 화면에서 나오고(잠깐 나가기),
