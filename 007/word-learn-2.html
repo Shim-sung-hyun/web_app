@@ -1675,19 +1675,7 @@ const SUGGEST = ['동생','누나','언니','오빠','형','친구','여자','�
 const TOPUP = {"0": ["새우", "김밥", "감자", "떡볶이"], "1": ["신발", "모자", "장갑", "양말", "얼굴", "배", "팔", "무릎", "손톱"], "2": ["집", "학교", "선물", "침대", "가족", "남자", "의사", "간호사", "경찰"], "3": ["의자", "우산", "책", "젓가락", "그릇", "식탁", "거울", "전등", "냄비"], "4": ["가방", "시계", "안경", "목도리", "스웨터", "한복", "장화", "비옷"], "5": ["자전거", "모자", "시계", "공책", "지우개", "크레파스", "인형", "그네", "놀이터"], "6": ["학교", "집", "화장실", "가방", "택시", "지하철", "헬리콥터", "소방차", "구급차", "정류장"], "7": ["나무", "꽃", "원숭이", "다람쥐", "펭귄", "하마", "사슴"], "8": ["물", "새", "우산", "나비", "하늘", "구름", "무지개", "산", "바다", "나뭇잎"], "9": ["손", "발", "눈", "코", "입", "다리", "귀", "머리", "이"], "10": ["비누", "칫솔", "휴지", "주사", "병원", "약국"], "11": ["신호등", "소방차", "경찰서"], "12": ["사과", "우유", "빵", "라면", "과자", "떡볶이"], "13": ["침대", "컵", "숟가락", "텔레비전", "시계"], "14": ["모자", "양말", "장갑", "신발", "티셔츠"], "15": ["연필", "가위", "책", "의자"], "16": ["공책", "연필", "가위", "책"], "17": ["밥", "반찬", "숟가락", "젓가락", "약", "밴드", "마스크", "물"], "18": ["공", "헬멧", "물통", "수건", "놀이터", "그네"], "19": ["피자", "케이크", "과자", "사탕"], "20": ["식당", "우체국", "약국"], "21": ["병원", "편지", "은행"], "22": ["버스", "자동차", "기차", "자전거", "신호등", "횡단보도"], "23": ["자전거", "풍선", "공"], "24": ["해", "달", "별", "꽃", "나무"], "25": ["토끼", "곰", "오리", "고양이"], "26": ["여우", "원숭이", "개구리", "오리"], "27": ["컴퓨터", "책상", "의자"], "28": ["장갑", "마스크", "모자", "신발", "헬멧", "바지", "티셔츠", "수건", "물통"], "29": ["청소기", "휴지", "물티슈", "비누", "수건"], "30": ["냄비", "그릇", "접시", "종이봉투"]};
 
 /* 몸 부위: 보기에서 그 부위만 비추는 자리(그림 512 기준 가운데 x·y, 반지름 x·y). 고르기·놀이에서는 비추지 않음(단서 걷기) */
-const BODY_SPOT = {"손": [400, 275, 90, 115], "발": [256, 385, 200, 85], "눈": [256, 200, 100, 42], "코": [253, 236, 42, 50], "입": [254, 278, 58, 32], "귀": [184, 225, 42, 62], "머리": [256, 125, 135, 95], "이": [256, 282, 60, 34], "다리": [256, 318, 95, 125], "얼굴": [256, 185, 82, 88], "발톱": [256, 372, 175, 52], "무릎": [228, 290, 122, 62], "팔": [385, 190, 118, 48], "배": [258, 336, 78, 46], "손톱": [245, 385, 155, 78]};
-/* 몸 부위 표시(고르기·놀이): 얼굴 그림이 서로 닮아서, 그 부위만 또렷하고 나머지는 옅게. 몸 부위가 아니면 '' */
-function bodyMask(w) {
-  const sp = BODY_SPOT[w]; if (!sp) return '';
-  const [cx, cy, rx, ry] = sp, F = 22, P = v => (v / 512 * 100).toFixed(2) + '%';
-  const g = `radial-gradient(ellipse ${P(rx + F)} ${P(ry + F)} at ${P(cx)} ${P(cy)}, #000 ${Math.round((Math.min(rx, ry) - 4) / (Math.min(rx, ry) + F) * 100)}%, rgba(0,0,0,.26) 100%)`;
-  return `-webkit-mask-image:${g};mask-image:${g};`;
-}
-function markBody(im, w, px) {
-  const c = bodyMask(w); if (!c) return im;
-  im.style.cssText += c; if (px) { im.style.width = im.style.height = px + 'px'; }
-  return im;
-}
+const BODY_SPOT = {"손": [116, 253, 56, 99], "발": [255, 374, 173, 112], "눈": [249, 216, 105, 34], "코": [256, 274, 44, 60], "입": [255, 374, 57, 26], "귀": [189, 258, 45, 66], "머리": [256, 121, 124, 93], "이": [256, 366, 76, 28], "다리": [250, 305, 95, 118], "얼굴": [256, 278, 112, 148], "발톱": [256, 433, 208, 59], "무릎": [255, 260, 79, 36], "팔": [386, 245, 98, 37], "배": [255, 414, 83, 58], "손톱": [252, 149, 158, 121]};
 
 /* 자음·모음 추천 순서
    - 1·2학년 교과서 고빈도 어절의 자소 빈도(초성 ㄱ·ㄹ·ㄴ·ㅅ·ㅎ·ㅈ, 중성 ㅏ·ㅣ·ㅗ·ㅡ·ㅜ, 종성 ㄹ·ㄴ·ㅇ: 이다은 외)
@@ -2953,12 +2941,12 @@ async function stageChoice(st, w, run) {
   stage.append(prompt, choices);
 
   let targetFont = null;
-  if (st === 3) { const im = new Image(); im.src = await Pics.url(w); prompt.appendChild(markBody(im, w)); }
+  if (st === 3) { const im = new Image(); im.src = await Pics.url(w); prompt.appendChild(im); }
   else {
     targetFont = randFonts(1)[0];
     const pw = document.createElement('div'); pw.className = 'pword';
     pw.appendChild(wordEl(w, targetFont, W * 0.44, H * 0.3));
-    if (st === 2) { const im = new Image(); im.src = await Pics.url(w); im.alt = ''; const ps = H * 0.3 * 0.8 / 3; Object.assign(im.style, { height: ps + 'px', width: ps + 'px', objectFit: 'contain', marginLeft: '1.5vw', flex: 'none' }); pw.appendChild(markBody(im, w)); }
+    if (st === 2) { const im = new Image(); im.src = await Pics.url(w); im.alt = ''; const ps = H * 0.3 * 0.8 / 3; Object.assign(im.style, { height: ps + 'px', width: ps + 'px', objectFit: 'contain', marginLeft: '1.5vw', flex: 'none' }); pw.appendChild(im); }
     prompt.appendChild(pw);
   }
   alive(run);
@@ -2971,7 +2959,7 @@ async function stageChoice(st, w, run) {
   for (let i = 0; i < opts.length; i++) {
     const c = document.createElement('div'); c.className = 'card'; c.dataset.w = opts[i];
     c.style.width = cardW + 'px'; c.style.height = cardH + 'px';
-    if (st === 4) { const im = new Image(); if (ph) { im.src = photoUrl(opts[i]); im.className = 'ph'; im.alt = ''; } else { im.src = await Pics.url(opts[i]); markBody(im, opts[i], Math.round(Math.min(cardW, cardH) * 0.82)); } c.appendChild(im); }
+    if (st === 4) { const im = new Image(); if (ph) { im.src = photoUrl(opts[i]); im.className = 'ph'; im.alt = ''; } else im.src = await Pics.url(opts[i]); c.appendChild(im); }
     else { const el = wordEl(opts[i], cf[i], cardW, cardH); const base = Math.min(...opts.map((o, j) => fitSize(o, cf[j], cardW, cardH) / (cf[j].scale || 1))); el.style.font = fcss(cf[i], Math.floor(Math.min(fitSize(opts[i], cf[i], cardW, cardH), base * (cf[i].scale || 1)))); c.appendChild(el); }
     choices.appendChild(c); cards.push(c);
   }
@@ -3271,7 +3259,7 @@ async function stageAgainNext(it, run) {
   const W = innerWidth, H = innerHeight;
   const wrap = document.createElement('div'); wrap.className = 'endwrap';
   const card = document.createElement('div'); card.className = 'endcard';
-  const im = new Image(); im.src = await Pics.url(it.w); im.style.width = im.style.height = Math.min(H * 0.24, W * 0.25) + 'px'; markBody(im, it.w);
+  const im = new Image(); im.src = await Pics.url(it.w); im.style.width = im.style.height = Math.min(H * 0.24, W * 0.25) + 'px';
   card.append(im, wordEl(it.w, randFonts(1)[0], W * 0.4, H * 0.15));
   const row = document.createElement('div'); row.className = 'anrow';
   const mk = (cls, icon, label) => { const b = document.createElement('button'); b.className = 'anbtn ' + cls; b.innerHTML = `<span class="ic">${icon}</span><span>${label}</span>`; return b; };
@@ -3319,7 +3307,7 @@ async function endScreen(run) {
     if (!(await Pics.url(w))) continue;
     const c = document.createElement('div'); c.className = 'endcard'; c.dataset.w = w;
     Object.assign(c.style, { width: cw + 'px', padding: (cw * 0.05) + 'px', gap: (cw * 0.03) + 'px', boxSizing: 'border-box' });
-    const im = new Image(); im.src = await Pics.url(w); markBody(im, w);
+    const im = new Image(); im.src = await Pics.url(w);
     im.style.width = im.style.height = imS + 'px';
     const el = wordEl(w, fonts[j], cw * 0.9, txH); el.style.font = fcss(fonts[j], Math.floor(base * (fonts[j].scale || 1))); el.style.lineHeight = '1.1';
     c.append(im, el);
@@ -3504,7 +3492,7 @@ async function errandGame(run) {
     const noteW = Math.min(W * 0.4, fs * 7.2), noteX = W * 0.06, noteY = H * 0.08;
     const note = add('enote' + (lv >= 3 ? ' hand' : ''), { left: noteX + 'px', top: noteY + 'px', width: noteW + 'px', padding: (fs * 0.55) + 'px ' + (fs * 0.6) + 'px', fontSize: fs + 'px', opacity: 0, transform: 'scale(.12) rotate(-8deg)' });
     note.innerHTML = '<i class="epin"></i>' + nt.map(w => `<div class="eline" data-w="${esc(w)}" style="height:${lineH}px"><span class="ebox" style="width:${fs * 0.8}px;height:${fs * 0.8}px">${TICK}</span><span class="ew">${esc(w)}</span>`
-      + (lv < 3 ? `<img class="ehint" src="${G.pics[w]}" alt="" style="width:${fs * 1.15}px;height:${fs * 1.15}px;${bodyMask(w)}">` : '') + '</div>').join('');
+      + (lv < 3 ? `<img class="ehint" src="${G.pics[w]}" alt="" style="width:${fs * 1.15}px;height:${fs * 1.15}px">` : '') + '</div>').join('');
     note.querySelectorAll('.tk').forEach(p => { p.style.strokeDasharray = '24'; p.style.strokeDashoffset = '24'; });
     /* 종이비행기가 손님에게서 쪽지 자리로 날아옴 → 펼쳐짐 */
     const nr = note.getBoundingClientRect();
@@ -3524,7 +3512,7 @@ async function errandGame(run) {
     const gap = Math.max(14, W * 0.015), is = Math.min((shelfR - shelfL - gap * (shelf.length + 1)) / shelf.length, H * 0.21, 190);
     const sx = shelfL + (shelfR - shelfL - (is * shelf.length + gap * (shelf.length - 1))) / 2;
     const items = shelf.map((w, k) => {
-      const d = add('eit', { left: (sx + k * (is + gap)) + 'px', top: (plankY - is) + 'px', width: is + 'px', height: is + 'px', opacity: 0, animationDelay: (k * 0.37 % 1.4) + 's' }, `<img src="${G.pics[w]}" alt="" style="${bodyMask(w)}">`);
+      const d = add('eit', { left: (sx + k * (is + gap)) + 'px', top: (plankY - is) + 'px', width: is + 'px', height: is + 'px', opacity: 0, animationDelay: (k * 0.37 % 1.4) + 's' }, `<img src="${G.pics[w]}" alt="">`);
       d.dataset.w = w; return d;
     });
     await wait(60, run); items.forEach(d => { d.style.transition = 'opacity .45s ease'; d.style.opacity = 1; });
@@ -3733,7 +3721,7 @@ async function trial(ans, run) {
       const lw = cw * 0.9, lh = th * 0.27, lfs = Math.floor(Math.min(lw * 0.84 / [...w].length / (f.scale || 1), lh * 0.66) * (f.scale || 1));
       slotP = Math.min(cw * 0.5, (th - lh) * 0.52);
       d.innerHTML = `<div class="sf" style="background:${wall}"><div class="lbl" style="font-family:'${f.f}','Noto Sans KR',sans-serif;font-weight:${f.w};font-size:${lfs}px;width:${lw}px;height:${lh}px;background:${board};color:${ink}">${esc(w)}</div>`
-        + `<div class="win"><div class="slot"><img src="${G.pics[w]}" alt="" style="width:${slotP}px;height:${slotP}px;opacity:${showPic};${bodyMask(w)}"></div></div></div>`;
+        + `<div class="win"><div class="slot"><img src="${G.pics[w]}" alt="" style="width:${slotP}px;height:${slotP}px;opacity:${showPic}"></div></div></div>`;
     } else if (feed) {
       d.innerHTML = `<div class="pic" style="width:${cw}px;height:${th - wfs * 1.2}px"><img src="${pose(w, 'yum')}" alt="" style="opacity:${showPic}"></div>`
         + `<div class="word" style="font-size:${wfs}px">${esc(w)}</div>`;
@@ -3742,7 +3730,7 @@ async function trial(ans, run) {
       slotP = Math.min(slotH * 1.2, cw * 0.72);
       /* 이름표 카드는 모든 바구니가 같은 크기(앞면의 약 80%), 글자 크기만 글자 수에 맞춤 */
       const lw = cw * 0.8, lh = bh * 0.48, lfs = Math.min(lw * 0.86 / [...w].length, lh * 0.74);
-      d.innerHTML = `<div class="slot" style="height:${slotH}px"><img src="${G.pics[w]}" alt="" style="width:${slotP}px;height:${slotP}px;opacity:${showPic};${bodyMask(w)}"></div>`
+      d.innerHTML = `<div class="slot" style="height:${slotH}px"><img src="${G.pics[w]}" alt="" style="width:${slotP}px;height:${slotP}px;opacity:${showPic}"></div>`
         + `<div class="bk" style="height:${bh}px">${BASKET}<div class="lbl" style="font-size:${lfs}px;width:${lw}px;height:${lh}px">${esc(w)}</div></div>`;
     }
     box.appendChild(d); return d;
@@ -3757,7 +3745,7 @@ async function trial(ans, run) {
   } else {
     const s2 = Math.min(slotP * 2, H * 0.3, W * 0.3);
     it.style.width = it.style.height = s2 + 'px';
-    it.innerHTML = `<img src="${G.pics[ans]}" alt="" style="${bodyMask(ans)}">`;
+    it.innerHTML = `<img src="${G.pics[ans]}" alt="">`;
   }
   await wait(40, run);
   it.style.transition = ''; it.style.transform = `translate(-50%, ${H * 0.12}px)`;
@@ -3897,7 +3885,7 @@ async function labelToWord(el, ans, run, cx) {
     await say(ans, run);
   } else {
     const big = Math.min(H * 0.3, W * 0.3);
-    const p = document.createElement('img'); p.className = 'rv-pic'; p.src = G.pics[ans]; markBody(p, ans);
+    const p = document.createElement('img'); p.className = 'rv-pic'; p.src = G.pics[ans];
     Object.assign(p.style, { left: (cx - big / 2) + 'px', top: (H * 0.6 - big * 1.02) + 'px', width: big + 'px', height: big + 'px', opacity: 0 });
     ov.appendChild(p); await wait(40, run); p.style.opacity = 1;
     await say(ans, run);
@@ -3934,7 +3922,7 @@ async function trialBody(ans, run) {
   const els = opts.map(w => {
     const d = document.createElement('div'); d.className = 'tg bl'; d.dataset.w = w; d.style.opacity = 0;
     Object.assign(d.style, { width: iw + 'px', height: ih + 'px' });
-    d.innerHTML = (G.lv < 3 ? `<img src="${G.pics[w]}" alt="" style="height:${ih * 0.86}px;width:${ih * 0.86}px;opacity:${showPic};${bodyMask(w)}">` : '')
+    d.innerHTML = (G.lv < 3 ? `<img src="${G.pics[w]}" alt="" style="height:${ih * 0.86}px;width:${ih * 0.86}px;opacity:${showPic}">` : '')
       + `<span class="lbl" style="font-size:${fs}px">${esc(w)}</span>`;
     lb.appendChild(d); return d;
   });
