@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>관문 — 선생님 휴대폰</title>
+<title>관문 — 선생님 기기</title>
 <meta name="robots" content="noindex">
 <style>
 :root{--ink:#24292d;--ink-2:#6a7176;--line:#E3E0D8;--bg:#F7F6F2;--green:#1F5C4E;--green-2:#E6EFEA;--warm:#FBEFD2;--warm-line:#E5BE6A;--red:#B3392C}
@@ -30,6 +30,7 @@ main{flex:1;display:flex;flex-direction:column;padding:8px 16px 18px;max-width:5
 .btns{margin-top:auto;padding-top:18px;display:flex;flex-direction:column;gap:10px}
 button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .b{border:1px solid #C9CED4;background:#fff;border-radius:12px;padding:16px 14px;font-size:18px;color:var(--ink);width:100%}
+.b.got{border:2px solid var(--green);font-weight:600;font-size:20px;padding:18px 14px}
 .b.pri{background:var(--green);border-color:var(--green);color:#fff;font-weight:600;padding:20px 14px;font-size:20px}
 .b.hot{border-color:#B9862A;font-weight:600}
 .b:active{transform:translateY(1px)}
@@ -50,7 +51,7 @@ button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 <main>
   <section id="card">
     <div id="join">
-      <div class="top"><b>관문 — 선생님 휴대폰</b></div>
+      <div class="top"><b>관문 — 선생님 기기</b></div>
       <p class="note" style="margin-top:12px">학생용 기기에서 <b>판정 시작</b>을 누르면 번호 네 자리와 QR이 나옵니다. QR을 찍었다면 저절로 이어집니다.</p>
       <label for="code">학생용 기기에 나온 번호</label>
       <input id="code" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="0000">
@@ -61,7 +62,7 @@ button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
   </section>
 </main>
 <script>
-/* 014 관문 — 선생님 휴대폰(2026-12-08). 학생 태블릿이 올린 판정 상태를 보여 주고, 단추를 태블릿으로 보낸다.
+/* 014 관문 — 선생님 기기(2026-12-08). 학생 태블릿이 올린 판정 상태를 보여 주고, 단추를 태블릿으로 보낸다.
    중계: charum.org/charum-api/pair-relay.php(server/charum-api/pair-relay.php). 오가는 것은 물건 이름·차례뿐. */
 const URL_RELAY='https://charum.org/charum-api/pair-relay.php';
 const $=id=>document.getElementById(id);
@@ -103,7 +104,7 @@ function wait(t,sub){ $('play').innerHTML=`<p class="res" style="font-size:22px"
 function show(st){
   const prevDue=R.st&&R.st.due, prevPh=R.st&&R.st.ph; R.st=st; R.seq=st.seq; const P=$('play'); const d1=st.d==='door1';
   if(st.ph==='pair'){ return wait('연결됐습니다','학생용 기기를 학생 앞에 두세요. 곧 첫 차례가 나옵니다.'); }
-  if(st.ph==='done'){ const r=st.res||{}; P.innerHTML=`<div class="top"><b>${esc(st.name)}</b></div><p class="res ${r.passed||r.r1ok?'ok':'not'}">${r.passed?'넘었습니다':r.r1ok?'1회째가 됐습니다':r.same?'이번 회는 세지 않습니다':'아직입니다'}</p><p class="note">${r.n}번 가운데 ${r.ok}번 · 넘는 기준 ${r.pass}번${r.rd===2&&!r.same?` · 두 회 합계 ${r.r1+r.ok}번(기준 10번)`:''}</p>${r.r1ok?'<p class="note">2회째는 다른 물건 3가지로, 다른 어른이 진행합니다.</p>':r.same?'<p class="note">6번 모두 같은 사진만 눌러서 다른 날 다시 합니다.</p>':''}<p class="note">자세한 결과와 다음 할 일은 <b>학생용 기기</b>에서 봅니다.</p><button class="b pri fin" type="button" data-fin>끝났어요</button>`; return stopAll(); }
+  if(st.ph==='done'){ const r=st.res||{}; P.innerHTML=`<div class="top"><b>${esc(st.name)}</b></div><p class="res ${r.passed||r.r1ok?'ok':'not'}">${r.passed?'넘었습니다':r.r1ok?'1회째가 됐습니다':r.same?'이번 회는 세지 않습니다':'아직입니다'}</p><p class="note">${r.n}번 가운데 ${r.ok}번 · 넘는 기준 ${r.pass}번${r.rd===2&&!r.same?` · 두 회 합계 ${r.r1+r.ok}번(기준 10번)`:''}</p>${r.r1ok?'<p class="note">2회째는 다른 물건 3가지로, 다른 어른이 진행합니다.</p>':r.same?`<p class="note">6번 가운데 ${r.same>1?r.same:6}번 같은 사진을 눌러서 다른 날 다시 합니다.</p>`:''}<p class="note">자세한 결과와 다음 할 일은 <b>학생용 기기</b>에서 봅니다.</p><button class="b pri fin" type="button" data-fin>끝났어요</button>`; return stopAll(); }
   if(st.ph==='rest'){ P.innerHTML=`<div class="top"><b>${esc(st.name)}</b></div><p class="res not">오늘은 여기까지</p><p class="note">반응 없음이 3번이라 멈췄습니다. 아직 관문을 통과 중입니다. 학생 컨디션이 좋을 때 다시 시도해도 됩니다.</p><button class="b pri fin" type="button" data-fin>끝났어요</button>`; return stopAll(); }
   if(st.ph==='abort'){ P.innerHTML=`<div class="top"><b>${esc(st.name)}</b></div><p class="res not">그만뒀습니다</p><p class="note">판정하지 않고 끝냈습니다. 다시 하려면 학생용 기기에서 판정 시작을 누릅니다.</p><button class="b pri fin" type="button" data-fin>끝났어요</button>`; return stopAll(); }
   let body='', btns='';
@@ -118,8 +119,8 @@ function show(st){
     if(st.due) body+=`<p class="due"><b>20초가 지났습니다.</b> 더 기다려도 됩니다. 끝내 누르지 않으면 반응 없음을 누릅니다.</p>`;
     btns=`<button class="b${st.due?' hot':''}" data-k="none">반응 없음</button>`;
   } else if(st.ph==='pick'){
-    body=`<p class="big">학생이 누른 사진</p><p class="obj">${esc(st.pick)}</p><p class="say">물건 3가지를 자리를 섞어 나란히 놓고 <q>가져가세요</q>라고 말합니다. 학생이 무엇을 집었는지 본 대로 누르세요.</p>`;
-    btns=`<button class="b pri" data-k="acc" data-a="same">${esc(st.pick)} 집음</button><button class="b" data-k="acc" data-a="other">다른 것 집음</button><button class="b" data-k="acc" data-a="none">아무것도 안 집음</button>`;
+    body=`<p class="big">학생이 사진을 눌렀습니다</p><p class="say">물건 3가지를 자리를 섞어 나란히 놓고 <q>가져가세요</q>라고 말합니다. 학생이 <b>집은 물건</b>의 이름을 누르세요.</p>`;   /* 어떤 사진을 눌렀는지는 보이지 않음 — 맞았는지는 앱이 봄(2026-12-22) */
+    btns=st.list.map((n,i)=>`<button class="b got" data-k="acc" data-a="got" data-o="${i}">${esc(n)}</button>`).join('')+`<button class="b" data-k="acc" data-a="none">아무것도 안 집음</button>`;
   } else if(st.ph==='next'){
     body=`<p class="big">다음 차례를 준비하는 중</p>`;
   }
@@ -128,7 +129,7 @@ function show(st){
 }
 $('play').addEventListener('click',e=>{
   if(e.target.closest('[data-fin]')){ R.st=null; $('play').innerHTML='<p class="res" style="font-size:24px">끝났습니다</p><p class="note">이 창을 닫아 주세요. 다음 판정 때는 학생용 기기의 새 QR을 찍습니다.</p>'; try{ window.close(); }catch(x){} return; }
-  const b=e.target.closest('[data-k]'); if(b&&R.st){ send({k:b.dataset.k,a:b.dataset.a,i:R.st.i,p:R.st.pid}); return; }
+  const b=e.target.closest('[data-k]'); if(b&&R.st){ send({k:b.dataset.k,a:b.dataset.a,...(b.dataset.o?{o:+b.dataset.o}:{}),i:R.st.i,p:R.st.pid}); return; }
   if(e.target.closest('[data-quit]')&&confirm('판정하지 않고 끝낼까요? 그만둔 것은 기록에 남고, 아직 관문을 통과 중입니다.')) send({k:'abort',i:R.st?R.st.i:0});
 });
 function stopAll(){ R.code=null; clearTimeout(R.timer); conn('','끝났습니다'); try{ sessionStorage.removeItem('gateRemote'); }catch(e){} if(R.wake){ try{ R.wake.release(); }catch(e){} R.wake=null; } }
