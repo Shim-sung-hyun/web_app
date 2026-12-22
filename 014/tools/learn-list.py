@@ -7,7 +7,7 @@ subj=lambda w:'나는' if w=='나' else w+('이' if B(w) else '가')
 obj=lambda w:w+('을' if B(w) else '를')
 # (id, 기본형, 해요, 했어요, 할래요, kind, 그림이름 or '', [무엇을], 꾸밈말, me, 메모)
 T={'son':'손','eolgul':'얼굴','bal':'발','chaeksang':'책상','geoul':'거울','ot':'옷','sinbal':'신발','yangmal':'양말','moja':'모자','bap':'밥','sagwa':'사과','ppang':'빵','banana':'바나나','mul':'물','uyu':'우유','juseu':'주스','telrebijeon':'텔레비전','chaek':'책','mun':'문','changmun':'창문',
- 'hoengdanbodo':'횡단보도','sonjabi':'손잡이','anjeonddi':'안전띠','jadongcha':'자동차','chingu':'친구','seonsaengnim':'선생님',
+ 'hoengdanbodo':'횡단보도','sonjabi':'손잡이','anjeonddi':'안전띠','jadongcha':'자동차','chingu':'친구','eomma':'엄마','seonsaengnim':'선생님',
  'pyeonji':'편지','gyogwaseo':'교과서','kkot':'꽃','namu':'나무','jongi':'종이','saekjongi':'색종이','teipeu':'테이프','chilpan':'칠판','gabang':'가방','gong':'공','jul':'줄',
  'gwaja':'과자','beoseu':'버스','jihacheol':'지하철','taeksi':'택시','sseuregibongtu':'쓰레기','don':'돈','kadeu':'카드',
  'jongisangja':'상자','gyosil':'교실','gimbap':'김밥','keikeu':'케이크','sugeon':'수건','geureut':'그릇','eumak':'음악','tteokguk':'떡국'}
@@ -23,7 +23,8 @@ NO_WHEN={'keuda','jakda'}
 #  BO: 기본 그림 속 '무엇을' · OV: 무엇을마다 다른 카드 그림 actions/<id>-o-<무엇>.webp(멈춘 그림) — 앱은 그림이 있는 무엇을을 골라 문장과 그림을 맞춤
 #  SV: 상황이 다른 그림 actions/<id>-s2…(장면이면 -s2-1…도) — 무엇을이 없는 문장에서 기본 그림과 섞어 무작위
 BO={'ssitda':'son','dakda':'chaeksang','ipda':'ot','sinda':'sinbal','meokda':'bap','masida':'mul','boda':'telrebijeon','yeolda':'mun','datda':'mun','beotda':'sinbal','japda':'sonjabi','dowajuda':'chingu'}
-OV={'ssitda':['eolgul','bal'],'dakda':['geoul'],'sinda':['yangmal'],'meokda':['ppang','sagwa'],'masida':['uyu','juseu'],'boda':['chaek'],'yeolda':['changmun'],'datda':['changmun'],'beotda':['moja'],'japda':['son']}
+OV={'ssitda':['eolgul','bal'],'dakda':['geoul'],'sinda':['yangmal'],'meokda':['ppang','sagwa'],'masida':['uyu','juseu'],'boda':['chaek'],'beotda':['moja'],'japda':['son']}
+SO={'dowajuda-s2':'eomma'}   # 상황 그림에 '무엇을'이 정해진 것(엄마의 상자를 함께 듦)
 SV={'meomchuda':3,'josimhada':3,'gidarida':2,'dowajuda':2,'wiheomhada':2,'gwaenchanta':1,'apeuda':2,'gippeuda':1,'seulpeuda':1,'hwanada':1,'museopda':1,'nollada':1}   # 더 받을 장 수(목록 쓸 때)   # 크기는 날마다 바뀌지 않음('어제 사과가 컸어요' X)
 P={1:[('ireonada','일어나다','일어나요','일어났어요','일어날래요','act','ireonada-l',[],'번쩍',0,''),
 ('ssitda','씻다','씻어요','씻었어요','씻을래요','act','ssitda-l',['son','eolgul','bal'],'뽀득뽀득',0,''),
@@ -52,7 +53,7 @@ P={1:[('ireonada','일어나다','일어나요','일어났어요','일어날래�
 ('japda','잡다','잡아요','잡았어요','잡을래요','act','japda-l',['son','sonjabi'],'꼭',0,'친구 손을 잡음 / 버스 손잡이'),
 ('maeda','매다','매요','맸어요','맬래요','act','maeda-l',['anjeonddi'],'딸깍',0,'자동차 뒷자리에서 안전띠'),
 ('josimhada','조심하다','조심해요','조심했어요','조심할래요','act','josimhada-l',[],'',0,'계단 손잡이를 잡고 천천히(2026-12-21 — 좌우 보기는 그림으로 안 보임)'),
-('dowajuda','도와주다','도와줘요','도와줬어요','도와줄래요','act','dowajuda-l',['chingu'],'',0,'지금 그림은 "도와주세요"(부탁) — 친구를 도와주는 장면으로 새로'),
+('dowajuda','도와주다','도와줘요','도와줬어요','도와줄래요','act','dowajuda-l',['chingu','eomma'],'',0,'지금 그림은 "도와주세요"(부탁) — 친구를 도와주는 장면으로 새로'),
 ('bureuda','부르다','불러요','불렀어요','부를래요','act','bureuda-l',['seonsaengnim'],'',0,'손을 모아 소리쳐 부름'),
 ('nollada','놀라다','놀라요','놀랐어요','','state','nollada-l',[],'',0,'공통 1-2 기분 말'),
 ('wiheomhada','위험하다','위험해요','위험했어요','','state','wiheomhada-l',[],'',1,'차도 가까이 — 몸을 움츠림 · 한 낱말로만(위험해요! — 문장 칸에는 넣지 않음)'),
@@ -224,7 +225,7 @@ for b in P:
 # 사람·물건
 out.append('\n## 사람·물건 그림(무엇을·누가)\n')
 miss=[T[k] for k in T if k in NOIMG_T]
-out.append('- 있는 그림을 씀(media/words, 007): '+', '.join(T[k] for k in T if k not in NOIMG_T and k not in ('chingu',))+' · 친구는 media/actions/chingu')
+out.append('- 있는 그림을 씀(media/words, 007): '+', '.join(T[k] for k in T if k not in NOIMG_T and k not in ('chingu','eomma'))+' · 친구는 media/actions/chingu')
 out.append('- **새로 받을 물건 그림 '+str(len(miss))+'장**: '+', '.join(miss))
 out.append('- 누가: 나·친구·엄마·아빠·선생님(있음). **"나" 그림 1장 새로 권함** — 지금은 "예" 그림을 빌려 씀(자기를 가리키는 손짓).')
 cnt['n']=len(miss)+1
@@ -290,7 +291,7 @@ G={1:[('am','아침에','씻어요·먹어요·입어요',['ireonada','ssitda','
       ('cook','부엌에서','만들어요·요리해요',['mandeulda','yorihada','seoljeogihada']),
       ('heart','마음·몸','신나요·힘들어요·피곤해요',['sinnada','jeulgeopda','himdeulda','pigonhada'])]}
 BAD_IMG={'juda'}   # 지금 그림의 뜻이 반대(도와주세요·받는 장면) — 새 그림이 올 때까지 수업에 안 냄
-THING_IMG={'chingu':'actions/chingu-l.webp','seonsaengnim':'actions/seonsaengnim-l.webp','son':'words/son-l.webp','eolgul':'words/eolgul-l.webp','bal':'words/bal-l.webp','sugeon':'words/sugeon-l.webp','kkot':'words/kkot-l.webp'}   # 2026-12-21 학습 앱 판(제미나이 한 벌) — 말길 그림은 그대로
+THING_IMG={'chingu':'actions/chingu-l.webp','eomma':'actions/eomma-l.webp','ppang':'play/feed/food/bread_slice.webp','seonsaengnim':'actions/seonsaengnim-l.webp','son':'words/son-l.webp','eolgul':'words/eolgul-l.webp','bal':'words/bal-l.webp','sugeon':'words/sugeon-l.webp','kkot':'words/kkot-l.webp'}   # 2026-12-21 학습 앱 판(제미나이 한 벌) — 말길 그림은 그대로
 def js_s(x): return "'"+x.replace("'","\\'")+"'"
 def emit_js():
   grp={i:(b,k) for b in G for (k,_,_,ids) in G[b] for i in ids}
@@ -316,10 +317,9 @@ def emit_js():
         alt=[f"{{img:{js_s(f'{i}-o-{o}')},o:{js_s(o)}}}" for o in OV.get(i,[]) if o in ob and has(A+f'{i}-o-{o}.webp')]
         for n in range(2,10):
           v=f'{i}-s{n}'
-          if has(A+v+'.webp'): alt.append(f"{{img:{js_s(v)}"+(f",sc:{nsc(v)}" if scene(v) else '')+'}')
-        if alt:
-          if i in BO and BO[i] in ob: f.append(f"bo:{js_s(BO[i])}")
-          f.append('alt:['+','.join(alt)+']')
+          if has(A+v+'.webp'): alt.append(f"{{img:{js_s(v)}"+(f",sc:{nsc(v)}" if scene(v) else '')+(f",o:{js_s(SO[v])}" if v in SO else '')+'}')
+        if i in BO and BO[i] in ob: f.append(f"bo:{js_s(BO[i])}")   # 그림이 없는 무엇을은 앱이 내지 않음(문장과 그림이 어긋나지 않게)
+        if alt: f.append('alt:['+','.join(alt)+']')
       lines.append(f"  {i}: {{ "+', '.join(f)+' }')
   th=[f"{k}:{js_s(v)}" for k,v in T.items() if has(R+'media/'+THING_IMG.get(k,'words/'+k+'.webp'))]
   gb=[f"  {b}: {{ "+', '.join(f"{k}:[{js_s(n)},{js_s(d)}]" for (k,n,d,_) in G[b])+", mix:['섞어서','움직임과 마음·몸을 함께'] }" for b in G]

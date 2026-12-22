@@ -12,12 +12,13 @@ SH = R + 'media/actions/sheets/'
 CELLS = [(0, 0), (0, 1), (0, 2), (1, 0), (1, 1), (1, 2)]  # 칸 차례: 윗줄 셋 → 아랫줄 셋(오른쪽 아래는 보통 비움 — 쓸 때는 제미나이 표시를 지움)
 # 장면 말: (칸 수, 카드로 쓸 칸 번호 1부터)
 SCENES = {'ireonada': (4, 4), 'ssitda': (4, 3), 'dakda': (4, 2), 'ipda': (4, 2), 'sinda': (4, 3), 'meokda': (4, 2), 'masida': (4, 3),
-          'boda': (3, 3), 'deutda': (3, 3), 'yeolda': (3, 2), 'datda': (3, 2), 'beotda': (4, 3), 'utda': (3, 3), 'ulda': (3, 3), 'jada': (3, 3),
-          'gidarida': (3, 2), 'geonneoda': (4, 2), 'japda': (3, 3), 'maeda': (4, 3), 'dowajuda': (4, 3), 'bureuda': (3, 3),
+          'boda': (3, 3), 'deutda': (3, 3), 'yeolda': (3, 3), 'datda': (3, 3), 'beotda': (4, 3), 'utda': (3, 3), 'ulda': (3, 3), 'jada': (3, 3),
+          'gidarida': (3, 2), 'geonneoda': (4, 2), 'japda': (3, 3), 'maeda': (4, 3), 'dowajuda': (4, 3), 'bureuda': (3, 2),
           'meomchuda': (3, 2), 'josimhada': (3, 2)}
 # 한 말에 여러 그림(2026-12-21) — 장면 두 개를 한 장에: 그림판 → [(윗줄 장면 이름, 카드 칸), (아랫줄 장면 이름, 카드 칸)]
+#   셋째 값 1 = 카드 칸만 씀(장면 안 만듦), None = 안 씀: 젖은 바닥 2칸은 물을 밟음 · 가위 1·2칸은 날이 벌어져 있음(2026-12-22)
 PAIRS = {'var-scene-a': [('meomchuda-s2', 2), ('meomchuda-s3', 2)], 'var-scene-b': [('meomchuda-s4', 2), ('dowajuda-s2', 3)],
-         'var-scene-c': [('josimhada-s2', 2), ('josimhada-s3', 2)], 'var-scene-d': [('josimhada-s4', 2), ('gidarida-s2', 2)],
+         'var-scene-c': [('josimhada-s2', 2), ('josimhada-s3', 1, 1)], 'var-scene-d': [None, ('gidarida-s2', 2)],
          'var-scene-e': [('gidarida-s3', 2), ('dowajuda-s3', 3)]}
 # 한 벌: 그림판 → {칸 번호: 넣을 곳}
 SETS = {'who-set': {2: 'actions/chingu-l', 3: 'actions/eomma-l', 4: 'actions/appa-l', 5: 'actions/seonsaengnim-l'},
@@ -28,7 +29,7 @@ SETS = {'who-set': {2: 'actions/chingu-l', 3: 'actions/eomma-l', 4: 'actions/app
         'moods-c': {1: 'actions/nollada-l', 2: 'actions/wiheomhada-l', 3: 'actions/gwaenchanta-l', 4: 'words/sonjabi', 5: 'words/anjeonddi'},
         'var-obj-a': {1: 'actions/ssitda-o-eolgul', 2: 'actions/ssitda-o-bal', 3: 'actions/dakda-o-geoul', 4: 'actions/sinda-o-yangmal', 5: 'actions/beotda-o-moja'},
         'var-obj-b': {1: 'actions/meokda-o-ppang', 2: 'actions/meokda-o-sagwa', 3: 'actions/masida-o-uyu', 4: 'actions/masida-o-juseu', 5: 'actions/boda-o-chaek'},
-        'var-obj-c': {1: 'actions/yeolda-o-changmun', 2: 'actions/datda-o-changmun', 3: 'actions/japda-o-son'},
+        'var-obj-c': {3: 'actions/japda-o-son'},
         'var-mood-a': {1: 'actions/wiheomhada-s2', 2: 'actions/wiheomhada-s3', 3: 'actions/gwaenchanta-s2', 4: 'actions/apeuda-s2', 5: 'actions/apeuda-s3'},
         'var-mood-b': {1: 'actions/gippeuda-s2', 2: 'actions/seulpeuda-s2', 3: 'actions/hwanada-s2', 4: 'actions/museopda-s2', 5: 'actions/nollada-s2'}}
 
@@ -63,10 +64,13 @@ for n in names:
     im = Image.open(src)
     if n in PAIRS:                                           # 아랫줄 오른쪽 칸까지 쓰므로 제미나이 표시를 먼저 지움
         tmp = '/tmp/cut-intake-' + n + '.png'; im.convert('RGB').save(tmp)
-        subprocess.run([sys.executable, R + 'tools/gemini-logo.py', tmp, '--inplace'], stdout=subprocess.DEVNULL)
+        subprocess.run([sys.executable, R + 'tools/gemini-logo.py', tmp, '--inplace', '--force'], stdout=subprocess.DEVNULL)
         im = Image.open(tmp)
-        for r0, (base, card) in enumerate(PAIRS[n]):
-            row = []
+        for r0, it in enumerate(PAIRS[n]):
+            if not it: continue
+            base, card = it[:2]; row = []
+            if len(it) > 2:
+                c, w = cell(im, r0 * 3 + card); out.append(save(c, f'actions/{base}')); prev.append((base, [c], 1)); continue
             for i in range(1, 4):
                 c, w = cell(im, r0 * 3 + i); out.append(save(c, f'actions/{base}-{i}')); row.append(c)
                 if w: print('주의(칸 끝에 닿음):', base, i)
@@ -86,7 +90,9 @@ for n in names:
 for k in range(1, 5):                                        # 옛 판이 4칸이었다가 3칸이 되면 남은 4번을 지움
     for n in names:
         if n in SCENES and SCENES[n][0] < k and os.path.exists(R + f'media/actions/{n}-l-{k}.webp'): os.remove(R + f'media/actions/{n}-l-{k}.webp')
-subprocess.run([sys.executable, R + 'tools/white-bg.py'] + out, check=True, stdout=subprocess.DEVNULL)
+N = os.cpu_count() or 2                                     # 흰 바탕 지우기는 한 장에 몇 초 — 나눠서 한꺼번에
+ps = [subprocess.Popen([sys.executable, R + 'tools/white-bg.py'] + out[k::N], stdout=subprocess.DEVNULL) for k in range(N) if out[k::N]]
+if any(q.wait() for q in ps): sys.exit('흰 바탕 지우기 실패')
 T = 150; pv = Image.new('RGB', (5 * T, len(prev) * T), (60, 60, 60))
 for y, (n, row, card) in enumerate(prev):
     for x, c in enumerate(row):
