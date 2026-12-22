@@ -23,6 +23,9 @@ charum.org 서버에 올리는 파일의 원본입니다. GitHub Pages에서는 
                     기록: charum-api/usage-data/ (달마다 YYYY-MM.json, 날짜×앱 합계). 점검: ?ping → "ok": true, "version": "2026-11-23", "writable": true
   usage-admin.php   사용 횟수 보기(관리자 로그인). 앱별 열림·다 함(오늘·7일·이번 달·지난 달·모두)과 최근 30일 막대.
                     주소: https://www.charum.org/charum-api/usage-admin.php  — 새 앱은 이 파일의 APPS에 한 줄.
+  meal.php          오늘 급식(016)의 급식표(2026-12-22). 나이스에서 대신 받아 잠깐 보관(급식 4시간, 학교 이름 14일). 기록: charum-api/meal-data/ (사람 정보 없음).
+                    점검: /charum-api/meal.php?ping → "ok": true, "key": true, "writable": true. 키가 없어도 앱은 나이스에서 바로 받아 돌아감(학교 찾기 다섯 곳까지).
+  neis-config.php (저장소에는 neis-config.sample.php만) 나이스 인증키. 채팅·저장소에 넣지 않음.
   pair-relay.php    014 관문 두 대 잇기(2026-12-08): 학생 태블릿이 번호 4자리를 만들고 선생님 휴대폰(014/gate-remote.html)이 QR로 붙음.
                     태블릿은 판정 상태(물건 이름·차례만, 학생 이름·사진 없음)를 올리고, 휴대폰 단추는 태블릿이 가져가는 순간 지움.
                     기록: charum-api/pair-relay-data/ (스스로 만들고 웹에서 막음, 쓰지 않으면 30분·처음부터 3시간이면 지움). 점검: 그냥 열기 → "ok": true, "version": "2026-12-08"

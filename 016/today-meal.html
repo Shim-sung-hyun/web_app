@@ -1,0 +1,629 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>[차름 수학] 오늘 급식</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#cfdad3">
+<meta name="description" content="학교 이름을 고르면 오늘 급식이 식판에 담겨 나옵니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--table:#cfdad3;--ink:#14231d;--sub:#475a52;--faint:#6b7d75;--line:#b0c0b8;--deep:#1f4f41;--math:#17766F;--vh:100vh;--tw:min(55vw,calc((var(--vh) - 178px)*1.3333),1180px)}
+@supports (height:100dvh){:root{--vh:100dvh}}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--table);color:var(--ink);font-family:"Noto Sans KR","Apple SD Gothic Neo",sans-serif;min-height:var(--vh);overflow-x:hidden;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer;text-align:left;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--deep);outline-offset:3px;border-radius:4px}
+[hidden]{display:none!important}
+
+/* ── 급식 화면 ── */
+#main{min-height:var(--vh);padding:calc(18px + env(safe-area-inset-top,0px)) clamp(16px,3.4vw,64px) 20px;display:flex;flex-direction:column}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:24px}
+.week{display:flex;align-items:flex-end;gap:6px}
+.week button{position:relative;min-width:clamp(46px,4.7vw,78px);padding:0 6px 7px;text-align:center;font-size:clamp(21px,1.95vw,32px);font-weight:500;line-height:1.25;color:var(--faint);border-bottom:3px solid #a9bab1;white-space:nowrap}
+.week button i{display:block;font-style:normal;font-size:13px;font-weight:500;line-height:18px;height:18px;color:var(--deep)}
+.week button[aria-current=true]{padding:0 20px 6px;font-size:clamp(27px,2.6vw,42px);line-height:1.2;font-weight:700;color:var(--ink);border-bottom:5px solid var(--deep)}
+.week .mv{min-width:44px;border:0;padding-bottom:9px;font-size:26px;color:var(--faint)}
+.who{display:flex;align-items:baseline;gap:18px;padding-bottom:8px;font-size:17px;white-space:nowrap}
+.who button{color:var(--sub);padding:9px 0;border-bottom:1px solid #93a69c;line-height:1.2}
+.who #school{max-width:17em;overflow:hidden;text-overflow:ellipsis}
+.who button:hover{color:var(--ink);border-color:var(--ink)}
+
+#day{flex:1;display:grid;grid-template-columns:var(--tw) calc(var(--tw)*.272) minmax(0,1fr);column-gap:clamp(12px,1.5vw,28px);align-content:center;align-items:center;padding:20px 0 10px}
+.tray{position:relative;width:var(--tw);aspect-ratio:920/690;background:url(https://shim-sung-hyun.github.io/web_app/media/meal/tray/tray.webp) center/100% 100% no-repeat;filter:drop-shadow(0 3px 2px rgba(30,45,40,.26)) drop-shadow(0 16px 18px rgba(30,45,40,.2))}
+.fd{display:block;position:relative;line-height:0;border-radius:18px}
+.fd img{display:block;width:100%;height:auto;pointer-events:none;-webkit-user-drag:none;user-select:none}
+.tray>.fd{position:absolute;transform:translate(-50%,-50%)}
+.fd .no{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:86%;text-align:center;font-weight:500;line-height:1.22;color:#3f4d52;word-break:keep-all;font-size:calc(var(--tw)*.034)}
+.fd.r .no{font-size:calc(var(--tw)*.052)}
+.fd .tag{position:absolute;left:50%;bottom:6%;transform:translateX(-50%);background:#fbfaf5;color:var(--ink);font-weight:700;font-size:clamp(17px,calc(var(--tw)*.03),30px);line-height:1.2;padding:.32em .6em .36em;border-radius:4px;white-space:nowrap;box-shadow:0 1px 3px rgba(20,35,29,.4);opacity:0;pointer-events:none;z-index:3}
+.fd.on{z-index:2}.fd.on .tag{opacity:1}
+.beside{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--tw)*.012);height:calc(var(--tw)*.75);--eu:calc(var(--tw)/920)}
+.beside .fd{width:calc(var(--w)*var(--eu));filter:drop-shadow(0 2px 2px rgba(25,35,38,.3)) drop-shadow(0 8px 9px rgba(25,35,38,.2))}
+.beside.n4{--eu:calc(var(--tw)/920*.73)}
+.beside.n5{--eu:calc(var(--tw)/920*.47);flex-flow:row wrap;align-content:center}
+.beside .no{font-size:calc(var(--eu)*36);width:70%;overflow-wrap:anywhere}
+.beside.n5 .no{font-size:calc(var(--eu)*42)}
+.beside .fd .over{position:absolute;left:50%;top:49%;width:66%;transform:translate(-50%,-50%)}
+.beside.n0{display:none}.beside.n0+.menu{grid-column:2/-1;padding-left:clamp(24px,3.4vw,70px)}
+.menu{align-self:center;padding-left:clamp(4px,1vw,20px);min-width:0}
+.menu h1{font-size:clamp(19px,1.75vw,28px);font-weight:500;color:var(--sub);padding-bottom:9px;border-bottom:2px solid #8fa49a;display:flex;align-items:baseline;flex-wrap:wrap;gap:0 .5em}
+.menu h1 b{font-weight:700;color:var(--ink)}
+.kinds{display:flex;gap:18px;margin-bottom:8px}
+.kinds button{font-size:19px;color:var(--faint);padding:8px 2px 5px;border-bottom:3px solid transparent}
+.kinds button[aria-pressed=true]{color:var(--ink);font-weight:700;border-color:var(--deep)}
+.menu ol{list-style:none}
+.menu li{border-bottom:1px solid var(--line)}
+.menu li button{display:block;width:100%;padding:var(--lp,.27em) 0 var(--lp,.3em);font-size:var(--lf,clamp(25px,2.55vw,42px));font-weight:700;line-height:1.16;word-break:keep-all;overflow-wrap:anywhere}
+.menu li small{display:block;font-size:.55em;font-weight:400;line-height:1.3;color:var(--sub)}
+.menu li.low button{font-size:calc(var(--lf,30px)*.62);font-weight:500;color:var(--sub)}
+.menu li.on button{color:var(--deep);box-shadow:inset 0 -3px var(--deep)}
+.note{font-size:clamp(18px,1.5vw,24px);font-weight:500;color:var(--sub);margin-bottom:14px}
+.none{padding-top:16px}
+.none p{font-size:clamp(23px,2.1vw,34px);font-weight:700;line-height:1.4;word-break:keep-all}
+.none button{margin-top:18px;font-size:clamp(18px,1.4vw,23px);font-weight:500;color:var(--deep);border-bottom:2px solid var(--deep);padding:6px 0}
+.foot{font-size:14px;line-height:1.5;color:#54675e;word-break:keep-all}
+
+/* ── 한 주 ── */
+#wk{flex:1;display:grid;grid-template-columns:repeat(var(--n,5),minmax(0,1fr));gap:0 clamp(14px,1.7vw,34px);align-content:start;padding:clamp(20px,4vh,44px) 0 16px;--tw:calc((100vw - clamp(32px,6.8vw,128px) - 4*clamp(14px,1.7vw,34px))/5)}
+#wk section{min-width:0}
+#wk h2{font-size:clamp(20px,1.8vw,29px);font-weight:500;color:var(--sub);padding-bottom:8px;margin-bottom:12px;border-bottom:3px solid #a9bab1;display:flex;justify-content:space-between;align-items:baseline}
+#wk h2 small{font-size:.62em;font-weight:400}
+#wk section.now h2{color:var(--ink);font-weight:700;border-color:var(--deep)}
+#wk .open{display:block;width:100%}
+#wk .tray{width:100%;filter:drop-shadow(0 4px 5px rgba(30,45,40,.24))}
+#wk .tray .fd .no{display:none}
+#wk ul{list-style:none;margin-top:14px}
+#wk li{font-size:clamp(17px,1.45vw,24px);font-weight:500;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}
+#wk .nil{font-size:18px;color:var(--faint);padding:6px 0}
+
+/* ── 학교 찾기 ── */
+#find{position:relative;min-height:var(--vh);overflow:hidden;padding:clamp(64px,10vh,124px) clamp(20px,6.4vw,120px) 84px}
+#find .bg{position:absolute;right:-13vw;top:calc(var(--vh)*.54);width:min(62vw,1120px);transform:translateY(-50%);filter:drop-shadow(0 18px 20px rgba(30,45,40,.22));pointer-events:none}
+#find .in{position:relative;width:min(480px,100%)}
+#find .sub{font-size:16px;font-weight:700;color:var(--math)}
+#find h1{font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400;font-size:clamp(42px,4.4vw,64px);line-height:1.2;margin-bottom:22px}
+#find label{display:block;font-size:19px;font-weight:500;margin-bottom:8px}
+#find .row{display:flex;gap:8px}
+#q{flex:1;min-width:0;height:58px;padding:0 16px;font-size:23px;font-weight:500;background:#fbfcfa;border:2px solid var(--deep);border-radius:6px}
+#q:focus{outline:3px solid #8fb3a4;outline-offset:0}
+#q::placeholder{color:#8b9993;font-weight:400}
+#rg{height:58px;padding:0 8px;font-size:17px;background:#fbfcfa;border:1px solid #93a69c;border-radius:6px;max-width:112px}
+#msg{margin-top:14px;font-size:17px;line-height:1.55;color:var(--sub);word-break:keep-all}
+#hits{list-style:none;margin-top:6px;background:#fbfcfa;border-radius:6px}
+#hits:empty{display:none}
+#hits li+li{border-top:1px solid #d9e1dc}
+#hits button{display:block;width:100%;padding:12px 16px 13px}
+#hits button:hover{background:#eef3ef}
+#hits b{display:block;font-size:21px;font-weight:700;line-height:1.35}
+#hits span{display:block;font-size:15px;color:var(--sub);line-height:1.4}
+#back{margin-top:22px;font-size:17px;color:var(--sub);border-bottom:1px solid #93a69c;padding:8px 0}
+
+/* ── 세로 화면·휴대폰 ── */
+@media (max-width:860px),(max-aspect-ratio:1/1){
+  :root{--tw:min(calc(100vw - 24px),760px)}
+  #main{padding:calc(10px + env(safe-area-inset-top,0px)) 12px 18px}
+  .top{flex-direction:column-reverse;align-items:stretch;gap:6px}
+  .who{justify-content:space-between;padding:0 4px;font-size:16px}
+  .week{justify-content:space-between;gap:4px}.week button{flex:1 1 0;min-width:0;padding:0 2px 6px}
+  .week button[aria-current=true]{flex:1.9 1 0;padding:0 4px 5px}
+  .week .mv{flex:0 0 34px}
+  #day{display:block;padding:14px 0 6px}
+  .tray{margin:0 auto}
+  .beside,.beside.n5{flex-flow:row wrap;height:auto;margin:10px auto 0;--eu:calc(var(--tw)/920*.98);gap:6px 4px;width:var(--tw)}
+  .beside.n4{--eu:calc(var(--tw)/920*.88)}
+  .menu,.beside.n0+.menu{padding:18px 6px 0;max-width:760px;margin:0 auto}
+  .menu ol{--lf:clamp(25px,6.6vw,34px)}
+  .menu li button{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .34em;padding:.34em 0 .38em}
+  .menu li small{display:inline;font-size:.68em}
+  .foot{padding:14px 6px 0}
+  #wk{display:block;padding:14px 4px 0;--tw:132px}
+  #wk section{display:grid;grid-template-columns:132px 1fr;gap:0 16px;padding:0 0 18px}
+  #wk h2{grid-column:1/-1;margin-bottom:10px;font-size:21px;padding-bottom:5px;justify-content:flex-start;gap:10px}
+  #wk ul{margin:0}#wk li{font-size:17px;line-height:1.42}
+  #find{padding:76px 20px 70px}
+  #find .bg{right:auto;left:50%;top:auto;bottom:-20vw;width:118vw;transform:translateX(-50%);opacity:.9}
+  #find.busy .bg{display:none}
+}
+@media (min-width:600px) and (max-aspect-ratio:1/1){.menu ol{columns:2;column-gap:36px}.menu li{break-inside:avoid}#wk{--tw:210px}#wk section{grid-template-columns:210px 1fr}#wk li{font-size:20px}}
+@media (prefers-reduced-motion:no-preference){.fd .tag{transition:opacity .12s}}
+@media print{.who,.week .mv,.foot{display:none}}
+</style>
+</head>
+<body>
+
+<main id="main" hidden>
+  <div class="top">
+    <nav class="week" id="week" aria-label="요일"></nav>
+    <div class="who"><button id="school" title="다른 학교 찾기"></button><button id="mode">한 주 보기</button></div>
+  </div>
+  <div id="day"></div>
+  <div id="wk" hidden></div>
+  <p class="foot" id="foot">그림은 비슷한 음식으로 보여 줍니다. 실제 급식과 다를 수 있습니다.</p>
+</main>
+
+<section id="find" hidden>
+  <img class="bg" src="https://shim-sung-hyun.github.io/web_app/media/meal/tray/tray.webp" alt="">
+  <div class="in">
+    <p class="sub">차름 수학</p>
+    <h1>오늘 급식</h1>
+    <label for="q">학교 이름을 써 주세요</label>
+    <div class="row"><input id="q" type="text" autocomplete="off" enterkeyhint="search" placeholder="예) 한빛초"><select id="rg" aria-label="지역"></select></div>
+    <p id="msg" role="status"></p>
+    <ul id="hits"></ul>
+    <button id="back" hidden>그대로 돌아가기</button>
+  </div>
+</section>
+
+<script>
+/* 급식표의 요리 이름 풀기 — 나이스가 주는 글("쇠고기미역국 (5.6.16)")을 이름·그림·자리로 */
+const Meal = (() => {
+  let RULES = [], PICS = {};
+  const NEG = {'-죽':'soup','-국':'soup','-덮밥':'rice','-아이스크림':'snack','-간식':'snack'};
+  const ONE = new Set(['gimbap','friedrice','bibimbap','curry','jajangmyeon','spaghetti']);              /* 밥 대신 먹는 한 그릇 */
+  const APART = ['spaghetti','jajangmyeon','gimbap','friedrice','curry','bibimbap','tteokbokki','mandu','donkatsu','dakgangjeong','buchimgae','sausage'];   /* 반찬이 넘칠 때 따로 담는 차례 */
+  /* 이름 끝에서 크게 보일 말(앞말은 작게) */
+  const HEAD = /^(.+?)[&·,\s]*((?:잡곡|비빔|볶음|주먹|덮|김|초|콩나물|흑미)?밥|카레라이스|(?:미역|된장|콩나물|뭇|무|떡|만둣|만두|어묵|김치|김칫|장|북엇|북어|배추|시금치)국|(?:김치|된장|순두부|부대|고추장|비지|청국장)찌개|육개장|(?:갈비|설렁|삼계|감자|매운|곰|해물)탕|칼국수|쌀국수|국수|우동|스파게티|파스타|떡볶이|잡채|불고기|떡갈비|(?:함박)?스테이크|돈가스|돈까스|닭갈비|찜닭|닭강정|탕수육|치킨|(?:계란|달걀)(?:말이|찜)|(?:두부|감자|메추리알|장|연근|우엉)조림|(?:멸치|어묵|제육|오징어|감자|진미채)볶음|나물(?:무침)?|김치|깍두기|겉절이|샐러드|만두|피자|케이크|케익|요구르트|요거트|우유|주스|쥬스|아이스크림)$/;
+  function clean(x) {
+    x = x.replace(/<[^>]*>/g, '').replace(/\([^)]*\)|\[[^\]]*\]|\{[^}]*\}/g, '').replace(/^\s*1\/2/, '').replace(/[-:]?\s*(\d+\s*(g|G|ml|개)|[\d.\s]+)$/, '');
+    x = x.replace(/^[^가-힣a-zA-Z0-9]+|[^가-힣a-zA-Z0-9]+$/g, '').replace(/([가-힣])\s?[a-zA-Z]{1,2}$/, '$1').replace(/[-:\s]*(자율배식|자율|세종지원)$/, '').replace(/^세종지원\s*/, '').replace(/[*★☆♥♡#@+~^]/g, ' ');
+    return x.replace(/\/[가-힣]?$/, '').replace(/\s+/g, ' ').replace(/^[^가-힣a-zA-Z0-9]+|[^가-힣a-zA-Z0-9]+$/g, '');
+  }
+  function find(n) {
+    n = n.replace(/[^가-힣a-zA-Z&/,]/g, '');
+    const parts = n.split(/[&/,]/).filter(Boolean);
+    for (const q of parts.length > 1 ? [n, ...parts] : [n]) for (const [k, re] of RULES) if (q && re.test(q)) return k;
+    return null;
+  }
+  function dish(name) {
+    const k = find(name), pic = k && k[0] !== '-' ? k : null, h = name.match(HEAD);
+    const cut = h && h[1].trim().length > 1;                                 /* 한 글자 앞말(무밥·백김치)은 나누지 않음 */
+    return { name, pre: cut ? h[1].trim() : '', head: cut ? h[2] : name, pic, kind: k, slot: k === '-소스' || k === '-그밖' ? '' : pic ? (PICS[pic] || {}).slot || 'side' : NEG[k] || 'side' };
+  }
+  function parse(raw) {   /* raw: '<br/>'로 나뉜 글 조각들 */
+    const out = [];
+    raw.forEach(r => {
+      const n = clean(r); if (!n) return;
+      const p = n.split(/[/,]/).map(clean).filter(x => x.length > 1);          /* '배추김치/급식우유'는 두 가지 */
+      (p.length > 1 && p.every(find) ? p : [n]).forEach(x => out.push(dish(x)));
+    });
+    return out;
+  }
+  /* 자리 정하기: 김치는 늘 오른쪽 위, 넘치는 반찬·과일·음료는 식판 옆 */
+  function plan(ds) {
+    const P = { rice: null, soup: null, side: [null, null, null], extra: [] }, by = s => ds.filter(d => d.slot === s);
+    const rice = by('rice'), plain = rice.find(d => !ONE.has(d.pic) && d.pic) || rice[0]; P.rice = plain || null;
+    const soup = by('soup'), real = soup.find(d => d.pic !== 'janchiguksu' && d.pic !== 'hobakjuk') || soup[0]; P.soup = real || null;
+    let side = by('side').concat(rice.filter(d => d !== plain));
+    const kim = side.find(d => d.pic === 'kimchi') || side.find(d => ['kkakdugi', '-흰김치'].includes(d.kind));
+    if (kim) { P.side[2] = kim; side = side.filter(d => d !== kim); }
+    const room = kim ? 2 : 3, apart = [];
+    while (side.length > room) {
+      let d = null; for (const k of APART) { d = side.find(s => s.pic === k); if (d) break; }
+      d = d || side[side.length - 1]; side = side.filter(s => s !== d); apart.push(d);
+    }
+    side.forEach((d, i) => { P.side[i] = d; });
+    P.extra = apart.concat(soup.filter(d => d !== real), by('snack'), by('drink'));
+    return P;
+  }
+  return { set(rules, pics) { RULES = rules.map(([k, p]) => [k, new RegExp(p)]); PICS = pics; }, clean, find, dish, parse, plan };
+})();
+</script>
+<script>
+(() => {
+  const BASE = 'https://shim-sung-hyun.github.io/web_app/', MEAL = BASE + 'media/meal/';
+  const API = 'https://www.charum.org/charum-api/meal.php', NEIS = 'https://open.neis.go.kr/hub/';
+  const $ = s => document.querySelector(s), W = '일월화수목금토', KIND = { 1: '아침', 2: '점심', 3: '저녁' };
+  const REG = [['', '지역 모두'], ['B10', '서울'], ['C10', '부산'], ['D10', '대구'], ['E10', '인천'], ['F10', '광주'], ['G10', '대전'], ['H10', '울산'], ['I10', '세종'], ['J10', '경기'], ['K10', '강원'], ['M10', '충북'], ['N10', '충남'], ['P10', '전북'], ['Q10', '전남'], ['R10', '경북'], ['S10', '경남'], ['T10', '제주']];
+  /* 칸 자리(920×690 기준): 가운데 x·y, 너비 — media/meal의 그림이 이 크기의 두 배 */
+  const SLOT = { side: [[180, 159, 260], [460, 159, 260], [740, 159, 260]], rice: [274, 464, 448], soup: [694, 464, 256] };
+  let PICS = {}, school = null, mon = '', day = '', kind = 2, view = 'day', weeks = {}, lastToday = '', note = '';
+
+  /* ── 날짜 ── */
+  const D = s => new Date(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6)), Y = d => '' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+  const add = (s, n) => { const d = D(s); d.setDate(d.getDate() + n); return Y(d); }, today = () => Y(new Date()), monOf = s => add(s, -((D(s).getDay() + 6) % 7));
+  const md = s => +s.slice(4, 6) + '월 ' + +s.slice(6) + '일', wd = s => W[D(s).getDay()];
+  const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+
+  /* ── 자료 받기: 차름 서버(meal.php) 먼저, 없으면 나이스에서 바로(한 번에 다섯 줄까지) ── */
+  let srv = null;
+  const getJ = async (u, ms) => { const c = new AbortController(), t = setTimeout(() => c.abort(), ms); try { const r = await fetch(u, { signal: c.signal }); if (!r.ok) throw Error(r.status); return await r.json(); } finally { clearTimeout(t); } };
+  async function server(q) {
+    if (srv === null) { try { srv = sessionStorage.getItem('meal.srv') !== '0'; } catch (e) { srv = true; } }
+    if (!srv) return null;
+    try { const j = await getJ(API + '?' + new URLSearchParams(Object.entries(q).filter(x => x[1])), 4000); if (j && !j.error) return j; } catch (e) {}
+    srv = false; try { sessionStorage.setItem('meal.srv', '0'); } catch (e) {}
+    return null;
+  }
+  async function neis(name, q) {
+    const j = await getJ(NEIS + name + '?' + new URLSearchParams({ Type: 'json', pIndex: 1, pSize: 5, ...q }), 12000);
+    if (j[name]) return j[name][1].row;
+    if (j.RESULT && j.RESULT.CODE === 'INFO-200') return [];                 /* 해당하는 자료 없음 */
+    throw Error((j.RESULT || {}).CODE || 'neis');
+  }
+  async function schools(q, o) {
+    const j = await server({ q, o }); if (j) return { list: j.schools, more: j.more };
+    const r = await neis('schoolInfo', { SCHUL_NM: q, ...(o ? { ATPT_OFCDC_SC_CODE: o } : {}) });
+    return { list: r.map(x => ({ o: x.ATPT_OFCDC_SC_CODE, s: x.SD_SCHUL_CODE, n: x.SCHUL_NM, k: x.SCHUL_KND_SC_NM, a: x.ORG_RDNMA || x.LCTN_SC_NM || '' })), more: r.length === 5 };
+  }
+  async function fetchWeek(m) {
+    const from = m, to = add(m, 6), j = await server({ o: school.o, s: school.s, from, to }); if (j) return j.meals;
+    const one = c => neis('mealServiceDietInfo', { ATPT_OFCDC_SC_CODE: school.o, SD_SCHUL_CODE: school.s, MMEAL_SC_CODE: c, MLSV_FROM_YMD: from, MLSV_TO_YMD: add(m, 4) });
+    const r = await Promise.all([one(2), one(3).catch(() => []), one(1).catch(() => [])]);
+    return r.flat().map(x => ({ d: x.MLSV_YMD, c: +x.MMEAL_SC_CODE, m: x.DDISH_NM.split(/<br\s*\/?>/) }));
+  }
+  const wkey = m => school.o + school.s + m;
+  async function week(m, fresh) {
+    const k = wkey(m); if (weeks[k] && !fresh) return weeks[k];
+    const all = store.get('webapp.meal.weeks') || {}, hit = all[k];
+    if (hit && !fresh && Date.now() - hit.t < 3 * 3600e3) return weeks[k] = hit.v;
+    try {
+      const v = await fetchWeek(m); const now = store.get('webapp.meal.weeks') || {}; now[k] = { t: Date.now(), v };
+      Object.keys(now).sort((a, b) => now[b].t - now[a].t).slice(8).forEach(x => delete now[x]); store.set('webapp.meal.weeks', now);
+      return weeks[k] = v;
+    } catch (e) { if (hit) return weeks[k] = hit.v; throw e; }               /* 못 받으면 전에 받아 둔 것으로 */
+  }
+  const on = (d, c) => (weeks[wkey(monOf(d))] || []).find(x => x.d === d && (!c || x.c === c));
+  const kinds = d => [1, 2, 3].filter(c => on(d, c));
+
+  /* 처음 보일 끼니: 오늘 점심 → (점심이 지나면) 오늘 저녁 → 다음 급식 날 점심. 평일인데 급식이 없으면 빈 식판에 "없어요" */
+  async function first() {
+    const n = new Date(), hm = n.getHours() * 60 + n.getMinutes(), t = today(); let m = monOf(t);
+    for (let i = 0; i < 4; i++, m = add(m, 7)) {
+      const v = await week(m), ds = [...new Set(v.map(x => x.d))].sort().filter(d => d >= t);
+      for (const d of ds) {
+        if (d > t) return D(t).getDay() % 6 && !kinds(t).length ? [t, 2] : [d, on(d, 2) ? 2 : kinds(d)[0]];
+        if (on(d, 2) && hm < 13 * 60 + 30) return [d, 2];
+        if (on(d, 3) && hm < 19 * 60 + 30) return [d, 3];
+      }
+    }
+    return null;
+  }
+
+  /* ── 그리기 ── */
+  const el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.textContent = h; return e; };
+  const img = src => { const i = new Image(); i.alt = ''; i.draggable = false; i.decoding = 'async'; i.src = MEAL + src; return i; };
+  function food(d, where, i) {                                                /* where: side rice soup beside */
+    const b = el('button', 'fd'), p = d.pic && PICS[d.pic]; b.type = 'button'; b.setAttribute('aria-label', d.name); b.dataset.i = i; let w = 250;
+    const text = () => b.append(el('span', 'no', d.head.length < 5 && d.pre && d.name.length < 9 ? d.name : d.head));
+    if (where === 'beside') {
+      if (d.slot === 'soup') { w = 212; b.append(img(p ? p.on : 'tray/bowl.webp')); if (!p) text(); }
+      else if (!p) { b.append(img(d.slot === 'side' ? 'tray/dish.webp' : 'tray/plate.webp')); text(); }
+      else if (p.slot === 'drink') { w = 172; b.append(img(p.on)); }
+      else if (p.slot === 'snack') b.append(img(p.on));
+      else if (p.dish) b.append(img(p.dish));
+      else { b.append(img('tray/plate.webp')); const o = img(p.file); o.className = 'over'; b.append(o); }
+      b.style.setProperty('--w', w);
+    } else {
+      const s = SLOT[where], [x, y, sw] = where === 'side' ? s[i.at] : s; if (where === 'rice') b.classList.add('r');
+      b.style.cssText = `left:${x / 9.2}%;top:${y / 6.9}%;width:${sw / 9.2}%`;
+      if (p) b.append(img(p.on)); else { if (where === 'soup') b.append(img('tray/bowl.webp')); else b.style.aspectRatio = where === 'rice' ? '448/352' : '260/218'; text(); }
+      if (where === 'side') b.dataset.i = i.i;
+    }
+    b.append(el('span', 'tag', d.name)); return b;
+  }
+  function tray(ds) {
+    const P = Meal.plan(ds), t = el('div', 'tray'), id = d => ds.indexOf(d);
+    P.side.forEach((d, at) => d && t.append(food(d, 'side', { at, i: id(d) })));
+    if (P.rice) t.append(food(P.rice, 'rice', id(P.rice))); if (P.soup) t.append(food(P.soup, 'soup', id(P.soup)));
+    return { t, extra: P.extra, id };
+  }
+  function pick(i) {                                                          /* 음식과 이름을 서로 짚어 줌 */
+    const was = $('#day li.on'), same = was && was.dataset.i === String(i);
+    document.querySelectorAll('#day .on').forEach(x => x.classList.remove('on')); if (same) return;
+    document.querySelectorAll(`#day [data-i="${i}"]`).forEach(x => x.classList.add('on'));
+  }
+  const when = d => { const t = today(); return d === t ? '오늘' : d === add(t, 1) ? '내일' : d === add(t, -1) ? '어제' : ''; };
+  function drawDay() {
+    const box = $('#day'), me = on(day, kind), ks = kinds(day); box.textContent = '';
+    const ds = me ? Meal.parse(me.m) : [], T = tray(ds), side = el('div', 'beside n' + (T.extra.length > 4 ? 5 : T.extra.length));
+    T.extra.forEach(d => side.append(food(d, 'beside', T.id(d))));
+    const menu = el('div', 'menu');
+    if (note) menu.append(el('p', 'note', note));
+    if (ks.length > 1) { const k = el('div', 'kinds'); ks.forEach(c => { const b = el('button', '', KIND[c]); b.setAttribute('aria-pressed', c === kind); b.onclick = () => { kind = c; draw(); }; k.append(b); }); menu.append(k); }
+    const h = el('h1'), w = when(day); h.append(el('b', '', (w ? w + ' ' : '') + (KIND[kind] || '점심')), el('span', '', md(day) + ' ' + wd(day) + '요일')); menu.append(h);
+    if (ds.length) {
+      const ol = el('ol');
+      ds.forEach((d, i) => { const li = el('li', d.slot ? '' : 'low'), b = el('button'); li.dataset.i = i; if (d.pre) b.append(el('small', '', d.pre)); b.append(d.head); li.append(b); ol.append(li); });
+      menu.append(ol);
+    } else menu.append(none());
+    box.append(T.t, side, menu); fit();
+  }
+  function fit() {                                                             /* 가로 화면: 이름은 되도록 크게, 한 화면에 다 들어오게 */
+    const ol = $('#day ol'), D = document.documentElement; if (!ol || !matchMedia('(min-width:861px) and (min-aspect-ratio:1/1)').matches) return;
+    for (let f = Math.min(innerWidth * .0255, 42); f > 16; f -= 1.5) { ol.style.setProperty('--lf', f + 'px'); if (D.scrollHeight <= innerHeight) break; }
+  }
+  if (document.fonts) document.fonts.ready.then(() => { if (view === 'day' && !$('#main').hidden) fit(); });
+  function none() {
+    const n = el('div', 'none'); n.append(el('p', '', day === today() ? '오늘은 급식이 없어요.' : '급식이 없는 날이에요.'));
+    const later = Object.keys(weeks).filter(k => k.startsWith(school.o + school.s)).flatMap(k => weeks[k]).filter(x => x.d > day).sort((a, b) => a.d < b.d ? -1 : 1)[0];
+    if (later) { const b = el('button', '', '다음 급식은 ' + md(later.d) + ' ' + wd(later.d) + '요일'); b.onclick = () => go(later.d); n.append(b); }
+    return n;
+  }
+  const days = () => { const v = weeks[wkey(mon)] || [], n = v.some(x => x.d === add(mon, 6)) ? 7 : v.some(x => x.d === add(mon, 5)) ? 6 : 5; return Array.from({ length: n }, (_, i) => add(mon, i)); };
+  function drawWeek() {
+    const box = $('#wk'), ds = days(); box.textContent = ''; box.style.setProperty('--n', ds.length);
+    ds.forEach(d => {
+      const s = el('section', d === today() ? 'now' : ''), h = el('h2', '', wd(d) + '요일'), c = on(d, 2) ? 2 : kinds(d)[0]; h.append(el('small', '', md(d))); s.append(h);
+      if (c) {
+        const L = Meal.parse(on(d, c).m), b = el('button', 'open'); b.setAttribute('aria-label', wd(d) + '요일 급식 크게 보기');
+        const t = tray(L).t; t.querySelectorAll('button').forEach(x => { const y = el('span', x.className); y.style.cssText = x.style.cssText; y.append(...x.childNodes); x.replaceWith(y); }); b.append(t); b.onclick = () => { view = 'day'; go(d); };
+        const u = el('ul'); L.filter(x => x.slot).forEach(x => u.append(el('li', '', x.name))); s.append(b, u);
+      } else s.append(el('p', 'nil', '급식이 없어요.'));
+      box.append(s);
+    });
+  }
+  function drawTop() {
+    const n = $('#week'); n.textContent = ''; const t = today();
+    const mv = (s, l, k) => { const b = el('button', 'mv', s); b.setAttribute('aria-label', l); b.onclick = () => goWeek(k); return b; };
+    n.append(mv('‹', '지난주', -7));
+    days().forEach(d => { const b = el('button'), cur = view === 'day' && d === day; b.append(el('i', '', d === t ? '오늘' : ''), wd(d) + (cur ? '요일' : '')); b.setAttribute('aria-label', md(d) + ' ' + wd(d) + '요일'); if (cur) b.setAttribute('aria-current', 'true'); b.onclick = () => { view = 'day'; go(d); }; n.append(b); });
+    n.append(mv('›', '다음 주', 7));
+    $('#school').textContent = school.n; $('#mode').textContent = view === 'day' ? '한 주 보기' : '하루 보기';
+  }
+  function draw() {
+    show('main'); drawTop(); $('#day').hidden = view !== 'day'; $('#wk').hidden = view !== 'week'; $('#foot').hidden = false;
+    view === 'day' ? drawDay() : drawWeek();
+  }
+  function trouble(again) {
+    show('main'); drawTop(); $('#wk').hidden = true; const b = $('#day'); b.hidden = false; b.textContent = '';
+    const m = el('div', 'menu'), n = el('div', 'none'), r = el('button', '', '다시 받기'); n.append(el('p', '', '급식표를 받지 못했어요. 인터넷이 되는지 봐 주세요.')); r.onclick = again; n.append(r); m.append(n); b.append(tray([]).t, el('div', 'beside n0'), m);
+  }
+  function waiting() { if (!$('#main').hidden && $('#day').childNodes.length) return; show('main'); day = day || today(); mon = mon || monOf(day); drawTop(); const m = el('div', 'menu'); m.append(el('p', 'nil', '급식표를 받고 있어요.')); $('#day').textContent = ''; $('#day').append(tray([]).t, el('div', 'beside n0'), m); }
+
+  /* ── 움직이기 ── */
+  let turn = 0;
+  async function go(d, c) {
+    const my = ++turn; mon = monOf(d); day = d; note = '';
+    try { await week(mon); } catch (e) { if (my === turn) trouble(() => go(d, c)); return; }
+    if (my !== turn) return; const k = kinds(d); kind = c || (k.includes(kind) ? kind : k.includes(2) ? 2 : k[0] || 2); draw();
+  }
+  function goWeek(n) { const m = add(mon, n), i = Math.min(4, (D(day).getDay() + 6) % 7), t = today(); go(view === 'day' && monOf(t) === m && D(t).getDay() % 6 ? t : add(m, i)); }
+  async function start() {
+    const my = ++turn; note = ''; lastToday = today(); day = lastToday; mon = monOf(day); const slow = setTimeout(waiting, 500);
+    try { const f = await first(); clearTimeout(slow); if (my !== turn) return; if (f) { [day, kind] = f; mon = monOf(day); if (!kinds(lastToday).length && day !== lastToday) note = '오늘은 급식이 없어요.'; } else { const t = D(lastToday).getDay(); day = t % 6 ? lastToday : add(monOf(lastToday), 7); mon = monOf(day); kind = 2; } draw(); }
+    catch (e) { clearTimeout(slow); if (my === turn) trouble(start); }
+  }
+  const step = n => { if (view === 'week') return goWeek(n * 7); const L = days(), i = L.indexOf(day) + n; if (L[i]) go(L[i]); else go(add(monOf(add(mon, n * 7)), n > 0 ? 0 : 4)); };
+  $('#day').addEventListener('click', e => { const b = e.target.closest('.fd,li'); if (b && b.dataset.i != null) pick(b.dataset.i); else pick(-1); });
+  $('#mode').onclick = () => { view = view === 'day' ? 'week' : 'day'; draw(); scrollTo(0, 0); };
+  let sx = 0, sy = 0; $('#main').addEventListener('touchstart', e => { sx = e.touches.length === 1 ? e.touches[0].clientX : NaN; sy = e.touches[0].clientY; }, { passive: true });
+  $('#main').addEventListener('touchend', e => { const x = e.changedTouches[0].clientX - sx, y = e.changedTouches[0].clientY - sy; if (Math.abs(x) > 60 && Math.abs(x) > Math.abs(y) * 2) step(x < 0 ? 1 : -1); }, { passive: true });
+  addEventListener('keydown', e => { if ($('#main').hidden) return; if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1); });
+  let rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (!$('#main').hidden && view === 'day' && weeks[wkey(mon)]) drawDay(); }, 150); });
+  const wake = () => { if (school && !$('#main').hidden && lastToday !== today()) { view = 'day'; start(); } }; document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); }); setInterval(wake, 60000);
+
+  /* ── 학교 찾기 ── */
+  function show(w) { $('#main').hidden = w !== 'main'; $('#find').hidden = w !== 'find'; document.body.classList.toggle('setup', w === 'find'); }
+  function openFind() { show('find'); $('#back').hidden = !school; $('#q').value = ''; $('#hits').textContent = ''; $('#msg').textContent = ''; $('#find').classList.remove('busy'); scrollTo(0, 0); if (matchMedia('(pointer:fine)').matches) $('#q').focus(); }
+  REG.forEach(([v, n]) => { const o = el('option', '', n); o.value = v; $('#rg').append(o); });
+  let ft = 0, fn = 0;
+  const full = q => q.replace(/여중(학교)?$/, '여자중').replace(/여고(등학교)?$/, '여자고').replace(/초교$/, '초').replace(/\s+/g, '');
+  async function search() {
+    const q = $('#q').value.trim(), my = ++fn, hits = $('#hits'), msg = $('#msg'); $('#find').classList.toggle('busy', !!q);
+    if (q.length < 2) { hits.textContent = ''; msg.textContent = q ? '두 글자 이상 써 주세요.' : ''; return; }
+    msg.textContent = '찾고 있습니다.';
+    try {
+      const o = $('#rg').value; let r = await schools(q.replace(/\s+/g, ''), o); if (my !== fn) return;
+      if (!r.list.length && full(q) !== q) { r = await schools(full(q), o); if (my !== fn) return; }
+      hits.textContent = ''; msg.textContent = !r.list.length ? '찾는 학교가 없습니다. 이름을 조금 짧게 써 보세요.' : r.more ? '학교가 더 있습니다. 이름을 더 쓰거나 지역을 골라 주세요.' : '우리 학교를 눌러 주세요.';
+      r.list.forEach(s => { const li = el('li'), b = el('button'); b.append(el('b', '', s.n), el('span', '', s.a)); b.onclick = () => { school = s; store.set('webapp.meal.school', s); weeks = {}; view = 'day'; $('#day').textContent = ''; $('#wk').textContent = ''; mon = day = ''; start(); scrollTo(0, 0); }; li.append(b); hits.append(li); });
+    } catch (e) { if (my === fn) { hits.textContent = ''; msg.textContent = '학교를 찾지 못했습니다. 인터넷이 되는지 확인해 주세요.'; } }
+  }
+  $('#q').addEventListener('input', () => { clearTimeout(ft); ft = setTimeout(search, 400); }); $('#q').addEventListener('keydown', e => { if (e.key === 'Enter') { clearTimeout(ft); search(); } }); $('#rg').onchange = search;
+  $('#school').onclick = openFind; $('#back').onclick = () => { show('main'); if (weeks[wkey(mon)]) draw(); else start(); };
+
+  /* ── 시작 ── */
+  (async () => {
+    school = store.get('webapp.meal.school'); if (!school || !school.s) { school = null; openFind(); }
+    const load = async f => { try { const j = await getJ(MEAL + f, 12000); store.set('webapp.meal.' + f, j); return j; } catch (e) { return store.get('webapp.meal.' + f); } };
+    const [ix, ru] = await Promise.all([load('index.json'), load('match.json')]); PICS = ix || {}; Meal.set((ru || { rules: [] }).rules, PICS);
+    if (school) start();
+  })();
+})();
+</script>
+<script id="reportLink">
+/* 차름 공통 모듈: 오류·의견 알리기(reportLink) — 원본은 common/reportLink.js. 앱 안의 <script id="reportLink">는 tools/sync-modules.py가 복사해 넣은 것이라 손으로 고치지 않는다.
+   선생님 화면(설정·관리 메뉴)에서만 왼쪽 아래에 작게 "💬 오류·의견 알리기". 누르면 차름 게시판 이 앱 글의 댓글 칸이 새 탭으로(로그인 없이 댓글 가능).
+   휴대폰처럼 좁으면 💬 동그라미만. 수업 끝내기(endLesson)와 같은 왼쪽 아래 묶음(#chCorner)에 들어가 서로 겹치지 않음(맨 아래가 이것).
+   앱이 넘겨 줌: ReportLink.set({ board: 'https://www.charum.org/webapp/59784', color: '#17766F', when: () => 참/거짓 })
+     board  이 앱 게시판 글 주소(없으면 게시판 목록)      color  앱 영역 색(글자·테두리)
+     when   언제 보일지(없으면 body에 setup 또는 admin이 붙었을 때)   2026-10-22 처음, 2026-11-25 모듈로 */
+window.ReportLink = (function () {
+  var o = { board: 'https://www.charum.org/webapp', color: '#4E6A80', when: null };
+  var css = document.createElement('style');
+  css.textContent = '#chCorner{position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:2147480001;display:flex;flex-direction:column-reverse;align-items:flex-start;gap:8px;pointer-events:none}'
+    + '#chCorner>*{pointer-events:auto}'
+    + '#reportBtn{display:none;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.92);border:1px solid var(--rb-c55);color:var(--rb-c);font:600 13px/1.2 "Noto Sans KR","Apple SD Gothic Neo",sans-serif;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.08);cursor:pointer}'
+    + '#reportBtn:hover{background:#fff;border-color:var(--rb-c)}#reportBtn.on{display:inline-flex}'
+    + '@media (max-width:600px){#reportBtn{width:40px;height:40px;padding:0;justify-content:center;font-size:18px}#reportBtn .rbTxt{display:none}}'
+    + '@media print{#chCorner{display:none!important}}';
+  document.head.appendChild(css);
+  function corner() {
+    var c = document.getElementById('chCorner');
+    if (!c) { c = document.createElement('div'); c.id = 'chCorner'; document.body.appendChild(c); }
+    return c;
+  }
+  function url() { return o.board + (/\/\d+$/.test(o.board) ? '#write' : ''); }
+  function make() {
+    var a = document.getElementById('reportBtn'); if (a) return a;
+    a = document.createElement('a'); a.id = 'reportBtn'; a.target = '_blank'; a.rel = 'noopener'; a.title = '이 앱의 오류나 의견을 게시판 댓글로 남겨요';
+    a.setAttribute('aria-label', '오류·의견 알리기'); a.innerHTML = '<span aria-hidden="true">💬</span><span class="rbTxt">오류·의견 알리기</span>';
+    var c = corner(); c.insertBefore(a, c.firstChild);   /* column-reverse: 첫 자식이 맨 아래 */
+    return a;
+  }
+  function show() {
+    try { if (o.when) return !!o.when(); var c = document.body.classList; return c.contains('setup') || c.contains('admin'); } catch (e) { return false; }
+  }
+  function tick() {
+    if (!document.body) return;
+    var a = make(); a.href = url();
+    a.style.setProperty('--rb-c', o.color); a.style.setProperty('--rb-c55', o.color + '55');
+    a.classList.toggle('on', show());
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tick); else tick();
+  setInterval(tick, 700);
+  return {
+    set: function (x) { for (var k in x) o[k] = x[k]; tick(); },
+    corner: corner
+  };
+})();
+</script>
+<script>ReportLink.set({ board: 'https://www.charum.org/webapp', color: '#17766F', when: () => document.body.classList.contains('setup') });</script>
+<script id="usage">
+/* 차름 공통 모듈: 사용 횟수(usage) — 원본은 common/usage.js. 앱 안에서 고치지 말고 고친 뒤 python3 tools/sync-modules.py (2026-11-23)
+   앱 번호와 '열림'·'다 함' 횟수만 charum.org/charum-api/usage.php로 보냄. 학생 이름·기록·기기 정보는 보내지 않음.
+   Usage.open('005')  앱을 열 때 한 번 — 같은 기기·같은 날(한국 시간)은 한 번만 셈(새로고침해도 늘지 않음)
+   Usage.done()       한 판을 마쳤을 때(앱마다 정한 순간, 앱 README) — 모아 두었다가 1분마다·창을 닫을 때 한꺼번에 보냄
+   내 컴퓨터 파일(file:)·localhost·자동 시험 브라우저에서는 보내지 않음. 보는 곳: charum.org/charum-api/usage-admin.php(관리자) */
+(function () {
+  var ON = true;   /* 서버 usage.php ?ping ok 확인 뒤 켬(2026-11-23). 서버 파일이 없어지면 false로 — 없는 주소로 보내면 라이믹스가 DB를 열어 연결 한도를 먹음 */
+  var URL = 'https://www.charum.org/charum-api/usage.php', app = '', n = 0, timer = 0;
+  function off() {
+    var h = location.hostname;
+    return location.protocol === 'file:' || !h || h === 'localhost' || /^127\./.test(h) || navigator.webdriver;
+  }
+  function today() { return new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); }
+  function send(o) {
+    if (!ON || !app || off()) return;
+    o.app = app;
+    var body = JSON.stringify(o);
+    try { if (navigator.sendBeacon && navigator.sendBeacon(URL, new Blob([body], { type: 'text/plain' }))) return; } catch (e) {}
+    try { fetch(URL, { method: 'POST', mode: 'no-cors', keepalive: true, headers: { 'Content-Type': 'text/plain' }, body: body }); } catch (e) {}
+  }
+  function later(fn) {   /* 앱이 다 뜬 뒤(load) 3초 있다가 — 앱 불러오기와 겹치지 않게 (2026-11-23) */
+    var go = function () { setTimeout(fn, 3000); };
+    if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true });
+  }
+  function flush() { clearTimeout(timer); timer = 0; if (n > 0) { var k = n; n = 0; send({ done: k }); } }
+  window.Usage = {
+    open: function (id) {
+      app = String(id || '');
+      var key = 'charum.usage.' + app, t = today(), seen = '';
+      try { seen = localStorage.getItem(key) || ''; } catch (e) {}
+      if (seen === t) return;
+      try { localStorage.setItem(key, t); } catch (e) {}
+      later(function () { send({ open: 1 }); });
+    },
+    done: function () {
+      if (!app) return;
+      n++;
+      if (!timer) timer = setTimeout(flush, 60000);
+    }
+  };
+  addEventListener('pagehide', flush);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flush(); });
+})();
+</script>
+<script>Usage.open('016');</script>
+<script id="homeLink">
+/* 차름 공통 모듈: 차름 홈페이지 링크(homeLink) — 원본은 common/homeLink.js. 앱 안의 <script id="homeLink">는 tools/sync-modules.py가 복사해 넣은 것이라 손으로 고치지 않는다.
+   선생님 화면(처음 설정 화면·학습 중 관리 메뉴)에서만 차름 로고를 두고, 누르면 charum.org가 새 탭으로 열림(수업 화면은 그대로).
+   - 처음 설정 화면: HomeLink.setup('첫 카드 선택자') — 첫 카드(①)의 왼쪽 위 모서리 바로 위에 붙음(제목 아래 줄과 같은 높이).
+     그 자리에 글자(설명 줄)가 겹치면(휴대폰처럼 좁을 때) 로고가 한 줄을 차지하고 카드가 그만큼 내려감.
+   - 학습 중 관리 메뉴: 화면 왼쪽 위에 고정. HomeLink.bar('위 메뉴 줄 선택자', …) — 그 줄이 로고와 겹치면(좁은 화면) 로고가 맨 위,
+     메뉴 줄은 로고 아래로 내려감(아래쪽에서 수업 끝내기·오류 알리기가 맨 아래, 메뉴가 그 위로 올라가는 것과 같은 짜임).
+   - 언제 보일지는 앱이 정함: HomeLink.when(() => 참/거짓). 정하지 않으면 body에 setup 또는 admin이 붙었을 때.
+     setup() 카드가 보이는 동안에는 고정 로고 대신 카드 위 로고가 나옴.
+   - 고정 로고 자리를 옮길 앱만 HomeLink.at(왼쪽px, 위px)(004·006: 왼쪽 끝까지 닿는 위 메뉴 줄 아래). 2026-11-21 */
+window.HomeLink = (function () {
+  var URL = 'https://www.charum.org/';
+  /* 로고(2026-11-22): 저장소 사본(media/brand/charum-logo.png)을 먼저, 없으면 charum.org 원본 — 서버 주소가 바뀌어도 깨지지 않게 */
+  var LOGO = 'https://shim-sung-hyun.github.io/web_app/media/brand/charum-logo.png';
+  var LOGO2 = 'https://www.charum.org/files/attach/images/59600/cdff757386e72b62ba5fb17ea83df99e.png';
+  var st = document.createElement('style');
+  st.textContent = '.chHomeA{display:inline-flex;align-items:center;line-height:0;padding:4px;border-radius:8px;text-decoration:none;opacity:.9;transition:opacity .15s}'
+    + '.chHomeA:hover,.chHomeA:focus-visible{opacity:1}.chHomeA:focus-visible{outline:2px solid currentColor;outline-offset:2px}'
+    + '.chHomeA img{height:30px;width:auto;display:block}'
+    + '.chHomeA .hlTxt{display:none;font:700 14px/1 "Noto Sans KR","Apple SD Gothic Neo",sans-serif;color:#555;letter-spacing:.02em}'
+    + '.chHomeA.noimg img{display:none}.chHomeA.noimg .hlTxt{display:inline;line-height:22px}'
+    + '#chHome{position:fixed;left:var(--hl-left,14px);top:var(--hl-top,12px);z-index:2147480000;display:none}#chHome.on{display:inline-flex}'
+    + '.chHomeSlot{position:relative;height:0;margin:0}.chHomeSlot .chHomeA{position:absolute;left:-4px;bottom:6px}'
+    + '.chHomeSlot.flow{height:auto;margin:0 0 6px}.chHomeSlot.flow .chHomeA{position:static;margin-left:-4px}'
+    + '@media (max-width:600px){.chHomeA img{height:24px}}@media print{#chHome,.chHomeSlot{display:none!important}}';
+  document.head.appendChild(st);
+  var show = function () { var c = document.body.classList; return c.contains('setup') || c.contains('admin'); };
+  var setupSel = null, bars = [];
+  function link(id) {
+    var a = document.createElement('a'); if (id) a.id = id; a.className = 'chHomeA'; a.href = URL; a.target = '_blank'; a.rel = 'noopener';
+    a.title = '차름 홈페이지(charum.org) — 새 탭으로 열려요'; a.setAttribute('aria-label', '차름 홈페이지 charum.org');
+    var img = new Image(); img.alt = ''; img.src = LOGO; img.onerror = function () { if (img.src !== LOGO2) { img.src = LOGO2; return; } a.classList.add('noimg'); };
+    img.onload = function () { tick(); };
+    var t = document.createElement('span'); t.className = 'hlTxt'; t.textContent = 'charum.org';
+    a.appendChild(img); a.appendChild(t); return a;
+  }
+  function make() { if (!document.getElementById('chHome')) document.body.appendChild(link('chHome')); }
+  function visible(el) { if (!el || !el.isConnected) return false; var r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden'; }
+  function hit(a, b) { return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; }
+  /* 처음 설정 화면: 첫 카드 바로 위에 로고 자리(높이 0)를 두고, 글자와 겹치면 한 줄을 차지하게 */
+  function placeSetup() {
+    var card = setupSel && document.querySelector(setupSel);
+    var on = false; try { on = !!show(); } catch (e) {}
+    var slot = document.querySelector('.chHomeSlot');
+    if (!card || !visible(card) || !on) { if (slot) slot.style.display = 'none'; return false; }
+    if (!slot || slot.nextElementSibling !== card) {
+      if (slot) slot.remove();
+      slot = document.createElement('div'); slot.className = 'chHomeSlot'; slot.appendChild(link());
+      card.parentNode.insertBefore(slot, card);
+    }
+    slot.style.display = '';
+    slot.classList.remove('flow');
+    var a = slot.firstChild, ar = a.getBoundingClientRect(), pad = { left: ar.left - 2, right: ar.right + 2, top: ar.top - 2, bottom: ar.bottom + 2 };
+    /* 카드 앞에 있는 글자·그림만 봄(글 상자 전체가 아니라 실제 글줄) */
+    var box = card.parentNode, over = false, rg = document.createRange(), n;
+    var before = function (x) { return !!(x.compareDocumentPosition(slot) & 4); };
+    var tw = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+    while (!over && (n = tw.nextNode())) {
+      if (!before(n)) break;
+      if (!n.nodeValue.trim()) continue;
+      rg.selectNodeContents(n); var rs = rg.getClientRects();
+      for (var i = 0; i < rs.length && !over; i++) if (rs[i].width > 1 && hit(pad, rs[i])) over = true;
+    }
+    if (!over) box.querySelectorAll('img,svg,canvas,button,input,select').forEach(function (x) { if (!over && before(x) && !x.closest('.chHomeSlot') && hit(pad, x.getBoundingClientRect())) over = true; });
+    if (!over && ar.top < 0) over = true;
+    slot.classList.toggle('flow', over);
+    return true;
+  }
+  /* 관리 메뉴: 위 메뉴 줄이 고정 로고와 겹치면 로고 아래로 내림 */
+  function pushBars(a, on) {
+    var lr = on ? a.getBoundingClientRect() : null;
+    bars.forEach(function (sel) {
+      document.querySelectorAll(sel).forEach(function (el) {
+        var fixed = /fixed|absolute|sticky/.test(getComputedStyle(el).position), was = +(el.dataset.hlPush || 0), need = 0;
+        if (lr && visible(el)) {
+          var r = el.getBoundingClientRect(), top = r.top - (fixed ? was : 0), bot = r.bottom - (fixed ? was : 0);
+          if (r.left < lr.right + 6 && r.right > lr.left && top < lr.bottom + 4 && bot > lr.top) need = Math.ceil(lr.bottom + 6 - top);
+        }
+        if (need === was) return;
+        if (fixed) el.style.translate = need ? '0 ' + need + 'px' : '';
+        else el.style.marginTop = need ? need + 'px' : '';
+        if (need) el.dataset.hlPush = need; else delete el.dataset.hlPush;
+      });
+    });
+  }
+  function tick() {
+    make(); var a = document.getElementById('chHome'); if (!a) return;
+    var on = false; try { on = !!show(); } catch (e) {}
+    var inSetup = placeSetup();
+    on = on && !inSetup;
+    a.classList.toggle('on', on);
+    pushBars(a, on);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tick); else tick();
+  setInterval(tick, 400);
+  addEventListener('resize', tick);
+  return {
+    when: function (fn) { show = fn; tick(); },
+    setup: function (sel) { setupSel = sel; tick(); },
+    bar: function () { bars = bars.concat([].slice.call(arguments)); tick(); },
+    keepTop: function () {},
+    at: function (left, top) { var r = document.documentElement.style; if (left != null) r.setProperty('--hl-left', left + 'px'); if (top != null) r.setProperty('--hl-top', top + 'px'); }
+  };
+})();
+</script>
+<script>HomeLink.when(() => document.body.classList.contains('setup'));</script>
+</body>
+</html>
