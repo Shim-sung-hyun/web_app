@@ -37,6 +37,9 @@ PAIRS.update({'board-a': [('bakk', 3), ('otipgi', 2)], 'board-b': [('gongnori', 
 # 바탕이 있는 곳 그림: 칸 테두리 안쪽만 꽉 차게 잘라 모서리를 둥글게(words/ 다른 곳 그림과 같은 꼴)
 PICS = {'board-place': {1: 'words/hwajangsil-l', 2: 'words/geupsiksil-l', 3: 'words/undongjang-l', 4: 'words/bogeonsil-l', 5: 'words/gil-l', 6: 'words/jipe-l'},
         'board-thing': {1: 'words/masitneungeo', 2: 'words/gongwon-l'}}
+# 말길에도 쓰는 버스 장(2026-12-22): 사람이 작으니 문·창문 둘레만 크게, 여섯 칸 같은 자리로 잘라 둥근 네모로 → (말길 이름, 멈춘 그림 칸), 상자는 칸 크기에 견준 (왼쪽, 위, 변)
+BOARD = {'p4-scene-c': ([('tada', 2), ('naerida', 2)], (.17, .21, .75))}
+NOLOGO = {'p4-scene-b'}   # 제미나이 표시를 이미 지우고 고친 그림판
 # 넣는 이름이 <id>-l이 아닌 장면: 벗어요 기본은 모자(신발은 신어요와 똑같아 보임)라서 신발 장면은 '무엇을' 그림으로
 BASE = {'beotda': 'beotda-o-sinbal'}
 # 한 벌: 그림판 → {칸 번호: 넣을 곳}
@@ -106,10 +109,20 @@ for n in names:
     src = SH + n + ('-cut' if n in SCENES else '') + '.webp'
     if not os.path.exists(src): print('그림판 없음:', n); continue
     im = Image.open(src)
-    if n in PAIRS or 6 in SETS.get(n, {}) or 6 in PICS.get(n, {}):                   # 아랫줄 오른쪽 칸까지 쓰므로 제미나이 표시를 먼저 지움
+    if n not in NOLOGO and (n in PAIRS or 6 in SETS.get(n, {}) or 6 in PICS.get(n, {})):                   # 아랫줄 오른쪽 칸까지 쓰므로 제미나이 표시를 먼저 지움
         tmp = '/tmp/cut-intake-' + n + '.png'; im.convert('RGB').save(tmp)
         subprocess.run([sys.executable, R + 'tools/gemini-logo.py', tmp, '--inplace', '--force'], stdout=subprocess.DEVNULL)
         im = Image.open(tmp)
+    if n in BOARD:
+        from PIL import ImageDraw
+        its, (bx, by, bs) = BOARD[n]; W, H = im.size; cw = W / 3; rm = Image.new('L', (1024, 1024)); ImageDraw.Draw(rm).rounded_rectangle((0, 0, 1023, 1023), 72, fill=255); rm = rm.resize((512, 512), Image.LANCZOS)
+        for r0, (b, card) in enumerate(its):
+            row = []
+            for i in range(3):
+                x, y = (i + bx) * cw, r0 * H / 2 + by * cw; q = im.convert('RGB').resize((512, 512), Image.LANCZOS, box=(x, y, x + bs * cw, y + bs * cw)); row.append(q.copy()); q.putalpha(rm); save(q, f'actions/{b}-{i + 1}')
+                q.resize((384, 384), Image.LANCZOS).save(R + f'media/actions/{b}-{i + 1}-c.webp', quality=86)
+                if card == i + 1: save(q, f'actions/{b}'); q.resize((384, 384), Image.LANCZOS).save(R + f'media/actions/{b}-c.webp', quality=86)
+            prev.append((b, row, card))
     if n in PICS:
         row = [pic(im, i) for i in PICS[n]]
         for q, rel in zip(row, PICS[n].values()): save(q, rel)
