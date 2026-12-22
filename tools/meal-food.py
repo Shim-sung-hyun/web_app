@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """급식 음식 그림을 오려 식판 칸에 꼭 맞게 담기 (016 오늘 급식, 2026-12-22)
 
-  python3 tools/meal-food.py 원본.png --cells 2x2 --kind side --names kkakdugi=깍두기,salad=샐러드,-,musaengchae=무생채
+  python3 tools/meal-food.py 원본.png --cells 2x2 --kind side --names kkakdugi=깍두기:3,salad=샐러드,-,musaengchae=무생채:3
+     (이름 뒤 ':3'은 그 음식만의 국물 번짐. '-'로 시작하면 --names=-,… 처럼 붙여 씀)
      원본(여러 조각 한 장)을 자리 차례(왼쪽 위부터)로 오려 media/meal/food/(오린 것)와 media/meal/on/(식판에 담은 것)에 넣고
      index.json에 적고 원본을 media/meal/sheets/에 보관. '-'는 건너뜀.
      --kind side 반찬 · rice 밥 · soup 국물(국그릇에 담음)
@@ -151,12 +152,13 @@ if __name__ == '__main__':
         cols, rows = map(int, q.cells.split('x')); H, W = im.shape[:2]; names = q.names.split(','); used = []
         for n, nm in enumerate(names):
             if nm in ('', '-'): continue
-            key, ko = nm.split('='); c, r = n % cols, n // cols; b = slice(r * H // rows, (r + 1) * H // rows), slice(c * W // cols, (c + 1) * W // cols); s = im[b]
+            key, ko = nm.split('='); ko, _, fl = ko.partition(':'); fl = float(fl) if fl else q.film; c, r = n % cols, n // cols; b = slice(r * H // rows, (r + 1) * H // rows), slice(c * W // cols, (c + 1) * W // cols); s = im[b]
             o = cut_soup(s) if q.kind == 'soup' else cut_alpha(s, A[b]) if clear else cut_food(s, q.kind, q.pale); o.save(os.path.join(M, 'food', key + '.webp'), quality=92, method=6)
             e = idx.get(key, {}); e.update(file=f'food/{key}.webp', name=ko, slot=q.kind, size=list(o.size)); e.setdefault('names', [])
-            if q.film: e['film'] = q.film
+            if fl: e['film'] = fl
+            else: e.pop('film', None)
             idx[key] = e; on_tray(key, e); used.append(ko); print(key, ko, o.size)
-        d = datetime.date.today(); f = f"{names[0].split('=')[0] if names[0] != '-' else 'sheet'}-{d:%Y%m%d}.webp"; lp = os.path.join(M, 'sheets/list.json'); L = json.load(open(lp, encoding='utf-8'))
+        d = datetime.date.today(); f = f"{next(x for x in names if '=' in x).split('=')[0]}-{d:%Y%m%d}.webp"; lp = os.path.join(M, 'sheets/list.json'); L = json.load(open(lp, encoding='utf-8'))
         Image.open(q.src).convert('RGBA' if clear else 'RGB').save(os.path.join(M, 'sheets', f), quality=96, method=6); L = [x for x in L if x['file'] != f] + [{'file': f, 'why': '받은 원본: ' + ' · '.join(used), 'date': str(d), 'until': str(d + datetime.timedelta(days=183)), 'size': [W, H]}]
         json.dump(L, open(lp, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     if q.refit:
