@@ -67,6 +67,7 @@
   webp-slim.py     다 만든 소품·동물 webp를 마지막에 가볍게 — 색 품질 80, 알파·가로세로 그대로(밑동·모양 지도·touchup 원본 붓이 그대로 맞음), 8% 넘게 줄 때만. stage-intake가 부름, touchup 손질 뒤에도
  [공통 모듈·자료]
   el-cut.py        ElevenLabs로 받은 목소리 장(한 장에 여러 줄, 장 번호 폴더의 mp3 zip)을 줄마다 잘라 elevenlabs-roger(--pack로 다른 묶음, 014 학생 목소리)에 넣기(2026-12-03, 007) — 음성 인식으로 줄 맞춤·한 글자는 순서대로·--plan의 keys·splice(먹이 주기 끝말 잇기)·--review 귀로 확인할 mp3 · --dry · --no-hear(음성 인식 없이 순서대로, 짧은 조각은 버리지 않고 뒤 조각에 붙임, 2026-12-05) · 늘 '빠진 소리' 점검(어느 줄에도 안 든 말소리를 살펴볼 줄로 — 014 '아파요'→'파요'를 잡음). 자세한 것은 아래 7
+  voice-check.py   발음 점검(2026-12-23) — 녹음이 표준 발음대로인지 잼(새 소리 넣은 뒤 --since 커밋 · 묶음 이름 · 파일 하나 --text "문장" · --say "문장"은 표준 발음만). 규칙·낱말 사전은 voice_pron.py. 소리는 안 바꾸고 [틀림]·[귀로] 목록만
   voice-even.py    목소리 묶음 고르게(2026-12-04, 014) — 말 앞뒤 빈 시간을 같게(앞 0.05초·뒤 0.15초) 자르고, 빠르기가 크게 벗어난 줄만 가운데 쪽으로(높낮이 그대로, 20% 안). 원본은 보관함(replaced/voice/묶음), --undo로 되돌림, 결과 표 묶음/even.json. 새로 넣은 소리도 이걸로 다시 돌리면 됨(늘 원본에서). 세 글자 이하는 빠르게 하지 않음, 묶음/fix.json에 적은 손으로 고친 줄은 건드리지 않음 · --loud --lines 새줄.json --like 앱의 voice-lines.json(2026-12-23, 008): 나중에 받은 녹음이 앞선 녹음보다 크거나 작을 때 크기만 맞춤(원본은 보관함, 여러 번 돌려도 그대로) · --check [--review 폴더](2026-12-05): 앞뒤 자르며 잘린 말소리·짧게 떨어진 첫 글자('아 … 파요')를 찾아 걸린 줄을 이은 mp3로 — 받침 닫힘(식|당)도 걸리니 귀로
   sync-modules.py  common/의 모듈 원본을 앱마다 넣기 · voice-add.py 목소리 zip을 mp3로 넣기 · trash.py 버릴 파일(그림·사진·소리는 저절로 media/archive 보관함 — 비우지 않음)·버린 도구 보관함
   (007/tools/split.py 는 007 편 판 만들기 — 007 README)
@@ -82,7 +83,7 @@
  [선생님 화면 도구 — 브라우저로 여는 html(주소: https://shim-sung-hyun.github.io/web_app/ + 경로). 자리는 옮기지 않음(주소가 바뀌면 불편)]
   tools/index.html                  도구 모음 한 장(탭 넷: 차름 자료실(자료실을 안에 띄움)·키·연결·말로 맡기는 일·관리 — 2026-12-09, 선생님이 열어 보는 곳, https://shim-sung-hyun.github.io/web_app/tools/) — 아래 화면을 새로 만들거나 바꾸면 여기도 함께 고침
   media/voice/voice-maker.html      목소리 만들기(?app=010처럼 앱 고르기) → 받은 zip은 voice-add.py · ?app=014(&pack=orus-0.92) 014 학생 목소리 · ?app=014-01 014 다음 말 그림판(Azure 선희) · ?audition=014 목소리 후보 들어 보기(Azure·Google 여러 목소리로 같은 문장, ★ 고른 줄을 Claude에게)
-  media/voice/listen.html          발음 들어 보기(?f=listen-010.json) — 의심 가는 낱말 소리를 듣고 바름/이상함 골라 결과 복사 → 이상한 것만 '문장 = 읽는 법'으로 다시 만듦
+  media/voice/listen.html          발음 들어 보기(?f=listen-010.json) — 의심 가는 낱말 소리를 듣고 바름/이상함 골라 결과 복사 → 이상한 것만 '문장 = 읽는 법'으로 다시 만듦 · 여러 목소리를 한 화면에(낱말마다 pack·note·g, 2026-12-23)
   media/prompts/copy.html           프롬프트 복사(?f=파일이름, 단추로 복사·복사한 장은 노랗게) — 새 글은 FILES에 한 줄
   media/library.html                자료실(그림은 모음 단추 → 사진·그림 단추 → 그림풍 3가지, 가나다순, 한 물건 한 카드, 옛 그림은 켤 때만 — 2026-12-15 · 목소리는 낱말로 찾고 소리마다 읽는 글을 보여 줌 — media/voice/texts.json, 2026-12-09 · 탭: 그림·사진 / 목소리 / 자료 보내기 — 2026-11-26 다른 선생님이 그림·소리를 보냄 → donate-admin "새로 온 자료" → "자료 정리해 줘"(media/contrib/CONTRIB.md)) — 다른 선생님도 그림·배경·소품·사진(승인한 것만)을 찾아 보고 받기·zip, 목소리는 문장으로 찾아 듣고 받기. 나누는 범위 media/share.json(2026-11-25)
   charum.org/charum-api/share-review.php  사진 나눔 승인(관리자 로그인, 원본 server/charum-api/share-review.php) — 2026-12-10부터 기증·휴대폰 사진의 마지막 승인(대기함 charum-inbox pending/ → 사진+그림 / 그림만(photosArtOnly) / 빼기 → 서버가 web_app에 바로 넣음). 공통 함수 photo-flow-lib.php. 절차 media/photos/REVIEW.md
