@@ -55,8 +55,9 @@
 <script>
 /* 새 프롬프트 글을 만들면 여기 맨 위에 한 줄(파일 이름, 보이는 이름) */
 const FILES=[
+ ['PROMPTS-016-food-9.txt','016 — 오늘 뭐먹?, 남은 그림 5장, 짧은 글 + 음식마다 참고 사진(빙, 2026-12-24)'],
  ['VOICE-008-body2-elevenlabs.txt','목소리 — 008 몸 살펴보기 더 받기 14마디, ElevenLabs Roger(v4) 1장(2026-12-23) — 모두 넣음'],
- ['PROMPTS-016-food-8.txt','016 — 오늘 뭐먹?, 남은 그림 91·95·104번과 고쳐 쓴 113·114번, 5장(제미나이, 2026-12-24)'],
+ ['PROMPTS-016-food-8.txt','016 — 오늘 뭐먹?, 남은 그림 91·95·104번과 고쳐 쓴 113·114번, 5장(제미나이, 2026-12-24) — food-9의 짧은 글로 바꿈'],
  ['PROMPTS-016-food-7.txt','016 — 오늘 뭐먹?, 이름과 꼭 맞는 그림(생선까스·부추김치·오리불고기·감자말이새우튀김·종이팩 요구르트부터), 88~112번 25장(2026-12-23) — 91·95·104번 빼고 받아 넣음'],
  ['PROMPTS-016-sauce-1.txt','016 — 오늘 뭐먹?, 소스 한 숟가락 여섯 가지, 1장(제미나이, 2026-12-23) — 받아 넣음'],
  ['PROMPTS-016-food-6.txt','016 — 오늘 뭐먹?, 다시 받을 음식 26가지, 7장(제미나이, 2026-12-23) — 받아 넣음'],
@@ -220,7 +221,7 @@ async function load(){
   tally();
 }
 /* 글 속 https 주소는 눌러 열 수 있게(2026-11-22 — 사진 내려받기 주소 등). 나머지는 그대로 글자로 */
-function linkify(el,t){ el.textContent=''; String(t||'').split(/(https:\/\/[^\s)]+)/).forEach((x,i)=>{ if(i%2){ const a=document.createElement('a'); a.href=x; a.target='_blank'; a.rel='noopener'; a.textContent=x; el.appendChild(a); } else if(x) el.appendChild(document.createTextNode(x)); }); }
+function linkify(el,t){ el.textContent=''; String(t||'').split(/(https:\/\/[^\s)]+)/).forEach((x,i)=>{ if(i%2){ const a=document.createElement('a'); a.href=x; a.target='_blank'; a.rel='noopener'; a.textContent=x.startsWith('https://search.naver.com/')?'네이버에서 더 보기':x; el.appendChild(a); } else if(x) el.appendChild(document.createTextNode(x)); }); }
 function card(f,title,sub,body){
   const key='prompt-copied:'+f+':'+hash(body); keys.push(key);
   const c=document.createElement('div'); c.className='card';
@@ -250,7 +251,7 @@ function card(f,title,sub,body){
       b.textContent='그림 복사 중…';
       const ok=await copyPic(pic);
       if(ok){ step=1; b.textContent='② 글 복사'; sm.textContent=(infoTxt?infoTxt+' · ':'')+'그림을 복사했습니다 — 붙인 뒤 ② 글 복사'; if(!infoTxt) nm.appendChild(sm); }
-      else { step=1; b.textContent='② 글 복사'; sm.textContent='그림 복사가 안 되는 브라우저입니다 — 왼쪽 그림을 눌러 연 뒤 저장해서 올려 주세요'; nm.appendChild(sm); }
+      else { step=1; b.textContent='② 글 복사'; sm.textContent='저절로 복사되지 않는 그림입니다 — 왼쪽 그림을 눌러 연 뒤, 오른쪽 단추로 복사하거나 저장해서 올려 주세요'; nm.appendChild(sm); }
       return;
     }
     const ok=await copyText(body); if(!ok){ b.textContent='복사 안 됨'; c.querySelector('details').open=true; return; } store.set(key,String(Date.now())); paint(); tally(); };
