@@ -13,8 +13,9 @@
       한 글자 장은 인식이 못 하므로 조각 수가 맞으면 늘 순서대로
    4. 앞 0.08초·뒤 0.15초 여유를 두고 44.1kHz 한 채널 mp3로 저장(이름 = 앱 말 SHA-1 앞 16자리), index.json files·used_by 고침
       다른 앱이 먼저 넣은 같은 이름 파일은 덮어쓰지 않고 used_by에 앱만 더함
-   5. --plan의 map: 요청 글 → keys(같은 소리로 저장할 앱 말들). splice가 있으면(먹이 주기) "○○가 ○○을"을 잘라 끝말 덩어리(007-feed-ends.mp3)를 이어 만듦
-   6. --review 폴더에 귀로 확인할 것: 의심되는 줄 모음 · 한 글자를 낱말 속에서(낱말 → 글자 차례로) mp3
+   5. --plan의 map: 요청 글 → keys(같은 소리로 저장할 앱 말들). splice가 있으면(먹이 주기) "잘" 녹음의 "○○가 ○○을"에 "맛있게"·"냠냠" 끝말을 이어 만듦
+      (voice_splice.py, 2026-12-23 — 발음 기호로 자리를 찾아 자르고, 이은 뒤 스스로 재서 깨끗하지 않으면 넣지 않고 '살펴볼 줄'에)
+   6. --review 폴더에 귀로 확인할 것: 의심되는 줄 모음 · 이어 만든 문장 모음 · 한 글자를 낱말 속에서(낱말 → 글자 차례로) mp3
  --no-hear: 음성 인식 없이(faster-whisper를 못 깔 때, 2026-12-05 014) 조각 수가 줄 수와 맞으면 순서대로. 조각이 많으면 0.25초보다
    짧은 조각을 버리지 않고 바로 뒤 조각에 붙임('아빠·아파요'의 '아'처럼 첫 글자가 쉼으로 떨어져 나온 것일 수 있음 — 014 '아파요'→'파요').
    맞지 않는 장은 넣지 않고 알림. 한 장을 두 번 받았으면 첫 녹음을 씀.
@@ -157,6 +158,9 @@ def main():
                 takes.setdefault(key, []).append(os.path.join(r, f))
     if o.only: takes = {k: v for k, v in takes.items() if k in o.only.split(',')}
     print('장', len(takes), ':', ' '.join(sorted(takes)))
+    if any(MAP.get(q, {}).get('splice') for k in takes for q in cards[k]):   # 이어 만들 문장이 있으면 쓰는 것을 먼저 확인(넣다가 멈추지 않게)
+        try: import torch, transformers
+        except ImportError: sys.exit('이어 만들 문장(맛있게·냠냠)이 있어 발음 기호 모델이 필요합니다: pip install torch transformers')
     if o.no_hear: model = None
     else:
       try:
@@ -206,20 +210,18 @@ def main():
         else: wrote.append(h)
         files.add(h); v = ub.setdefault(h, [])
         if o.app not in v: v.append(o.app)
+    splicer, joined = None, []
     for q, (card, ti, s, e) in picked.items():
         x = clip(audio[(card, ti)], s, e); ent = MAP.get(q, {})
         for k in ent.get('keys', [q.replace('-', '')]): put(x, k)
         if ent.get('splice'):   # "○○가 ○○을 잘 먹어요." → "○○가 ○○을" + 끝말 덩어리
-            ends_path = os.path.join(OUT, f'{o.app}-feed-ends.mp3')
-            E = to_f32(ends_path); y = audio[(card, ti)][s:e]; en = env(y, 5); n = len(y)
-            cut = int(n * .5) + int(np.argmin(en[int(n * .5):int(n * .75)])); head = y[:cut]
-            segE = segments(E, 3)   # 잘 먹어요 / 맛있게 먹어요 / 냠냠 먹어요 (시험 2 녹음)
-            rms = lambda z: np.sqrt(np.mean(z[np.abs(z) > .01] ** 2))
+            if splicer is None:
+                from voice_splice import Splicer   # 발음 기호 모델을 씀: pip install torch transformers (처음에 모델을 받음)
+                E = to_f32(os.path.join(OUT, f'{o.app}-feed-ends.mp3')); s2, e2 = segments(E, 3)[2]; splicer = Splicer(OUT, o.app, E[s2:e2])
             for k in ent['splice']:
-                w = '맛있게' if '맛있게' in k else '냠냠'; ii = 1 if w == '맛있게' else 2
-                tail = E[segE[ii][0]:segE[ii][1]] * (rms(head) / rms(E[segE[ii][0]:segE[ii][1]]))
-                f = int(.012 * SR); r = np.linspace(0, 1, f); z = head.copy(); z[-f:] = z[-f:] * (1 - r) + tail[:f] * r
-                put(np.concatenate([np.zeros(int(.08 * SR)), z, tail[f:], np.zeros(int(.15 * SR))]), k)
+                y, note = splicer.make(x, q, k)
+                if y is None: doubt.append((card, k, '이어 만들지 못함(안 넣음): ' + note))
+                else: put(y, k); joined.append(y)
     if not o.dry:
         ix['files'] = sorted(files); json.dump(ix, open(os.path.join(OUT, 'index.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     print(f'{"(보기만) " if o.dry else ""}넣은 소리 {len(set(wrote))} · 다른 앱 소리를 같이 씀 {len(shared)} · 살펴볼 줄 {len(doubt)}')
@@ -229,6 +231,7 @@ def main():
         def seq(items): return np.concatenate([y for it in items for y in (it, gap(.7))]) if items else None
         dq = [clip(audio[(picked[q][0], picked[q][1])], picked[q][2], picked[q][3]) for _, q, _ in doubt if q in picked]
         if dq: save_mp3(seq(dq), os.path.join(o.review, '확인_의심되는말.mp3'))
+        if joined: save_mp3(seq(joined), os.path.join(o.review, '확인_이어만든문장.mp3'))
         words = [q for q in picked if len(norm(q)) > 1 and q.endswith('.') and ' ' not in q]
         parts = []
         for w in words:
