@@ -14,6 +14,7 @@
      index.json의 "fill": 2 = 줄기·채 모양이라 사이로 식판이 비쳐야 하는 음식(고사리·진미채·감자튀김). 적고 --refit 이름
      --pale 44   둘레의 흰 테로 볼 색기(나물처럼 진한 것은 24, 흰 음식이 깎이면 낮춤)
      --film 0    국물이 바닥에 얇게 번지는 너비(김치 4 · 불고기 3 · 나물 1.5)
+     --box 428,62,860,372   그 네모(원본의 왼쪽·위·오른쪽·아래)만 한 조각으로 오림 — 음식이 칸 경계를 넘어 끝이 잘렸을 때. 원본은 다시 보관하지 않음
   python3 tools/meal-food.py --refit          식판이 바뀌었을 때 food/에서 on/을 모두 다시 만듦 (--refit new 아직 안 담은 것만, --refit a,b 그것만)
      여러 장을 이어 넣을 때는 장마다 --later(오리기만) 뒤에 --refit new 한 번
   python3 tools/meal-food.py --look a,b,c,밥,국   식판에 올린 모습 한 장(/tmp/charum-meal.jpg)
@@ -124,7 +125,8 @@ def cut_ai(s, stick=False):
             if max(h, w) > 24 and min(h, w) < 20: k |= N.binary_dilation(l == i, iterations=5) & x
     l, n = N.label(k)
     if not n: raise SystemExit('조각을 못 찾음')
-    z = N.sum(k, l, range(1, n + 1)); k = np.isin(l, 1 + np.nonzero(z > z.max() * .02)[0]); l, n = N.label(~k); z = np.bincount(l.ravel()); k |= (l > 0) & (z[l] < max(60, k.sum() * .0016))                      # 햄버거 깨처럼 잘게 뚫린 것은 메움(도넛 구멍은 둠)
+    z = N.sum(k, l, range(1, n + 1)); k = np.isin(l, 1 + np.nonzero(z > z.max() * .02)[0]); l, n = N.label(~k); z = np.bincount(l.ravel()); v = np.asarray(N.mean(s.max(2) - s.min(2), l, range(n + 1)))
+    k |= (l > 0) & ((z[l] < max(60, k.sum() * .0016)) | ((v[l] > 40) & (z[l] < k.sum() * .02)))   # 햄버거 깨처럼 잘게 뚫린 것, 음식 빛깔인데 뚫린 곳(와플 칸)은 메움(도넛 구멍·사이로 보이는 바탕은 둠)
     al = np.clip((G(k.astype(np.float32), .9) - .22) / .6, 0, 1); inn = N.binary_erosion(k, iterations=2); _, (iy, ix) = N.distance_transform_edt(~inn, return_indices=True); c = s.copy(); c[~inn] = (s[iy, ix] * .75 + s * .25)[~inn]
     return crop(c, al)
 
@@ -241,11 +243,12 @@ def look(keys, idx, out='/tmp/charum-meal.jpg'):
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(); a = ap.add_argument
-    a('src', nargs='?'); a('--cells', default='2x2'); a('--kind', default='side', choices=['side', 'rice', 'soup', 'snack', 'drink']); a('--names', default=''); a('--pale', type=float, default=44); a('--film', type=float, default=0)
+    a('src', nargs='?'); a('--cells', default='2x2'); a('--kind', default='side', choices=['side', 'rice', 'soup', 'snack', 'drink']); a('--names', default=''); a('--pale', type=float, default=44); a('--film', type=float, default=0); a('--box', default='')
     a('--refit', nargs='?', const='all', default=''); a('--later', action='store_true'); a('--look', default=''); q = ap.parse_args(); ip = os.path.join(M, 'index.json'); idx = json.load(open(ip, encoding='utf-8'))
     if q.src:
         im = np.asarray(Image.open(q.src).convert('RGBA')).astype(np.float32); A = im[..., 3] / 255; im = im[..., :3]; clear = A.min() < .1; im, A = unlogo(im, A) if clear else (im, A); chk = not clear and is_checker(im); print('투명 바탕' if clear else '바탕 지우개로 오림' if q.kind != 'soup' and ai(False) else '그려진 바둑판 → 벗겨 냄' if chk else '흰 바탕')
         if clear and q.kind == 'soup': im = im * A[..., None] + 255 * (1 - A[..., None])
+        if q.box: x0, y0, x1, y1 = map(int, q.box.split(',')); im, A = im[y0:y1, x0:x1], A[y0:y1, x0:x1]; q.cells = '1x1'
         cols, rows = map(int, q.cells.split('x')); H, W = im.shape[:2]; names = q.names.split(','); used = []; new = []
         for n, nm in enumerate(names):
             if nm in ('', '-'): continue
@@ -257,9 +260,10 @@ if __name__ == '__main__':
             if kp: e['keep'] = int(kp)
             idx[key] = e; used.append(ko); new.append(key); print(key, ko, o.size)
         if not q.later: all_on(new, idx)
-        d = datetime.date.today(); f = f"{next(x for x in names if '=' in x).split('=')[0]}-{d:%Y%m%d}.webp"; lp = os.path.join(M, 'sheets/list.json'); L = json.load(open(lp, encoding='utf-8'))
-        Image.open(q.src).convert('RGBA' if clear else 'RGB').save(os.path.join(M, 'sheets', f), quality=96, method=3); L = [x for x in L if x['file'] != f] + [{'file': f, 'why': '받은 원본: ' + ' · '.join(used), 'date': str(d), 'until': str(d + datetime.timedelta(days=183)), 'size': [W, H]}]
-        json.dump(L, open(lp, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+        if not q.box:
+            d = datetime.date.today(); f = f"{next(x for x in names if '=' in x).split('=')[0]}-{d:%Y%m%d}.webp"; lp = os.path.join(M, 'sheets/list.json'); L = json.load(open(lp, encoding='utf-8'))
+            Image.open(q.src).convert('RGBA' if clear else 'RGB').save(os.path.join(M, 'sheets', f), quality=96, method=3); L = [x for x in L if x['file'] != f] + [{'file': f, 'why': '받은 원본: ' + ' · '.join(used), 'date': str(d), 'until': str(d + datetime.timedelta(days=183)), 'size': [W, H]}]
+            json.dump(L, open(lp, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     if q.refit:
         k = [k for k, e in idx.items() if e.get('slot') and (q.refit == 'all' or not e.get('on') or not os.path.exists(os.path.join(M, 'on', k + '.webp')) or k in q.refit.split(','))]; all_on(k, idx); print('다시 담음', len(k))
     json.dump(idx, open(ip, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
