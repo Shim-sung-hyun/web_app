@@ -45,7 +45,9 @@
 - 목소리(2026-12-23 선생님: 레다와 견주어 듣고 Azure 선희로): azure-sunhi-0.92, 1,129줄(약 9,600자, 이미 있는 것 12줄). 목록은 앱의 __voiceLines()에서 뽑음 — node 014/tools/learn-check.js --write → voice-lines-learn.json(만들기용)·학습-목소리-목록.txt(읽어 볼 것). 앱은 이 말만 함: 누가는 문장마다 '나'와 두 사람(whoFor), 5단계의 무엇을은 하나(obj5). --write 없이 돌리면 수업·놀이가 하는 말이 모두 목록에 있는지, 목록이 낡았는지 봄. 말을 바꾸면 --write.
   1,129줄 모두 넣음(2026-12-23). 앱은 수업을 시작할 때 그 수업의 말만 먼저 받아 두고(prefetchVoice, 0.4~2.3MB) WebAudio로 틂. 6초 안에 못 받으면 그 수업의 남은 말은 기기 목소리(S.dev), 다음 설정 화면에 알림(sndNote). 설정 소리: 차름 목소리(sun, 기본)·기기(device)·끄기(0), 예전에 저장된 'dev'는 sun으로 바뀜.
   말을 바꾸면: --write → voice-maker.html?app=014-01(없는 것만 만듦) → tools/voice-add.py 받은.zip. learn-check가 소리 없는 말을 알려 줌.
-- 다음: 선생님 기기 시험 → 설명서(next-word_guide.html은 옛 판 내용이라 새로 써야 함)·캡처·게시판 글.
+- 설치(2026-12-23): installApp 넣음(아이콘 media/brand/icons/014-01*.png, tools/app-install.js 014-01). 서버에 014/server-loader-1.html을 study/014/next-word.html로 올려야 설치 단추가 나옴(선생님이 할 일).
+- 목소리는 선생님이 들어 보고 모두 괜찮다고 함(2026-12-23).
+- 다음: 이름 정하기(지금 '가칭') → 공개할 편 정하기(BETA=false·OPEN_BOOKS, 앞서 정한 대로 하나씩) → 선생님 기기 시험 → 설명서(next-word_guide.html은 옛 판 내용이라 새로 써야 함)·캡처·게시판 글.
 - 말길 원본은 014/board-src.html로 옮김(2026-12-11). 아래 옛 기록에서 '원본 next-word.html'·'학습 판 A·B·관문'은 이제 board-src.html 이야기다(학습 모드 칸이 남아 있으나 쓰지 않음).
 
 ■ 내 말판 순환판(2026-12-04 선생님 표 → 014/순환식-판-정리.md, 원본 next-word.html의 CYH·CY·CY_FIX, 동작은 cy* 함수 — APP='use'일 때만)
