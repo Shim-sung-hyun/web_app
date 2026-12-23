@@ -12,6 +12,7 @@
      막대: 꼬치 손잡이가 잘려 나가면 맨 뒤에 1(이름:번짐:종류:모양:막대 → 회오리감자:::2:1)
      투명 바탕이면 오른쪽 아래 제미나이 반짝이 로고를 거꾸로 셈해 저절로 지움
      index.json의 "fill": 2 = 줄기·채 모양이라 사이로 식판이 비쳐야 하는 음식(고사리·진미채·감자튀김). 적고 --refit 이름
+     index.json의 "small": .66 = 음료를 우유보다 작게(100ml 종이팩). 적고 --refit 이름
      --pale 44   둘레의 흰 테로 볼 색기(나물처럼 진한 것은 24, 흰 음식이 깎이면 낮춤)
      --film 0    국물이 바닥에 얇게 번지는 너비(김치 4 · 불고기 3 · 나물 1.5)
      --box 428,62,860,372   그 네모(원본의 왼쪽·위·오른쪽·아래)만 한 조각으로 오림 — 음식이 칸 경계를 넘어 끝이 잘렸을 때. 원본은 다시 보관하지 않음
@@ -224,7 +225,7 @@ def on_tray(key, e):
     def save(d, o): os.makedirs(os.path.join(M, d), exist_ok=True); o.save(os.path.join(M, d, key + '.webp'), quality=92, method=6); e[d] = f'{d}/{key}.webp'
     if k == 'soup': save('on', in_bowl(im))
     elif k == 'snack': b = T('plate'); save('on', place(im, (b.width / S, b.height / S), (166, 138), b))
-    elif k == 'drink': save('on', place(im, (172, 236), (128, 192)))
+    elif k == 'drink': z = e.get('small', 1); save('on', place(im, (172, 236), (128 * z, 192 * z)))
     elif k == 'rice': x, y, w, h, r = SLOT[k][0]; save('on', fit(im, w, h, r, 15, rough=.32, touch=.72, film=film, hold=kp > 1, fill=fg, give=gv))
     else:
         x, y, w, h, r = SLOT[k][0]; save('on', fit(im, w, h, r, 14, film=film, hold=kp > 1, fill=fg, give=gv)); b = T('plate' if kp else 'dish'); f = fit(im, 198, 170, 40, 15, wall=.5, hold=True, give=gv) if kp else fit(im, 196, 196, 98, 17, film=film, fill=fg); b.alpha_composite(f, ((b.width - f.width) // 2, (b.height - f.height) // 2)); save('dish', b)
