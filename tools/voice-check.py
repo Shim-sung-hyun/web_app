@@ -7,7 +7,7 @@
   python3 tools/voice-check.py --say "문장"        표준 발음만 보기
 
 하는 일: 소리를 발음 기호로 옮기는 모델 둘(HF, Apache-2.0)에게 '표준 꼴'과 '규칙 하나를 어긴 꼴' 가운데 어느 쪽이 더 맞는지 묻고,
- 둘 다 어긴 꼴이라 하면 [틀림], 하나만 뚜렷하면 [귀로]. 된소리는 막힌 시간(ms)도 잼 — 예사소리 15~35ms, 된소리 55~80ms.
+ 둘 다 어긴 꼴이라 하면 [틀림], 하나만 뚜렷하면 [귀로]. 빠진 음절과 글에 없는데 붙은 소리도 봄(잘라 붙인 소리는 둘 다 볼 것). 된소리는 막힌 시간(ms)도 잼 — 예사소리 15~35ms, 된소리 55~80ms.
 모델 하나만 믿지 말 것: 1번은 '물질·물병'처럼 글자가 예사소리인 낱말을 늘 예사소리로 듣는 버릇이 있음.
 못 재는 것: 억양, 긴소리, 빠르기, 말투. 마지막은 선생님 귀로(media/voice/listen.html).
 준비: pip install torch transformers soundfile (모델 1.2GB 둘은 처음에 저절로 받음, huggingface.co)"""
@@ -19,7 +19,7 @@ from voice_pron import *
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); VOICE = os.path.join(ROOT, 'media/voice')
 MODELS = ['slplab/wav2vec2-xls-r-300m_phone-mfa_korean', 'mouthfool/wav2vec2-large-lv60-korean-phone']
 SW = {'GG': 'G', 'DD': 'D', 'BB': 'B', 'JJ': 'J', 'SS': 'S'}; US = {v: k for k, v in SW.items()}
-BLANK = 42; _M = {}
+BLANK = 42; _M = {}; VOWEL = set(VO.values()); SOUND = VOWEL | set(ON.values()) | set(CD.values())
 
 def wav(p):
     b = subprocess.run(['ffmpeg', '-v', 'error', '-i', p, '-ac', '1', '-ar', '16000', '-f', 'f32le', '-'], capture_output=True).stdout
@@ -75,6 +75,15 @@ def norm(p):
     ok = {'k': ('GG', 'Kh'), 't': ('DD', 'Th', 'JJ', 'CHh', 'SS', 'GG', 'BB'), 'p': ('BB', 'Ph')}
     return [x for x, n in zip(o, o[1:] + ['']) if not (x in ok and n in ok[x])]
 
+def extra(lp, v, s):
+    """표준 꼴에 없는데 들린 소리: {표준 기호 자리: (음절 번호 어림, 들린 기호들)}. 말끝 숨소리(ㅎ+홀소리)는 뺌"""
+    import difflib
+    I = {n: a for a, n in v.items()}; a = lp.argmax(1); h = norm([I.get(int(x), '|') for i, x in enumerate(a) if x != BLANK and (not i or a[i - 1] != x) and I.get(int(x), '|') in SOUND]); s = norm(s); o = {}
+    for _, i1, i2, j1, j2 in difflib.SequenceMatcher(None, s, h, autojunk=False).get_opcodes():
+        z = h[j1:j2]
+        if len(z) - (i2 - i1) >= 2 and not (z[0] == 'H' and len(z) == 2): o[i1] = (sum(x in VOWEL for x in s[:i1]), z)
+    return o
+
 def wrongs(text, std):
     """표준 꼴에서 규칙 하나를 어긴 꼴들: [(음절 번호, 무엇, 기호 열, 기호 자리)]"""
     O = [dec(c) for c in text]; S = [dec(c) for c in std]; ph = phones(S); s = [a for a, _ in ph]; o = []
@@ -113,13 +122,18 @@ def wrongs(text, std):
 def check(job):
     path, text = job; x = wav(path); t = re.sub('[^가-힣]', '', unfix(text))
     if len(x) < 8000 or not t: return dict(path=path, text=text, bad=[])
-    lp, v = emit(x, MODELS[0]); vs = {h: [a for a, _ in p] for h, p in variants(text)[0].items()}; L = score(lp, v, list(vs.values()))
+    lp, v = emit(x, MODELS[0]); more = []; vs = {h: [a for a, _ in p] for h, p in variants(text)[0].items()}; L = score(lp, v, list(vs.values()))
     std = list(vs)[int(np.argmax(L))]; s = vs[std]
     if len(std) != len(t): return dict(path=path, text=text, std=std, bad=[])
+    g = extra(lp, v, s)   # 글에 없는 소리(앞뒤 말이 딸려 온 것) — 짧아서 한 모델만 들어도 [귀로], 둘 다 들으면 [틀림]
+    if g:
+        lp2, v2 = emit(x, MODELS[1]); g2 = extra(lp2, v2, s)
+        for k, (i, z) in g.items():
+            more.append(dict(at=t[max(0, i - 2):i] or '첫머리', std=' '.join(z), kind='글에 없는 소리가 붙음', a=len(z), b=len(g2[k][1]) if k in g2 else 0, ms=None, sure=k in g2))
     W = wrongs(t, std)
-    if not W: return dict(path=path, text=text, std=std, bad=[])
+    if not W: return dict(path=path, text=text, std=std, bad=more)
     q = [s] + [w[2] for w in W]; A = score(lp, v, q); lp2, v2 = emit(x, MODELS[1]) if max(A[1:]) - A[0] > 0 else (None, None)
-    if lp2 is None: return dict(path=path, text=text, std=std, bad=[])
+    if lp2 is None: return dict(path=path, text=text, std=std, bad=more)
     B = score(lp2, v2, q); al = None; bad = {}
     for (i, kind, _, at), a, b in zip(W, A[1:], B[1:]):
         a, b = a - A[0], b - B[0]
@@ -131,7 +145,7 @@ def check(job):
         if kind == '예사소리를 된소리로' and ms is not None and ms > 120: continue   # 쉼을 막힘으로 잘못 본 것
         r = dict(at=t[max(0, i - 1):i + 2], std=std[max(0, i - 1):i + 2], kind=kind, a=round(a, 1), b=round(b, 1), ms=ms, sure=sure)
         if i not in bad or min(a, b) > min(bad[i]['a'], bad[i]['b']): bad[i] = r
-    return dict(path=path, text=text, std=std, bad=list(bad.values()))
+    return dict(path=path, text=text, std=std, bad=more + list(bad.values()))
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
