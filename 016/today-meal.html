@@ -677,7 +677,7 @@ const Meal = (() => {
   const ONE = new Set(['gimbap','friedrice','bibimbap','curry','jajangmyeon','spaghetti','jumeokbap','kimchirice','omurice','mayo-deopbap','bulgogi-deopbap']);   /* 밥 대신 먹는 한 그릇 */
   const BOWL = new Set(['janchiguksu','hobakjuk','yachaejuk','cream-soup','patjuk','udong','jjamppong','ramen','ssalguksu','kalguksu']);   /* 국이 따로 있으면 식판 옆에 두는 면·죽 */
   const KIM = ['kimchi','kkakdugi','chonggak','yeolmu','baekkimchi','-흰김치','pakimchi','bokkeum-kimchi','buchu-geotjeori','sangchu-geotjeori'];   /* 김치 자리에 놓는 차례 */
-  const APART = ['spaghetti','jajangmyeon','gimbap','friedrice','curry','bibimbap','jjolmyeon','bibimguksu','tteokbokki','mandu','donkatsu','tangsuyuk','fried-chicken','dakgangjeong','gamja-twigim','modum-twigim','matang','corn-cheese','sundae','buchimgae','sausage','sangchu','yangbaechu','mussam','danmuji','pickle'];   /* 반찬이 넘칠 때 따로 담는 차례 */
+  const APART = ['gim','gimjaban','sangchu','yangbaechu','mussam','-쌈','danmuji','pickle','spaghetti','jajangmyeon','gimbap','friedrice','curry','bibimbap','jjolmyeon','bibimguksu','tteokbokki','mandu','donkatsu','tangsuyuk','fried-chicken','dakgangjeong','gamja-twigim','modum-twigim','matang','corn-cheese','sundae','buchimgae','sausage'];   /* 반찬이 세 칸을 넘을 때 식판 밖에 따로 담는 차례 — 김·쌈·단무지처럼 곁들이는 것부터 */
   /* 이름 끝에서 크게 보일 말(앞말은 작게) */
   const HEAD = /^(.+?)[&·,\s]*((?:잡곡|비빔|볶음|주먹|덮|김|초|콩나물|흑미)?밥|카레라이스|(?:미역|된장|콩나물|뭇|무|떡|만둣|만두|어묵|김치|김칫|장|북엇|북어|배추|시금치)국|(?:김치|된장|순두부|부대|고추장|비지|청국장)찌개|육개장|(?:갈비|설렁|삼계|감자|매운|곰|해물)탕|칼국수|쌀국수|국수|우동|스파게티|파스타|떡볶이|잡채|불고기|떡갈비|(?:함박)?스테이크|돈가스|돈까스|닭갈비|찜닭|닭강정|탕수육|치킨|(?:계란|달걀)(?:말이|찜)|(?:두부|감자|메추리알|장|연근|우엉)조림|(?:멸치|어묵|제육|오징어|감자|진미채)볶음|나물(?:무침)?|김치|깍두기|겉절이|샐러드|만두|피자|케이크|케익|요구르트|요거트|우유|주스|쥬스|아이스크림)$/;
   function clean(x) {
@@ -718,7 +718,7 @@ const Meal = (() => {
     if (kim) { P.side[2] = kim; side = side.filter(d => d !== kim); }
     const room = kim ? 2 : 3, apart = [];
     while (side.length > room) {
-      let d = null; for (const k of APART) { d = side.find(s => s.pic === k); if (d) break; }
+      let d = null; for (const k of APART) { d = side.find(s => s.kind === k); if (d) break; }
       d = d || side[side.length - 1]; side = side.filter(s => s !== d); apart.push(d);
     }
     side.forEach((d, i) => { P.side[i] = d; });
