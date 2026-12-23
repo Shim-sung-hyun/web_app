@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """목소리 넣기 — media/voice/voice-maker.html 에서 받은 zip을 소리 모음에 넣는다.
 
-    python3 tools/voice-add.py 받은파일.zip            # 넣기
+    python3 tools/voice-add.py 받은파일.zip            # 넣기(나눠 받은 zip은 여러 개를 한 번에 적음)
     python3 tools/voice-add.py 받은파일.zip --dry      # 무엇을 넣을지 보기만
 
 하는 일
@@ -126,7 +126,11 @@ def main():
     args = [a for a in args if not a.startswith('--')]
     if not args:
         print(__doc__); return 1
-    z = zipfile.ZipFile(args[0])
+    return max(add_zip(p, pack, dry) for p in args)
+
+
+def add_zip(path, pack, dry):
+    z = zipfile.ZipFile(path)
     meta = json.loads(z.read('voice-meta.json'))
     pack = pack or meta['pack']
     if (meta.get('service') == 'azure') != pack.startswith('azure-'):
@@ -137,21 +141,29 @@ def main():
     idx = os.path.join(d, 'index.json')
     if not os.path.exists(idx):
         open(idx, 'w', encoding='utf-8').write('{\n"voice": "%s",\n"files": [\n],\n"used_by": {\n}\n}\n' % meta.get('voice', ''))
-    done = []
+    done = []; todo = []
     for L in meta['lines']:
         t, h = L['t'], L['h']
         if ' = ' in t:   # 옛 목소리 도구(읽는 법 기능 전)로 '문장 = 읽는 법' 줄을 통째로 읽은 것 — 넣지 않음
             print('읽는 법 줄이 통째로 들어 있어 건너뜀(목소리 도구를 새로고침해 다시 만들기):', t); continue
         if sha16(t) != h:
             print('이름이 맞지 않아 건너뜀:', t); continue
-        x = wav_to_f32(z.read(h + '.wav'))
-        if L.get('oneSyl'):
+        todo.append((t, h, z.read(h + '.wav'), L.get('oneSyl')))
+    def one(q):
+        t, h, data, syl = q
+        x = wav_to_f32(data)
+        if syl:
             x = last_phrase(x)
         x = trim_tail(x)
-        print(('(보기만) ' if dry else '') + '%s  %.2f초  %s' % (h, len(x) / 24000, t))
         if not dry:
             to_mp3(x, os.path.join(d, h + '.mp3'))
-            done.append(h)
+        return t, h, len(x) / 24000
+    from multiprocessing.dummy import Pool   # 소리 바꾸기는 ffmpeg가 하므로 나눠서 한꺼번에
+    with Pool(os.cpu_count() or 2) as pl:
+        for t, h, sec in pl.imap(one, todo):
+            print(('(보기만) ' if dry else '') + '%s  %.2f초  %s' % (h, sec, t))
+            if not dry:
+                done.append(h)
     if done:
         add_to_index(idx, done, app)
         add_texts({L['h']: L['t'] for L in meta['lines'] if L['h'] in done})

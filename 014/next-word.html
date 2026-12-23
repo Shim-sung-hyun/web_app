@@ -242,7 +242,7 @@ body.admin #cover{display:block}
   <div class="card">
     <h2><i>7</i>소리</h2>
     <div class="opts" id="sndRow"></div>
-    <p class="note">지금은 이 기기에 들어 있는 목소리로 말합니다.</p>
+    <p class="note" id="sndNote"></p>
   </div>
   <div class="startWrap"><button id="startBtn">시작</button></div>
 </div>
@@ -864,7 +864,8 @@ const joO = w => hasB(w) ? '을' : '를';
 
 /* ── 저장 ── */
 const OPT_KEY = 'nextword2.opt', LOG_KEY = 'nextword2.log';
-const opt = Object.assign({ stu:'', book:1, lv:1, grp:'am', face:'both', how:'mix', part:'0', rep:'2', show:'1', play:'copy', snd:'dev' }, RecordKit.json(OPT_KEY, {}));
+const opt = Object.assign({ stu:'', book:1, lv:1, grp:'am', face:'both', how:'mix', part:'0', rep:'2', show:'1', play:'copy', snd:'sun' }, RecordKit.json(OPT_KEY, {}));
+if (opt.snd === 'dev') opt.snd = 'sun';   /* 미리 만든 목소리가 없던 때의 기본값 */
 const saveOpt = () => RecordKit.save(OPT_KEY, opt);
 let LOG = RecordKit.json(LOG_KEY, []);
 { const n = LOG.length; LOG = Roster.purge(LOG, r => r.s); if (LOG.length !== n) RecordKit.save(LOG_KEY, LOG); }
@@ -882,13 +883,42 @@ function clearTimers() { S.timers.forEach(clearTimeout); S.timers = []; }
 let koVoice = null, vgen = 0;
 function pickVoice() { if (!koVoice && window.VoiceKit) koVoice = VoiceKit.pickKoVoice(); }
 if (window.speechSynthesis) speechSynthesis.onvoiceschanged = () => { if (!koVoice) pickVoice(); };   /* 한 번 고른 목소리는 수업 중에 바꾸지 않음(목록이 다시 오면 다른 목소리로 바뀌던 것, 2026-12-19) */
+/* 미리 만든 목소리(2026-12-23, Azure 선희): 문장을 통째로 읽은 파일. 수업을 시작할 때 그 수업의 말을 받아 둠.
+   못 받는 말이 하나라도 있으면 그 수업의 남은 말은 모두 기기 목소리로(한 수업에 섞지 않음) */
+const VBASE = 'https://shim-sung-hyun.github.io/web_app/media/voice/azure-sunhi-0.92/';
+const clips = new Map(); let actx = null, src = null, sndNote = '';
+function getCtx() { if (!actx) { const C = window.AudioContext || window.webkitAudioContext; if (C) actx = new C(); } if (actx && actx.state !== 'running') { const q = actx.resume(); if (q && q.catch) q.catch(() => {}); } return actx; }
+['pointerdown', 'pointerup'].forEach(e => document.addEventListener(e, () => { if (opt.snd === 'sun') getCtx(); }, true));   /* 소리는 화면을 누른 뒤에만 나는 기기 대비 */
+function getClip(t) {
+  t = dot(t);
+  if (!clips.has(t)) {
+    const q = (async () => {
+      const h = await VoiceKit.sha16(t), c = getCtx(); if (!c) throw new Error('audio');
+      let a; for (let n = 0; ; n++) { try { const res = await fetch(VBASE + h + '.mp3'); if (!res.ok) throw new Error(res.status); a = await res.arrayBuffer(); break; } catch (e) { if (n) throw e; await new Promise(k => setTimeout(k, 400)); } }
+      const buf = await new Promise((ok, no) => { const d = c.decodeAudioData(a, ok, no); if (d && d.then) d.then(ok, no); });
+      const x = buf.getChannelData(0); let i = 0; while (i < x.length && Math.abs(x[i]) < .012) i++;
+      return { buf, at: i < x.length ? Math.max(0, i / buf.sampleRate - .05) : 0 };   /* 앞의 빈 시간은 건너뜀 */
+    })();
+    q.catch(() => clips.delete(t)); clips.set(t, q);
+  }
+  return clips.get(t);
+}
+/* 이 수업에서 할 말을 미리 받음 — 안내 말·낱말 카드·이 수업 서술어의 문장 */
+function prefetchVoice() {
+  S.dev = opt.snd !== 'sun'; if (S.dev || opt.snd === '0') return;
+  sndNote = '';
+  const lv = +opt.lv, P = lessonP(), run = S.run, own = P.flatMap(p => { const L = predLines(p); return (lv >= 3 ? L.obj.concat(L.sent) : []).concat(lv === 5 ? L.when.concat(L.mim) : []); });
+  const L = [...new Set([FIXED.slice(0, 11), P.map(p => p.hae), own, lv === 5 ? P.flatMap(p => [p.past, p.will, p.mim].filter(Boolean)) : [], lv >= 3 ? WHO.map(w => w.w).concat(Object.values(THING)) : [], Object.values(PRED).filter(p => p.b == opt.book).map(p => p.hae), FIXED.slice(11)].flat().map(dot))];
+  const next = () => { if (run !== S.run || S.dev || !L.length) return; getClip(L.shift()).then(next, next); };
+  for (let i = 0; i < 6; i++) next();
+}
 /* say(말 또는 [말, 말…], 끝나면) — 여러 마디는 0.3초씩 쉬며 차례로 */
 function say(text, done) {
   const list = Array.isArray(text) ? text : [text];
   hush();
   const run = S.run, gen = vgen;
   const fin = () => { if (run === S.run && gen === vgen && !S.admin && done) done(); };
-  if (opt.snd === '0' || !window.speechSynthesis) { later(fin, 600 + list.join('').length * 120); return; }
+  if (opt.snd === '0' || (S.dev && !window.speechSynthesis)) { later(fin, 600 + list.join('').length * 120); return; }
   const one = i => {
     if (run !== S.run || gen !== vgen || S.admin) return;
     if (i >= list.length) { fin(); return; }
@@ -898,7 +928,18 @@ function say(text, done) {
 }
 function sayOne(t, next) {
   const run = S.run, gen = vgen;
-  let ended = false; const end = () => { if (ended || run !== S.run || gen !== vgen) return; ended = true; next(); };
+  let ended = false; const live = () => run === S.run && gen === vgen && !S.admin, end = () => { if (ended || run !== S.run || gen !== vgen) return; ended = true; next(); };
+  if (!S.dev) {
+    const late = new Promise((ok, no) => setTimeout(() => no(new Error('late')), 6000));
+    Promise.race([getClip(t), late]).then(k => {
+      if (!live()) return;
+      const c = getCtx(), x = c.createBufferSource(); x.buffer = k.buf; x.connect(c.destination);
+      x.onended = () => { if (src === x) src = null; end(); };
+      src = x; x.start(0, k.at); later(end, (k.buf.duration - k.at) * 1000 + 900);   /* 끝 알림이 오지 않는 기기 대비 */
+    }).catch(() => { if (!live()) return; S.dev = true; sndNote = '지난 수업은 목소리를 받지 못해 기기 목소리로 했습니다. 인터넷 연결을 확인해 주세요.'; if (window.speechSynthesis) sayOne(t, next); else later(end, 600 + t.length * 120); });
+    return;
+  }
+  if (!window.speechSynthesis) { later(end, 600 + t.length * 120); return; }
   later(end, 2500 + t.length * 300);   /* 끝 알림이 오지 않는 기기 대비 */
   pickVoice();
   const u = new SpeechSynthesisUtterance(t);
@@ -906,7 +947,7 @@ function sayOne(t, next) {
   u.onend = end; u.onerror = end;
   speechSynthesis.speak(u);
 }
-function hush() { vgen++; if (window.speechSynthesis) speechSynthesis.cancel(); }
+function hush() { vgen++; if (src) { const x = src; src = null; x.onended = null; try { x.stop(); } catch (e) {} } if (window.speechSynthesis) speechSynthesis.cancel(); }
 
 /* 전자칠판: 떼거나 pointercancel이어도 60px 안이면 누름 */
 function onTap(el, fn) {
@@ -976,7 +1017,8 @@ function renderSetup() {
   const pr = $('#playRow'); pr.innerHTML = '';
   Object.keys(PLAYS).forEach(p => optBtn(pr, PLAYS[p][0], PLAYS[p][1], opt.play === p, () => { opt.play = p; saveOpt(); renderSetup(); }, p === 'sort' && opt.lv < 3));
   const sn = $('#sndRow'); sn.innerHTML = '';
-  [['dev', '기기 목소리'], ['0', '끄기']].forEach(([v, a]) => optBtn(sn, a, '', opt.snd === v, () => { opt.snd = v; saveOpt(); renderSetup(); }));
+  [['sun', '차름 목소리', '미리 만들어 둔 또렷한 목소리'], ['device', '기기 목소리', '인터넷이 느릴 때'], ['0', '끄기', '']].forEach(([v, a, b]) => optBtn(sn, a, b, opt.snd === v, () => { opt.snd = v; saveOpt(); renderSetup(); }));
+  $('#sndNote').textContent = sndNote; $('#sndNote').hidden = !sndNote;
 }
 const grpOk = g => !!grps()[g] && predsOf(opt.book, g, +opt.lv).length >= 3;   /* 한 묶음에 말이 셋은 있어야 고르기가 됨 */
 function fixOpt() {
@@ -1057,6 +1099,7 @@ function preload(list) { list.forEach(s => { const i = new Image(); i.src = M + 
 function newLesson() {
   S.run++; clearTimers(); hush();
   S.items = buildItems(shuffle(lessonPreds()), +opt.lv);
+  prefetchVoice();
   S.k = 0; S.made = []; S.seat = {}; S.stat = { n:0, ok:0, help:0, w:[] };
   preload(S.items.map(look).flatMap(p => [pimg(p)].concat(pframes(p))).concat(S.items.filter(x => x.obj).map(x => x.obj.img), WHO.map(w => w.img)));
   S.step = opt.show === '1' ? () => showWord(0) : () => ask();
@@ -1569,24 +1612,26 @@ AdminButton.hold({ isOpen: () => S.admin, canOpen: () => !document.body.classLis
 
 fixOpt(); renderSetup();
 /* 제작자용: 이 앱이 하는 말 모두(나중에 목소리 묶음을 만들 때) — 콘솔에서 __voiceLines() */
+const FIXED = ['보고 들어요.', '그림을 찾아요.', '무엇을 해요?', '어때요?', '듣고 만들어요.', '그림을 보고 만들어요.', '한 번 더 해 봐요.', '같이 해 봐요.', '알맞은 말을 골라요.', '모아 봐요.', '다 했어요.', '그림처럼 해 봐요.', '어떻게 할까요?', '뽑기를 눌러 봐요.', '어디에 넣을까요?'];
+function predLines(p) {   /* 한 서술어로 나오는 말 모두 */
+  const O = p.obj ? drawnObj(p).map(thing) : [null], R = { word: [p.hae, p.past, p.will, p.mim, p.w].filter(Boolean), obj: p.obj ? O.map(o => obj(o.w) + ' ' + p.hae) : [], sent: [], when: [], mim: [] };
+  if (p.lone || p.tr) return R;
+  const it = { p, who: p.ts ? thing(p.ts) : WHO[0], obj: p.obj && obj5(p) };
+  R.sent = O.flatMap(o => (p.ts ? [thing(p.ts)] : whoFor(p, o)).map(who => sentence({ p, who, obj: o }, 4)));
+  if (!p.nowhen) R.when = whens(p).map(when => sentence(Object.assign({ type: 'when', when }, it), 5));
+  if (p.mim) R.mim = [howAsk(p), sentence(Object.assign({ type: 'mim' }, it), 5)];
+  return R;
+}
 window.__voiceLines = () => {
   const out = [], seen = new Set(), add = (g, ...L) => L.flat().forEach(t => { t = dot(t); if (!seen.has(t)) { seen.add(t); (out.find(x => x[0] === g) || out[out.push([g, []]) - 1])[1].push(t); } });
-  add('안내 말', ['보고 들어요.', '그림을 찾아요.', '무엇을 해요?', '어때요?', '듣고 만들어요.', '그림을 보고 만들어요.', '한 번 더 해 봐요.', '같이 해 봐요.', '알맞은 말을 골라요.', '모아 봐요.', '다 했어요.', '그림처럼 해 봐요.', '어떻게 할까요?', '뽑기를 눌러 봐요.', '어디에 넣을까요?'],
-    Object.keys(FORM), Object.values(BIN).flatMap(b => [b[2], b[2] + '이에요']));
+  add('안내 말', FIXED, Object.keys(FORM), Object.values(BIN).flatMap(b => [b[2], b[2] + '이에요']));
   add('누가·무엇', WHO.map(w => w.w), Object.values(THING));
   Object.keys(BOOKS).forEach(b => {
-    const L = Object.values(PRED).filter(p => p.b == b), g = b + '편 ' + BOOKS[b];
-    add(g + ' — 낱말', L.flatMap(p => [p.hae, p.past, p.will, p.mim, p.w].filter(Boolean)));
-    L.forEach(p => {
-      const O = p.obj ? drawnObj(p).map(thing) : [null];
-      if (p.obj) add(g + ' — 문장', O.map(o => obj(o.w) + ' ' + p.hae));
-      if (!p.lone && !p.tr) {
-        O.forEach(o => add(g + ' — 문장', (p.ts ? [thing(p.ts)] : whoFor(p, o)).map(who => sentence({ p, who, obj: o }, 4))));
-        const it = { p, who: p.ts ? thing(p.ts) : WHO[0], obj: p.obj && obj5(p) };
-        if (!p.nowhen) add(g + ' — 어제·오늘·이따가', whens(p).map(when => sentence(Object.assign({ type: 'when', when }, it), 5)));
-        if (p.mim) add(g + ' — 꾸미는 말', howAsk(p), sentence(Object.assign({ type: 'mim' }, it), 5));
-      }
-    });
+    const L = Object.values(PRED).filter(p => p.b == b).map(predLines), g = b + '편 ' + BOOKS[b];
+    add(g + ' — 낱말', L.flatMap(x => x.word));
+    add(g + ' — 문장', L.flatMap(x => x.obj.concat(x.sent)));
+    add(g + ' — 어제·오늘·이따가', L.flatMap(x => x.when));
+    add(g + ' — 꾸미는 말', L.flatMap(x => x.mim));
   });
   return out;
 };
