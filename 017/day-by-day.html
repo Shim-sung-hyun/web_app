@@ -152,7 +152,7 @@ s{text-decoration:none}i,em{font-style:normal}
 .pick.hint{outline:5px solid var(--math);outline-offset:4px}
 #fly{position:fixed;z-index:60;transform-origin:0 0;transition:transform .6s cubic-bezier(.3,.1,.3,1);pointer-events:none}
 .act .c,.act .d{touch-action:none}
-.act .c,.act .d,.act .pick,.act .stage{cursor:pointer}
+.act .c,.act .d,.act .pick,.act .stage{cursor:pointer}.act .sh,.act .sh div.d{cursor:default}
 .act .c>*,.act .d>*{transition:opacity .4s}
 .dim .c:not(.lane)>*,.dim .d:not(.lane)>*{opacity:.22}
 .strip .hint,.cg .hint{box-shadow:inset 0 0 0 5px var(--math)}
@@ -218,36 +218,71 @@ body.admin #cbar{visibility:hidden}
 .cls .strip .yst.nw .w,.cls .strip .tmr.nw .w,.cls .strip:not(.wait) .yst.nn .n,.cls .strip:not(.wait) .tmr.nn .n{background:rgba(255,255,255,.7)}
 .cls .strip .nn .m1,.cls .strip .nn .ev{visibility:hidden}
 .cls .strip .nw .n{color:var(--ink)}                                                         /* 요일을 물을 때 빨강·파랑이 알려 주지 않게 */
-.cls .strip .c{transition:transform .35s cubic-bezier(.3,1.4,.5,1),box-shadow .35s;background:var(--paper)}
+.cls .strip .evon .nn .ev,.cls .strip.evon .nn .ev{visibility:visible}
+.cls .strip .c{transition:transform .35s cubic-bezier(.3,1.4,.5,1),box-shadow .35s,background-color .5s;background:var(--paper)}
 .cls .strip .c.yst{background:var(--cool)}.cls .strip .c.tmr{background:var(--warm)}
-.cls .strip .c.up{transform:scale(1.24);z-index:6;border-radius:3px;box-shadow:0 2px 4px rgba(28,42,44,.3),0 14px 30px rgba(28,42,44,.3)}
-.cal.roll{--ch:min(calc((var(--vh) - 98px - var(--hh) - 46px)/var(--rows,7)),150px);--nf:min(calc(var(--ch)*.46),calc(var(--cw)*.4),54px)}
-.roll .cg{position:relative}
-.roll .k{font-size:clamp(13px,calc(var(--ch)*.2),24px)}
-.roll .n{transition:transform .35s cubic-bezier(.3,1.4,.5,1)}
-.roll .hit{z-index:4}.roll .hit .n{transform:scale(1.32)}.roll .hit .n.up{transform:translateY(-20%) scale(1.12)}
-.roll .h{transition:background-color .12s,color .12s}
-.roll .h.scan{background:var(--pen);color:#fff;font-weight:700}
+.cls .stage{position:relative;z-index:2}
+.cls .strip .c.up{transform:scale(1.17);z-index:8;border-radius:3px;box-shadow:0 2px 4px rgba(28,42,44,.3),0 14px 30px rgba(28,42,44,.3)}
+/* 이름표: 어제·다음 주·지난달·2주 후처럼 오늘에 따라 옮겨 붙이는 이름은 종이쪽지로, 23일·셋째 주·12월처럼 달력에 적힌 이름은 찍힌 글자 그대로 */
+.cls .step{--tf:clamp(17px,2vw,37px)}
+.tg{display:inline-flex;align-items:center;justify-content:center;height:1.96em;padding:0 .74em;font-size:var(--tf);font-weight:700;line-height:1;white-space:nowrap;color:var(--ink);background:var(--paper);border-radius:2px;box-shadow:0 1px 2px rgba(28,42,44,.36),0 3px 7px rgba(28,42,44,.16);transform:rotate(var(--r,.5deg));touch-action:none;cursor:pointer}
+.tg.cool{background:var(--cool);color:var(--coolT);--r:-.8deg}.tg.warm{background:var(--warm);color:var(--warmT);--r:-.4deg}
+.tray{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:clamp(10px,1.3vw,24px);min-height:calc(var(--tf)*1.96)}
+.tray .tg{transition:transform .2s,box-shadow .2s}
+.tray .tg.held{transform:translateY(-7px) scale(1.08);box-shadow:0 2px 3px rgba(28,42,44,.32),0 12px 20px rgba(28,42,44,.26)}
+.tray .tg.drag{transition:none;position:relative;z-index:30}
+.tray .tg.gone{background:none;box-shadow:inset 0 0 0 1.5px #90a4a3;font-weight:500;transform:none}.tray .tg.gone.held{background:#2c4a4c;color:#fff;box-shadow:none;font-weight:700}
+.low{width:100%;display:flex;flex-direction:column;align-items:center;gap:clamp(8px,1.8vh,20px)}
+.chips .evb{color:var(--pen);padding:0 .6em}
+.cls .strip .nr{left:-30%;right:-30%;bottom:calc(100% - .55em);width:max-content;margin:0 auto;font-size:var(--tf);font-weight:700;line-height:1;z-index:7}
+.cls .strip .yst .nr,.cls .months .yst .nr{background:var(--cool);--r:-.8deg}.cls .strip .tmr .nr,.cls .months .tmr .nr{background:var(--warm);--r:-.4deg}
+.cls .strip .nt .nr{visibility:hidden}
+/* 달력 판: 왼쪽은 달력에 적힌 이름(몇 월·몇째 주), 오른쪽 가장자리는 이름표 자리 */
+.cls .desk{--tf:clamp(15px,1.8vw,33px);--tw:calc(var(--tf)*4.6);--W:min(55vw,1120px);gap:clamp(14px,2.4vw,46px)}
+.cls .desk .stage{padding-right:var(--tw)}
+.cls .desk .ask{font-size:clamp(26px,3.25vw,58px)}
+.cls .desk .sh{--ci:clamp(6px,1.1vw,22px);--gut:clamp(40px,4.9vw,90px);--th:0px;--cw:calc((var(--W) - 2*var(--ci) - var(--gut))/7);--ch:min(calc((var(--vh) - 98px - var(--th) - var(--hh) - 46px)/var(--rows)),calc(var(--cw)*1.2),170px);--nf:min(calc(var(--ch)*.46),calc(var(--cw)*.46),62px)}
+.cls .desk.rel .sh{--ch:min(calc((var(--vh) - 98px - var(--hh) - 46px)/3),calc(var(--cw)*1.42),200px)}
+.cls .desk.nth .sh{--gut:clamp(50px,7.4vw,136px);--th:clamp(38px,4.8vw,84px)}
+.sh .cg{position:relative;grid-template-columns:var(--gut) repeat(7,var(--cw)) 0}
+.sh .tp{position:relative;height:var(--ch)}
+.sh .tp>.tg{position:absolute;left:calc(var(--ci) - 9px);top:calc(50% - .98em);z-index:6}
+.rel .tp:not(.f)::before{content:"";position:absolute;left:calc(var(--ci) - 3px);top:calc(50% - var(--tf)*.98);width:calc(var(--tf)*4.3);height:calc(var(--tf)*1.96);border:2px dashed #879d9c;border-left:0;border-radius:0 4px 4px 0}
+.sh .d{transition:background-color .5s}.sh .rc{background:var(--cool)}.sh .rw{background:var(--warm)}
+.sh .ev{position:absolute;left:0;right:0;bottom:5%;max-width:none;padding:0;font-size:min(calc(var(--ch)*.18),calc(var(--cw)*.94/var(--n,4)),22px);line-height:1.2;text-overflow:clip}
+.sh .e .n{transform:translateY(-12%)}.sh .l.e .n{transform:none}
+.sh .k{font-size:min(calc(var(--ch)*.2),calc(var(--cw)*.26),25px)}.sh .lb .ev,.bare .ev,.bare .k{visibility:hidden}.bare .sh .d .n{transform:none}.tiny .evs{display:none}
+.sh .n{transition:transform .35s cubic-bezier(.3,1.4,.5,1)}
+.sh .hit{z-index:4}.sh .hit .n{transform:scale(1.28)}.sh .hit.e .n{transform:translateY(-17%) scale(1.1)}.sh .hit.l .n{transform:scale(1.12)}.sh .hit .n.up{transform:translateY(-20%) scale(1.12)}
+.sh .h{transition:background-color .12s,color .12s}
+.sh .h.scan{background:var(--pen);color:#fff;font-weight:700}
+.nth .g{border-bottom:1px solid var(--rule);cursor:pointer;touch-action:none}
+.nth .h.g{height:var(--hh);border-bottom:2px solid #5d6d6c;cursor:default}
+.nm{min-width:4.5em;padding:.32em 0;text-align:center;border-radius:4px;font-size:calc(var(--gut)*.215);font-weight:500;line-height:1.1;transition:color .35s,background-color .35s}
+.nth .on .nm{font-weight:700}.nth .nw .nm{color:transparent;background:#dbe8e5}
 .band,.drop{position:absolute;pointer-events:none;z-index:3}
-.band{mix-blend-mode:multiply;opacity:.62;background:#c9dbe7}.band.warm{background:#fbd9b8}
+.band{mix-blend-mode:multiply;opacity:.62;background:#cfe2db}.band.cool{background:#c9dbe7}.band.warm{background:#fbd9b8}
 .band.on{animation:band .8s ease-in-out}
 @keyframes band{0%{opacity:0}30%{opacity:1}55%{opacity:.25}80%{opacity:1}100%{opacity:.62}}
-.drop{border:4px solid var(--pen);border-radius:4px;transition:top 1.05s cubic-bezier(.45,.05,.25,1),height 1.05s cubic-bezier(.45,.05,.25,1)}
+.drop{border:4px solid var(--pen);border-radius:4px;transition:top 1.05s cubic-bezier(.45,.05,.25,1),height 1.05s cubic-bezier(.45,.05,.25,1),left .22s ease-out}
 .cls .beside .ask{min-height:3.96em;display:flex;flex-direction:column;justify-content:center;font-size:clamp(28px,3.7vw,64px)}
 .ctl{width:100%;display:flex;flex-direction:column;gap:clamp(9px,1.7vh,18px);align-items:flex-start}
 .chips{display:flex;flex-wrap:wrap;gap:clamp(4px,.45vw,8px);align-items:center;font-size:clamp(20px,1.75vw,30px)}
 .chips button{min-width:clamp(42px,3.35vw,62px);height:clamp(44px,3.6vw,64px);padding:0 .3em;font-weight:500;line-height:1;border-radius:3px;background:var(--paper);box-shadow:0 1px 2px rgba(28,42,44,.3)}
-.chips button[aria-pressed=true]{background:#2c4a4c;color:#fff;font-weight:700}
+.chips button[aria-pressed=true]{background:#2c4a4c;color:#fff;font-weight:700}.chips button[disabled]{opacity:.32;cursor:default}
+.nth .chips.ord{font-size:clamp(15px,1.46vw,27px)}.nth .chips.six{font-size:clamp(13px,1.2vw,23px)}
 .chips button.past[aria-pressed=true]{background:#456277}.chips button.fut[aria-pressed=true]{background:#a14e20}
 .chips .chips{margin-left:clamp(6px,.8vw,14px)}.chips .past,.chips .fut{padding:0 .5em}
 .chips.row{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));width:min(100%,520px)}.chips.row button{min-width:0;padding:0}
 .ctl .tools{justify-content:flex-start;min-height:0}
 .cls .months{gap:clamp(12px,3vw,60px)}
-.cls .months .cal{--mw:min(26vw,calc((var(--vh) - 98px - 1.8*clamp(30px,4.3vw,76px) - 62px - 130px)*.86),440px)}
-.cls .months .mid .cal{--mw:min(30vw,calc((var(--vh) - 98px - 1.8*clamp(30px,4.3vw,76px) - 62px - 130px)*.96),500px)}
-.cls .months .slot{cursor:pointer;transition:transform .35s cubic-bezier(.3,1.4,.5,1)}
+.cls .months .cal,.cls .months .mid .cal{--mw:min(28.5vw,calc((var(--vh) - 98px - 1.4*clamp(30px,4.3vw,76px) - 3.7*var(--tf) - 62px - 58px)*.96),520px)}
+.cls .months .slot .nr{position:relative;z-index:2;min-width:4.9em;height:1.96em;margin-bottom:-.3em;font-size:var(--tf);font-weight:700;line-height:1}
+.cls .months .slot.nt .nr{color:transparent;background:none;box-shadow:none;border:2px dashed #879d9c;transform:none}
+.cls .months .cal{transition:background-color .5s}
+.cls .months .slot{cursor:pointer;touch-action:none;transition:transform .35s cubic-bezier(.3,1.4,.5,1)}
 .cls .months .tt{min-width:2.3em;border-radius:4px;transition:color .35s,background-color .35s;padding:0 .08em}
-.cls .months .nm .tt{color:transparent;background:rgba(255,255,255,.72)}.cls .months .mid.nm .tt{background:#dbe8e5}
+.cls .months .nm0 .tt{color:transparent;background:#dbe8e5}.cls .months .yst.nm0 .tt,.cls .months .tmr.nm0 .tt{background:rgba(255,255,255,.72)}
 .cls .months .up{transform:scale(1.1);z-index:4}
 
 /* 끝 */
@@ -316,8 +351,10 @@ body.admin #help.open{display:block}
   .cal.long{--cw:calc((min(100vw - 2*var(--pad),1000px) - 2*var(--ci) - var(--gut))/7);--ch:min(calc((var(--vh) - 330px)/var(--rows,5)),calc(var(--cw)*1.5))}
   .talk{width:100%;align-items:center;text-align:center;gap:12px}
   .hd h1{text-align:center}#act.cls{padding-bottom:70px}.cls .tools{gap:8px}.cls .beside .talk{gap:8px}.cls .beside .ask{min-height:3.96em;font-size:clamp(27px,5.4vw,54px)}.ctl{align-items:center}.ctl .tools{justify-content:center}.chips{justify-content:center;font-size:clamp(20px,3vw,30px)}.chips button{min-width:clamp(40px,7vw,64px);height:clamp(42px,6.4vw,60px)}
-  .cal.roll{--cw:calc((min(100vw - 2*var(--pad),1000px) - 2*var(--ci) - var(--gut))/7);--ch:min(calc((var(--vh) - 142px - 3.96*clamp(27px,5.4vw,54px) - var(--ct,3)*(clamp(42px,6.4vw,60px) + 18px) - 84px)/var(--rows,7)),calc(var(--cw)*1.2))}
-  .cls .months{gap:1.5vw}.cls .months .cal{--mw:28vw}.cls .months .mid .cal{--mw:31.5vw}
+  .cls .step{--tf:clamp(15px,3.2vw,36px)}.cls .desk{--tf:clamp(12.5px,2.5vw,27px);--W:calc(min(100vw - 2*var(--pad),1000px) - var(--tw));gap:10px}.cls .desk .ask{font-size:clamp(27px,5.4vw,54px)}
+  .cls .desk .sh,.cls .desk.rel .sh{--ch:max(18px,min(calc((var(--vh) - var(--pt,72px) - var(--rs,104px) - var(--tk,400px) - var(--th) - var(--hh) - 46px)/var(--rows)),calc(var(--cw)*var(--hw,1.2))))}.cls .desk.rel{--hw:1.42}
+  .cls .desk.nth .sh{--gut:clamp(46px,9.6vw,104px)}.cls .desk .tray{--tf:clamp(17px,3vw,30px)}.nth .chips.ord{font-size:clamp(16px,2.7vw,27px)}
+  .cls .months{gap:1.5vw}.cls .months .cal,.cls .months .mid .cal{--mw:29vw}
   .beside .ask{min-height:3.96em;display:flex;flex-direction:column;justify-content:center}
   .beside .picks{flex-direction:row;justify-content:center;min-height:84px}
   .beside .pick{min-width:0}
@@ -328,11 +365,16 @@ body.admin #help.open{display:block}
   .slot .nr{font-size:clamp(20px,3.6vw,40px)}.slot.mid .nr{font-size:clamp(25px,4.6vw,50px)}.strip{margin-top:clamp(30px,5vw,58px)}.strip .nr{font-size:clamp(17px,3.2vw,36px)}.strip .m1{font-size:clamp(13px,2.5vw,26px)}.months .nr{font-size:clamp(17px,3vw,34px)}
   .strip .w{font-size:clamp(20px,4vw,44px)}.strip .n{font-size:clamp(24px,5.6vw,60px)}
 }
-@media (max-width:760px){.roll .k{font-size:clamp(9px,calc(var(--ch)*.25),13px);bottom:0}.roll .n.up{transform:translateY(-30%)}#cbar .mode button{padding:9px 8px 7px;font-size:16px}#cHome{font-size:16px}.foot{padding:0 60px;flex-direction:column}.foot span+span{margin:0}.tool{padding:.6em .7em}.wds button{min-width:0!important;flex:1}
+@media (max-width:760px){.sh .k{font-size:clamp(9px,calc(var(--ch)*.25),13px);bottom:0}.sh .n.up{transform:translateY(-30%)}.nm s{display:none}.nm{min-width:3.2em;font-size:calc(var(--gut)*.29)}#act.cls{--pt:98px;padding-top:calc(var(--pt) + env(safe-area-inset-top,0px))}.sh .cg .ev{left:-3px;right:-3px;font-size:clamp(7px,calc(var(--cw)/var(--n,4)),9px);letter-spacing:-.05em}.sh .e .n{transform:translateY(-30%)}.sh .hit.e .n{transform:translateY(-32%) scale(1.06)}.sh .l.e .n{transform:translateY(-8%)}#cbar{align-items:flex-start}#tabs{flex-wrap:wrap;justify-content:flex-end}#cbar .mode button{padding:7px 8px 5px;font-size:16px}#cHome{font-size:16px}.foot{padding:0 60px;flex-direction:column}.foot span+span{margin:0}.tool{padding:.6em .7em}.wds button{min-width:0!important;flex:1}
   .strip .w s{display:none}.strip .n s{display:none}.picks{gap:12px}.stack .strip .w{font-size:27px}.stack .strip .n{font-size:27px}
   .cg .ev{font-size:10.5px}.two{grid-template-columns:1fr}.two .opt+.opt{border-top:0}}
+@media (max-width:760px) and (max-aspect-ratio:1/1){
+  .cls .desk.tiny{--rs:42px;height:calc(100% + 24px);gap:12px}.cls .tiny .ask{display:block;min-height:2.56em;font-size:23px;line-height:1.28}.cls .tiny .ask span{display:inline-block;margin:0 .14em}.tiny .ctl{gap:7px}.tiny .chips button{height:36px}.tiny .tool{padding:.42em .6em;font-size:14.5px}.cls .tiny .tools{gap:6px}.cls .desk.tiny .sh{--th:0px;--hh:26px}.tiny .sh .ct{position:absolute;z-index:1;left:var(--ci);top:14px;width:var(--gut);height:var(--hh);padding:0;align-items:center;justify-content:center}.tiny .sh .ct .tt{font-size:17px}.tiny .sh .yy{display:none}
+  .bare .sh .hit.e .n,.bare .sh .hit .n{transform:scale(1.12)}
+}
 /* 눕힌 휴대폰 */
 @media (max-height:500px) and (min-aspect-ratio:1/1){
+  #act.cls{--pt:50px}
   #main{padding-top:6px;padding-bottom:4px}.top{min-height:44px}.foot{min-height:30px;font-size:14px}.bigbtn{font-size:22px}
   .trio{--p:calc((var(--vh) - 176px)/1.36)}.stack .trio{--p:calc((var(--vh) - 192px)/1.36)}
   .cal{--th:34px;--hh:26px;--ch:calc((var(--vh) - 118px - var(--th) - var(--hh) - 24px)/var(--rows,6))}.cg .h{font-size:13px}
@@ -344,8 +386,8 @@ body.admin #help.open{display:block}
   .end .pg{--p:calc((var(--vh) - 70px)/1.36)}
   .hd h1 .yr{display:inline;font-size:1em;margin-right:.5em}#cbar{top:4px!important}#act.cls{padding-top:50px;padding-bottom:8px}.tools{min-height:46px}.tool{font-size:16px;padding:.45em .8em}
   .cls .stack>.ask,.cls .beside .ask{font-size:24px!important}.cls .beside .ask{min-height:2.7em}.chips button{height:38px;min-width:36px}.ctl{gap:6px}.cls .beside .talk{gap:6px}
-  .roll .k{font-size:9.5px;bottom:1%}.roll .n.up{transform:translateY(-20%)}.cal.roll{--ch:calc((var(--vh) - 58px - var(--hh) - 34px)/var(--rows,7))}
-  .cls .months .cal{--mw:calc((var(--vh) - 230px)*.98)}.cls .months .mid .cal{--mw:calc((var(--vh) - 230px)*1.08)}
+  .cls .step{--tf:17px}.cls .desk{--tf:14px;--W:52vw}.sh .k{font-size:9.5px;bottom:1%}.sh .n.up{transform:translateY(-20%)}.sh .hit.e .n{transform:translateY(-24%) scale(1.04)}.cls .desk .sh{--th:0px;--ch:min(calc((var(--vh) - 58px - var(--hh) - 34px)/var(--rows)),calc(var(--cw)*1.2))}.cls .desk .ct,.cls .desk .evs{display:none}
+  .cls .months .cal,.cls .months .mid .cal{--mw:calc((var(--vh) - 238px)*.98)}
 }
 @media (prefers-reduced-motion:reduce){.draw path{animation:none;stroke-dashoffset:0}.pg.nudge .leaf,.pop,.ask.hot,.band.on{animation:none}.drop{transition:none!important}}
 </style>
@@ -366,7 +408,7 @@ body.admin #help.open{display:block}
   <h1>날짜 알기</h1>
   <p class="lead">아침마다 달력을 한 장 넘기고, 오늘이 며칠 무슨 요일인지 익힙니다.<br><span id="chk"></span></p>
   <div class="sec" id="k1"><h2><i>1</i>수업 방식</h2><div data-k="mode">
-    <button class="opt" data-v="class">전체학습<span>선생님이 눌러 가며 이끄는 수업입니다. 칸을 채우고, 비우고, 학생에게 물어봅니다.</span></button>
+    <button class="opt" data-v="class">전체학습<span>선생님이 눌러 가며 이끄는 수업입니다. 칸을 비우고 이름표를 떼었다 붙이며 학생에게 물어봅니다.</span></button>
     <button class="opt" data-v="solo">개별학습<span>학생이 문제를 보고 직접 눌러 풉니다. 막히면 앱이 도와줍니다.</span></button></div></div>
   <div class="sec" id="kLv"><h2><i>2</i>수준</h2><div data-k="lv">
     <button class="opt" data-v="1">수준 1 · 오늘<span>카드 한 장을 눌러 오늘 요일과 날짜를 채웁니다. 틀릴 일이 없습니다.</span></button>
@@ -374,7 +416,7 @@ body.admin #help.open{display:block}
     <button class="opt" data-v="3">수준 3 · 이번 달<span>달력에서 오늘을 찾고, 지난달·이번 달·다음 달이 몇 월인지 고릅니다.</span></button>
     <button class="opt" data-v="4">수준 4 · 몇 주 후<span>같은 요일 줄을 내려가며 1주 후, 2주 후, 3주 후를 찾습니다.</span></button></div></div>
   <div class="sec"><h2><i id="evNo">2</i>우리 반 일</h2>
-    <p class="tip">생일, 현장학습처럼 기다리는 날이나 매주 하는 일을 적으면 달력에 함께 나옵니다. 학생 이름은 빼고 ‘생일’처럼 적어 주세요. 이 기기에만 남습니다.</p>
+    <p class="tip">생일, 현장학습처럼 기다리는 날이나 매주 하는 일을 적으면 달력에 함께 나오고, 전체학습에서 “언제예요?” 하고 물어볼 수 있습니다. 학생 이름은 빼고 ‘생일’처럼 적어 주세요. 이 기기에만 남습니다.</p>
     <div class="seg" id="evK" role="group" aria-label="얼마나 자주"><button data-r="0">하루</button><button data-r="1">매주</button></div>
     <div class="add"><input type="date" id="evD" aria-label="날짜"><div class="wds" id="evW" role="group" aria-label="무슨 요일마다" hidden></div><input type="text" id="evT" maxlength="10" aria-label="무슨 일"><button id="evAdd">넣기</button></div>
     <p class="till" id="evZ" hidden><label for="evE">언제까지</label><input type="date" id="evE"><span>비워 두면 계속 나옵니다. 공휴일에는 나오지 않습니다.</span></p>
@@ -390,15 +432,19 @@ body.admin #help.open{display:block}
   <div class="goWrap"><button class="bigbtn" id="setGo">달력 보러 가기</button></div>
 </section>
 
-<section id="act" class="act" hidden><div id="cbar"><button id="cHome">처음으로</button><nav class="mode" id="tabs" aria-label="수업 차례"><button data-i="0">하루</button><button data-i="1">한 주</button><button data-i="2">한 달</button><button data-i="3">지난달·다음 달</button></nav></div><div id="prog"></div><div id="box"></div></section>
+<section id="act" class="act" hidden><div id="cbar"><button id="cHome">처음으로</button><nav class="mode" id="tabs" aria-label="수업 차례"><button data-i="0">하루</button><button data-i="1">한 주</button><button data-i="2">지난주·다음 주</button><button data-i="3">몇째 주</button><button data-i="4">지난달·다음 달</button><button data-i="5">몇 주 후</button></nav></div><div id="prog"></div><div id="box"></div></section>
 <div id="cover"></div>
 <div id="dock">
   <button class="main" data-a="resume">이어서</button><button data-a="class">전체학습</button><button data-a="1">수준 1</button><button data-a="2">수준 2</button><button data-a="3">수준 3</button><button data-a="4">수준 4</button><button data-a="home">달력 보기</button><button data-a="snd" id="dSnd">소리 켜기</button><button data-a="setup">설정</button><button data-a="help">도움말</button>
 </div>
 <div id="help">
   <p>첫 화면에서 <b>오늘</b>을 누르면 시작합니다. 옆으로 밀면 다른 날, 다른 주, 다른 달이 나옵니다.</p>
-  <p><b>전체학습 · 한 주</b> — 칸을 누르면 요일이 나오고, 요일이 다 차면 날짜가 나옵니다. 나온 글자를 다시 누르면 그것만 감춥니다. 아래 단추로 한 줄을 모두 비운 뒤 학생에게 물어보세요.</p>
-  <p><b>전체학습 · 한 달</b> — 몇 주 전인지 후인지와 요일을 고르면 물음이 나옵니다. 학생이 달력에서 맞는 날을 누르면 답이 나오고, ‘보여 주기’를 누르면 찾는 길을 차례로 보여 줍니다. ‘8주까지’를 누르면 달을 건너뛰는 물음도 낼 수 있습니다.</p>
+  <p><b>이름표</b> — 어제·오늘·내일, 지난주·다음 주, 지난달·다음 달은 종이 이름표입니다. ‘이름표 떼기’를 누르면 모두 떨어집니다. 이름표를 하나 누르고 맞는 자리를 누르거나, 끌어다 놓으면 붙습니다. 다른 자리에는 붙지 않습니다.</p>
+  <p><b>한 주</b> — 칸을 누르면 요일이 나오고, 요일이 다 차면 날짜가 나옵니다. 나온 글자를 다시 누르면 그것만 감춥니다. 아래 단추로 한 줄을 모두 비운 뒤 학생에게 물어보세요.</p>
+  <p><b>지난주·다음 주</b> — 먼저 달력에서 오늘을 찾습니다. 줄을 누르면 이름표가 붙습니다. 지난주·이번 주·다음 주와 요일을 고르면 물음이 나옵니다.</p>
+  <p><b>몇째 주</b> — 달력 첫 줄이 첫째 주입니다. 몇째 주와 요일을 고르면 물음이 나옵니다. 익숙해지면 ‘이름표 붙이기’를 눌러 “이번 주는 몇째 주예요?”로 이어 보세요. ‘일주일 전’을 누르면 이름표만 한 줄 옮겨 갑니다.</p>
+  <p><b>몇 주 후</b> — 오늘부터 한 줄씩 내려가며 셉니다. 지난주·다음 주와 몇째 주가 익은 뒤에 하면 덜 헷갈립니다. ‘8주까지’를 누르면 달을 건너뛰는 물음도 낼 수 있습니다.</p>
+  <p><b>물음이 나오면</b> 학생이 맞는 날을 눌러 답합니다. ‘보여 주기’를 누르면 찾는 길을 차례로 보여 줍니다. 물음이 없을 때 날짜를 누르면 그날이 언제인지 알려 줍니다. 초록 글씨 단추는 우리 반 일과 공휴일입니다. 누르면 “언제예요?” 하고 묻습니다.</p>
   <p><b>수준 1~4</b> — 개별학습 문제를 바로 시작합니다. 학생이 한 명씩 나와서 풀 때 쓰면 편합니다. 다른 것을 누르면 아무 일도 일어나지 않고, 8초 뒤에 찾을 곳을 좁혀 주며, 16초 뒤에 맞는 곳에 테두리가 생깁니다.</p>
   <p><b>이어서</b> — 하던 화면으로 돌아갑니다. <b>설정</b> — 수업 방식, 우리 반 일, 한 주의 시작, 목소리를 바꿉니다.</p>
 </div>
@@ -694,8 +740,8 @@ window.ProgBar = (function () {
   const Y = s => +s.slice(0, 4), M = s => +s.slice(4, 6), dd = s => +s.slice(6, 8), dow = s => D(s).getDay(), WD = '일월화수목금토', wd = s => WD[dow(s)] + '요일', md = s => M(s) + '월 ' + dd(s) + '일', dn = s => M(s) === M(now) ? dd(s) + '일' : md(s);   /* 달이 다르면 몇 월까지 */
   const weekOf = s => { const a = add(s, -((dow(s) - opt.ws + 7) % 7)); return [0, 1, 2, 3, 4, 5, 6].map(i => add(a, i)); };
   const first = s => s.slice(0, 6) + '01', addM = (s, n) => { const d = D(first(s)); d.setMonth(d.getMonth() + n); return key(d); }, len = s => gap(first(s), addM(s, 1)), gapM = (a, b) => (Y(b) - Y(a)) * 12 + M(b) - M(a);
-  let now = today();
-  const near = s => ({ '-1': '어제', 0: '오늘', 1: '내일' })[gap(now, s)] || '', nearM = s => ({ '-1': '지난달', 0: '이번 달', 1: '다음 달' })[gapM(now, s)] || '';
+  let now = today(); const WKN = { '-1': '지난주', 0: '이번 주', 1: '다음 주' }, MON = { '-1': '지난달', 0: '이번 달', 1: '다음 달' };
+  const near = s => ({ '-1': '어제', 0: '오늘', 1: '내일' })[gap(now, s)] || '', nearM = s => MON[gapM(now, s)] || '';
 
   /* 빨간 날: 양력은 날마다 같고, 음력 명절은 표로(2026~2030). 토·일이나 다른 공휴일과 겹치면 대체공휴일.
      2026년부터 노동절·제헌절도 공휴일. 선거일·임시공휴일은 넣지 않음(선생님이 '우리 반 일'에 적음) */
@@ -771,14 +817,22 @@ window.ProgBar = (function () {
     box.append(g); return { box, cell };
   }
 
-  /* 전체학습: 오늘이 든 주에서 a주 ~ b주를 이어 붙임. 달마다 바탕을 번갈아 */
-  function roll(a, b) {
-    const box = el('div', 'cal long roll'), g = el('div', 'cg'), cell = {}, alt = s => Math.abs(gapM(now, s)) % 2 ? ' next' : ''; box.style.setProperty('--rows', b - a + 1); g.append(el('div', 'h g')); heads(g);
-    for (let k = a; k <= b; k++) {
-      const w = weekOf(add(now, k * 7)), top = k > a && dd(w[0]) <= 7; g.append(el('div', 'g' + alt(w[0]) + (top ? ' t' : ''), k === a || top ? M(w[0]) + '월' : ''));
-      w.forEach((s, i) => { const c = cell[s] = dayCell(s, true); c.className = 'd ' + tone(s) + (i ? '' : ' r') + alt(s) + (k > a && dd(s) <= 7 ? ' t' : ''); if (dd(s) === 1 && i) { c.classList.add('l'); c.prepend(el('em', 'mt', M(s) + '월')); } g.append(c); });
-    }
-    box.append(g); return { box, cell, g, heads: [...g.querySelectorAll('.h')].slice(1) };
+  /* 전체학습 달력 판. rows 줄마다 이레(빈칸은 null) · 왼쪽 .g 달력에 적힌 이름(몇 월 | nth 몇째 주) · 오른쪽 .tp 이름표 붙이는 자리 · alt 달마다 바탕을 번갈아 */
+  const ORD = ['첫째', '둘째', '셋째', '넷째', '다섯째', '여섯째'];
+  function sheet(rows, o) {
+    const box = el('div', 'cal long sh'), g = el('div', 'cg'), T = { box, g, rows, cell: {}, row: {}, left: [], tp: [] }; box.style.setProperty('--rows', rows.length);
+    if (o.nth) { const t = el('div', 'ct'); t.append(el('b', 'tt', M(now) + '월'), el('small', 'yy', Y(now) + '년')); box.append(t); }
+    g.append(el('div', 'h g')); heads(g); T.heads = [...g.querySelectorAll('.h')].slice(1); g.append(el('i'));
+    rows.forEach((w, r) => {
+      const alt = s => o.alt && Math.abs(gapM(now, s)) % 2 ? ' next' : '', top = !o.nth && r && dd(w[0]) <= 7, l = T.left[r] = el('div', o.nth ? 'g' : 'g' + alt(w[0]) + (top ? ' t' : ''), o.nth || r && !top ? null : M(w[0]) + '월');
+      if (o.nth) { const b = el('b', 'nm', ORD[r]); b.append(el('s', '', ' 주')); l.append(b); } g.append(l);
+      w.forEach((s, i) => {
+        if (!s) { g.append(el('div', 'd')); return; } const c = T.cell[s] = dayCell(s, true), t = evOf(s, true).join(' · '), h = hol(s); T.row[s] = r; c.className = 'd ' + tone(s) + alt(s) + (!o.nth && r && dd(s) <= 7 ? ' t' : '');
+        if (!o.nth && dd(s) === 1 && i) { c.classList.add('l'); c.prepend(el('em', 'mt', M(s) + '월')); }
+        if (t || h) { const e = el('span', 'ev' + (t ? '' : ' hol'), t || h); e.style.setProperty('--n', Math.max(4, (t || h).length - .65 * ((t || h).split(' ').length - 1))); c.classList.add('e'); c.append(e); } g.append(c);
+      }); g.append(T.tp[r] = el('div', 'tp'));
+    });
+    box.append(g); return T;
   }
 
   /* ══ 보기 화면 ══ */
@@ -791,7 +845,7 @@ window.ProgBar = (function () {
     ready = Date.now() + 1500; clearTimeout(armT); $('#foot').classList.add('wait'); $('#hint0').hidden = (store.get('webapp.days.began') || 0) >= 5;
     armT = setTimeout(() => { if (mainEl.hidden || !$('#act').hidden) return; $('#foot').classList.remove('wait'); const p = pane.querySelector('.pg.pad'); if (p) { p.classList.remove('nudge'); void p.offsetWidth; p.classList.add('nudge'); } }, 1500);
   }
-  function start() { if (Date.now() < ready) return; if (opt.mode === 'solo') begin(opt.lv); else begin('class', false, { day: 0, week: 1, month: 2 }[view]); }
+  function start() { if (Date.now() < ready) return; if (opt.mode === 'solo') begin(opt.lv); else begin('class', false, { day: 0, week: 1, month: 3 }[view]); }
   function draw() {
     pane.textContent = ''; document.querySelectorAll('#mode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === view));
     $('#hint1').textContent = { day: '옆으로 밀면 다른 날이 나옵니다.', week: '옆으로 밀면 다른 주가 나옵니다.', month: '옆으로 밀면 다른 달이 나옵니다.' }[view];
@@ -799,7 +853,7 @@ window.ProgBar = (function () {
       hd(Y(day) + '년', near(day), md(day) + ' ' + wd(day)); const t = el('div', 'trio');
       [-1, 0, 1].forEach(i => { const s = add(day, i), v = el('div', 'slot' + (i ? '' : ' mid') + side(s)), p = page(s, kindOf(s)); v.dataset.d = p.dataset.d = s; p.tabIndex = 0; p.setAttribute('role', 'button'); p.setAttribute('aria-label', tell(s).join(' ') + (s === now ? ' 누르면 시작합니다.' : '')); v.append(el('span', 'nr', near(s)), p); t.append(v); }); pane.append(t);
     } else if (view === 'week') {
-      const w = weekOf(day), k = Math.round(gap(weekOf(now)[0], w[0]) / 7); hd(Y(w[0]) + '년' + (Y(w[6]) !== Y(w[0]) ? ' ~ ' + Y(w[6]) + '년' : ''), ({ '-1': '지난주', 0: '이번 주', 1: '다음 주' })[k] || '', md(w[0]) + ' ~ ' + (M(w[0]) === M(w[6]) ? dd(w[6]) + '일' : md(w[6]))); pane.append(strip(w).box);
+      const w = weekOf(day), k = Math.round(gap(weekOf(now)[0], w[0]) / 7); hd(Y(w[0]) + '년' + (Y(w[6]) !== Y(w[0]) ? ' ~ ' + Y(w[6]) + '년' : ''), WKN[k] || '', md(w[0]) + ' ~ ' + (M(w[0]) === M(w[6]) ? dd(w[6]) + '일' : md(w[6]))); pane.append(strip(w).box);
     } else { hd(Y(day) + '년', nearM(day), M(day) + '월'); pane.append(month(day).box); }
   }
   const shift = n => view === 'day' ? add(day, n) : view === 'week' ? add(day, n * 7) : gapM(now, addM(day, n)) ? addM(day, n) : now;
@@ -837,7 +891,7 @@ window.ProgBar = (function () {
   setInterval(() => { if (today() !== now && $('#act').hidden && !S.admin) { now = today(); day = now; if (!mainEl.hidden) draw(); else openSet(); } }, 20000);
 
   /* ══ 아침 활동 ══ */
-  const S = { kind: opt.mode, back: null, did: false, run: 0, admin: false, timers: [], gen: 0, q: [], i: 0 };
+  const S = { kind: opt.mode, back: null, fit: null, did: false, run: 0, admin: false, timers: [], gen: 0, q: [], i: 0 };
   const box = $('#box'), shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
   function later(fn, ms) { const run = S.run; S.timers.push(setTimeout(() => { if (run === S.run && !S.admin) fn(); }, ms)); }
   const calm = () => { S.timers.forEach(clearTimeout); S.timers = []; }, stop = () => { S.run++; calm(); hush(); const f = $('#fly'); if (f) f.remove(); };
@@ -867,16 +921,17 @@ window.ProgBar = (function () {
     box.textContent = ''; const s = el('div', 'step ' + kind), q = el('p', 'ask'), pk = el('div', 'picks'), st = el('div', 'stage'); setAsk(q, L); st.append(stage); if (kind === 'stack') { st.style.width = '100%'; s.append(q, st, pk); } else { const t = el('div', 'talk'); t.append(q, pk); s.append(st, t); } box.append(s); return { s, q, pk, st };
   }
   function begin(lv, skip, at) {
-    stop(); S.admin = false; S.back = null; S.did = false; S.kind = lv === 'class' ? 'class' : 'solo'; $('#act').classList.toggle('cls', S.kind === 'class'); store.set('webapp.days.began', (store.get('webapp.days.began') || 0) + 1); document.body.classList.remove('admin'); now = today(); $('#act').hidden = false; VoiceKit.fsAsk();
+    stop(); S.admin = false; S.back = S.fit = null; S.did = false; S.kind = lv === 'class' ? 'class' : 'solo'; $('#act').classList.toggle('cls', S.kind === 'class'); store.set('webapp.days.began', (store.get('webapp.days.began') || 0) + 1); document.body.classList.remove('admin'); now = today(); $('#act').hidden = false; VoiceKit.fsAsk();
     const R = document.documentElement, rq = R.requestFullscreen || R.webkitRequestFullscreen; if (rq && !document.fullscreenElement && !document.webkitFullscreenElement) { try { const p = rq.call(R); if (p && p.catch) p.catch(() => VoiceKit.fsAsk(0)); } catch (e) { VoiceKit.fsAsk(0); } } else VoiceKit.fsAsk(0);
-    if (S.kind === 'class') { S.q = [flip, cWeek, cMonth, cNear]; S.i = at || 0; } else { S.q = (skip ? [] : [flip]).concat(LV[lv]()); S.i = 0; } run();
+    if (S.kind === 'class') { S.q = [flip, cWeek, cRel, cNth, cNear, cFar]; S.i = at || 0; } else { S.q = (skip ? [] : [flip]).concat(LV[lv]()); S.i = 0; } run();
   }
+  addEventListener('resize', () => { if (S.fit && !$('#act').hidden) S.fit(); });
   const did = () => { if (S.did) return; S.did = true; if (window.Usage) Usage.done(); };
   function goTab(i) { if (S.kind !== 'class' || !S.q[i]) return; stop(); S.i = i; run(); }
   $('#tabs').onclick = e => { if (e.target.dataset.i && !S.admin) goTab(+e.target.dataset.i); }; $('#cHome').onclick = () => { if (!S.admin) home(); };
   addEventListener('keydown', e => { if ($('#act').hidden || S.admin || S.kind !== 'class') return; if (e.key === 'PageDown' || e.key === 'ArrowRight') goTab(S.i + 1); if (e.key === 'PageUp' || e.key === 'ArrowLeft') goTab(S.i - 1); });
   function run() {
-    if (S.kind === 'class') { S.back = null; $('#prog').hidden = true; document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.i === S.i)); S.q[S.i](); return; }
+    if (S.kind === 'class') { S.back = S.fit = null; $('#prog').hidden = true; document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.i === S.i)); S.q[S.i](); return; }
     const p = $('#prog'); if (S.i >= S.q.length) { p.hidden = true; end(); return; } p.hidden = false; ProgBar.draw(p, S.q.length, S.i, { cellsClass: '', barClass: 'bar' }); S.q[S.i](); }
   const next = () => { S.i++; run(); };
   function home() { stop(); S.q = []; $('#act').hidden = true; box.textContent = ''; now = today(); view = 'day'; day = now; show('main'); draw(); }
@@ -970,71 +1025,223 @@ window.ProgBar = (function () {
     if (again) setAsk(f.q, [K + '를', '다시 찾아봐요.']);
   };
 
-  /* ══ 전체학습 ══ 005처럼: 글자를 누르면 그것만 감추고 보임, 아래 단추로 한꺼번에 */
-  const hot = q => { q.classList.remove('hot'); void q.offsetWidth; q.classList.add('hot'); }, tool = (t, fn, c) => { const b = el('button', 'tool' + (c ? ' ' + c : ''), t); b.onclick = () => { if (!S.admin) fn(); }; return b; };
+  /* ══ 전체학습 ══ 005처럼: 글자를 누르면 그것만 감추고 보임, 아래 단추로 한꺼번에.
+     이름은 두 가지(2026-12-23): 달력에 적힌 이름(23일·수요일·셋째 주·12월)은 늘 그 자리, 이름표(어제·다음 주·지난달·2주 후)는 오늘에 따라 옮겨 붙임 */
+  const hot = q => { q.classList.remove('hot'); void q.offsetWidth; q.classList.add('hot'); }, tool = (t, fn, c) => { const b = el('button', 'tool' + (c ? ' ' + c : ''), t); b.onclick = () => { if (!S.admin) fn(); }; return b; }, tint = k => k < 0 ? ' cool' : k > 0 ? ' warm' : '';
+  const chips = (list, fn, n, cl) => { const c = el('div', 'chips' + (n ? ' row' : '') + (cl ? ' ' + cl : '')); if (n) c.style.setProperty('--n', n); list.forEach(([t, v, k]) => { const b = el('button', k || '', t); b.dataset.v = v; b.onclick = () => { if (!S.admin) fn(v); }; c.append(b); }); return c; }, press = (c, v) => c.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === String(v)));
+  /* 이름표가 a 자리에서 제자리로 날아가 붙음 */
+  function glide(a, t) {
+    if (still.matches || !a.width) return; const z = t.getBoundingClientRect(); t.style.transition = 'none'; t.style.transform = `translate(${a.left + a.width / 2 - z.left - z.width / 2}px,${a.top + a.height / 2 - z.top - z.height / 2}px)`; void t.offsetWidth; t.style.transition = 'transform .5s cubic-bezier(.3,.1,.25,1)'; t.style.transform = ''; setTimeout(() => { t.style.transition = ''; }, 520);
+  }
+  /* 이름표 통. 떼면 여기 섞여 놓이고, 하나를 누른 뒤 맞는 자리를 누르거나 끌어다 놓으면 붙음(다른 자리는 무반응).
+     names { -1, 0, 1 } · at(x, y) 놓은 곳이 몇 번 자리인지 · stick(k) 달력에 붙여 그 이름표를 돌려줌 · peel(k) 떼기 · ask(k) 집었을 때 · land(k, 자리) 맞는 곳에 놓았을 때 · idle() 내려놓았을 때 · keep 붙은 뒤에도 통에 남겨 물음 단추로 씀 */
+  function tagTray(names, o) {
+    const tray = el('div', 'tray'), card = {}, on = {}, ks = Object.keys(names).map(Number).sort((a, b) => a - b), A = { tray, on, held: null, full: () => ks.every(k => on[k]) };
+    const order = L => { const z = tray.querySelector('.chips'); L.forEach(k => tray.insertBefore(card[k], z)); };
+    A.paint = () => { ks.forEach(k => { const c = card[k]; c.hidden = !!on[k] && !o.keep; c.classList.toggle('gone', !!on[k]); c.classList.toggle('held', A.held === k); c.setAttribute('aria-pressed', A.held === k); }); o.paint(); };
+    A.drop = () => { A.held = null; A.paint(); };
+    A.put = (k, from) => { if (on[k]) return; const a = from || card[k].getBoundingClientRect(); on[k] = true; if (!o.keep) A.held = null; glide(a, o.stick(k)); if (A.full()) order(ks); A.paint(); };
+    A.off = k => { on[k] = false; o.peel(k); A.paint(); };
+    A.all = v => { A.held = null; if (v) ks.forEach(k => A.put(k)); else { let L; ks.forEach(k => { on[k] = false; o.peel(k); }); do L = shuffle(ks); while (ks.length > 2 && L.every((k, i) => k === ks[i])); order(L); } A.paint(); };
+    ks.forEach(k => {
+      const b = card[k] = el('button', 'tg' + tint(k), names[k]); let p = null; tray.append(b);
+      const tap = was => { A.held = was && !o.keep ? null : k; A.paint(); if (A.held === null) o.idle(); else o.ask(k); };
+      b.addEventListener('pointerdown', e => { if (S.admin) return; p = { x: e.clientX, y: e.clientY, was: A.held === k }; try { b.setPointerCapture(e.pointerId); } catch (x) {} });
+      b.addEventListener('pointermove', e => { if (!p) return; const x = e.clientX - p.x, y = e.clientY - p.y; if (!p.on) { if (on[k] || Math.hypot(x, y) < 14) return; p.on = true; b.classList.add('drag'); if (!p.was) tap(false); } b.style.transform = `translate(${x}px,${y}px) scale(1.08)`; });
+      const up = e => {
+        if (!p) return; const q = p, far = e.type === 'pointercancel' ? 0 : Math.hypot(e.clientX - q.x, e.clientY - q.y); p = null; if (!q.on) { if (far < 60) tap(q.was); return; }
+        const a = b.getBoundingClientRect(); b.classList.remove('drag'); b.style.transform = ''; if (e.type === 'pointerup' && o.at(e.clientX, e.clientY) === k) o.land(k, a); else if (q.was && far < 60) tap(true);
+      };
+      b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('click', e => { if (e.detail === 0 && !S.admin) tap(A.held === k); });
+    });
+    return A;
+  }
+  /* "현장학습은 언제예요?" — 물어볼 우리 반 일과 공휴일, 다가올 것부터 셋까지. once 하루짜리만(매주 하는 일은 한 주에서만) */
+  function evAsk(days, once) {
+    const m = {}; days.forEach(s => { const a = evOf(s, once), h = hol(s); (a.length ? a : h && !/연휴|대체/.test(h) ? [h] : []).forEach(t => { (m[t] = m[t] || []).push(s); }); });
+    const far = L => { const a = L.find(s => s >= now); return a ? gap(now, a) : 1e3 + gap(L[L.length - 1], now); };
+    return Object.keys(m).sort((a, b) => far(m[a]) - far(m[b])).slice(0, 3).map(t => ({ t, set: m[t], aim: m[t].find(s => s >= now) || m[t][m[t].length - 1], past: m[t].every(s => s < now) }));
+  }
 
-  /* 한 주: 요일을 먼저 다 채우고 → 날짜. 어제·오늘·내일에서만 칸이 커지고 문장이 나옴 */
+  /* 한 주: 요일을 먼저 다 채우고 → 날짜. 어제·오늘·내일에서만 칸이 커지고 문장이 나옴. 이름표(어제·오늘·내일)는 떼었다 붙임 */
   function cWeek() {
-    const w = weekOf(now), T = strip(w, { plain: true, ev: true }), on = { w: {}, n: {} }, f = frame('stack', '이번 주', T.box); let asking = false, upC = null, upT = 0, last = '', at = 0;
-    w.forEach(s => { on.w[s] = false; on.n[s] = s === now; }); f.pk.className = 'tools';
+    const w = weekOf(now), T = strip(w, { plain: true, ev: true }), on = { w: {}, n: {} }, f = frame('stack', '이번 주', T.box), low = el('div', 'low'), tl = el('div', 'tools'), names = {}; let asking = false, upC = null, upT = 0, last = '', at = 0, q = null;
+    w.forEach(s => { on.w[s] = false; on.n[s] = s === now; if (near(s)) { names[gap(now, s)] = near(s); T.cell[s].querySelector('.nr').classList.add('tg'); } }); f.pk.replaceWith(low);
     const full = k => w.every(s => on[k][s]), none = k => !w.some(s => on[k][s]), settle = () => { clearTimeout(upT); if (upC) upC.classList.remove('up'); upC = null; };
-    const fills = k => asking ? none(k) : !full(k), row = (ks, v) => { ks.forEach(k => w.forEach(s => { on[k][s] = v; })); if (!v || full('w') && full('n')) asking = true; settle(); hush(); setAsk(f.q, '이번 주'); paint(); };
-    const bw = tool('', () => row(['w'], fills('w'))), bn = tool('', () => row(['n'], fills('n'))), ba = tool('', () => row(['w', 'n'], none('w') && none('n'))); f.pk.append(bw, bn, ba);
+    const rest = () => { q = null; press(cE, ''); T.box.classList.remove('evon'); settle(); hush(); setAsk(f.q, '이번 주'); }, tellUp = (s, L) => { settle(); setAsk(f.q, L); hot(f.q); upC = T.cell[s]; upC.classList.add('up'); upT = setTimeout(settle, 2600); say(L); };
+    const fills = k => asking ? none(k) : !full(k), row = (ks, v) => { ks.forEach(k => w.forEach(s => { on[k][s] = v; })); if (!v || full('w') && full('n')) asking = true; tg.drop(); rest(); paint(); };
+    const bw = tool('', () => row(['w'], fills('w'))), bn = tool('', () => row(['n'], fills('n'))), ba = tool('', () => row(['w', 'n'], none('w') && none('n'))), bt = tool('', () => { const v = !tg.full(); rest(); tg.all(v); paint(); });
+    const own = (k, v) => { const c = T.cell[add(now, k)]; c.classList.toggle('nt', !v); if (k) c.classList.toggle(k < 0 ? 'yst' : 'tmr', v); return c.querySelector('.nr'); };
+    const tg = tagTray(names, { stick: k => own(k, true), peel: k => own(k, false), idle: rest, paint: () => { bt.textContent = tg.full() ? '이름표 떼기' : '이름표 붙이기'; }, ask: k => { rest(); const L = nun(names[k]) + ' 어느 칸이에요?'; setAsk(f.q, L); say(L); }, land: (k, a) => place(k, a),
+      at: (x, y) => { const s = w.find(d => { const z = T.cell[d].getBoundingClientRect(); return x >= z.left && x <= z.right && y > z.top - 90 && y < z.bottom + 20; }); return s ? gap(now, s) : null; } });
+    const evs3 = evAsk(w), cE = chips(evs3.map((e, i) => [e.t, i, 'evb']), i => {                       /* "수영은 무슨 요일이에요?" */
+      const again = q && q.open && q.i === i; tg.drop(); rest(); if (again) return; q = Object.assign({ i, open: true }, evs3[i]); press(cE, i); T.box.classList.add('evon'); const L = nun(q.t) + ' 무슨 요일이' + (q.past ? '었어요?' : '에요?'); setAsk(f.q, L); say(L);
+    }); if (evs3.length) tg.tray.append(cE);
     function paint() {
-      w.forEach(s => { const c = T.cell[s]; c.classList.toggle('nw', !on.w[s]); c.classList.toggle('nn', !on.n[s]); c.setAttribute('aria-label', [near(s), on.n[s] && md(s), on.w[s] && wd(s)].filter(Boolean).join(' ') || '빈칸'); });
+      w.forEach(s => { const c = T.cell[s]; c.classList.toggle('nw', !on.w[s]); c.classList.toggle('nn', !on.n[s]); c.setAttribute('aria-label', [tg.on[gap(now, s)] && near(s), on.n[s] && md(s), on.w[s] && wd(s)].filter(Boolean).join(' ') || '빈칸'); });
       T.box.classList.toggle('wait', !asking && !full('w')); bw.textContent = '요일 ' + (fills('w') ? '채우기' : '비우기'); bn.textContent = '날짜 ' + (fills('n') ? '채우기' : '비우기'); ba.textContent = none('w') && none('n') ? '모두 채우기' : '모두 비우기';
     }
+    const place = (k, from) => { const s = add(now, k), a = on.n[s] && dn(s), b = on.w[s] && wd(s); tg.put(k, from); paint(); later(() => tellUp(s, a && b ? nun(near(s)) + ' ' + a + ', ' + be(b, s < now) : a || b ? nun(near(s)) + ' ' + be(a || b, s < now) : '여기가 ' + be(near(s))), 430); did(); };
     const tap = (s, part) => {
-      if (S.admin || last === s + part && Date.now() - at < 450) return; last = s + part; at = Date.now(); let k = part, v = true; const other = part === 'w' ? 'n' : 'w';
+      if (last === s + part && Date.now() - at < 450) return; last = s + part; at = Date.now(); let k = part, v = true; const other = part === 'w' ? 'n' : 'w';
       if (asking) { if (on[part][s]) { if (!on[other][s]) k = other; else v = false; } } else if (!on.w[s]) k = 'w'; else if (full('w')) { if (!on.n[s]) k = 'n'; else v = false; } else if (part === 'w') v = false; else return;
-      on[k][s] = v; const nr = near(s), both = on.w[s] && on.n[s] && (asking || k === 'n'); if (full('w')) did(); if (full('w') && full('n')) asking = true; settle(); paint();
-      if (!v || !nr) { hush(); setAsk(f.q, '이번 주'); if (v) say(k === 'w' ? wd(s) : dn(s)); return; }
-      const L = both ? nun(nr) + ' ' + dn(s) + ', ' + be(wd(s), s < now) : nun(nr) + ' ' + be(k === 'w' ? wd(s) : dn(s), s < now); setAsk(f.q, L); hot(f.q); upC = T.cell[s]; upC.classList.add('up'); upT = setTimeout(settle, 2600); say(L);
+      on[k][s] = v; const nr = tg.on[gap(now, s)] && near(s), both = on.w[s] && on.n[s] && (asking || k === 'n'); if (full('w')) did(); if (full('w') && full('n')) asking = true; rest(); paint();
+      if (!v || !nr) { if (v) say(k === 'w' ? wd(s) : dn(s)); return; }
+      tellUp(s, both ? nun(nr) + ' ' + dn(s) + ', ' + be(wd(s), s < now) : nun(nr) + ' ' + be(k === 'w' ? wd(s) : dn(s), s < now));
     };
-    w.forEach(s => onTap(T.cell[s], e => { const z = T.cell[s].querySelector('.w').getBoundingClientRect(); tap(s, e.clientY > z.bottom + 2 ? 'n' : 'w'); })); paint(); S.back = settle;
+    w.forEach(s => onTap(T.cell[s], e => {
+      if (S.admin) return; const k = gap(now, s);
+      if (e.target.closest('.nr')) { rest(); tg.held = null; tg.off(k); paint(); return; }
+      if (tg.held !== null) { if (tg.held === k) place(k); return; }
+      if (q && q.open) { if (!q.set.includes(s)) return; q.open = false; q.set.forEach(d => { on.w[d] = true; }); paint(); tellUp(s, nun(q.t) + ' ' + be(q.set.map(wd).join(', '), q.past)); did(); return; }
+      tap(s, e.clientY > T.cell[s].querySelector('.w').getBoundingClientRect().bottom + 2 ? 'n' : 'w');
+    }));
+    tl.append(bw, bn, ba, bt); low.append(tg.tray, tl); Object.keys(names).forEach(k => { tg.on[k] = true; own(+k, true); }); tg.paint(); paint(); S.back = settle;
   }
 
-  /* 한 달: 몇 주 전·후 무슨 요일. 고르면 물음이 나오고, 맞는 날을 누르거나 '보여 주기'를 누르면 답 */
-  function cMonth() {
-    const st = { k: 1, d: -1, w: null }, f = frame('beside', '', el('div')), ctl = el('div', 'ctl'); f.pk.replaceWith(ctl); let T, busy = false, seen = false;
-    const K = (k, sp) => (k || st.k) + '주' + (sp || '\u00a0') + (st.d < 0 ? '전' : '후'), rowOf = j => weekOf(add(now, 7 * j * st.d)), aim = () => rowOf(st.k).find(s => dow(s) === st.w), num = s => T.cell[s].querySelector('.n');
-    const chips = (list, fn, n) => { const c = el('div', 'chips' + (n ? ' row' : '')); if (n) c.style.setProperty('--n', n); list.forEach(([t, v, cl]) => { const b = el('button', cl || '', t); b.onclick = () => { if (!S.admin) fn(v); }; b.dataset.v = v; c.append(b); }); return c; }, press = (c, v) => c.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === String(v)));
-    let cK; const cD = chips([['주 전', -1, 'past'], ['주 후', 1, 'fut']], v => pick({ d: v })), cW = chips(weekOf(now).map(s => [WD[dow(s)], dow(s)]), v => pick({ w: v }), 7), show = tool('보여 주기', () => play(), 'go'), far = tool('', () => { opt.far = opt.far === '1' ? '0' : '1'; saveOpt(); if (opt.far !== '1' && st.k > 3) st.k = 1; board(); panel(); ask(); }), bt = el('div', 'tools'); bt.append(show, far);
-    function panel() { ctl.textContent = ''; cK = chips((opt.far === '1' ? [1, 2, 3, 4, 5, 6, 7, 8] : [1, 2, 3]).map(n => [n, n]), v => pick({ k: v }), opt.far === '1' ? 8 : 0); if (opt.far !== '1') cK.append(cD); ctl.append(cK); if (opt.far === '1') ctl.append(cD); ctl.append(cW, bt); far.textContent = opt.far === '1' ? '3주까지' : '8주까지'; }
-    function board() { f.s.style.setProperty('--ct', opt.far === '1' ? 4 : 3); const [a, b] = opt.far === '1' ? st.d < 0 ? [-8, 0] : [0, 8] : [-3, 3]; T = roll(a, b); f.st.textContent = ''; f.st.append(T.box); Object.keys(T.cell).forEach(s => onTap(T.cell[s], () => hit(s))); if (seen) mark(); }
-    const tag = (s, t) => { const c = T.cell[s]; if (c.querySelector('.k')) return; num(s).classList.add('up'); c.append(el('span', 'k', t)); }, mark = anim => { tag(now, '오늘'); ring(num(now).querySelector('b'), now, anim); seen = true; };
-    function clean() { calm(); hush(); busy = false; T.g.querySelectorAll('.k,.ring,.band,.drop').forEach(x => x.remove()); T.g.querySelectorAll('.up,.hit').forEach(x => x.classList.remove('up', 'hit')); T.heads.forEach(h => h.classList.remove('scan')); if (seen) mark(); }
-    function ask() {
-      show.disabled = st.w === null; press(cK, st.k); press(cD, st.d); press(cW, st.w);
-      if (st.w === null) { const L = seen ? ['오늘은', md(now), isDay(now)] : ['오늘은', md(now) + '이에요.', '찾아봐요.']; setAsk(f.q, L); say(L.join(' ')); return; }
-      const L = [K(), nun(WD[st.w] + '요일'), '며칠이에요?']; setAsk(f.q, L); say(L.join(' '));
+  /* 달력 판 셋이 함께 쓰는 것. kind: rel 지난주·다음 주 | nth 몇째 주 | far 몇 주 후.
+     고르면 물음이 나오고, 맞는 날을 누르거나 '보여 주기'를 누르면 답. 물음이 없을 때 날을 누르면 그날이 언제인지 말함(o.look)
+     물음 { ask 물음 줄 · ok(날) · aim 답인 날 · ans(날) 답 줄 · row 줄만 묻는 물음 } · o.mark 답 표시 · o.path 찾아가는 길(끝나는 때를 돌려줌) · o.wipe 치우기 */
+  function desk(kind, o) {
+    const f = frame('beside', '\u00a0', el('div')), ctl = el('div', 'ctl'), d = { f, T: null, q: null, seen: false, busy: false }, num = s => d.T.cell[s].querySelector('.n'); f.s.classList.add('desk', kind); f.pk.replaceWith(ctl);
+    d.show = tool('보여 주기', () => d.play(), 'go'); d.beat = () => sndOn() ? 1250 : 0;                       /* 소리를 켰으면 말이 끝나도록 더 천천히 */
+    d.lay = T => { d.T = T; f.st.textContent = ''; f.st.append(T.box); Object.keys(T.cell).forEach(s => onTap(T.cell[s], () => d.hit(s))); };
+    d.fill = L => { ctl.textContent = ''; L.filter(Boolean).forEach(x => ctl.append(x)); S.fit(); };
+    const tk = () => f.s.style.setProperty('--tk', f.s.querySelector('.talk').offsetHeight + 'px'); S.fit = () => { const low = h => d.T.cell[now].offsetHeight < h; f.s.classList.remove('tiny', 'bare'); tk(); if (low(40)) { f.s.classList.add('tiny'); tk(); } if (low(36)) f.s.classList.add('bare'); };   /* 세로 화면: 물음과 단추가 쓰고 남은 높이에 달력을 맞춤 */
+    d.text = (L, t) => { setAsk(f.q, L); if (t !== true) say(t || L.join(' ')); };                          /* t 다르게 읽을 말, true면 읽지 않음 */
+    d.lab = (s, t) => { const c = d.T.cell[s]; if (!c || c.querySelector('.k')) return; num(s).classList.add('up'); c.classList.add('lb'); c.append(el('span', 'k', t)); };
+    d.ring = (s, anim) => ring(num(s).querySelector('b'), s, anim);
+    d.band = (r, k, flash) => {                                                              /* 줄 전체가 반짝 */
+      const g = d.T.g, l = d.T.left[r], a = kind === 'nth' ? l : l.nextElementSibling, z = d.T.tp[r].previousElementSibling, b = g.querySelector('.band') || g.appendChild(el('i')); b.className = 'band' + tint(k);
+      b.style.cssText = `left:${a.offsetLeft}px;top:${a.offsetTop}px;width:${z.offsetLeft + z.offsetWidth - a.offsetLeft}px;height:${a.offsetHeight}px`; if (flash) { void b.offsetWidth; b.classList.add('on'); }
+    };
+    d.frame = (s, from) => {                                                                 /* 칸 테두리: from(요일)에서 내려오거나 옆 칸으로 */
+      const at = c => `left:${c.offsetLeft}px;top:${c.offsetTop}px;width:${c.offsetWidth}px;height:${c.offsetHeight}px`, c = d.T.cell[s]; let b = d.T.g.querySelector('.drop'); if (!b) { b = d.T.g.appendChild(el('i', 'drop')); b.style.cssText = at(from || c); void b.offsetWidth; } b.style.cssText = at(c);
+    };
+    d.clean = keep => { calm(); hush(); d.busy = false; const g = d.T.g; g.querySelectorAll('.k,.ring,.band,.drop,.hop').forEach(x => x.remove()); g.querySelectorAll('.up,.hit,.on,.lb').forEach(x => x.classList.remove('up', 'hit', 'on', 'lb')); d.T.heads.forEach(h => h.classList.remove('scan')); if (!keep && o.wipe) o.wipe(); if (d.seen) o.today(); };
+    d.ask = q => { d.clean(); d.q = q; q.open = true; d.show.disabled = false; d.text(q.ask); };
+    d.none = (L, mute) => { d.clean(); d.q = null; d.show.disabled = true; d.text(L, mute); };
+    d.answer = (s, slow) => { const q = d.q, b = d.T.g.querySelector('.drop'); if (b) b.remove(); q.open = d.busy = false; o.mark(s, q, slow); d.text(q.ans(s)); hot(f.q); did(); };
+    d.play = () => { const q = d.q; if (!q) return; d.clean(); q.open = d.busy = true; later(() => d.answer(q.aim, true), o.path(q.aim, q, 250)); };
+    d.hit = s => { if (S.admin) return; const q = d.q; if (!q || !q.open) { o.look(s); did(); } else if (q.ok(s)) { d.clean(); d.answer(s); } };
+    d.week = fn => chips(weekOf(now).map(s => [WD[dow(s)], dow(s)]), fn, 7);
+    d.evs = (L, ans, wipe) => { const E = evAsk(L, true), c = chips(E.map((e, i) => [e.t, i, 'evb']), i => { wipe(); press(c, i); const e = E[i]; d.ask({ ask: [nun(e.t), '언제' + (e.past ? '였어요?' : '예요?')], ok: s => e.set.includes(s), aim: e.aim, ans: s => [nun(e.t), ...ans(s, s < now)] }); }, 0, 'evs'); c.hidden = !E.length; return c; };
+    S.back = () => { if (d.busy) d.ask(d.q); }; return d;
+  }
+  /* 물음을 고르다 같은 요일을 다시 누르면 그 요일을 뺌 */
+  const again = (st, o, d) => { if ('w' in o && st.w === o.w && d.q && d.q.open) o.w = null; return Object.assign(st, o); };
+
+  /* 지난주 · 이번 주 · 다음 주: 먼저 오늘을 찾고, 이름표를 줄에 붙이고, "다음 주 금요일은 며칠이에요?" */
+  function cRel() {
+    const st = { k: null, w: null }, rows = [-1, 0, 1].map(k => weekOf(add(now, 7 * k))), T = sheet(rows, {}), kOf = s => T.row[s] - 1, base = () => ['오늘은', md(now), isDay(now)];
+    const where = s => [WKN[kOf(s)], be(wd(s), s < now)], scan = s => T.heads.forEach((h, i) => h.classList.toggle('scan', dow(rows[0][i]) === dow(s))), off = () => { st.k = st.w = null; sync(); }, sync = () => { tg.held = st.k; tg.paint(); press(cW, st.w); press(cE, ''); };
+    const d = desk('rel', {
+      today: () => { d.lab(now, '오늘'); d.ring(now); },
+      look: s => { const k = kOf(s), bare = !tg.on[k]; off(); d.none(bare ? ['여기가', be(WKN[k])] : [nun(md(s)), ...where(s)]); d.band(k + 1, k, true); if (bare) tg.put(k); else { scan(s); d.ring(s, true); T.cell[s].classList.add('hit'); } hot(d.f.q); },
+      mark: (s, q, slow) => { if (q.find) { d.seen = true; d.lab(now, '오늘'); d.ring(now, true); return; } const k = kOf(s); tg.put(k); d.band(k + 1, k, !slow); if (!q.row) { scan(s); d.ring(s, true); T.cell[s].classList.add('hit'); } },
+      path: (s, q, t) => {                                                                   /* 이번 주에서 한 줄 옮겨 가 이름표를 붙이고 → 그 줄을 따라 요일까지 */
+        if (q.find) return t + 500; const k = kOf(s), w = rows[k + 1], n = w.indexOf(s); if (k) { later(() => d.band(1, 0, true), t); t += 900; }
+        later(() => { d.band(k + 1, k, true); tg.put(k); d.text([WKN[k]]); }, t); t += Math.max(1100, d.beat()); if (q.row) return t;
+        for (let i = 0; i <= n; i++) later(() => { d.frame(w[i]); T.heads.forEach((h, x) => h.classList.toggle('scan', x === i)); if (i === n) d.text([WKN[k], wd(s)], wd(s)); }, t + i * 250); return t + n * 250 + Math.max(800, d.beat());
+      } });
+    const bt = tool('', () => { const v = !tg.full(); d.seen = true; off(); tg.all(v); d.none(base(), true); });
+    const cW = d.week(w => pick({ w })), cE = d.evs(Object.keys(T.cell), where, () => { d.seen = true; off(); });
+    const tg = tagTray(WKN, { keep: true, paint: () => { bt.textContent = tg.full() ? '이름표 떼기' : '이름표 붙이기'; }, ask: k => pick({ k }), idle: () => {},
+      stick: k => { const t = el('button', 'tg' + tint(k), WKN[k]); onTap(t, () => { if (S.admin) return; off(); tg.off(k); d.none(base(), true); }); T.tp[k + 1].append(t); T.tp[k + 1].classList.add('f'); if (k) rows[k + 1].forEach(s => T.cell[s].classList.add(k < 0 ? 'rc' : 'rw')); return t; },
+      peel: k => { T.tp[k + 1].textContent = ''; T.tp[k + 1].classList.remove('f'); rows[k + 1].forEach(s => T.cell[s].classList.remove('rc', 'rw')); },
+      land: (k, a) => { tg.put(k, a); if (d.q && d.q.row) { d.clean(); d.answer(d.q.aim); } },
+      at: (x, y) => { const b = T.box.getBoundingClientRect(), r = T.tp.findIndex(p => { const z = p.getBoundingClientRect(); return y >= z.top && y <= z.bottom; }); return r < 0 || x < b.left || x > T.tp[r].getBoundingClientRect().right + b.width * .3 ? null : r - 1; } });
+    function pick(o) {
+      again(st, o, d); d.seen = true; sync(); const { k, w } = st; if (k === null) { d.none(w === null ? base() : [WD[w] + '요일']); if (w !== null) scan(rows[1].find(x => dow(x) === w)); return; }
+      if (w === null) { d.ask({ row: 1, ask: [nun(WKN[k]), '어느 줄이에요?'], ok: s => kOf(s) === k, aim: add(now, 7 * k), ans: () => ['여기가', be(WKN[k])] }); return; }
+      const s = rows[k + 1].find(x => dow(x) === w), past = s < now; d.ask({ ask: [WKN[k], nun(wd(s)), past ? '며칠이었어요?' : '며칠이에요?'], ok: x => x === s, aim: s, ans: () => [WKN[k], nun(wd(s)), be(md(s), past)] });
     }
-    function pick(o) { const d = st.d; Object.assign(st, o); seen = true; if (opt.far === '1' && d !== st.d) board(); clean(); ask(); }
-    function band(j) { const c = rowOf(j).map(s => T.cell[s]), b = T.g.querySelector('.band') || el('i', 'band ' + (st.d < 0 ? 'cool' : 'warm')); b.style.cssText = `left:${c[0].offsetLeft}px;top:${c[0].offsetTop}px;width:${c[6].offsetLeft + c[6].offsetWidth - c[0].offsetLeft}px;height:${c[0].offsetHeight}px`; T.g.append(b); b.classList.remove('on'); void b.offsetWidth; b.classList.add('on'); }
-    function answer() { const d = T.g.querySelector('.drop'); if (d) d.remove(); const s = aim(), L = [K(), nun(wd(s)), be(md(s))]; tag(add(now, 7 * st.k * st.d), K(0, ' ')); ring(num(s).querySelector('b'), s, true); T.cell[s].classList.add('hit'); setAsk(f.q, L); hot(f.q); say([L.join(' '), ...evOf(s, true).map(t => be(t, false) + '')]); did(); }
-    function hit(s) { if (S.admin) return; if (st.w === null) { if (s === now) { mark(!seen); ask(); hot(f.q); } return; } if (s !== aim()) return; clean(); band(st.k); answer(); }
-    /* 위(아래) 주가 한 줄씩 반짝 → 요일을 처음부터 훑다가 멈춤 → 그 주까지 스르르 내려옴 → 답 */
-    function play() {
-      clean(); busy = true; const s = aim(), w = rowOf(st.k), col = w.indexOf(s); let t = 200;
-      for (let j = 1; j <= st.k; j++) { later(() => { band(j); tag(add(now, 7 * j * st.d), K(j, ' ')); setAsk(f.q, K(j)); if (j === st.k) say(K()); }, t); t += j < st.k ? 700 : 1150; }
-      for (let i = 0; i <= col; i++) { later(() => { T.heads.forEach((h, x) => h.classList.toggle('scan', x === i)); if (i === col) { setAsk(f.q, [K(), wd(s)]); say(wd(s)); } }, t); t += 260; } t += 650;
-      later(() => {
-        const h = T.heads[col], c = T.cell[s], d = el('i', 'drop'); d.style.cssText = `left:${c.offsetLeft}px;width:${c.offsetWidth}px;top:${h.offsetTop}px;height:${h.offsetHeight}px`; T.g.append(d); void d.offsetWidth; d.style.top = c.offsetTop + 'px'; d.style.height = c.offsetHeight + 'px';
-      }, t); later(() => { busy = false; answer(); }, t + 1200);
-    }
-    panel(); board(); ask(); S.back = () => { if (busy) { clean(); ask(); } };
+    const bot = el('div', 'tools'); bot.append(d.show, bt); d.lay(T); tg.all(false); d.fill([tg.tray, cW, cE, bot]); sync(); T.tp.forEach((p, r) => onTap(p, e => { if (e.target === p && (!d.q || !d.q.open || d.q.row)) d.hit(rows[r][3]); }));
+    d.ask({ find: 1, ask: ['오늘은', md(now) + '이에요.', '찾아봐요.'], ok: s => s === now, aim: now, ans: base });
   }
 
-  /* 지난달 · 이번 달 · 다음 달: 달력을 누르면 몇 월인지 나옴 */
-  function cNear() {
-    const L = [addM(now, -1), first(now), addM(now, 1)], on = {}, C = {}, box3 = el('div', 'months'), f = frame('stack', '\u00a0', box3); let upC = null, upT = 0; f.pk.className = 'tools';
-    const settle = () => { clearTimeout(upT); if (upC) upC.classList.remove('up'); upC = null; }, none = () => !L.some(s => on[s]), all = tool('', () => { const v = none(); L.forEach(s => { on[s] = v; }); settle(); hush(); setAsk(f.q, '\u00a0'); paint(); });
-    const paint = () => { L.forEach(s => { C[s].classList.toggle('nm', !on[s]); C[s].setAttribute('aria-label', nearM(s) + (on[s] ? ' ' + M(s) + '월' : '')); }); all.textContent = '몇 월 ' + (none() ? '채우기' : '비우기'); };
-    L.forEach((s, i) => {
-      const v = C[s] = el('div', 'slot' + (i === 1 ? ' mid' : i ? ' tmr' : ' yst')); on[s] = i === 1; v.tabIndex = 0; v.setAttribute('role', 'button'); v.append(el('div', 'nr', nearM(s)), month(s, { plain: true }).box); v.querySelectorAll('button').forEach(b => { b.tabIndex = -1; }); box3.append(v);
-      onTap(v, () => { if (S.admin) return; on[s] = !on[s]; settle(); hush(); paint(); if (!on[s]) { setAsk(f.q, '\u00a0'); return; } const t = nun(nearM(s)) + ' ' + be(M(s) + '월', i === 0); setAsk(f.q, t); hot(f.q); upC = v; v.classList.add('up'); upT = setTimeout(settle, 2600); say(t); });
+  /* 몇째 주 무슨 요일: 달력 줄에 적힌 이름으로 찾음. 오늘에서 세는 말과 섞이지 않게 오늘 표시도 이름표도 없이 시작.
+     익은 뒤 '이름표 붙이기'를 누르면 둘을 이음: "이번 주는 12월 몇째 주예요?" · '일주일 전'을 누르면 이름표만 한 줄 옮겨 감 */
+  function cNth() {
+    const a = first(now), L = Array((dow(a) - opt.ws + 7) % 7).fill(null), rows = []; for (let i = 0; i < len(a); i++) L.push(add(a, i)); while (L.length % 7) L.push(null); while (L.length) rows.push(L.splice(0, 7));
+    const st = { k: null, w: null }, mo = M(now) + '월', nm = r => ORD[r] + ' 주', T = sheet(rows, { nth: true }), step = dd(now) > 7 ? -7 : 7, day = (r, w) => rows[r].find(s => s && dow(s) === w), some = r => rows[r].find(Boolean); let tags = false, base = now;
+    const rowOf = k => { const s = weekOf(add(base, 7 * k)).find(x => T.cell[x]); return s ? T.row[s] : null; }, light = r => { T.left[r].classList.remove('nw'); T.left.forEach((l, i) => l.classList.toggle('on', i === r)); }, scan = w => T.heads.forEach((h, i) => h.classList.toggle('scan', dow(weekOf(now)[i]) === w)), where = (s, past) => [mo + ' ' + nm(T.row[s]), be(wd(s), past)];
+    const d = desk('nth', {
+      today: () => { d.ring(base); if (base === now) d.lab(now, '오늘'); }, wipe: () => { if (base !== now) { base = now; stick(); } },
+      look: s => { sync(st.k = st.w = null); d.none([nun(dd(s) + '일'), ...where(s)]); light(T.row[s]); d.band(T.row[s], 0, true); scan(dow(s)); d.ring(s, true); T.cell[s].classList.add('hit'); hot(d.f.q); },
+      mark: (s, q, slow) => { const r = T.row[s]; light(r); d.band(r, q.k || 0, !slow); if (!q.row) { scan(dow(s)); d.ring(s, true); T.cell[s].classList.add('hit'); } },
+      path: (s, q, t) => {                                                                   /* 첫째 주부터 줄을 세며 내려오고 → 요일을 앞에서부터 훑다가 멈춤 → 그 줄까지 스르르 내려옴 */
+        const r = T.row[s], n = rows[r].indexOf(s), go = Math.max(700, d.beat()); if (q.tag) { later(() => d.band(r, q.k, true), t); return t + 1300; }
+        for (let j = 0; j <= r; j++) { later(() => { light(j); d.band(j, 0, true); d.text([mo, nm(j)], nm(j)); }, t); t += j < r ? go : go + 400; } if (q.row) return t;
+        for (let i = 0; i <= n; i++) later(() => { T.heads.forEach((h, x) => h.classList.toggle('scan', x === i)); if (i === n) d.text([mo + ' ' + nm(r), wd(s)], wd(s)); }, t + i * 260); t += n * 260 + Math.max(650, d.beat());
+        later(() => d.frame(s, T.heads[n]), t); return t + 1200;
+      } });
+    const row = r => { sync(st.k = st.w = null); d.none(['여기가', mo, be(nm(r))]); light(r); d.band(r, 0, true); hot(d.f.q); }, cK = chips(rows.map((_, r) => [ORD[r], r]), k => pick({ k }), rows.length, rows.length > 5 ? 'ord six' : 'ord'), cW = d.week(w => pick({ w })), cE = d.evs(Object.keys(T.cell), where, () => sync(st.k = st.w = null));
+    function sync() { press(cK, st.k); press(cW, st.w); press(cE, ''); cW.querySelectorAll('button').forEach(b => { b.disabled = st.k !== null && !day(st.k, +b.dataset.v); }); const bare = T.left.some(l => l.classList.contains('nw')); bh.textContent = '주 이름 ' + (bare ? '보이기' : '가리기'); bt.textContent = tags ? '이름표 떼기' : '이름표 붙이기'; bb.hidden = !tags; bb.textContent = base !== now ? '오늘로' : step < 0 ? '일주일 전' : '일주일 뒤'; }
+    function pick(o) {
+      again(st, o, d); if (st.k !== null && st.w !== null && !day(st.k, st.w)) st.w = null; if (tags) { tags = d.seen = false; stick(); } const { k, w } = st; sync();   /* 몇째 주를 물을 때는 이름표와 오늘 표시를 뗌 */
+      if (k === null) { d.none(w === null ? [mo] : [mo, WD[w] + '요일']); if (w !== null) scan(w); return; }
+      if (w === null) { d.ask({ row: 1, ask: [mo, nun(nm(k)), '어느 줄이에요?'], ok: s => T.row[s] === k, aim: some(k), ans: () => ['여기가', mo, be(nm(k))] }); return; }
+      const s = day(k, w); d.ask({ ask: [mo + ' ' + nm(k), nun(wd(s)), '며칠이에요?'], ok: x => x === s, aim: s, ans: () => [mo + ' ' + nm(k), nun(wd(s)), be(dd(s) + '일')] });
+    }
+    /* 이름표를 base(오늘, 또는 일주일 전)에 맞춰 붙임. 이미 붙은 것은 그 자리에서 옮겨 감 */
+    function stick() {
+      const old = {}; T.box.querySelectorAll('.tp .tg').forEach(t => { old[t.dataset.k] = t.getBoundingClientRect(); t.remove(); }); if (!tags) return;
+      [-1, 0, 1].forEach(k => { const r = rowOf(k); if (r === null) return; const t = el('button', 'tg' + tint(k), WKN[k]); t.dataset.k = k; onTap(t, () => { if (!S.admin) link(k); }); T.tp[r].append(t); const z = t.getBoundingClientRect(); glide(old[k] || { left: z.left + 60, top: z.top, width: z.width, height: z.height }, t); });
+    }
+    const link = k => { st.k = st.w = null; d.clean(); sync(); const r = rowOf(k); d.ask({ row: 1, tag: 1, k, ask: [nun(WKN[k]), mo, '몇째 주' + (k < 0 ? '였어요?' : '예요?')], ok: s => T.row[s] === r, aim: some(r), ans: () => [nun(WKN[k]), mo, be(nm(r), k < 0)] }); };
+    const bh = tool('', () => { const v = T.left.some(l => l.classList.contains('nw')); st.k = st.w = null; d.none([mo], true); T.left.forEach(l => l.classList.toggle('nw', !v)); sync(); });
+    const bt = tool('', () => { tags = d.seen = !tags; base = now; stick(); if (tags) link(0); else { st.k = st.w = null; d.none([mo], true); } sync(); });
+    const bb = tool('', () => {                                                              /* 이름표만 한 줄 옮겨 감 */
+      const b = base === now ? add(now, step) : now; st.k = st.w = null; d.clean(true); d.q = null; d.show.disabled = true; base = b; stick(); d.clean(true); const r = rowOf(0); light(r); d.band(r, 0, true); sync(); hot(d.f.q);
+      d.text(b === now ? ['오늘은', nm(r) + '가', '이번 주예요.'] : [step < 0 ? '일주일 전에는' : '일주일 뒤에는', nm(r) + '가', step < 0 ? '이번 주였어요.' : '이번 주예요.']);
     });
-    f.pk.append(all); paint(); S.back = settle;
+    T.left.forEach((l, r) => onTap(l, () => { if (S.admin) return; const q = d.q; if (!q || !q.open) row(r); else if (q.row && T.row[q.aim] === r) { d.clean(); d.answer(q.aim); } }));
+    const bot = el('div', 'tools'); bot.append(d.show, bh, bt, bb); d.lay(T); sync(); d.fill([cK, cW, cE, bot]); d.none([mo, '첫째 주부터', '세어 봐요.']);
+  }
+
+  /* 몇 주 전·후: 오늘에서 한 칸씩 내려가며(올라가며) 셈. 다음 주가 1주 후. 요일이 다르면 그 줄에서 옆으로 */
+  function cFar() {
+    const st = { k: null, d: 1, w: dow(now) }, more = () => opt.far === '1', K = j => Math.abs(j) + '주\u00a0' + (j < 0 ? '전' : '후'), at = j => add(now, 7 * j), kOf = s => d.T.row[s] + from, base = () => ['오늘은', md(now), isDay(now)]; let from = 0, cK, cE;
+    const head = s => K(kOf(s)) + (dow(s) === dow(now) ? '' : ' ' + wd(s)), where = (s, past) => kOf(s) ? ['오늘부터', be(head(s), past)] : ['이번 주', be(wd(s), s < now)];
+    const hop = (j, anim) => { const dn = j > 0, c = d.T.cell[at(dn ? j - 1 : j)]; c.append(pen('hop', '0 0 40 100', dn ? ['M5 4C36 24 38 66 9 95', 'M34 86L8 96L6 75'] : ['M5 95C36 75 38 33 9 4', 'M34 13L8 3L6 24'], anim)); };
+    const name = j => { if (Math.abs(j) < 2) return; const p = d.T.tp[j - from]; if (!p.firstChild) p.append(el('span', 'tg pop' + tint(j), K(j))); };
+    const d = desk('far', {
+      today: () => { d.lab(now, '오늘'); d.ring(now); }, wipe: () => d.T.tp.forEach((p, r) => { if (Math.abs(r + from) > 1) p.textContent = ''; }),
+      look: s => { st.k = null; sync(); d.none(s === now ? base() : [nun(md(s)), ...where(s)]); go(s); hot(d.f.q); }, mark: (s, q, slow) => go(s, slow),
+      path: (s, q, t) => {
+        const j = kOf(s), e = Math.sign(j), w = d.T.rows[j - from], a = w.indexOf(at(j)), n = w.indexOf(s) - a, step = Math.max(Math.abs(j) > 3 ? 640 : 950, d.beat());
+        for (let i = 1; i <= Math.abs(j); i++) { later(() => { hop(i * e, true); d.text(['오늘부터', K(i * e)], K(i * e)); }, t); later(() => { d.lab(at(i * e), K(i * e)); if (i === Math.abs(j)) name(j); }, t + 480); t += step; } if (!n) return t + 250; t += 250;
+        for (let i = 0; i <= Math.abs(n); i++) later(() => { d.frame(w[a + i * Math.sign(n)]); if (i === Math.abs(n)) d.text(j ? ['오늘부터', K(j), wd(s)] : ['이번 주', wd(s)], wd(s)); }, t + i * 250); return t + Math.abs(n) * 250 + Math.max(750, d.beat());
+      } });
+    function go(s, slow) { const j = kOf(s), e = Math.sign(j); if (!slow) for (let i = 1; i <= Math.abs(j); i++) { hop(i * e); d.lab(at(i * e), K(i * e)); } if (j) name(j); d.band(j - from, j, !slow); d.ring(s, true); d.T.cell[s].classList.add('hit'); }
+    const cD = chips([['주 전', -1, 'past'], ['주 후', 1, 'fut']], v => pick({ d: v })), cW = d.week(w => pick({ w })), bf = tool('', () => { opt.far = more() ? '0' : '1'; saveOpt(); if (st.k > 3 && !more()) st.k = null; board(); ask(); });
+    const sync = () => { press(cK, st.k); press(cD, st.d); press(cW, st.w); press(cE, ''); };
+    function board() {
+      const n = more() ? 8 : 3, side = more() ? 0 : 1, to = st.d > 0 ? n : side, rows = []; from = st.d > 0 ? -side : -n; for (let k = from; k <= to; k++) rows.push(weekOf(at(k))); const T = sheet(rows, { alt: true }); d.lay(T); d.seen = true;
+      [-1, 0, 1].forEach(k => { if (T.tp[k - from]) T.tp[k - from].append(el('span', 'tg' + tint(k), WKN[k])); });
+      cK = chips(Array.from({ length: n }, (_, i) => [i + 1, i + 1]), k => pick({ k }), more() ? 8 : 0); if (!more()) cK.append(cD); cE = d.evs(Object.keys(T.cell), where, () => { st.k = null; sync(); }); const bot = el('div', 'tools'); bot.append(d.show, bf); bf.textContent = more() ? '3주까지' : '8주까지'; d.fill([cK, more() && cD, cW, cE, bot]);
+    }
+    function ask() { sync(); if (st.k === null) { d.none(base()); return; } const s = d.T.rows[st.k * st.d - from].find(x => dow(x) === st.w), h = head(s); d.ask({ ask: ['오늘부터', nun(h), '며칠이에요?'], ok: x => x === s, aim: s, ans: () => ['오늘부터', nun(h), be(md(s))] }); }
+    function pick(o) { const was = st.d; Object.assign(st, o); if (st.d !== was) board(); ask(); }
+    board(); ask();
+  }
+
+  /* 지난달 · 이번 달 · 다음 달: 달력을 누르면 몇 월인지 나옴. 이름표는 떼었다 붙임 */
+  function cNear() {
+    const L = [-1, 0, 1].map(k => addM(now, k)), on = {}, C = {}, box3 = el('div', 'months'), f = frame('stack', '\u00a0', box3), low = el('div', 'low'), tl = el('div', 'tools'); let upC = null, upT = 0; f.pk.replaceWith(low);
+    const settle = () => { clearTimeout(upT); if (upC) upC.classList.remove('up'); upC = null; }, rest = () => { settle(); hush(); setAsk(f.q, '\u00a0'); }, none = () => !L.some(s => on[s]), tellUp = (s, t) => { settle(); setAsk(f.q, t); hot(f.q); upC = C[s]; upC.classList.add('up'); upT = setTimeout(settle, 2600); say(t); };
+    const line = (s, i) => (tg.on[i] ? nun(MON[i]) + ' ' : '') + be(M(s) + '월', i < 0), all = tool('', () => { const v = none(); L.forEach(s => { on[s] = v; }); tg.drop(); rest(); paint(); }), bt = tool('', () => { const v = !tg.full(); rest(); tg.all(v); paint(); });
+    const own = (k, v) => { const c = C[L[k + 1]]; c.classList.toggle('nt', !v); if (k) c.classList.toggle(k < 0 ? 'yst' : 'tmr', v); return c.querySelector('.nr'); };
+    const tg = tagTray(MON, { stick: k => own(k, true), peel: k => own(k, false), idle: rest, paint: () => { bt.textContent = tg.full() ? '이름표 떼기' : '이름표 붙이기'; }, ask: k => { rest(); const t = nun(MON[k]) + ' 어느 달력이에요?'; setAsk(f.q, t); say(t); }, land: (k, a) => place(k, a),
+      at: (x, y) => { const i = L.findIndex(s => { const z = C[s].getBoundingClientRect(); return x >= z.left - 10 && x <= z.right + 10 && y >= z.top - 20 && y <= z.bottom + 20; }); return i < 0 ? null : i - 1; } });
+    const place = (k, from) => { const s = L[k + 1]; tg.put(k, from); paint(); later(() => tellUp(s, on[s] ? line(s, k) : '여기가 ' + be(MON[k])), 430); did(); };
+    const paint = () => { L.forEach((s, i) => { C[s].classList.toggle('nm0', !on[s]); C[s].setAttribute('aria-label', [tg.on[i - 1] && MON[i - 1], on[s] && M(s) + '월'].filter(Boolean).join(' ') || '빈 달력'); }); all.textContent = '몇 월 ' + (none() ? '채우기' : '비우기'); };
+    L.forEach((s, i) => {
+      const v = C[s] = el('div', 'slot' + (i === 1 ? ' mid' : '')), T = month(s, { plain: true }); on[s] = i === 1; v.tabIndex = 0; v.setAttribute('role', 'button'); v.append(el('div', 'nr tg', MON[i - 1]), T.box); if (i === 1) ring(T.cell[now].querySelector('.n b'), now); v.querySelectorAll('button').forEach(b => { b.tabIndex = -1; }); box3.append(v);
+      onTap(v, e => { if (S.admin) return; const k = i - 1; if (e.target.closest('.nr') && tg.on[k]) { tg.held = null; rest(); tg.off(k); paint(); return; } if (tg.held !== null) { if (tg.held === k) place(k); return; } on[s] = !on[s]; rest(); paint(); if (on[s]) tellUp(s, line(s, k)); did(); });
+    });
+    tl.append(all, bt); low.append(tg.tray, tl); [-1, 0, 1].forEach(k => { tg.on[k] = true; own(k, true); }); tg.paint(); paint(); S.back = settle;
   }
 
   function end() {
