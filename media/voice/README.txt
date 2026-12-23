@@ -10,7 +10,7 @@
               한 글자는 "글자. ○." 속에서 만들어 마지막 마디만 씀
   poem/       004 시 외우기 — 시를 통째로 낭송(빠르기 0.86)한 뒤 줄마다 나눔
               이름 = sha1("시|줄 번호|줄 글") 앞 16자리, index.json에 만든 설정
-  azure-sunhi-0.92/  Azure ko-KR-SunHiNeural, 빠르기 -8% — 008 베타부터(2026-11-02), 010 베타(2026-11-22). Google Leda와 섞지 않음
+  azure-sunhi-0.92/  Azure ko-KR-SunHiNeural, 빠르기 -8% — 008 베타부터(2026-11-02), 010 베타(2026-11-22), 014-01 다음 말 그림판(2026-12-23). Google Leda와 섞지 않음
                      voice-maker.html?app=010 처럼 앱 번호를 주소에 붙이면 말 목록·묶음이 채워짐
   kore-0.92/ · orus-0.92/  Google Chirp3-HD Kore(여)·Orus(남) 빠르기 0.92 — 014 학생 목소리(2026-12-02 고름, 12-03 ElevenLabs에 또래 목소리가 없어 그대로 감). 판에서 학생이 말하는 목소리라 안내 목소리와 섞지 않음. 만들기 voice-maker.html?app=014(&pack=orus-0.92)
               2026-12-04 tools/voice-even.py로 앞뒤 빈 시간·빠르기를 고르게 함(원본 media/archive/replaced/voice/, 결과 even.json, 되돌리기 --undo). 새 소리를 넣은 뒤 다시 돌림.

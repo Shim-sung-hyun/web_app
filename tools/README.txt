@@ -226,7 +226,7 @@
 
 6. 목소리 넣기 — voice-add.py (목소리 만들기 도구 media/voice/voice-maker.html 과 짝)
 
-   python3 tools/voice-add.py 받은파일.zip         (--dry 로 보기만)
+   python3 tools/voice-add.py 받은파일.zip         (--dry 로 보기만, 나눠 받은 zip은 여러 개를 한 번에)
 
  하는 일: voice-maker.html에서 받은 zip(wav + voice-meta.json)을 mp3로 바꿔 media/voice/<묶음>/에 넣고 index.json(files·used_by)을 고칩니다.
    한 글자 이름("개.")은 "글자. 개."로 만든 소리라 마지막 마디만 잘라 넣습니다. 문장과 파일 이름(SHA-1 앞 16자리)이 맞지 않으면 넣지 않습니다.

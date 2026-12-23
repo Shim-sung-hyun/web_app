@@ -77,6 +77,8 @@ const R = path.resolve(__dirname, '../..');
     B.slice(0, 8).forEach(x => console.log('   ✗ ' + x)); const sm = Object.keys(r.small); if (sm.length) console.log('   (말이 모자라 함께 나옴) ' + sm.slice(0, 4).join(' | '));
   }
   console.log('녹음할 말 ' + all.length + '줄 · ' + all.join('').length + '자 · 수업에서 들은 것 ' + said.size + (fs.existsSync(JF) && fs.readFileSync(JF, 'utf8') === js ? ' · 목록 파일과 같음' : ' · ✗ 목록 파일이 낡음: --write 로 다시'));
+  { const h = x => require('crypto').createHash('sha1').update(x).digest('hex').slice(0, 16), no = all.filter(x => !fs.existsSync(R + '/media/voice/azure-sunhi-0.92/' + h(x) + '.mp3'));
+    console.log('목소리(선희) 없는 말 ' + no.length, no.slice(0, 10).join(' | ')); }
   const miss = [...F].filter(f => !fs.existsSync(R + '/media/' + f));
   console.log(`모두 ${n}문항 · 이상 ${bad} · 쓰는 그림 ${F.size}장 · 없는 파일 ${miss.length}`, miss.slice(0, 10).join(' '));
 })();
