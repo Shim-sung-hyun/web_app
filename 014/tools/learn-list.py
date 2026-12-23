@@ -11,7 +11,7 @@ T={'son':'손','eolgul':'얼굴','bal':'발','chaeksang':'책상','geoul':'거�
  'pyeonji':'편지','gyogwaseo':'교과서','kkot':'꽃','namu':'나무','jongi':'종이','saekjongi':'색종이','teipeu':'테이프','chilpan':'칠판','gabang':'가방','gong':'공','jul':'줄',
  'gwaja':'과자','beoseu':'버스','jihacheol':'지하철','taeksi':'택시','sseuregibongtu':'쓰레기','don':'돈','kadeu':'카드',
  'jongisangja':'상자','gyosil':'교실','gimbap':'김밥','keikeu':'케이크','sugeon':'수건','geureut':'그릇','eumak':'음악','tteokguk':'떡국'}
-NOIMG_T={'jul'}
+NOIMG_T=set()
 # 교육과정 다시 훑어보기(2026-12-18): 서술어 자릿수(공통 1학년 부록 — 한 자리 주어+서술어, 두 자리 주어+목적어+서술어)와 주어-서술어 호응(기본 [9국어03-03], 공통 3학년 문장의 짜임)
 # - 무엇을이 있는 말(두 자리)은 '누가 + 서술어'만으로 문장을 만들지 않음('엄마가 닦아요' X)
 # - THING_SUBJ: '무엇이 어떠하다'로만 쓰는 말(사람이 주어면 뜻이 달라짐 — '아빠가 맛있어요' X)
@@ -33,8 +33,8 @@ APART=[('meomchuda','gidarida'),('jota','gippeuda'),('gada','geotda'),('gongbuha
  ('oda','geotda'),('sada','juda'),('nolda','danggida'),('insahada','sondeulda'),('japda','dowajuda'),('ssitda','dakda'),('sogsanghada','geokjeongdoeda'),
  # 섞어서: 움직임과 마음·몸이 한 그림에 함께 보이는 짝
  ('utda','gippeuda'),('utda','jota'),('ulda','seulpeuda'),('jada','jollida'),('meokda','baegopeuda'),('masida','mongmareuda'),('wiheomhada','josimhada'),('wiheomhada','meomchuda'),('swida','pigonhada'),
- # 셋째 값: 그 '무엇을'일 때만 — 창문은 연 그림과 닫은 그림이 거의 같음(p1-window 장면이 오면 이 줄을 지움)
- ('yeolda','datda','changmun')]
+ # 5편 그림을 받고(2026-12-23): 수레를 미는 그림·부엌 그림이 일하는 것으로도 보임
+ ('himdeulda','nareuda'),('himdeulda','ilhada'),('yorihada','ilhada')]   # 셋째 값을 주면 그 '무엇을'일 때만
 # OPP: 뜻이 맞서거나 '무엇을'이 같은 짝 — 1·2단계와 처음 세 문제에서는 떼어 놓고, 3단계부터 셋 중에 고를 때 맞대어 냄(서술어를 알아야 고를 수 있게, 2026-12-23)
 OPP=[('yeolda','datda'),('ipda','beotda'),('sinda','beotda'),('ireonada','jada'),('utda','ulda'),('meokda','masida'),('boda','deutda'),('jota','silta'),('gippeuda','seulpeuda'),('deopda','chupda'),
  ('meomchuda','geonneoda'),('oda','gada'),('anda','ireoseoda'),('geotda','dallida'),('sseuda','jiuda'),('sseuda','geurida'),('jareuda','buchida'),('deonjida','chada'),
