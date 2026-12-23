@@ -8,7 +8,8 @@
      --kind side 반찬(칸에 맞춰 on/, 둥근 그릇에 맞춰 dish/ 두 가지) · rice 밥·한 그릇 · soup 국물(국그릇에 담음)
             snack 과일·빵(네모 접시에 올림, 늘이지 않음) · drink 우유·주스(그릇 없이 닿은 그늘만)
      한 장에 종류가 섞이면 이름 뒤에 milk=우유::drink 처럼(이름:번짐:종류:모양)
-     모양: 1 = 둥근 그릇 대신 네모 접시에(김·전·돈가스처럼 모양이 뚜렷한 것), 2 = 식판 칸에도 늘이지 않고 그대로(만두·김밥)
+     모양: 1 = 둥근 그릇 대신 네모 접시에(김·전·돈가스처럼 모양이 뚜렷한 것), 2 = 식판 칸에도 늘이지 않고 그대로(만두·김밥, 칸에 맞추려 12%까지만 늘임), 3 = 2에서 조금도 늘이지 않음(주먹밥처럼 둥근 것)
+     막대: 꼬치 손잡이가 잘려 나가면 맨 뒤에 1(이름:번짐:종류:모양:막대 → 회오리감자:::2:1)
      투명 바탕이면 오른쪽 아래 제미나이 반짝이 로고를 거꾸로 셈해 저절로 지움
      index.json의 "fill": 2 = 줄기·채 모양이라 사이로 식판이 비쳐야 하는 음식(고사리·진미채·감자튀김). 적고 --refit 이름
      --pale 44   둘레의 흰 테로 볼 색기(나물처럼 진한 것은 24, 흰 음식이 깎이면 낮춤)
@@ -17,7 +18,8 @@
      여러 장을 이어 넣을 때는 장마다 --later(오리기만) 뒤에 --refit new 한 번
   python3 tools/meal-food.py --look a,b,c,밥,국   식판에 올린 모습 한 장(/tmp/charum-meal.jpg)
 
-바탕이 투명하게 온 원본은 그 투명도를 그대로 쓰고(--pale 안 씀), 흰 바탕이면 바탕을 지움. 투명 대신 바둑판이 그려져 왔으면(빙) 그림자까지 벗겨 냄. 저절로 알아봄.
+바탕이 투명하게 온 원본은 그 투명도를 그대로 쓰고, 아니면(흰 바탕, 빙처럼 그려진 바둑판, 접시에 담겨 온 것) 사진 바탕 지우개로 음식만 떼어 냄.
+바탕 지우개는 pip install onnxruntime 한 번이면 모델을 저절로 받음. 없으면 예전 방법(--pale, 바둑판 벗기기)으로 오림.
 칸 자리는 016/sketch/tray.json. on/ 그림은 칸 크기의 두 배라 앱에서는 칸 자리에 그대로 겹치면 됨(닿은 그늘까지 들어 있음).
 떠 보이지 않게 하는 법(선생님 2026-12-22): 음식 모양을 칸에 맞춰 벽에 닿게 채우고, 비스듬한 그림자 없이 닿은 자리에만 그늘을 넣고,
 가장자리의 흰 테는 안쪽 색으로 바꿈.
@@ -89,6 +91,43 @@ def cut_checker(s):
     inn = N.binary_erosion(m, iterations=2); _, (iy, ix) = N.distance_transform_edt(~inn, return_indices=True); c = s.copy(); c[~inn] = (s[iy, ix] * .75 + s * .25)[~inn]; print('  색기', round(float(np.median(ch[m]))))
     return crop(c, al)
 
+AI = os.path.expanduser('~/.cache/charum/birefnet-lite.onnx'), 'https://huggingface.co/onnx-community/BiRefNet_lite-ONNX/resolve/main/onnx/model.onnx', '5600024376f572a557870a5eb0afb1e5961636bef4e1e22132025467d0f03333'
+def ai(ready=True):
+    """사진 바탕 지우개(BiRefNet lite, MIT 허락, 224MB). onnxruntime이 없으면 None → 예전 방법. ready=False면 쓸 수 있는지만 봄"""
+    global _S
+    if '_S' in globals(): return _S
+    try:
+        import onnxruntime as ort
+        if not ready: return True
+    except ImportError: _S = None; print('※ 바탕 지우개가 없어 예전 방법으로 오림(흰 음식이 깎이고 그림자가 남을 수 있음) → pip install onnxruntime 하고 다시'); return _S
+    import hashlib, urllib.request
+    if not os.path.exists(AI[0]):
+        print('바탕 지우개 내려받는 중(224MB, 한 번만)'); b = urllib.request.urlopen(AI[1], timeout=300).read(); os.makedirs(os.path.dirname(AI[0]), exist_ok=True)
+        if hashlib.sha256(b).hexdigest() != AI[2]: raise SystemExit('바탕 지우개 파일이 온전하지 않음')
+        open(AI[0], 'wb').write(b)
+    o = ort.SessionOptions(); o.intra_op_num_threads = min(4, os.cpu_count() or 1); _S = ort.InferenceSession(AI[0], o, providers=['CPUExecutionProvider']); return _S
+
+def cut_ai(s, stick=False):
+    """바둑판·접시·그림자에서 음식만 떼어 냄(한 조각 7초쯤, 한 번 셈한 것은 ~/.cache/charum에 두고 다시 씀). 흰 음식도 깎이지 않음"""
+    import hashlib
+    H, W = s.shape[:2]; q = max(H, W); y0, x0 = (q - H) // 2, (q - W) // 2; f = os.path.join(os.path.dirname(AI[0]), hashlib.sha1(s.astype(np.uint8).tobytes()).hexdigest() + '.png')
+    if os.path.exists(f): m = np.asarray(Image.open(f)).astype(np.float32) / 255
+    else:
+        p = np.full((q, q, 3), 243, np.uint8); p[y0:y0 + H, x0:x0 + W] = s; a = (np.asarray(Image.fromarray(p).resize((1024, 1024), Image.LANCZOS)).astype(np.float32) / 255 - [.485, .456, .406]) / [.229, .224, .225]
+        S_ = ai(); o = S_.run(None, {S_.get_inputs()[0].name: a.transpose(2, 0, 1)[None].astype(np.float32)})[-1].squeeze(); o = o if o.min() >= 0 and o.max() <= 1 else 1 / (1 + np.exp(-o))
+        i = Image.fromarray((o * 255).astype(np.uint8)).resize((q, q), Image.LANCZOS).crop((x0, y0, x0 + W, y0 + H)); i.save(f); m = np.asarray(i).astype(np.float32) / 255
+    k = m > .5
+    if stick:                                                                  # 회오리감자 손잡이처럼 가늘고 길어 놓친 막대를 이어 붙임
+        ch = N.median_filter(s.max(2) - s.min(2), 3); x = N.binary_propagation(k, mask=k | (ch > 62)) & ~k; l, n = N.label(x & ~N.binary_dilation(k, iterations=3))
+        for i, b in enumerate(N.find_objects(l), 1):
+            h, w = b[0].stop - b[0].start, b[1].stop - b[1].start
+            if max(h, w) > 24 and min(h, w) < 20: k |= N.binary_dilation(l == i, iterations=5) & x
+    l, n = N.label(k)
+    if not n: raise SystemExit('조각을 못 찾음')
+    z = N.sum(k, l, range(1, n + 1)); k = np.isin(l, 1 + np.nonzero(z > z.max() * .02)[0]); l, n = N.label(~k); z = np.bincount(l.ravel()); k |= (l > 0) & (z[l] < max(60, k.sum() * .0016))                      # 햄버거 깨처럼 잘게 뚫린 것은 메움(도넛 구멍은 둠)
+    al = np.clip((G(k.astype(np.float32), .9) - .22) / .6, 0, 1); inn = N.binary_erosion(k, iterations=2); _, (iy, ix) = N.distance_transform_edt(~inn, return_indices=True); c = s.copy(); c[~inn] = (s[iy, ix] * .75 + s * .25)[~inn]
+    return crop(c, al)
+
 def cut_soup(s):
     """동그란 국물 → 딱 동그랗게(둘레에 붙은 흰 그릇 테·그림자는 빼고). 곰탕처럼 흰 국물은 바탕과 다른 정도로 테두리를 찾음"""
     def ring(m):
@@ -107,7 +146,7 @@ def rrad(th,w,h,r):   # 둥근 네모의 각도별 반지름
     for a in th:
         x,y=np.abs(np.cos(a))*t,np.abs(np.sin(a))*t; d=np.hypot(np.maximum(x-w/2+r,0),np.maximum(y-h/2+r,0))+np.minimum(np.maximum(x-w/2+r,y-h/2+r),0)-r; out.append(t[np.argmax(d>0)])
     return np.array(out)
-def fit(im,w,h,r,inset,rough=.55,film=0.,wall=1.,touch=1.,trim=.965,hold=False,fill=12):
+def fit(im,w,h,r,inset,rough=.55,film=0.,wall=1.,touch=1.,trim=.965,hold=False,fill=12,give=1.12):
     """w,h,r = 칸 크기(1배). inset = 칸 테두리에서 음식이 닿는 선까지. 돌려줌: 칸 크기 그림(두 배, 닿은 그늘 포함). hold = 칸에 맞춰 늘이지 않고 모양 그대로. fill = 조각 사이 틈을 메우는 정도(고사리·감자튀김처럼 사이로 바닥이 보여야 하면 2)"""
     a=np.asarray(im.convert('RGBA')).astype(np.float32); al=a[...,3]/255; H0,W0=al.shape; cy,cx=(H0-1)/2,(W0-1)/2
     n=720; th=np.arange(n)*2*np.pi/n; R=np.arange(0,int(np.hypot(H0,W0)/2)+2,.5)
@@ -119,7 +158,7 @@ def fit(im,w,h,r,inset,rough=.55,film=0.,wall=1.,touch=1.,trim=.965,hold=False,f
     I=lambda v:N.map_coordinates(np.r_[v,v[:1]],[t],order=1)
     f,g=I(rf),I(rn); k=np.median(rf/rn); u=np.clip(q/g,0,1.2); sc=k*(1-u**2)+(f/g)*u**2; sc=np.where(u>1,f/g,sc)       # 가운데는 그대로, 가장자리로 갈수록 칸에 맞춰 늘임
     sx,sy=cx+X*sc,cy+Y*sc; ins=al>.9
-    if hold: kx,ky=tw/W0,thh/H0; kx,ky=min(kx,ky*1.12),min(ky,kx*1.12); sx,sy=cx+X/kx,cy+Y/ky
+    if hold: kx,ky=tw/W0,thh/H0; kx,ky=min(kx,ky*give),min(ky,kx*give); sx,sy=cx+X/kx,cy+Y/ky
     _,(iy,ix)=N.distance_transform_edt(~N.binary_erosion(ins,iterations=2),return_indices=True)
     solid=a[iy,ix,:3]; far=~N.binary_erosion(ins,iterations=2); solid[far]=G(solid,(2.5,2.5,0))[far]                 # 가장자리에 섞인 흰빛 대신 안쪽 색(깨진 점 없이 부드럽게)
     c=np.dstack([N.map_coordinates(solid[...,j],[sy,sx],order=1,mode='nearest') for j in range(3)])
@@ -179,14 +218,14 @@ def place(im, size, box, base=None):
     o.alpha_composite(q); o.alpha_composite(f); return o
 
 def on_tray(key, e):
-    im = Image.open(os.path.join(M, e['file'])).convert('RGBA'); k = e['slot']; kp = e.get('keep', 0); fg = e.get('fill', 12); T = lambda n: Image.open(os.path.join(M, 'tray', n + '.webp')).convert('RGBA'); film = e.get('film', 0)
+    im = Image.open(os.path.join(M, e['file'])).convert('RGBA'); k = e['slot']; kp = e.get('keep', 0); fg = e.get('fill', 12); T = lambda n: Image.open(os.path.join(M, 'tray', n + '.webp')).convert('RGBA'); film = e.get('film', 0); gv = 1. if kp == 3 else 1.12
     def save(d, o): os.makedirs(os.path.join(M, d), exist_ok=True); o.save(os.path.join(M, d, key + '.webp'), quality=92, method=6); e[d] = f'{d}/{key}.webp'
     if k == 'soup': save('on', in_bowl(im))
     elif k == 'snack': b = T('plate'); save('on', place(im, (b.width / S, b.height / S), (166, 138), b))
     elif k == 'drink': save('on', place(im, (172, 236), (128, 192)))
-    elif k == 'rice': x, y, w, h, r = SLOT[k][0]; save('on', fit(im, w, h, r, 15, rough=.32, touch=.72, film=film, hold=kp > 1, fill=fg))
+    elif k == 'rice': x, y, w, h, r = SLOT[k][0]; save('on', fit(im, w, h, r, 15, rough=.32, touch=.72, film=film, hold=kp > 1, fill=fg, give=gv))
     else:
-        x, y, w, h, r = SLOT[k][0]; save('on', fit(im, w, h, r, 14, film=film, hold=kp > 1, fill=fg)); b = T('plate' if kp else 'dish'); f = fit(im, 198, 170, 40, 15, wall=.5, hold=True) if kp else fit(im, 196, 196, 98, 17, film=film, fill=fg); b.alpha_composite(f, ((b.width - f.width) // 2, (b.height - f.height) // 2)); save('dish', b)
+        x, y, w, h, r = SLOT[k][0]; save('on', fit(im, w, h, r, 14, film=film, hold=kp > 1, fill=fg, give=gv)); b = T('plate' if kp else 'dish'); f = fit(im, 198, 170, 40, 15, wall=.5, hold=True, give=gv) if kp else fit(im, 196, 196, 98, 17, film=film, fill=fg); b.alpha_composite(f, ((b.width - f.width) // 2, (b.height - f.height) // 2)); save('dish', b)
     return key, e
 
 def all_on(keys, idx):
@@ -205,13 +244,13 @@ if __name__ == '__main__':
     a('src', nargs='?'); a('--cells', default='2x2'); a('--kind', default='side', choices=['side', 'rice', 'soup', 'snack', 'drink']); a('--names', default=''); a('--pale', type=float, default=44); a('--film', type=float, default=0)
     a('--refit', nargs='?', const='all', default=''); a('--later', action='store_true'); a('--look', default=''); q = ap.parse_args(); ip = os.path.join(M, 'index.json'); idx = json.load(open(ip, encoding='utf-8'))
     if q.src:
-        im = np.asarray(Image.open(q.src).convert('RGBA')).astype(np.float32); A = im[..., 3] / 255; im = im[..., :3]; clear = A.min() < .1; im, A = unlogo(im, A) if clear else (im, A); chk = not clear and is_checker(im); print('투명 바탕' if clear else '그려진 바둑판 → 벗겨 냄' if chk else '흰 바탕')
+        im = np.asarray(Image.open(q.src).convert('RGBA')).astype(np.float32); A = im[..., 3] / 255; im = im[..., :3]; clear = A.min() < .1; im, A = unlogo(im, A) if clear else (im, A); chk = not clear and is_checker(im); print('투명 바탕' if clear else '바탕 지우개로 오림' if q.kind != 'soup' and ai(False) else '그려진 바둑판 → 벗겨 냄' if chk else '흰 바탕')
         if clear and q.kind == 'soup': im = im * A[..., None] + 255 * (1 - A[..., None])
         cols, rows = map(int, q.cells.split('x')); H, W = im.shape[:2]; names = q.names.split(','); used = []; new = []
         for n, nm in enumerate(names):
             if nm in ('', '-'): continue
-            key, ko = nm.split('='); ko, fl, kd, kp = (ko.split(':') + [''] * 3)[:4]; fl = float(fl) if fl else q.film; kd = kd or q.kind; c, r = n % cols, n // cols; b = slice(r * H // rows, (r + 1) * H // rows), slice(c * W // cols, (c + 1) * W // cols); s = im[b]
-            o = cut_soup(s) if kd == 'soup' else cut_alpha(s, A[b]) if clear else cut_checker(s) if chk else cut_food(s, kd, q.pale); o.save(os.path.join(M, 'food', key + '.webp'), quality=92, method=6)
+            key, ko = nm.split('='); ko, fl, kd, kp, sk = (ko.split(':') + [''] * 4)[:5]; fl = float(fl) if fl else q.film; kd = kd or q.kind; c, r = n % cols, n // cols; b = slice(r * H // rows, (r + 1) * H // rows), slice(c * W // cols, (c + 1) * W // cols); s = im[b]
+            o = cut_soup(s) if kd == 'soup' else cut_alpha(s, A[b]) if clear else cut_ai(s, sk == '1') if ai(False) else cut_checker(s) if chk else cut_food(s, kd, q.pale); o.save(os.path.join(M, 'food', key + '.webp'), quality=92, method=6)
             e = idx.get(key, {}); e.update(file=f'food/{key}.webp', name=ko, slot=kd, size=list(o.size)); e.setdefault('names', [])
             if fl: e['film'] = fl
             else: e.pop('film', None)

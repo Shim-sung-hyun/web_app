@@ -679,13 +679,13 @@ const Meal = (() => {
   let RULES = [], PICS = {};
   const NEG = {'-죽':'soup','-국':'soup','-덮밥':'rice','-찌개':'soup','-음료':'drink','-아이스크림':'snack','-간식':'snack'};
   const ONE = new Set(['gimbap','friedrice','bibimbap','curry','jajangmyeon','spaghetti','jumeokbap','kimchirice','omurice','mayo-deopbap','bulgogi-deopbap']);   /* 밥 대신 먹는 한 그릇 */
-  const BOWL = new Set(['janchiguksu','hobakjuk','yachaejuk','cream-soup','patjuk','udong','jjamppong','ramen','ssalguksu','kalguksu']);   /* 국이 따로 있으면 식판 옆에 두는 면·죽 */
+  const BOWL = new Set(['janchiguksu','hobakjuk','yachaejuk','cream-soup','patjuk','udong','jjamppong','ramen','ssalguksu','kalguksu','soba','naengmyeon','kimchi-guksu']);   /* 국이 따로 있으면 식판 옆에 두는 면·죽 */
   const KIM = ['kimchi','kkakdugi','chonggak','yeolmu','baekkimchi','-흰김치','pakimchi','oisobagi','bokkeum-kimchi','buchu-geotjeori','sangchu-geotjeori'];   /* 김치 자리에 놓는 차례 */
   const APART = ['gim','gimjaban','sangchu','yangbaechu','mussam','-쌈','danmuji','pickle','baekkimchi','-흰김치','kkakdugi','chonggak','yeolmu','pakimchi','kimchi','spaghetti','jajangmyeon','gimbap','friedrice','curry','bibimbap','jjolmyeon','bibimguksu','tteokbokki','mandu','donkatsu','tangsuyuk','fried-chicken','dakgangjeong','gamja-twigim','modum-twigim','matang','corn-cheese','sundae','buchimgae','sausage'];   /* 반찬이 세 칸을 넘을 때 식판 밖에 따로 담는 차례 — 김·쌈·단무지처럼 곁들이는 것, 두 번째 김치부터 */
   /* 이름 끝에서 크게 보일 말(앞말은 작게) */
   const HEAD = /^(.+?)[&·,\s]*((?:잡곡|비빔|볶음|주먹|덮|김|초|콩나물|흑미)?밥|카레라이스|(?:미역|된장|콩나물|뭇|무|떡|만둣|만두|어묵|김치|김칫|장|북엇|북어|배추|시금치)국|(?:김치|된장|순두부|부대|고추장|비지|청국장)찌개|육개장|(?:갈비|설렁|삼계|감자|매운|곰|해물)탕|칼국수|쌀국수|국수|우동|스파게티|파스타|떡볶이|잡채|불고기|떡갈비|(?:함박)?스테이크|돈가스|돈까스|닭갈비|찜닭|닭강정|탕수육|치킨|(?:계란|달걀)(?:말이|찜)|(?:두부|감자|메추리알|장|연근|우엉)조림|(?:멸치|어묵|제육|오징어|감자|진미채)볶음|나물(?:무침)?|김치|깍두기|겉절이|샐러드|만두|피자|케이크|케익|요구르트|요거트|우유|주스|쥬스|아이스크림)$/;
   function clean(x) {
-    x = x.replace(/<[^>]*>/g, '').replace(/\([^)]*\)|\[[^\]]*\]|\{[^}]*\}/g, '').replace(/^\s*1\/2/, '').replace(/[-:]?\s*(\d+\s*(g|G|ml|개)|[\d.\s]+)$/, '');
+    x = x.replace(/<[^>]*>/g, '').replace(/\([^)]*\)|\[[^\]]*\]|\{[^}]*\}/g, '').trim().replace(/^(초|중|고|유|초등|중등|고등)\s?-\s?(?=[가-힣])/, '').replace(/\s?-\s?(초|중|고|유|예|남고|여고|남중|여중|[A-Z]{1,2})$/, '').replace(/^\s*1\/2/, '').replace(/[-:]?\s*(\d+\s*(g|G|ml|개)|[\d.\s]+)$/, '');
     x = x.replace(/^[^가-힣a-zA-Z0-9]+|[^가-힣a-zA-Z0-9]+$/g, '').replace(/([가-힣])\s?[a-zA-Z]{1,2}$/, '$1').replace(/[-:\s]*(자율배식|자율|세종지원)$/, '').replace(/^세종지원\s*/, '').replace(/[*★☆♥♡#@+~^]/g, ' ');
     return x.replace(/\/[가-힣]?$/, '').replace(/\s+/g, ' ').replace(/^[^가-힣a-zA-Z0-9]+|[^가-힣a-zA-Z0-9]+$/g, '');
   }
@@ -814,7 +814,7 @@ const Meal = (() => {
   const img = src => { const i = new Image(); i.alt = ''; i.draggable = false; i.decoding = 'async'; i.src = MEAL + src; return i; };
   function food(d, where, i) {                                                /* where: side rice soup beside */
     const b = el('button', 'fd'), p = d.pic && PICS[d.pic]; b.type = 'button'; b.setAttribute('aria-label', d.name); b.dataset.i = i; let w = 250;
-    const text = () => b.append(el('span', 'no', d.head.length < 5 && d.pre && d.name.length < 9 ? d.name : d.head));
+    const text = () => { const t = el('span', 'no', d.head); if (d.head.length < 5 && d.pre && d.name.length < 9) t.prepend(d.pre, el('wbr')); b.append(t); };   /* 참치마요 · 덮밥처럼 뜻이 나뉘는 데서 줄을 바꿈 */
     if (where === 'beside') {
       if (d.slot === 'soup') { w = 212; b.append(img(p ? p.on : 'tray/bowl.webp')); if (!p) text(); }
       else if (!p) { b.append(img(d.slot === 'side' ? 'tray/dish.webp' : 'tray/plate.webp')); text(); }

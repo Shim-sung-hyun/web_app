@@ -24,6 +24,7 @@
   hooks/media-guard.py  Claude Code hook(.claude/settings.json) — 세션 시작·프롬프트 글 쓸 때 위 둘을 저절로 돌려 알려 줌(사람이 돌릴 일 없음)
  [그림 자르기 — 받은 jpg에서 투명 webp로]
   meal-food.py     016 급식 음식(2026-12-22): 여러 조각 한 장(--cells 2x2)을 오려 식판 칸에 꼭 맞게 담음(벽에 닿게 채우고 닿은 자리에만 그늘, 국물은 국그릇에, 과일은 접시에). 투명 바탕의 제미나이 로고도 저절로 지움
+                   · 빙처럼 바둑판·흰 바탕·접시가 그려져 와도 사진 바탕 지우개로 음식만 떼어 냄 — pip install onnxruntime 한 번(모델은 저절로 받음, 없으면 예전 방법, 2026-12-23)
                    · --kind side|rice|soup · --film 국물 번짐 · --pale 흰 테 · --refit 식판이 바뀌면 모두 다시 · --look 식판에 올린 모습 한 장
   media/materials/parts/originals.html  010 그림판 원본 목록 — 충분히 된 것 · 모자란 것 · 새로 분해할 것(제안) · 자료실 사진 전체(물체마다 그림판·물질별로 떼어 그린 그림판·앱 조각·앱 그림·자료실 사진, sheets/main.json·scenes-010.json — 앱 SCENES를 옮긴 것이라 자료실을 바꾸면 다시 만듦, 2026-12-17)
   media/materials/parts/small-pics.html  010 혼자 크게 나오는 그림 — 장면에서 잘라 크게 보이는 물체 중 깨질 염려 큼·조금 흐림·괜찮음(앱에서 보이는 모습 + 같은 자리 원 사진(잘라 낸 곳 저장) + 장면). 자료는 페이지 안에 넣어 둠 — 앱 장면을 바꾸면 다시 뽑음(앱에서 libScenes·lvObjs·partKey로)
