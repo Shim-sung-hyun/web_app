@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{--table:#cfdad3;--ink:#14231d;--sub:#475a52;--faint:#6b7d75;--line:#b0c0b8;--deep:#1f4f41;--math:#17766F;--vh:100vh;--tw:min(55vw,calc((var(--vh) - 204px)*1.3333),1180px)}
+:root{--table:#cfdad3;--ink:#14231d;--sub:#475a52;--faint:#6b7d75;--line:#b0c0b8;--deep:#1f4f41;--math:#17766F;--vh:100vh;--tw:min(55vw,calc((var(--vh) - 210px)*1.3333),1180px)}
 @supports (height:100dvh){:root{--vh:100dvh}}
 *{box-sizing:border-box;margin:0;padding:0}
 html{-webkit-text-size-adjust:100%}
@@ -118,10 +118,13 @@ button{background:none;border:0;cursor:pointer;text-align:left;touch-action:mani
 #hits button:hover{background:#eef3ef}
 #hits b{display:block;font-size:21px;font-weight:700;line-height:1.35}
 #hits span{display:block;font-size:15px;color:var(--sub);line-height:1.4}
+#mine{margin-top:26px}#mine p{font-size:17px;color:var(--sub);margin-bottom:9px}#mine b{color:var(--ink);font-weight:700;margin-left:.2em}
+#find.busy #mine{display:none}
+.sch+.milk{margin-top:12px}
 #back{margin-top:22px;font-size:17px;color:var(--sub);border-bottom:1px solid #93a69c;padding:8px 0}
 
 /* ── 학습용 ── */
-body.learn{--tw:min(54vw,calc((var(--vh) - 264px)*1.3333),1120px)}
+body.learn{--tw:min(54vw,calc((var(--vh) - clamp(264px,172px + 6.4vw,312px))*1.3333),1120px)}
 body.learn .week button i{font-size:clamp(16px,1.35vw,23px);line-height:1.4;height:1.4em}
 body.learn .week button{min-width:clamp(46px,5.6vw,108px);font-size:clamp(21px,1.95vw,40px)}
 body.learn .week button[aria-current=true]{font-size:clamp(27px,2.6vw,50px)}
@@ -254,7 +257,7 @@ body.admin #help.open{display:block}
   #wk ul{margin:0}#wk li{font-size:17px;line-height:1.42}
   #find{padding:76px 20px 70px}
   #find .bg{right:auto;left:50%;top:auto;bottom:-20vw;width:118vw;transform:translateX(-50%);opacity:.9}
-  #find.busy .bg{display:none}
+  #find.busy .bg,#find.has .bg{display:none}
   body.learn{--tw:min(calc(100vw - 24px),760px)}
   .foot-row{flex-direction:column;align-items:stretch;gap:0}
   .goWrap{padding-left:46px}
@@ -311,7 +314,7 @@ body.admin #help.open{display:block}
 <main id="main" hidden>
   <div class="top">
     <nav class="week" id="week" aria-label="요일"></nav>
-    <div class="who"><button id="school" title="다른 학교 찾기"></button><span class="mode" id="mode" role="group" aria-label="보기"><button data-v="day">하루</button><button data-v="week">한 주</button></span></div>
+    <div class="who"><button id="school" title="학교 바꾸기, 우유 놓기"></button><span class="mode" id="mode" role="group" aria-label="보기"><button data-v="day">하루</button><button data-v="week">한 주</button></span></div>
   </div>
   <div id="day"></div>
   <div id="wk" hidden></div>
@@ -328,7 +331,8 @@ body.admin #help.open{display:block}
     <div class="row"><input id="q" type="text" autocomplete="off" enterkeyhint="search" placeholder="예) 한빛초"><select id="rg" aria-label="지역"></select></div>
     <p id="msg" role="status"></p>
     <ul id="hits"></ul>
-    <button id="back" hidden>그대로 돌아가기</button>
+    <div id="mine" hidden><p>지금 학교 <b></b></p><div class="opts milk" role="group" aria-label="우유"></div></div>
+    <button id="back" hidden>돌아가기</button>
     <p id="learnIn">특수학교·특수학급과 저학년은 급식으로 요일과 말을 익힐 수 있습니다.<br><button class="lk" id="toLearn">학습용으로 쓰기</button></p>
   </div>
 </section>
@@ -337,7 +341,7 @@ body.admin #help.open{display:block}
   <p class="sub">차름 수학</p>
   <h1>오늘 뭐먹? <small style="font-size:.52em">학습용</small></h1>
   <p class="lead">오늘 급식으로 요일을 익히고, 식판을 채우고, 무엇을 먹는지 말해 봅니다. 아침 시간에 5분쯤 쓰기 좋습니다.</p>
-  <div class="sec" id="k1"><h2><i>1</i>우리 학교</h2><div class="sch"><span id="setSchool"></span><button class="lk" id="setFind">학교 찾기</button></div></div>
+  <div class="sec" id="k1"><h2><i>1</i>우리 학교</h2><div class="sch"><span id="setSchool"></span><button class="lk" id="setFind">학교 찾기</button></div><div class="opts milk" role="group" aria-label="우유"></div></div>
   <div class="sec"><h2><i>2</i>수준</h2><div class="opts" data-k="lv">
     <button class="opt" data-v="1">수준 1<span>음식을 누르면 제자리로 들어가고 이름이 들립니다. 틀릴 일이 없습니다.</span></button>
     <button class="opt" data-v="2">수준 2<span>이름을 듣고 둘이나 셋 가운데에서 고릅니다.</span></button></div></div>
@@ -673,11 +677,11 @@ window.ProgBar = (function () {
 /* 급식표의 요리 이름 풀기 — 나이스가 주는 글("쇠고기미역국 (5.6.16)")을 이름·그림·자리로 */
 const Meal = (() => {
   let RULES = [], PICS = {};
-  const NEG = {'-죽':'soup','-국':'soup','-덮밥':'rice','-아이스크림':'snack','-간식':'snack'};
+  const NEG = {'-죽':'soup','-국':'soup','-덮밥':'rice','-찌개':'soup','-음료':'drink','-아이스크림':'snack','-간식':'snack'};
   const ONE = new Set(['gimbap','friedrice','bibimbap','curry','jajangmyeon','spaghetti','jumeokbap','kimchirice','omurice','mayo-deopbap','bulgogi-deopbap']);   /* 밥 대신 먹는 한 그릇 */
   const BOWL = new Set(['janchiguksu','hobakjuk','yachaejuk','cream-soup','patjuk','udong','jjamppong','ramen','ssalguksu','kalguksu']);   /* 국이 따로 있으면 식판 옆에 두는 면·죽 */
   const KIM = ['kimchi','kkakdugi','chonggak','yeolmu','baekkimchi','-흰김치','pakimchi','bokkeum-kimchi','buchu-geotjeori','sangchu-geotjeori'];   /* 김치 자리에 놓는 차례 */
-  const APART = ['gim','gimjaban','sangchu','yangbaechu','mussam','-쌈','danmuji','pickle','spaghetti','jajangmyeon','gimbap','friedrice','curry','bibimbap','jjolmyeon','bibimguksu','tteokbokki','mandu','donkatsu','tangsuyuk','fried-chicken','dakgangjeong','gamja-twigim','modum-twigim','matang','corn-cheese','sundae','buchimgae','sausage'];   /* 반찬이 세 칸을 넘을 때 식판 밖에 따로 담는 차례 — 김·쌈·단무지처럼 곁들이는 것부터 */
+  const APART = ['gim','gimjaban','sangchu','yangbaechu','mussam','-쌈','danmuji','pickle','baekkimchi','-흰김치','kkakdugi','chonggak','yeolmu','pakimchi','kimchi','spaghetti','jajangmyeon','gimbap','friedrice','curry','bibimbap','jjolmyeon','bibimguksu','tteokbokki','mandu','donkatsu','tangsuyuk','fried-chicken','dakgangjeong','gamja-twigim','modum-twigim','matang','corn-cheese','sundae','buchimgae','sausage'];   /* 반찬이 세 칸을 넘을 때 식판 밖에 따로 담는 차례 — 김·쌈·단무지처럼 곁들이는 것, 두 번째 김치부터 */
   /* 이름 끝에서 크게 보일 말(앞말은 작게) */
   const HEAD = /^(.+?)[&·,\s]*((?:잡곡|비빔|볶음|주먹|덮|김|초|콩나물|흑미)?밥|카레라이스|(?:미역|된장|콩나물|뭇|무|떡|만둣|만두|어묵|김치|김칫|장|북엇|북어|배추|시금치)국|(?:김치|된장|순두부|부대|고추장|비지|청국장)찌개|육개장|(?:갈비|설렁|삼계|감자|매운|곰|해물)탕|칼국수|쌀국수|국수|우동|스파게티|파스타|떡볶이|잡채|불고기|떡갈비|(?:함박)?스테이크|돈가스|돈까스|닭갈비|찜닭|닭강정|탕수육|치킨|(?:계란|달걀)(?:말이|찜)|(?:두부|감자|메추리알|장|연근|우엉)조림|(?:멸치|어묵|제육|오징어|감자|진미채)볶음|나물(?:무침)?|김치|깍두기|겉절이|샐러드|만두|피자|케이크|케익|요구르트|요거트|우유|주스|쥬스|아이스크림)$/;
   function clean(x) {
@@ -709,8 +713,11 @@ const Meal = (() => {
     return out;
   }
   /* 자리 정하기: 김치는 늘 오른쪽 위, 넘치는 반찬·과일·음료는 식판 옆 */
-  function plan(ds) {
-    const P = { rice: null, soup: null, side: [null, null, null], extra: [] }, by = s => ds.filter(d => d.slot === s);
+  function plan(all) {
+    const key = d => d.slot === 'drink' && d.pic ? '@' + d.pic : d.name;      /* '멸균유, 우유'처럼 같은 그림인 음료, 두 번 적힌 음식은 하나만 놓음 */
+    const rep = d => { const g = all.filter(x => key(x) === key(d)); return g.find(x => x.pic && x.name === (PICS[x.pic] || {}).name) || g[0]; };
+    const ds = all.filter(d => rep(d) === d);
+    const P = { rice: null, soup: null, side: [null, null, null], extra: [], rep }, by = s => ds.filter(d => d.slot === s);
     const rice = by('rice'), plain = rice.find(d => !ONE.has(d.pic) && d.pic) || rice[0]; P.rice = plain || null;
     const soup = by('soup'), real = soup.find(d => !BOWL.has(d.pic)) || soup[0]; P.soup = real || null;
     let side = by('side').concat(rice.filter(d => d !== plain));
@@ -784,6 +791,8 @@ const Meal = (() => {
   }
   const on = (d, c) => (weeks[wkey(monOf(d))] || []).find(x => x.d === d && (!c || x.c === c));
   const kinds = d => [1, 2, 3].filter(c => on(d, c));
+  /* 그 끼니의 음식들. 우유 급식을 따로 하는 학교는 급식표에 우유를 안 적으므로, 선생님이 고르면(school.milk) 점심마다 우유를 더함 */
+  const foods = me => { const L = Meal.parse(me.m); if (school.milk && me.c === 2 && !L.some(d => /milk/.test(d.kind) || /두유$/.test(d.name)) && !/우유\s*급식|급식\s*우유/.test(me.m.join())) L.push(Meal.dish('우유')); return L; };
 
   /* 처음 보일 끼니: 오늘 점심 → (점심이 지나면) 오늘 저녁 → 다음 급식 날 점심. 평일인데 급식이 없으면 빈 식판에 "없어요" */
   async function first() {
@@ -825,7 +834,7 @@ const Meal = (() => {
     const P = Meal.plan(ds), t = el('div', 'tray'), id = d => ds.indexOf(d);
     P.side.forEach((d, at) => d && t.append(food(d, 'side', { at, i: id(d) })));
     if (P.rice) t.append(food(P.rice, 'rice', id(P.rice))); if (P.soup) t.append(food(P.soup, 'soup', id(P.soup)));
-    return { t, extra: P.extra, id };
+    return { t, extra: P.extra, id, rep: P.rep };
   }
   function pick(i) {                                                          /* 음식과 이름을 서로 짚어 줌 */
     const was = $('#day li.on'), same = was && was.dataset.i === String(i);
@@ -835,7 +844,7 @@ const Meal = (() => {
   const when = d => { const t = today(); return d === t ? '오늘' : d === add(t, 1) ? '내일' : d === add(t, -1) ? '어제' : ''; };
   function drawDay() {
     const box = $('#day'), me = on(day, kind), ks = kinds(day); box.textContent = '';
-    const ds = me ? Meal.parse(me.m) : [], T = tray(ds), side = el('div', 'beside n' + (T.extra.length > 4 ? 5 : T.extra.length));
+    const ds = me ? foods(me) : [], T = tray(ds), side = el('div', 'beside n' + (T.extra.length > 4 ? 5 : T.extra.length));
     T.extra.forEach(d => side.append(food(d, 'beside', T.id(d))));
     const menu = el('div', 'menu');
     if (note) menu.append(el('p', 'note', note));
@@ -843,14 +852,15 @@ const Meal = (() => {
     const h = el('h1'), w = when(day); h.append(el('b', '', (w || md(day)) + ' ' + (KIND[kind] || '점심'))); menu.append(h);
     if (ds.length) {
       const ol = el('ol');
-      ds.forEach((d, i) => { const li = el('li', d.slot ? '' : 'low'), b = el('button'); li.dataset.i = i; if (d.pre) b.append(el('small', '', d.pre)); b.append(d.head); li.append(b); ol.append(li); });
+      ds.forEach(d => { const li = el('li', d.slot ? '' : 'low'), b = el('button'); li.dataset.i = T.id(T.rep(d)); if (d.pre) b.append(el('small', '', d.pre)); b.append(d.head); li.append(b); ol.append(li); });
       menu.append(ol);
     } else menu.append(none());
     box.append(T.t, side, menu); fit();
   }
   function fit() {                                                             /* 가로 화면: 이름은 되도록 크게, 한 화면에 다 들어오게 */
     const ol = $('#day ol'), D = document.documentElement; if (!ol || !wideNow()) return;
-    for (let f = lowNow() ? 24 : Math.min(innerWidth * .0255, 42); f > 16; f -= 1.5) { ol.style.setProperty('--lf', f + 'px'); if (D.scrollHeight <= innerHeight) break; }
+    ol.style.setProperty('--lf', '16px'); const lim = Math.max(innerHeight, D.scrollHeight);   /* 이름 말고 다른 것 때문에 넘친 만큼은 봐줌 */
+    for (let f = lowNow() ? 24 : Math.min(innerWidth * .0255, 42); f > 16; f -= 1.5) { ol.style.setProperty('--lf', f + 'px'); if (D.scrollHeight <= lim) break; }
   }
   if (document.fonts) document.fonts.ready.then(() => { if (view === 'day' && !$('#main').hidden) fit(); });
   function none() {
@@ -869,7 +879,7 @@ const Meal = (() => {
     ds.forEach(d => {
       const s = el('section', d === today() ? 'now' : ''), h = el('h2'), c = on(d, 2) ? 2 : kinds(d)[0]; h.append(el('i', '', near(d)), wd(d) + '요일', el('small', '', md(d))); s.append(h);
       if (c) {
-        const L = Meal.parse(on(d, c).m), b = el('button', 'open'); b.setAttribute('aria-label', wd(d) + '요일 급식 크게 보기');
+        const L = foods(on(d, c)), b = el('button', 'open'); b.setAttribute('aria-label', wd(d) + '요일 급식 크게 보기');
         const t = tray(L).t; t.querySelectorAll('button').forEach(x => { const y = el('span', x.className); y.style.cssText = x.style.cssText; y.append(...x.childNodes); x.replaceWith(y); }); b.append(t); b.onclick = () => { view = 'day'; go(d); };
         const u = el('ul'); L.filter(x => x.slot).forEach(x => u.append(el('li', '', x.name))); s.append(b, u);
       } else s.append(el('p', 'nil', '급식이 없어요.'));
@@ -942,10 +952,14 @@ const Meal = (() => {
   const wake = () => { if (school && !$('#main').hidden && $('#act').hidden && lastToday !== today()) { view = 'day'; start(); } }; document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); }); setInterval(wake, 60000);
 
   /* ── 학교 찾기 ── */
+  let findFor = '';
   function show(w) { ['main', 'find', 'set'].forEach(k => $('#' + k).hidden = w !== k); document.body.classList.toggle('setup', w !== 'main'); }
-  function openFind() { show('find'); $('#back').hidden = !school && findFor !== 'set'; $('#learnIn').hidden = findFor === 'set'; $('#q').value = ''; $('#hits').textContent = ''; $('#msg').textContent = ''; $('#find').classList.remove('busy'); scrollTo(0, 0); if (matchMedia('(pointer:fine)').matches) $('#q').focus(); }
+  /* 우유: 급식표대로 / 날마다 — 학교와 함께 저장 */
+  document.querySelectorAll('.milk').forEach(x => [['', '우유는 급식표대로', '적힌 날에만 우유가 나옵니다.'], ['1', '날마다 우유', '안 적혀 있어도 점심마다 식판 옆에 우유를 놓습니다.']].forEach(([v, n, s]) => { const b = el('button', 'opt', n); b.dataset.v = v; b.append(el('span', '', s)); b.onclick = () => { if (!school) return; school.milk = v; store.set('webapp.meal.school', school); milk(); }; x.append(b); }));
+  function milk() { document.querySelectorAll('.milk').forEach(x => x.hidden = !school); document.querySelectorAll('.milk .opt').forEach(b => { const v = !!school && (school.milk || '') === b.dataset.v; b.classList.toggle('on', v); b.setAttribute('aria-pressed', v); }); $('#mine').hidden = !school || findFor === 'set'; $('#find').classList.toggle('has', !$('#mine').hidden); $('#mine b').textContent = school ? school.n : ''; }
+  function openFind() { show('find'); milk(); $('#back').hidden = !school && findFor !== 'set'; $('#learnIn').hidden = findFor === 'set'; $('#q').value = ''; $('#hits').textContent = ''; $('#msg').textContent = ''; $('#find').classList.remove('busy'); scrollTo(0, 0); if (matchMedia('(pointer:fine)').matches) $('#q').focus(); }
   REG.forEach(([v, n]) => { const o = el('option', '', n); o.value = v; $('#rg').append(o); });
-  let ft = 0, fn = 0, findFor = '';
+  let ft = 0, fn = 0;
   const full = q => q.replace(/여중(학교)?$/, '여자중').replace(/여고(등학교)?$/, '여자고').replace(/초교$/, '초').replace(/\s+/g, '');
   async function search() {
     const q = $('#q').value.trim(), my = ++fn, hits = $('#hits'), msg = $('#msg'); $('#find').classList.toggle('busy', !!q);
@@ -955,7 +969,7 @@ const Meal = (() => {
       const o = $('#rg').value; let r = await schools(q.replace(/\s+/g, ''), o); if (my !== fn) return;
       if (!r.list.length && full(q) !== q) { r = await schools(full(q), o); if (my !== fn) return; }
       hits.textContent = ''; msg.textContent = !r.list.length ? '찾는 학교가 없습니다. 이름을 조금 짧게 써 보세요.' : r.more ? '학교가 더 있습니다. 이름을 더 쓰거나 지역을 골라 주세요.' : '우리 학교를 눌러 주세요.';
-      r.list.forEach(s => { const li = el('li'), b = el('button'); b.append(el('b', '', s.n), el('span', '', s.a)); b.onclick = () => { school = s; if (findFor === 'set') { findFor = ''; store.set('webapp.meal.school', s); weeks = {}; openSet(); return; } store.set('webapp.meal.school', s); weeks = {}; view = 'day'; $('#day').textContent = ''; $('#wk').textContent = ''; mon = day = ''; start(); scrollTo(0, 0); }; li.append(b); hits.append(li); });
+      r.list.forEach(s => { const li = el('li'), b = el('button'); b.append(el('b', '', s.n), el('span', '', s.a)); b.onclick = () => { if (school && school.s === s.s) s.milk = school.milk; school = s; if (findFor === 'set') { findFor = ''; store.set('webapp.meal.school', s); weeks = {}; openSet(); return; } store.set('webapp.meal.school', s); weeks = {}; view = 'day'; $('#day').textContent = ''; $('#wk').textContent = ''; mon = day = ''; start(); scrollTo(0, 0); }; li.append(b); hits.append(li); });
     } catch (e) { if (my === fn) { hits.textContent = ''; msg.textContent = '학교를 찾지 못했습니다. 인터넷이 되는지 확인해 주세요.'; } }
   }
   $('#q').addEventListener('input', () => { clearTimeout(ft); ft = setTimeout(search, 400); }); $('#q').addEventListener('keydown', e => { if (e.key === 'Enter') { clearTimeout(ft); search(); } }); $('#rg').onchange = search;
@@ -1007,7 +1021,7 @@ const Meal = (() => {
   function begin(from) {
     stop(); S.admin = false; document.body.classList.remove('admin'); $('#act').hidden = false; VoiceKit.fsAsk();
     const D = document.documentElement, rq = D.requestFullscreen || D.webkitRequestFullscreen; if (rq && !document.fullscreenElement && !document.webkitFullscreenElement) { try { const q = rq.call(D); if (q && q.catch) q.catch(() => VoiceKit.fsAsk(0)); } catch (e) { VoiceKit.fsAsk(0); } } else VoiceKit.fsAsk(0);
-    S.foods = Meal.parse(on(day, kind).m); S.plan = opt.acts.slice(from ? Math.max(0, opt.acts.indexOf(from)) : 0); if (from && !opt.acts.includes(from)) S.plan = [from];
+    S.foods = foods(on(day, kind)); S.plan = opt.acts.slice(from ? Math.max(0, opt.acts.indexOf(from)) : 0); if (from && !opt.acts.includes(from)) S.plan = [from];
     next();
   }
   function next() { const a = S.plan.shift(); S.now = a; S.got = new Set(); S.step = { day: stepDay, fill: stepFill, talk: stepTalk }[a] || stepEnd; S.step(); }
@@ -1134,9 +1148,9 @@ const Meal = (() => {
   $('#go').onclick = () => begin();
 
   /* ── 학습용 설정 ── */
-  function openSet() { show('set'); $('#setSchool').textContent = school ? school.n : ''; $('#setSchool').hidden = !school; $('#setFind').textContent = school ? '바꾸기' : '학교 찾기'; $('#setGo').textContent = school ? '급식 보러 가기' : '학교부터 찾기';
-    document.querySelectorAll('#set .opt').forEach(b => { const g = b.parentNode.dataset, v = g.m ? opt.acts.includes(b.dataset.v) : opt[g.k] === b.dataset.v; b.classList.toggle('on', v); b.setAttribute('aria-pressed', v); }); scrollTo(0, 0); }
-  $('#set').addEventListener('click', e => { const b = e.target.closest('.opt'); if (!b) return; const g = b.parentNode.dataset, v = b.dataset.v;
+  function openSet() { show('set'); milk(); $('#setSchool').textContent = school ? school.n : ''; $('#setSchool').hidden = !school; $('#setFind').textContent = school ? '바꾸기' : '학교 찾기'; $('#setGo').textContent = school ? '급식 보러 가기' : '학교부터 찾기';
+    document.querySelectorAll('#set [data-k] .opt,#set [data-m] .opt').forEach(b => { const g = b.parentNode.dataset, v = g.m ? opt.acts.includes(b.dataset.v) : opt[g.k] === b.dataset.v; b.classList.toggle('on', v); b.setAttribute('aria-pressed', v); }); scrollTo(0, 0); }
+  $('#set').addEventListener('click', e => { const b = e.target.closest('.opt'); if (!b) return; const g = b.parentNode.dataset, v = b.dataset.v; if (!g.k && !g.m) return;
     if (g.k) opt[g.k] = v; else { const has = opt.acts.includes(v); if (has && opt.acts.length === 1) return; opt.acts = ['day', 'fill', 'talk'].filter(x => x === v ? !has : opt.acts.includes(x)); } saveOpt(); const y = scrollY; openSet(); scrollTo(0, y); });
   const setFind = () => { findFor = 'set'; openFind(); };
   $('#setFind').onclick = setFind; $('#toLearn').onclick = openSet;
@@ -1145,7 +1159,7 @@ const Meal = (() => {
 
   /* ── 출력: 첫 장 식판(선 그림 + 흐린 이름), 둘째 장 오릴 카드(칸 크기 그대로) ── */
   function paper() {
-    const me = on(day, kind); if (!me) return; const L = Meal.parse(me.m), P = Meal.plan(L), K = 200 / 920, pg = $('#paper'); pg.textContent = '';
+    const me = on(day, kind); if (!me) return; const L = foods(me), P = Meal.plan(L), K = 200 / 920, pg = $('#paper'); pg.textContent = '';
     const head = r => { const h = el('h3', '', `${md(day)} ${wd(day)}요일 ${KIND[kind]}`); h.append(el('span', '', r)); return h; };
     const n = P.extra.length, cols = n > 3 ? 2 : 1, rows = Math.ceil(n / cols), ew = cols === 2 ? 34 : 56, eh = Math.min(47, 150 / Math.max(rows, 1) - 4), ex = i => 206 + ew / 2 + (i % cols) * (ew + 3), ey = i => 75 + ((i / cols | 0) - (rows - 1) / 2) * (eh + 4);
     const spots = [[P.rice, 274 * K, 464 * K, 448 * K, 352 * K, 'r'], [P.soup, 694 * K, 464 * K, 352 * K, 352 * K, 'c'], ...[180, 460, 740].map((x, i) => [P.side[i], x * K, 159 * K, 260 * K, 218 * K, 'r']), ...P.extra.map((d, i) => [d, ex(i), ey(i), ew, eh, 'r'])];
