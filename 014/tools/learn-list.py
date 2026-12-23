@@ -1,5 +1,5 @@
 # 014 학습 앱 다섯 편 모을 것 목록 만들기: python3 014/tools/learn-list.py → 014/학습-모을-목록.md · 014/학습-목소리-목록.txt (낱말 데이터 P를 고친 뒤 다시 돌림)
-import os, itertools
+import os, itertools, json
 import pathlib; R=str(pathlib.Path(__file__).resolve().parents[2])+'/'; A=R+'media/actions/'; W=R+'media/words/'
 def has(p): return os.path.exists(p)
 def B(w): c=ord(w[-1])-0xAC00; return 0<=c<=11171 and c%28!=0
@@ -28,10 +28,25 @@ BO={'ssitda':'son','dakda':'chaeksang','ipda':'ot','sinda':'sinbal','meokda':'ba
 OV={'ssitda':['eolgul','bal'],'dakda':['geoul'],'sinda':['yangmal'],'meokda':['ppang','sagwa','banana'],'masida':['uyu','juseu'],'boda':['chaek'],'beotda':['sinbal'],'yeolda':['changmun'],'datda':['changmun'],'japda':['son'],
  'ilkda':['gyogwaseo'],'geurida':['namu'],'jareuda':['saekjongi'],'buchida':['teipeu'],'jeongrihada':['gabang'],'sada':['gwaja','uyu'],'goreuda':['gwaja'],'juda':['don','kadeu'],'tada':['jihacheol','taeksi'],'mandeulda':['keikeu'],'jeopda':['jongi']}
 # APART: 그림 하나에 둘 다 맞을 수 있는 말 — 한 문제의 보기로 함께 내지 않음(앱 distract)
-APART=[('meomchuda','gidarida'),('jota','gippeuda'),('gada','geotda'),('gongbuhada','ilkda'),('gongbuhada','sseuda'),('nolda','deonjida'),('nolda','chada'),('sinnada','jeulgeopda'),('himdeulda','pigonhada'),('mandeulda','yorihada'),('ilhada','nareuda'),('ilhada','cheongsohada')]
+APART=[('meomchuda','gidarida'),('jota','gippeuda'),('gada','geotda'),('gongbuhada','ilkda'),('gongbuhada','sseuda'),('nolda','deonjida'),('nolda','chada'),('sinnada','jeulgeopda'),('himdeulda','pigonhada'),('mandeulda','yorihada'),('ilhada','nareuda'),('ilhada','cheongsohada'),
+ # 2026-12-23 다섯 편을 다시 보며 더함: 와요 그림도 걷고 있음 · 사요 그림에서도 빵·돈을 건넴 · 줄다리기도 노는 것 · 손을 든 그림이 인사처럼 보임 · 손을 잡아 일으킴 · 손을 닦아요(=씻어요)
+ ('oda','geotda'),('sada','juda'),('nolda','danggida'),('insahada','sondeulda'),('japda','dowajuda'),('ssitda','dakda'),('sogsanghada','geokjeongdoeda'),
+ # 섞어서: 움직임과 마음·몸이 한 그림에 함께 보이는 짝
+ ('utda','gippeuda'),('utda','jota'),('ulda','seulpeuda'),('jada','jollida'),('meokda','baegopeuda'),('masida','mongmareuda'),('wiheomhada','josimhada'),('wiheomhada','meomchuda'),('swida','pigonhada'),
+ # 셋째 값: 그 '무엇을'일 때만 — 창문은 연 그림과 닫은 그림이 거의 같음(p1-window 장면이 오면 이 줄을 지움)
+ ('yeolda','datda','changmun')]
+# OPP: 뜻이 맞서거나 '무엇을'이 같은 짝 — 1·2단계와 처음 세 문제에서는 떼어 놓고, 3단계부터 셋 중에 고를 때 맞대어 냄(서술어를 알아야 고를 수 있게, 2026-12-23)
+OPP=[('yeolda','datda'),('ipda','beotda'),('sinda','beotda'),('ireonada','jada'),('utda','ulda'),('meokda','masida'),('boda','deutda'),('jota','silta'),('gippeuda','seulpeuda'),('deopda','chupda'),
+ ('meomchuda','geonneoda'),('oda','gada'),('anda','ireoseoda'),('geotda','dallida'),('sseuda','jiuda'),('sseuda','geurida'),('jareuda','buchida'),('deonjida','chada'),
+ ('tada','naerida'),('keuda','jakda'),('tteugeopda','chagapda'),('masitda','mateopda'),('ilhada','swida')]
+# 5단계 꾸미는 말: 어느 움직임에나 붙는 말(MIM_ANY)은 다른 말의 틀린 카드로 안 냄(천천히 먹어요도 맞는 말) · MIM_FIT = 그 움직임에 이것도 맞아서 틀린 카드로 안 내는 것(활짝 웃어요)
+MIM_ANY=['천천히','열심히','신나게','가만히','반듯하게','꼭','꽉']
+MIM_FIT={'utda':['활짝'],'dakda':['뽀득뽀득','싹싹'],'ssitda':['쓱쓱','싹싹'],'meokda':['꿀꺽꿀꺽','뚝딱'],'masida':['냠냠'],'ireonada':['번쩍'],'yeolda':['휙','딸깍'],'datda':['딸깍','딱','휙'],'japda':['딱'],'maeda':['딱'],
+ 'geonneoda':['뚜벅뚜벅'],'dallida':['휙'],'jareuda':['쓱쓱'],'chada':['휙'],'deonjida':['영차'],'danggida':['영차영차'],'chumchuda':['랄랄라'],
+ 'nareuda':['영차'],'ilhada':['뚝딱','영차','영차영차','쓱쓱','싹싹'],'cheongsohada':['쓱쓱','뽀득뽀득'],'seoljeogihada':['쓱쓱','싹싹'],'yorihada':['뚝딱'],'jeopda':['뚝딱']}
 SO={'dowajuda-s2':'eomma'}   # 상황 그림에 '무엇을'이 정해진 것(엄마의 상자를 함께 듦)
 SV={'meomchuda':3,'josimhada':3,'gidarida':2,'dowajuda':2,'wiheomhada':2,'gwaenchanta':1,'apeuda':2,'gippeuda':1,'seulpeuda':1,'hwanada':1,'museopda':1,'nollada':1,'deopda':1,'chupda':1}   # 더 받을 장 수(목록 쓸 때)   # 크기는 날마다 바뀌지 않음('어제 사과가 컸어요' X)
-P={1:[('ireonada','일어나다','일어나요','일어났어요','일어날래요','act','ireonada-l',[],'번쩍',0,''),
+P={1:[('ireonada','일어나다','일어나요','일어났어요','일어날래요','act','ireonada-l',[],'벌떡',0,''),
 ('ssitda','씻다','씻어요','씻었어요','씻을래요','act','ssitda-l',['son','eolgul','bal'],'뽀득뽀득',0,''),
 ('dakda','닦다','닦아요','닦았어요','닦을래요','act','dakda-l',['chaeksang','geoul'],'쓱쓱',0,''),
 ('ipda','입다','입어요','입었어요','입을래요','act','ipda-l',['ot'],'',0,'지금 그림은 말길의 "옷 입기(도와주세요)" 장면 — 혼자 입는 장면으로 새로'),
@@ -51,7 +66,7 @@ P={1:[('ireonada','일어나다','일어나요','일어났어요','일어날래�
 ('hwanada','화나다','화나요','화났어요','','state','hwanada-l',[],'',0,''),('museopda','무섭다','무서워요','무서웠어요','','state','museopda-l',[],'',1,''),
 ('apeuda','아프다','아파요','아팠어요','','state','apeuda-l',[],'',0,''),('baegopeuda','배고프다','배고파요','배고팠어요','','state','baegopeuda-l',[],'',0,''),
 ('mongmareuda','목마르다','목말라요','목말랐어요','','state','mongmareuda-l',[],'',0,''),('jollida','졸리다','졸려요','졸렸어요','','state','jollida',[],'',0,''),
-('deopda','덥다','더워요','더웠어요','','state','deopda',[],'',0,''),('chupda','춥다','추워요','추웠어요','','state','chupda',[],'',0,'')],
+('deopda','덥다','더워요','더웠어요','','state','deopda',[],'',0,''),('chupda','춥다','추워요','추웠어요','','state','chupda-l',[],'',0,'기본은 눈밭 그림(chupda-l), -s2는 말길 chupda-1 그대로 — 말길 장면의 2칸은 화난 얼굴처럼 보여 여기서는 안 씀')],
 2:[('meomchuda','멈추다','멈춰요','멈췄어요','멈출래요','act','meomchuda-l',[],'딱',0,'걷다가 멈춤(빨간불 앞)'),
 ('gidarida','기다리다','기다려요','기다렸어요','기다릴래요','act','gidarida-l',[],'가만히',0,'4편에서도 씀(버스를 기다려요)'),
 ('geonneoda','건너다','건너요','건넜어요','건널래요','act','geonneoda-l',['hoengdanbodo'],'천천히',0,''),
@@ -182,7 +197,7 @@ def nsc(img):
   n=0
   while img and has(A+img+f'-{n+1}.webp'): n+=1
   return n
-def scene(img): return nsc(img)>=3
+def scene(img): return nsc(img)>=2   # 공부해요는 두 칸(책 넘김 → 공책에 씀)
 def still(img): return img and has(A+img+'.webp')
 out=[]; voice={}; newpics=[]; cnt={'s3':0,'s1':0,'n':0}
 def V(b,line,kind): voice.setdefault(b,{}).setdefault(kind,[]); 
@@ -338,7 +353,9 @@ def emit_js():
     '   서술어 자릿수(공통 1학년 부록·3학년 문장의 짜임, 기본 중 9·14단원): obj가 있는 말은 무엇을이 꼭 있어야 하는 두 자리 말 — 3단계(두 칸)에서는 앱이 무엇을을 채워 두고 4단계에서 학생이 고름\n'
     '   tr: 두 자리 말인데 무엇을 그림이 아직 없음 → 1·2단계에만 · ts: 무엇이 어떠하다(사람 주어 X, 물건이 주어) · lone: 한 낱말로만 · nowhen: 어제·오늘로 바꾸지 않음 */\n'
     'const PRED = {\n'+',\n'.join(lines)+'\n};\n'
-    'const APART = ['+', '.join(f"'{a} {b}'" for a,b in APART)+'];   /* 한 문제의 보기로 함께 내지 않는 짝 */\n'
+    'const APART = ['+', '.join("'"+' '.join(x[:2])+(':'+x[2] if len(x)>2 else '')+"'" for x in APART)+'];   /* 한 문제의 보기로 함께 내지 않는 짝(:무엇 = 그 무엇을일 때만) */\n'
+    'const OPP = ['+', '.join(f"'{a} {b}'" for a,b in OPP)+'];   /* 뜻이 맞서는 짝 — 처음에는 떼어 놓고 3단계부터 맞대어 냄 */\n'
+    'const MIM_ANY = '+json.dumps(MIM_ANY,ensure_ascii=False)+', MIM_FIT = '+json.dumps(MIM_FIT,ensure_ascii=False)+';   /* 5단계 꾸미는 말: 틀린 카드로 내지 않는 것(그 말도 맞을 수 있어서) */\n'
     'const THING = { '+', '.join(th)+' };\n'
     'const THING_IMG = { '+', '.join(f"{k}:{js_s(v)}" for k,v in THING_IMG.items())+' };\n'
     'const GROUPS_B = {\n'+',\n'.join(gb)+'\n};\n'

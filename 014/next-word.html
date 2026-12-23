@@ -74,7 +74,7 @@ body.m-ask #ask, body.m-show #show, body.m-sum #sum, body.m-play #play{display:f
 .ear{width:9vh;height:9vh;min-width:56px;min-height:56px;border-radius:50%;border:2px solid var(--c-mid);background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
 .ear svg{width:52%;height:52%}
 .big{width:min(40vh,34vw);aspect-ratio:1;background:#fff;border:2px solid var(--line);border-radius:18px;overflow:hidden;position:relative}
-.big img{position:absolute;inset:6%;width:88%;height:88%;object-fit:contain}
+.big img{position:absolute;inset:4%;width:92%;height:92%;object-fit:contain}
 .big.sm{width:min(30vh,26vw)}
 
 .cardx{position:relative;background:#fff;border:2px solid var(--line);border-radius:14px;cursor:pointer;touch-action:manipulation;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;transform:translateY(8px);transition:opacity .45s,transform .45s,border-color .35s,background .35s}
@@ -87,6 +87,7 @@ body.m-ask #ask, body.m-show #show, body.m-sum #sum, body.m-play #play{display:f
 /* 소리 카드는 자리마다 바탕을 달리해 '아까 그 카드'를 기억하기 쉽게 */
 .row .cardx.t-snd:nth-of-type(1){background:#FFF6E0}.row .cardx.t-snd:nth-of-type(2){background:#E9F4EA}.row .cardx.t-snd:nth-of-type(3){background:#F3EAF6}
 .row .cardx.t-snd.got{background:var(--c-soft)}
+.cardx.show.spk{transform:translateY(-1.4vh);border-color:#8C93A0}
 .cardx.hint{border-color:var(--c);box-shadow:0 0 0 5px var(--c-soft)}
 .cardx.got{border-color:var(--c);background:var(--c-soft)}
 .cardx.half{opacity:.5;transition:opacity .9s,border-color .35s,background .35s}
@@ -103,6 +104,12 @@ body.m-ask #ask, body.m-show #show, body.m-sum #sum, body.m-play #play{display:f
 /* 문장 칸 */
 .strip{display:flex;align-items:flex-end;gap:1vw;background:#fff;border:2px solid var(--line);border-radius:16px;padding:1.6vh 1.6vw;transition:border-color .4s,background .4s}
 .strip.done{border-color:var(--c);background:#FAFCFF}
+/* 문장이 다 되면 조금 커짐 — 서술어 그림의 움직임이 잘 보이게 */
+#q .strip{transition:border-color .4s,background .4s,transform .5s}
+#q .strip{transform-origin:50% 88%}
+#q .strip.done{transform:scale(1.2)}
+#q .strip+.ear{transition:opacity .4s}
+#q .strip.done+.ear{opacity:0}
 .slot{display:flex;align-items:flex-end;gap:.3vw}
 .slot .box{width:min(15vw,18vh);height:min(15vw,18vh);border:2px dashed #C9CED6;border-radius:12px;position:relative;background:#FBFBFA;display:flex;align-items:center;justify-content:center}
 .slot.t-text .box{height:min(8vw,9vh);width:auto;min-width:min(15vw,18vh);padding:0 1vw}
@@ -117,6 +124,19 @@ body.m-ask #ask, body.m-show #show, body.m-sum #sum, body.m-play #play{display:f
 .say .gap{display:inline-block;min-width:3.2em;border-bottom:3px solid var(--c-mid);margin:0 .15em;color:var(--c-deep)}
 .when{display:inline-block;background:var(--c-deep);color:#fff;border-radius:10px;padding:.1em .45em;margin-right:.2em}
 @keyframes pop{0%{transform:scale(.85)}100%{transform:none}}
+
+/* 휴대폰 가로: 세 줄 카드가 화면 아래로 넘치지 않게 */
+@media (max-height:480px){
+  #ask{padding:1vh 3vw 1.5vh}
+  #q{min-height:22vh}
+  #rows{gap:1.2vh}
+  .strip{padding:1vh 1.4vw}
+  .slot .box{width:min(12vw,16vh);height:min(12vw,16vh)}
+  .slot .cap{font-size:15px;margin-top:2px}
+  .slot .jo{font-size:18px}
+  .c-s .tx{font-size:15px;padding:.1em .2em .25em}
+  .c-m .tx{font-size:18px;padding:.1em .2em .25em}
+}
 
 /* 보기 */
 #show{align-items:center;justify-content:center}
@@ -141,7 +161,7 @@ body.m-ask #ask, body.m-show #show, body.m-sum #sum, body.m-play #play{display:f
 .reels{display:flex;gap:2vw;align-items:center}
 .reel{width:min(20vw,24vh);height:min(24vw,29vh);background:#fff;border:2px solid var(--line);border-radius:14px;overflow:hidden;position:relative}
 .reel .im{position:absolute;inset:4% 4% 26%}
-.reel .im img{width:100%;height:100%;object-fit:contain}
+.reel .im img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .reel .tx{position:absolute;left:0;right:0;bottom:4%;text-align:center;font:400 clamp(22px,3.8vh,36px) var(--f-display)}
 .reel.spin .im,.reel.spin .tx{animation:roll .16s linear infinite}
 @keyframes roll{0%{transform:translateY(-14%);opacity:.3}50%{opacity:1}100%{transform:translateY(14%);opacity:.3}}
@@ -172,7 +192,7 @@ body.admin #cover{display:block}
 
 <div id="setupView">
   <div class="ttl"><small>차름 국어</small><b>다음 말 그림판<em>가칭 · 시험판</em></b></div>
-  <p class="lead">낱말 뒤에 붙는 말(먹어요·자요·배고파요)을 익히고, 두 칸(누가 + 어떻게 해요)·세 칸(누가 + 무엇을 + 어떻게 해요) 문장으로 이어 봅니다. 학생은 듣고, 그림이나 글자 카드를 눌러 문장을 만듭니다. 틀린 카드를 눌러도 그 말만 들려줄 뿐 다른 반응은 없습니다.</p>
+  <p class="lead">낱말 뒤에 붙는 말(먹어요·자요·배고파요)을 익히고, 두 칸(누가 + 어떻게 해요)·세 칸(누가 + 무엇을 + 어떻게 해요) 문장으로 이어 봅니다. 학생은 듣고, 그림이나 글자 카드를 눌러 문장을 만듭니다. 틀린 카드는 소리 없이 옅어지고, 한 번 더 틀리면 맞는 카드의 테두리를 보여 줍니다.</p>
 
   <div class="card" id="c1">
     <h2><i>1</i>학생</h2>
@@ -234,7 +254,9 @@ body.admin #cover{display:block}
   <p>앱이 말을 하면 학생이 카드를 누릅니다. 맞는 카드를 누르면 카드가 칸으로 들어가고 문장을 읽어 줍니다. 다른 카드를 처음 누르면 소리 없이 그 카드만 옅어집니다. 한 번 더 틀리면 누른 카드의 말을 들려준 뒤 틀린 카드는 아주 옅어지고 맞는 카드의 테두리가 진해집니다(도움 받음으로 기록). 틀렸을 때 일부러 누르는 놀이가 되지 않도록 효과음은 넣지 않았습니다. 선생님도 담담하게(아~ 하는 소리나 웃음 없이) 기다려 주세요. 8초 동안 고르지 않으면 한 번 더 말하고, 16초가 지나면 맞는 카드의 테두리가 진해집니다. 첫 문제는 맞는 카드를 처음부터 보여 주고 함께 해 봅니다.</p>
   <p>두 칸 단계에서 '무엇을'이 꼭 있어야 하는 말(먹어요·입어요·열어요 같은 말)은 앱이 '무엇을' 칸을 연하게 채워 둡니다. 학생은 '누가'와 '어떻게 해요'만 고릅니다. '무엇을'까지 고르는 것은 세 칸 단계입니다.</p>
   <p>그림은 1·2단계에서는 늘 같은 그림이 나옵니다. 3단계부터는 같은 말이라도 다른 상황의 그림이나, 문장의 '무엇을'에 맞는 그림(빵을 먹어요 → 빵 먹는 그림)이 나옵니다. 같은 말이 여러 상황에 쓰인다는 것을 보여 주려는 것입니다.</p>
-  <p>가운데 둥근 귀 단추를 누르면 문제를 다시 들려줍니다.</p>
+  <p>가운데 둥근 귀 단추를 누르면 문제를 다시 들려줍니다. 큰 그림을 누르면 움직임을 한 번 더 보여 줍니다.</p>
+  <p>2·5단계를 '그림만'으로 하면 카드가 귀 모양으로 나옵니다. 앱이 카드마다 말을 차례로 들려주니, 다 듣고 나서 알맞은 카드를 누르게 해 주세요.</p>
+  <p>열어요·닫아요, 입어요·벗어요처럼 뜻이 맞서는 말은 1·2단계에서는 되도록 함께 나오지 않습니다. 3단계부터는 셋 중에 고를 때 함께 나와, 뜻을 구별해서 고르게 합니다.</p>
   <p>관리 메뉴는 오른쪽 아래 버튼을 3초 누른 뒤 왼쪽 위에 나오는 점을 누르면 열립니다.</p>
 </div>
 
@@ -685,7 +707,7 @@ const M = 'https://shim-sung-hyun.github.io/web_app/media/';
    서술어 자릿수(공통 1학년 부록·3학년 문장의 짜임, 기본 중 9·14단원): obj가 있는 말은 무엇을이 꼭 있어야 하는 두 자리 말 — 3단계(두 칸)에서는 앱이 무엇을을 채워 두고 4단계에서 학생이 고름
    tr: 두 자리 말인데 무엇을 그림이 아직 없음 → 1·2단계에만 · ts: 무엇이 어떠하다(사람 주어 X, 물건이 주어) · lone: 한 낱말로만 · nowhen: 어제·오늘로 바꾸지 않음 */
 const PRED = {
-  ireonada: { w:'일어나다', hae:'일어나요', past:'일어났어요', will:'일어날래요', kind:'act', b:1, grp:'am', img:'ireonada-l', sc:4, mim:'번쩍' },
+  ireonada: { w:'일어나다', hae:'일어나요', past:'일어났어요', will:'일어날래요', kind:'act', b:1, grp:'am', img:'ireonada-l', sc:4, mim:'벌떡' },
   ssitda: { w:'씻다', hae:'씻어요', past:'씻었어요', will:'씻을래요', kind:'act', b:1, grp:'am', img:'ssitda-l', sc:4, obj:['son','eolgul','bal'], mim:'뽀득뽀득', bo:'son', alt:[{img:'ssitda-o-eolgul',o:'eolgul'},{img:'ssitda-o-bal',o:'bal'}] },
   dakda: { w:'닦다', hae:'닦아요', past:'닦았어요', will:'닦을래요', kind:'act', b:1, grp:'home', img:'dakda-l', sc:4, obj:['chaeksang','geoul'], mim:'쓱쓱', bo:'chaeksang', alt:[{img:'dakda-o-geoul',o:'geoul'}] },
   ipda: { w:'입다', hae:'입어요', past:'입었어요', will:'입을래요', kind:'act', b:1, grp:'am', img:'ipda-l', sc:4, obj:['ot'], bo:'ot' },
@@ -711,7 +733,7 @@ const PRED = {
   mongmareuda: { w:'목마르다', hae:'목말라요', past:'목말랐어요', kind:'state', b:1, grp:'body', img:'mongmareuda-l' },
   jollida: { w:'졸리다', hae:'졸려요', past:'졸렸어요', kind:'state', b:1, grp:'body', img:'jollida', k:1, sc:3, sk:1 },
   deopda: { w:'덥다', hae:'더워요', past:'더웠어요', kind:'state', b:1, grp:'body', img:'deopda', sc:3, alt:[{img:'deopda-s2'}] },
-  chupda: { w:'춥다', hae:'추워요', past:'추웠어요', kind:'state', b:1, grp:'body', img:'chupda', sc:3, alt:[{img:'chupda-s2'}] },
+  chupda: { w:'춥다', hae:'추워요', past:'추웠어요', kind:'state', b:1, grp:'body', img:'chupda-l', alt:[{img:'chupda-s2'}] },
   meomchuda: { w:'멈추다', hae:'멈춰요', past:'멈췄어요', will:'멈출래요', kind:'act', b:2, grp:'road', img:'meomchuda-l', sc:3, mim:'딱', alt:[{img:'meomchuda-s2',sc:3},{img:'meomchuda-s3',sc:3},{img:'meomchuda-s4',sc:3}] },
   gidarida: { w:'기다리다', hae:'기다려요', past:'기다렸어요', will:'기다릴래요', kind:'act', b:2, grp:'road', img:'gidarida-l', sc:3, mim:'가만히', alt:[{img:'gidarida-s2',sc:3},{img:'gidarida-s3',sc:3}] },
   geonneoda: { w:'건너다', hae:'건너요', past:'건넜어요', will:'건널래요', kind:'act', b:2, grp:'road', img:'geonneoda-l', sc:4, obj:['hoengdanbodo'], mim:'천천히' },
@@ -723,31 +745,31 @@ const PRED = {
   nollada: { w:'놀라다', hae:'놀라요', past:'놀랐어요', kind:'state', b:2, grp:'heart', img:'nollada-l', alt:[{img:'nollada-s2'}] },
   wiheomhada: { w:'위험하다', hae:'위험해요', past:'위험했어요', kind:'state', b:2, grp:'heart', img:'wiheomhada-l', me:1, lone:1, alt:[{img:'wiheomhada-s2'},{img:'wiheomhada-s3'}] },
   gwaenchanta: { w:'괜찮다', hae:'괜찮아요', past:'괜찮았어요', kind:'state', b:2, grp:'heart', img:'gwaenchanta-l', alt:[{img:'gwaenchanta-s2'}] },
-  oda: { w:'오다', hae:'와요', past:'왔어요', will:'올래요', kind:'act', b:3, grp:'move', img:null },
-  gada: { w:'가다', hae:'가요', past:'갔어요', will:'갈래요', kind:'act', b:3, grp:'move', img:'gada', sc:3 },
-  geotda: { w:'걷다', hae:'걸어요', past:'걸었어요', will:'걸을래요', kind:'act', b:3, grp:'move', img:null, mim:'뚜벅뚜벅' },
-  dallida: { w:'달리다', hae:'달려요', past:'달렸어요', will:'달릴래요', kind:'act', b:3, grp:'move', img:null, mim:'쌩쌩' },
-  anda: { w:'앉다', hae:'앉아요', past:'앉았어요', will:'앉을래요', kind:'act', b:3, grp:'move', img:'anda', sc:3 },
-  ireoseoda: { w:'일어서다', hae:'일어서요', past:'일어섰어요', will:'일어설래요', kind:'act', b:3, grp:'move', img:'ireoseoda', sc:3 },
-  insahada: { w:'인사하다', hae:'인사해요', past:'인사했어요', will:'인사할래요', kind:'act', b:3, grp:'move', img:null, mim:'꾸벅' },
-  gongbuhada: { w:'공부하다', hae:'공부해요', past:'공부했어요', will:'공부할래요', kind:'act', b:3, grp:'study', img:null },
-  sseuda: { w:'쓰다', hae:'써요', past:'썼어요', will:'쓸래요', kind:'act', b:3, grp:'study', img:null, obj:['pyeonji'] },
-  ilkda: { w:'읽다', hae:'읽어요', past:'읽었어요', will:'읽을래요', kind:'act', b:3, grp:'study', img:null, obj:['chaek','gyogwaseo'] },
-  geurida: { w:'그리다', hae:'그려요', past:'그렸어요', will:'그릴래요', kind:'act', b:3, grp:'study', img:'geurida', k:1, obj:['kkot','namu'], mim:'쓱쓱', bo:'kkot' },
-  jareuda: { w:'자르다', hae:'잘라요', past:'잘랐어요', will:'자를래요', kind:'act', b:3, grp:'study', img:null, obj:['jongi','saekjongi'], mim:'싹둑싹둑' },
-  buchida: { w:'붙이다', hae:'붙여요', past:'붙였어요', will:'붙일래요', kind:'act', b:3, grp:'study', img:null, obj:['saekjongi','teipeu'] },
-  jiuda: { w:'지우다', hae:'지워요', past:'지웠어요', will:'지울래요', kind:'act', b:3, grp:'study', img:null, obj:['chilpan'] },
-  jeongrihada: { w:'정리하다', hae:'정리해요', past:'정리했어요', will:'정리할래요', kind:'act', b:3, grp:'study', img:null, obj:['chaeksang','gabang'] },
-  nolda: { w:'놀다', hae:'놀아요', past:'놀았어요', will:'놀래요', kind:'act', b:3, grp:'play', img:'nolda' },
-  deonjida: { w:'던지다', hae:'던져요', past:'던졌어요', will:'던질래요', kind:'act', b:3, grp:'play', img:null, obj:['gong'], mim:'휙' },
-  chada: { w:'차다', hae:'차요', past:'찼어요', will:'찰래요', kind:'act', b:3, grp:'play', img:null, obj:['gong'], mim:'뻥' },
-  danggida: { w:'당기다', hae:'당겨요', past:'당겼어요', will:'당길래요', kind:'act', b:3, grp:'play', img:null, tr:1, mim:'영차' },
-  chumchuda: { w:'춤추다', hae:'춤춰요', past:'춤췄어요', will:'춤출래요', kind:'act', b:3, grp:'play', img:null, mim:'신나게' },
-  noraehada: { w:'노래하다', hae:'노래해요', past:'노래했어요', will:'노래할래요', kind:'act', b:3, grp:'play', img:null, mim:'랄랄라' },
-  sondeulda: { w:'손을 들다', hae:'손을 들어요', past:'손을 들었어요', will:'손을 들래요', kind:'act', b:3, grp:'move', img:null, mim:'번쩍' },
-  bukkeureopda: { w:'부끄럽다', hae:'부끄러워요', past:'부끄러웠어요', kind:'state', b:3, grp:'heart', img:null },
-  sogsanghada: { w:'속상하다', hae:'속상해요', past:'속상했어요', kind:'state', b:3, grp:'heart', img:null },
-  geokjeongdoeda: { w:'걱정되다', hae:'걱정돼요', past:'걱정됐어요', kind:'state', b:3, grp:'heart', img:null },
+  oda: { w:'오다', hae:'와요', past:'왔어요', will:'올래요', kind:'act', b:3, grp:'move', img:'oda-l', sc:3 },
+  gada: { w:'가다', hae:'가요', past:'갔어요', will:'갈래요', kind:'act', b:3, grp:'move', img:'gada-l', sc:3 },
+  geotda: { w:'걷다', hae:'걸어요', past:'걸었어요', will:'걸을래요', kind:'act', b:3, grp:'move', img:'geotda-l', sc:3, mim:'뚜벅뚜벅' },
+  dallida: { w:'달리다', hae:'달려요', past:'달렸어요', will:'달릴래요', kind:'act', b:3, grp:'move', img:'dallida-l', sc:3, mim:'쌩쌩' },
+  anda: { w:'앉다', hae:'앉아요', past:'앉았어요', will:'앉을래요', kind:'act', b:3, grp:'move', img:'anda', sc:3, alt:[{img:'anda-s2',sc:3}] },
+  ireoseoda: { w:'일어서다', hae:'일어서요', past:'일어섰어요', will:'일어설래요', kind:'act', b:3, grp:'move', img:'ireoseoda', sc:3, alt:[{img:'ireoseoda-s2',sc:3}] },
+  insahada: { w:'인사하다', hae:'인사해요', past:'인사했어요', will:'인사할래요', kind:'act', b:3, grp:'move', img:'insahada-l', sc:3, mim:'꾸벅', alt:[{img:'insahada-s2',sc:3}] },
+  gongbuhada: { w:'공부하다', hae:'공부해요', past:'공부했어요', will:'공부할래요', kind:'act', b:3, grp:'study', img:'gongbuhada-l', sc:2, alt:[{img:'gongbuhada-s2'}] },
+  sseuda: { w:'쓰다', hae:'써요', past:'썼어요', will:'쓸래요', kind:'act', b:3, grp:'study', img:'sseuda-l', sc:3, obj:['pyeonji'], bo:'pyeonji' },
+  ilkda: { w:'읽다', hae:'읽어요', past:'읽었어요', will:'읽을래요', kind:'act', b:3, grp:'study', img:'ilkda-l', sc:3, obj:['chaek','gyogwaseo'], bo:'chaek', alt:[{img:'ilkda-o-gyogwaseo',o:'gyogwaseo'}] },
+  geurida: { w:'그리다', hae:'그려요', past:'그렸어요', will:'그릴래요', kind:'act', b:3, grp:'study', img:'geurida-l', sc:3, obj:['kkot','namu'], mim:'쓱쓱', bo:'kkot', alt:[{img:'geurida-o-namu',o:'namu'}] },
+  jareuda: { w:'자르다', hae:'잘라요', past:'잘랐어요', will:'자를래요', kind:'act', b:3, grp:'study', img:'jareuda-l', sc:3, obj:['jongi','saekjongi'], mim:'싹둑싹둑', bo:'jongi', alt:[{img:'jareuda-o-saekjongi',o:'saekjongi'}] },
+  buchida: { w:'붙이다', hae:'붙여요', past:'붙였어요', will:'붙일래요', kind:'act', b:3, grp:'study', img:'buchida-l', sc:3, obj:['saekjongi','teipeu'], bo:'saekjongi', alt:[{img:'buchida-o-teipeu',o:'teipeu'}] },
+  jiuda: { w:'지우다', hae:'지워요', past:'지웠어요', will:'지울래요', kind:'act', b:3, grp:'study', img:'jiuda-l', sc:3, obj:['chilpan'], bo:'chilpan' },
+  jeongrihada: { w:'정리하다', hae:'정리해요', past:'정리했어요', will:'정리할래요', kind:'act', b:3, grp:'study', img:'jeongrihada-l', sc:3, obj:['chaeksang','gabang'], bo:'chaeksang', alt:[{img:'jeongrihada-o-gabang',o:'gabang'}] },
+  nolda: { w:'놀다', hae:'놀아요', past:'놀았어요', will:'놀래요', kind:'act', b:3, grp:'play', img:'nolda-l', sc:3, alt:[{img:'nolda-s2',sc:3}] },
+  deonjida: { w:'던지다', hae:'던져요', past:'던졌어요', will:'던질래요', kind:'act', b:3, grp:'play', img:'deonjida-l', sc:3, obj:['gong'], mim:'휙', bo:'gong' },
+  chada: { w:'차다', hae:'차요', past:'찼어요', will:'찰래요', kind:'act', b:3, grp:'play', img:'chada-l', sc:3, obj:['gong'], mim:'뻥', bo:'gong' },
+  danggida: { w:'당기다', hae:'당겨요', past:'당겼어요', will:'당길래요', kind:'act', b:3, grp:'play', img:'danggida-l', sc:3, tr:1, mim:'영차' },
+  chumchuda: { w:'춤추다', hae:'춤춰요', past:'춤췄어요', will:'춤출래요', kind:'act', b:3, grp:'play', img:'chumchuda-l', sc:3, mim:'신나게' },
+  noraehada: { w:'노래하다', hae:'노래해요', past:'노래했어요', will:'노래할래요', kind:'act', b:3, grp:'play', img:'noraehada-l', sc:3, mim:'랄랄라' },
+  sondeulda: { w:'손을 들다', hae:'손을 들어요', past:'손을 들었어요', will:'손을 들래요', kind:'act', b:3, grp:'move', img:'sondeulda-l', sc:3, mim:'번쩍' },
+  bukkeureopda: { w:'부끄럽다', hae:'부끄러워요', past:'부끄러웠어요', kind:'state', b:3, grp:'heart', img:'bukkeureopda-l', alt:[{img:'bukkeureopda-s2'}] },
+  sogsanghada: { w:'속상하다', hae:'속상해요', past:'속상했어요', kind:'state', b:3, grp:'heart', img:'sogsanghada-l', alt:[{img:'sogsanghada-s2'}] },
+  geokjeongdoeda: { w:'걱정되다', hae:'걱정돼요', past:'걱정됐어요', kind:'state', b:3, grp:'heart', img:'geokjeongdoeda-l', alt:[{img:'geokjeongdoeda-s2'}] },
   sada: { w:'사다', hae:'사요', past:'샀어요', will:'살래요', kind:'act', b:4, grp:'do', img:'sada-l', sc:3, obj:['ppang','gwaja','uyu'], bo:'ppang', alt:[{img:'sada-o-gwaja',o:'gwaja'},{img:'sada-o-uyu',o:'uyu'}] },
   goreuda: { w:'고르다', hae:'골라요', past:'골랐어요', will:'고를래요', kind:'act', b:4, grp:'do', img:'goreuda-l', sc:3, obj:['ot','gwaja'], bo:'ot', alt:[{img:'goreuda-o-gwaja',o:'gwaja'}] },
   tada: { w:'타다', hae:'타요', past:'탔어요', will:'탈래요', kind:'act', b:4, grp:'do', img:'tada-l', sc:3, obj:['beoseu','jihacheol','taeksi'], bo:'beoseu', alt:[{img:'tada-o-jihacheol',o:'jihacheol'},{img:'tada-o-taeksi',o:'taeksi'}] },
@@ -775,7 +797,9 @@ const PRED = {
   himdeulda: { w:'힘들다', hae:'힘들어요', past:'힘들었어요', kind:'state', b:5, grp:'heart', img:null },
   pigonhada: { w:'피곤하다', hae:'피곤해요', past:'피곤했어요', kind:'state', b:5, grp:'heart', img:'pigonhada' }
 };
-const APART = ['meomchuda gidarida', 'jota gippeuda', 'gada geotda', 'gongbuhada ilkda', 'gongbuhada sseuda', 'nolda deonjida', 'nolda chada', 'sinnada jeulgeopda', 'himdeulda pigonhada', 'mandeulda yorihada', 'ilhada nareuda', 'ilhada cheongsohada'];   /* 한 문제의 보기로 함께 내지 않는 짝 */
+const APART = ['meomchuda gidarida', 'jota gippeuda', 'gada geotda', 'gongbuhada ilkda', 'gongbuhada sseuda', 'nolda deonjida', 'nolda chada', 'sinnada jeulgeopda', 'himdeulda pigonhada', 'mandeulda yorihada', 'ilhada nareuda', 'ilhada cheongsohada', 'oda geotda', 'sada juda', 'nolda danggida', 'insahada sondeulda', 'japda dowajuda', 'ssitda dakda', 'sogsanghada geokjeongdoeda', 'utda gippeuda', 'utda jota', 'ulda seulpeuda', 'jada jollida', 'meokda baegopeuda', 'masida mongmareuda', 'wiheomhada josimhada', 'wiheomhada meomchuda', 'swida pigonhada', 'yeolda datda:changmun'];   /* 한 문제의 보기로 함께 내지 않는 짝(:무엇 = 그 무엇을일 때만) */
+const OPP = ['yeolda datda', 'ipda beotda', 'sinda beotda', 'ireonada jada', 'utda ulda', 'meokda masida', 'boda deutda', 'jota silta', 'gippeuda seulpeuda', 'deopda chupda', 'meomchuda geonneoda', 'oda gada', 'anda ireoseoda', 'geotda dallida', 'sseuda jiuda', 'sseuda geurida', 'jareuda buchida', 'deonjida chada', 'tada naerida', 'keuda jakda', 'tteugeopda chagapda', 'masitda mateopda', 'ilhada swida'];   /* 뜻이 맞서는 짝 — 처음에는 떼어 놓고 3단계부터 맞대어 냄 */
+const MIM_ANY = ["천천히", "열심히", "신나게", "가만히", "반듯하게", "꼭", "꽉"], MIM_FIT = {"utda": ["활짝"], "dakda": ["뽀득뽀득", "싹싹"], "ssitda": ["쓱쓱", "싹싹"], "meokda": ["꿀꺽꿀꺽", "뚝딱"], "masida": ["냠냠"], "ireonada": ["번쩍"], "yeolda": ["휙", "딸깍"], "datda": ["딸깍", "딱", "휙"], "japda": ["딱"], "maeda": ["딱"], "geonneoda": ["뚜벅뚜벅"], "dallida": ["휙"], "jareuda": ["쓱쓱"], "chada": ["휙"], "deonjida": ["영차"], "danggida": ["영차영차"], "chumchuda": ["랄랄라"], "nareuda": ["영차"], "ilhada": ["뚝딱", "영차", "영차영차", "쓱쓱", "싹싹"], "cheongsohada": ["쓱쓱", "뽀득뽀득"], "seoljeogihada": ["쓱쓱", "싹싹"], "yorihada": ["뚝딱"], "jeopda": ["뚝딱"]};   /* 5단계 꾸미는 말: 틀린 카드로 내지 않는 것(그 말도 맞을 수 있어서) */
 const THING = { son:'손', eolgul:'얼굴', bal:'발', chaeksang:'책상', geoul:'거울', ot:'옷', sinbal:'신발', yangmal:'양말', moja:'모자', bap:'밥', sagwa:'사과', ppang:'빵', banana:'바나나', mul:'물', uyu:'우유', juseu:'주스', telrebijeon:'텔레비전', chaek:'책', mun:'문', changmun:'창문', hoengdanbodo:'횡단보도', sonjabi:'손잡이', anjeonddi:'안전띠', jadongcha:'자동차', chingu:'친구', eomma:'엄마', seonsaengnim:'선생님', pyeonji:'편지', gyogwaseo:'교과서', kkot:'꽃', namu:'나무', jongi:'종이', saekjongi:'색종이', teipeu:'테이프', chilpan:'칠판', gabang:'가방', gong:'공', gwaja:'과자', beoseu:'버스', jihacheol:'지하철', taeksi:'택시', sseuregibongtu:'쓰레기', don:'돈', kadeu:'카드', jongisangja:'상자', gyosil:'교실', gimbap:'김밥', keikeu:'케이크', sugeon:'수건', geureut:'그릇', eumak:'음악', tteokguk:'떡국' };
 const THING_IMG = { hoengdanbodo:'words/hoengdanbodo-l.webp', chaek:'words/chaek-l.webp', sinbal:'words/sinbal-l.webp', uyu:'words/uyu-l.webp', chaeksang:'words/chaeksang-l.webp', mun:'words/mun-l.webp', eumak:'words/eumak-l.webp', moja:'words/moja-l.webp', chingu:'actions/chingu-l.webp', eomma:'actions/eomma-l.webp', ppang:'play/feed/food/bread_slice.webp', seonsaengnim:'actions/seonsaengnim-l.webp', son:'words/son-l.webp', eolgul:'words/eolgul-l.webp', bal:'words/bal-l.webp', sugeon:'words/sugeon-l.webp', kkot:'words/kkot-l.webp', gyosil:'words/gyosil-l.webp' };
 const GROUPS_B = {
@@ -811,7 +835,7 @@ const LEVELS = {
   5: { n:'늘이기', d:'어제·오늘, 냠냠·쿨쿨 같은 말을 더합니다', std:'공통 3학년 [4국04-02]' }
 };
 const FACES = { pic:['그림만','글자를 몰라도 됩니다'], both:['그림과 글자','그림 아래 글자'], text:['글자 읽기','글자만 보고 고릅니다'] };
-const PLAYS = { copy:['따라 해요','그림을 보고 몸으로'], care:['돌봐 주기','배고파요 → 먹어요'], slot:['문장 뽑기','뽑기 놀이로 문장 듣기'], sort:['낱말 나누기','이름·움직임·상태로 (3단계부터)'], none:['안 함',''] };
+const PLAYS = { copy:['따라 해요','그림을 보고 몸으로'], care:['돌봐 주기','배고파요 → 밥을 먹어요'], slot:['문장 뽑기','뽑기 놀이로 문장 듣기'], sort:['낱말 나누기','이름·움직임·상태로 (3단계부터)'], none:['안 함',''] };
 
 const pimg = p => 'actions/' + p.img + (p.k ? '-k' : '') + '.webp';
 const pframes = p => p.sc ? Array.from({ length: p.sc === 1 ? 3 : p.sc }, (_, i) => 'actions/' + p.img + '-' + (i + 1) + (p.sk ? '-k' : '') + '.webp') : [];   // sc = 장면 장수(3·4)
@@ -829,7 +853,7 @@ let LOG = RecordKit.json(LOG_KEY, []);
 { const n = LOG.length; LOG = Roster.purge(LOG, r => r.s); if (LOG.length !== n) RecordKit.save(LOG_KEY, LOG); }
 if (opt.stu && !Roster.has(opt.stu)) opt.stu = '';
 
-const S = { admin:false, run:0, timers:[], step:null, items:[], k:0, made:[], tries:0, hinted:false, stat:{ ok:0, help:0 } };
+const S = { admin:false, run:0, timers:[], step:null, items:[], k:0, made:[], tries:0, hinted:false, seat:{}, stat:{ ok:0, help:0 } };
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -913,7 +937,7 @@ function renderSetup() {
   $('#lvNote').textContent = '성취기준 ' + LEVELS[opt.lv].std + (opt.lv == 5 ? ' — 어제·오늘에 맞게 말 바꾸기(먹었어요·먹어요), 꾸미는 말·흉내 내는 말(냠냠 먹어요)' : '');
 
   const gr = $('#grpRow'); gr.innerHTML = '';
-  Object.keys(grps()).forEach(g => optBtn(gr, grps()[g][0], grps()[g][1], opt.grp === g, () => { opt.grp = g; saveOpt(); renderSetup(); }, !grpOk(g)));
+  Object.keys(grps()).forEach(g => optBtn(gr, grps()[g][0], grps()[g][1], opt.grp === g, () => { opt.grp = g; if (g === 'mix') MIX = {}; saveOpt(); renderSetup(); }, !grpOk(g)));
   const n = lessonPreds().length, wait = Object.values(PRED).filter(p => p.b == opt.book && !p.img);
   $('#grpNote').textContent = (grpOk(opt.grp) ? (opt.lv == 4 ? '세 칸 문장은 무엇을 하는지 나타내는 말(움직임)로 만듭니다. ' : '') + '오늘 나올 말 ' + n + '개: ' + lessonPreds().map(p => p.hae).join(' · ')
     : '이 편은 이 단계로 할 수 있는 말이 아직 모자랍니다(그림이 오면 저절로 열립니다).')
@@ -937,12 +961,15 @@ function fixOpt() {
 }
 /* 오늘 나올 서술어: 그림이 있는 것만, 4단계는 '무엇을'이 있는 것만 */
 /* 편·묶음·단계에 맞는 서술어: 그림이 있는 것만. 3단계부터는 무엇을 그림이 없는 두 자리 말(tr)·한 낱말 말(lone)은 빼고, 4단계는 무엇을이 있는 것만, 5단계는 바꿀 꼴이 있는 것만 */
+let MIX = {};
 function predsOf(b, g, lv) {
   let L = Object.values(PRED).filter(p => p.b == b && p.img && (lv < 3 || (!p.tr && !p.lone)) && !(lv === 5 && p.nowhen && !p.mim));
-  if (g === 'mix') L = shuffle(L.filter(p => p.kind === 'act')).slice(0, 4).concat(shuffle(L.filter(p => p.kind === 'state')).slice(0, 4));
-  else L = L.filter(p => p.grp === g);
   if (lv === 4) L = L.filter(p => p.obj);
-  return L;
+  if (g === 'mix') {   /* 한 번 뽑으면 그대로 — 설정에 보인 말이 수업에 나오게. '섞어서'를 누르거나 처음부터 다시 하면 새로 뽑음 */
+    const key = b + '-' + (lv < 3 ? 1 : lv); if (!MIX[key]) { const st = shuffle(L.filter(p => p.kind === 'state')).slice(0, 4); MIX[key] = shuffle(L.filter(p => p.kind === 'act')).slice(0, 8 - st.length).concat(st).map(p => p.id); }
+    return MIX[key].map(id => PRED[id]);
+  }
+  return L.filter(p => p.grp === g);
 }
 function lessonPreds() { return predsOf(opt.book, opt.grp, +opt.lv); }
 
@@ -983,8 +1010,8 @@ function newLesson() {
   const lv = +opt.lv;
   S.items = preds.map(p => makeItem(p, lv));
   /* 같은 꼴(5단계 때·꾸밈)이 너무 몰리지 않게는 makeItem이 번갈아 고름 */
-  S.k = 0; S.made = []; S.stat = { ok:0, help:0 };
-  preload(preds.flatMap(p => [pimg(p)].concat(pframes(p))).concat(WHO.map(w => w.img)));
+  S.k = 0; S.made = []; S.seat = {}; S.stat = { ok:0, help:0 };
+  preload(S.items.map(look).flatMap(p => [pimg(p)].concat(pframes(p))).concat(S.items.filter(x => x.obj).map(x => x.obj.img), WHO.map(w => w.img)));
   S.step = opt.show === '1' ? () => showWord(0) : () => ask();
   S.step();
 }
@@ -1034,15 +1061,35 @@ function sentence(it) {
 
 function setMode(m) { ['ask', 'show', 'sum', 'play'].forEach(x => document.body.classList.toggle('m-' + x, x === m)); }
 
-/* 장면 그림: 한 번 넘겨 보이고 멈춤 장으로 */
+/* 장면 그림: 처음 → 하는 중 → 끝을 한 번 넘겨 보이고, 뜻이 가장 분명한 칸(카드 그림)에서 멈춤. 걸리는 시간을 돌려줌 */
+const STEP = 800;
+const CALM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 function playScene(box, p) {
-  const im = box.querySelector('img'); if (!im) return;
-  const fr = pframes(p);
-  im.src = M + pimg(p);
-  if (!fr.length) return;
-  fr.forEach((s, i) => later(() => { im.src = M + s; }, 200 + i * 750));
-  later(() => { im.src = M + pimg(p); }, 200 + fr.length * 750 + 400);
+  if (!box || !box.querySelector('img')) return 0;
+  const fr = pframes(p), n = box._n = (box._n || 0) + 1, ms = fr.length ? fr.length * STEP + 300 : 0;   /* _n: 새로 틀면 앞서 틀던 것은 그만둠 */
+  box._till = Date.now() + ms;
+  if (!fr.length) { flip(box, pimg(p)); return 0; }
+  fr.concat(pimg(p)).forEach((f, i) => later(() => { if (box._n === n) flip(box, f); }, i * STEP));
+  return ms;
 }
+const playing = box => Date.now() < (box._till || 0);   /* 움직이는 동안은 눌러도 처음부터 다시 틀지 않음 */
+/* 그림 바꾸기: 다 받은 뒤에 0.18초 겹쳐 넘김(깜빡이지 않게). 그새 다음 칸이 되었으면 그만둠 */
+function flip(box, f) {
+  const src = M + f, cur = () => box.querySelector('img:not(.bye)'), a = cur();
+  if (!a) return; box._want = src;
+  if (!a.getAttribute('src')) { a.src = src; return; }
+  if (a.src === src) return;
+  const b = a.cloneNode(); b.src = src;
+  const go = () => {
+    const a = cur(); if (!a || !a.isConnected || box._want !== src) return;
+    a.after(b); a.classList.add('bye');
+    if (CALM || !b.animate) { a.remove(); return; }
+    b.animate([{ opacity: 0 }, { opacity: 1 }], 180); a.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: 'forwards' }).onfinish = () => a.remove();
+  };
+  if (b.decode) b.decode().then(go, () => { if (b.complete && b.naturalWidth) go(); }); else go();   /* 못 받은 그림이면 지금 그림 그대로 */
+}
+/* 말과 움직임이 둘 다 끝나면 — 움직임이 다 나오기 전에 넘어가지 않게(2026-12-23) */
+function together(line, ms, done) { let n = 2; const end = () => { if (!--n) done(); }; say(line, end); later(end, ms); }
 
 /* ── 보기 ── */
 function showWord(i) {
@@ -1051,12 +1098,13 @@ function showWord(i) {
   if (i === 0 && !S.intro) { S.intro = 1; $('#show').innerHTML = ''; later(() => say('보고 들어요.', () => later(() => showWord(0), 400)), 400); return; }
   if (i >= L.length) { S.intro = 0; S.step = () => ask(); later(S.step, 600); return; }
   S.step = () => showWord(i);
-  const it = L[i], p = it.p;
+  const it = L[i], p = look(it);
   const line = +opt.lv === 4 ? obj(it.obj.w) + ' ' + p.hae : p.hae;
-  $('#show').innerHTML = '<div class="showCard"><div class="big"><img alt="" src="' + M + pimg(look(it)) + '"></div>' + (opt.face === 'pic' ? '' : '<div class="tx">' + esc(line) + '</div>') + '</div>';
+  $('#show').innerHTML = '<div class="showCard"><div class="big"><img alt="" src="' + M + (pframes(p)[0] || pimg(p)) + '"></div>' + (opt.face === 'pic' ? '' : '<div class="tx">' + esc(line) + '</div>') + '</div>';
   const card = $('#show .showCard');
   later(() => card.classList.add('show'), 50);
-  later(() => { playScene(card.querySelector('.big'), look(it)); say(line, () => later(() => showWord(i + 1), 1300)); }, 600);
+  /* 말을 먼저 듣고 움직임을 본 다음, 뜻이 가장 분명한 그림에서 멈춰 한 번 더 들음 */
+  later(() => together(line, playScene(card.querySelector('.big'), p) || 1500, () => later(() => say(line, () => later(() => showWord(i + 1), 900)), 200)), 700);
 }
 
 /* ── 카드 ── face: pic 그림만 · both 그림과 글자 · text 글자 · snd 소리 카드 */
@@ -1066,6 +1114,14 @@ function cardHTML(o, face, size) {
   return '<div class="cardx ' + size + ' t-' + face + '" data-id="' + esc(o.id) + '">' + inner + '</div>';
 }
 const asCard = (x, label) => ({ id: x.id, img: x.kind ? pimg(x) : x.img, label: label || x.w });
+
+/* 맞는 카드 자리 — 이 수업에서 덜 나온 자리부터, 바로 앞과 같은 자리는 피함(둘 중에서는 잇달아 두 번까지). 자리로 맞히지 않게(지침 1절) */
+function seat(a, rest, row) {
+  const n = rest.length + 1, all = S.seat[row] = S.seat[row] || [], H = all.filter(h => h[0] === n).map(h => h[1]), z = H.length;
+  const ok = [...Array(n).keys()].filter(i => n === 1 || (n > 2 ? H[z - 1] !== i : !(z > 1 && H[z - 1] === i && H[z - 2] === i)));
+  const c = i => H.filter(x => x === i).length, m = Math.min(...ok.map(c)), i = pick(ok.filter(x => c(x) === m));
+  all.push([n, i]); const r = shuffle(rest); r.splice(i, 0, a); return r;
+}
 
 /* ── 고르기 ── */
 function ask() {
@@ -1078,22 +1134,27 @@ function ask() {
   const nChoice = first ? 2 : S.k < 3 ? 2 : 3;
   const q = $('#q'), rows = $('#rows'); q.innerHTML = ''; rows.innerHTML = '';
   const others = (n, pool) => shuffle(pool).slice(0, n);
-  /* 다른 카드 고르기: 그림 하나에 둘 다 맞을 수 있는 짝(APART)은 빼고, 모자랄 때만 넣음 */
+  /* 다른 카드 고르기 — 그림 하나에 둘 다 맞을 수 있는 짝(APART)은 늘 맨 뒤로(모자랄 때만).
+     뜻이 맞서는 짝(OPP: 열어요·닫아요)은 1·2단계와 처음 세 문제에서는 떼어 놓고, 3단계부터 셋 중에 고를 때 맞대어 냄 — 서술어 뜻을 알아야 고를 수 있게(2026-12-23) */
   const distract = (p, k, same) => {
-    const all = lessonPreds().filter(x => x !== p), id = x => x.id, far = x => !APART.includes(id(p) + ' ' + id(x)) && !APART.includes(id(x) + ' ' + id(p));
-    return [all.filter(x => far(x) && (!same || x.kind === p.kind)), all.filter(far), all].reduce((L, S) => L.concat(shuffle(S.filter(x => !L.includes(x))).slice(0, k - L.length)), []);
+    const all = lessonPreds().filter(x => x !== p), two = (L, x) => [p.id + ' ' + x.id, x.id + ' ' + p.id].some(k => L.includes(k) || (it.obj && L.includes(k + ':' + it.obj.id)));
+    const far = x => !two(APART, x), opp = x => two(OPP, x), kin = x => !same || x.kind === p.kind, out = [];
+    const add = (f, n) => out.push(...shuffle(all.filter(x => f(x) && !out.includes(x))).slice(0, Math.min(n, k - out.length)));
+    if (lv >= 3 && k > 1) add(x => opp(x) && far(x), 1);
+    add(x => far(x) && !opp(x) && kin(x), k); add(x => far(x) && !opp(x), k); add(far, k); add(() => true, k);
+    return out;
   };
   let need = [];         /* 채울 칸: { row, answer, set } */
   let prompt;
 
   if (lv === 1) {
-    const ch = shuffle([it.p].concat(distract(it.p, nChoice - 1)));
+    const ch = seat(it.p, distract(it.p, nChoice - 1), 'p');
     q.innerHTML = '<div class="ear" id="ear">' + EAR + '</div>';
     rows.innerHTML = '<div class="row">' + ch.map(p => cardHTML(asCard(p, p.hae), opt.face, 'c-l')).join('') + '</div>';
     need = [{ row: 0, answer: it.p.id, say: id => PRED[id].hae }];
     prompt = first ? ['그림을 찾아요.', it.p.hae] : [it.p.hae];
   } else if (lv === 2) {
-    const ch = shuffle([it.p].concat(distract(it.p, nChoice - 1)));
+    const ch = seat(it.p, distract(it.p, nChoice - 1), 'p');
     q.innerHTML = '<div class="big" id="pic"><img alt=""></div><div class="ear" id="ear">' + EAR + '</div>';
     const face = opt.face === 'pic' ? 'snd' : 'text';
     rows.innerHTML = '<div class="row">' + ch.map(p => cardHTML(asCard(p, p.hae), face, 'c-l')).join('') + '</div>';
@@ -1104,14 +1165,15 @@ function ask() {
     const slots = [{ k:'who', cap: it.p.ts ? '무엇이' : '누가' }].concat(it.obj ? [{ k:'obj', cap:'무엇을' }] : []).concat([{ k:'p', cap: it.p.kind === 'act' ? '어떻게 해요' : '어때요' }]);
     q.innerHTML = '<div class="strip" id="strip">' + slots.map((s, i) => '<div class="slot t-' + (opt.face === 'text' ? 'text' : 'pic') + '" data-i="' + i + '"><div><div class="box"></div><span class="cap"></span></div><span class="jo"></span></div>').join('') + '</div><div class="ear" id="ear">' + EAR + '</div>';
     const n = nChoice, size = lv === 4 ? 'c-s' : 'c-m';
-    const whoCh = it.p.ts ? shuffle([it.who].concat(others(n - 1, Object.keys(THING).filter(t => t !== it.p.ts && !WHO.some(w => w.id === t)).map(thing))))
-      : it.p.me ? [it.who] : shuffle([it.who].concat(others(n - 1, WHO.filter(w => w !== it.who))));
+    const sameObj = p => { const d = drawnObj(p); return it.obj && d.includes(it.obj.id) ? it.obj.id : pick(d); };   /* 다른 카드도 되도록 같은 물건으로(과자를 골라요·과자를 사요) — 물건만 보고 고르지 않게 */
+    const whoCh = it.p.ts ? seat(it.who, others(n - 1, Object.keys(THING).filter(t => t !== it.p.ts && !WHO.some(w => w.id === t)).map(thing)), 'who')
+      : it.p.me ? [it.who] : seat(it.who, others(n - 1, WHO.filter(w => w !== it.who)), 'who');
     const R = [{ cap: slots[0].cap, cards: whoCh.map(w => asCard(w)), answer: it.who.id, say: id => (WHO.find(w => w.id === id) || { w: THING[id] }).w, slot: 0 }];
     if (lv === 4) {
       const wrongObj = Object.keys(THING).filter(t => !it.p.obj.includes(t));
-      R.push({ cap:'무엇을', cards: shuffle([it.obj.id].concat(others(n - 1, wrongObj))).map(t => asCard(thing(t))), answer: it.obj.id, say: id => THING[id], slot: 1, o: true });
+      R.push({ cap:'무엇을', cards: seat(it.obj.id, others(n - 1, wrongObj), 'obj').map(t => asCard(thing(t))), answer: it.obj.id, say: id => THING[id], slot: 1, o: true });
     }
-    R.push({ cap: slots[slots.length - 1].cap, cards: shuffle([it.p].concat(distract(it.p, n - 1, true))).map(p => asCard(p === it.p ? look(it) : pickLook(p, lv, p.obj && pick(drawnObj(p))), p.hae)), answer: it.p.id, say: id => PRED[id].hae, slot: slots.length - 1 });
+    R.push({ cap: slots[slots.length - 1].cap, cards: seat(it.p, distract(it.p, n - 1, true), 'p').map(p => asCard(p === it.p ? look(it) : pickLook(p, lv, p.obj && sameObj(p)), p.hae)), answer: it.p.id, say: id => PRED[id].hae, slot: slots.length - 1 });
     rows.innerHTML = R.map((r, i) => '<div class="row" data-r="' + i + '"><span class="lab">' + r.cap + '</span>' + r.cards.map(c => cardHTML(c, opt.face, size)).join('') + '<span class="lab"></span></div>').join('');
     need = R.map((r, i) => ({ row: i, answer: r.answer, say: r.say, card: r.cards.find(c => c.id === r.answer), slot: r.slot, o: r.o }));
     if (giv) {
@@ -1129,13 +1191,13 @@ function ask() {
     let opts, ans, sayer;
     if (it.type === 'when') {
       const forms = (p.will ? ['past', 'hae', 'will'] : ['past', 'hae']);
-      opts = shuffle(forms).map(f => ({ id: f, img: pimg(look(it)), label: p[f] }));
-      ans = FORM[it.when]; sayer = id => p[id];
+      ans = FORM[it.when];
+      opts = seat(ans, shuffle(forms.filter(f => f !== ans)), 'p').map(f => ({ id: f, img: pimg(look(it)), label: p[f] })); sayer = id => p[id];
       q.innerHTML = '<div class="big sm" id="pic"><img alt=""></div><div class="say"><span class="when">' + it.when + '</span>' + esc(head) + '<span class="gap" id="gap">&nbsp;</span></div><div class="ear" id="ear">' + EAR + '</div>';
       prompt = [it.when + '.', '알맞은 말을 골라요.'];
     } else {
-      const mims = Object.values(PRED).filter(x => x.mim && x !== p && x.mim !== p.mim);
-      opts = shuffle([{ id: p.mim, label: p.mim }].concat(others(nChoice - 1, mims).map(x => ({ id: x.mim, label: x.mim }))));
+      const mims = [...new Set(Object.values(PRED).filter(x => x.mim).map(x => x.mim))].filter(m => m !== p.mim && !MIM_ANY.includes(m) && !(MIM_FIT[p.id] || []).includes(m));
+      opts = seat(p.mim, others(nChoice - 1, mims), 'p').map(m => ({ id: m, label: m }));
       ans = p.mim; sayer = id => id;
       q.innerHTML = '<div class="big sm" id="pic"><img alt=""></div><div class="say">' + esc(head) + '<span class="gap" id="gap">&nbsp;</span> ' + esc(p.hae) + '</div><div class="ear" id="ear">' + EAR + '</div>';
       prompt = ['어떻게 ' + p.hae.replace(/요$/, '요?')];
@@ -1157,6 +1219,7 @@ function bindAsk(it, need, prompt) {
     if (!nd) return;                                     /* 이미 채운 줄 */
     if (Date.now() < lockTo) return;                     /* 틀린 뒤 잠깐은 누르지 않음 — 빨리 연달아 누르는 놀이가 되지 않게 */
     const id = el.dataset.id;
+    stopCards();
     if (id !== nd.answer) { miss(el, nd, row, id); return; }
     clearTimers();
     el.classList.add('got'); el.classList.remove('hint');
@@ -1169,11 +1232,38 @@ function bindAsk(it, need, prompt) {
     if (S.hinted) S.stat.help++; else if (!S.tries) S.stat.ok++;
     const line = sentence(it);
     const st = $('#strip'); if (st) st.classList.add('done');
-    if (pic && lv === 2) playScene(pic, look(it));
+    const mv = pic || moving(el);
     S.made.push(it);
     ProgBar.draw($('#prog'), S.items.length, S.k + 1, { cellsClass:'', barClass:'bar' });
-    later(() => say(line, () => later(() => { S.k++; ask(); }, 900)), lv >= 3 ? 350 : 150);
+    later(() => together(line, playScene(mv, look(it)), () => later(() => { S.k++; ask(); }, 900)), lv >= 3 ? 350 : 150);
   })));
+  /* 맞힌 뒤 움직일 그림: 1단계는 고른 카드, 3·4단계는 문장의 서술어 칸. 글자 읽기에서는 읽은 글자가 이때 그림으로도 나옴(뜻 확인) */
+  function moving(el) {
+    const im = src => '<img alt="" src="' + M + src + '">';
+    if (lv === 1) {
+      if (opt.face === 'text') { el.classList.replace('t-text', 't-both'); el.innerHTML = '<div class="im">' + im(pimg(it.p)) + '</div><div class="tx">' + esc(it.p.hae) + '</div>'; }
+      return el.querySelector('.im');
+    }
+    const sl = [...$('#strip').querySelectorAll('.slot')];
+    if (opt.face === 'text') [it.who].concat(it.obj || []).concat(look(it)).forEach((x, i) => {
+      const c = asCard(x, x.hae); sl[i].classList.replace('t-text', 't-pic'); sl[i].querySelector('.box').innerHTML = im(c.img); sl[i].querySelector('.cap').textContent = c.label;
+    });
+    return sl[sl.length - 1].querySelector('.box');
+  }
+  /* 소리 카드(그림만): 모두 같은 귀 모양이라 차례로 들려줌 — 들려주는 카드가 살짝 올라옴. 카드를 누르면 읽던 것을 그만둠 */
+  const ears = [...$('#rows').querySelectorAll('.cardx.t-snd')], down = () => ears.forEach(c => c.classList.remove('spk'));
+  let reading = 0;
+  function stopCards() { if (ears.length) { reading++; down(); hush(); } }
+  function readCards(done) {
+    if (!ears.length) { done && done(); return; }
+    const n = ++reading, one = i => {
+      if (n !== reading || over) return;
+      down(); if (i >= ears.length) { done && done(); return; }
+      if (ears[i].classList.contains('dim')) { one(i + 1); return; }
+      ears[i].classList.add('spk'); say(need[0].say(ears[i].dataset.id), () => later(() => one(i + 1), 350));
+    };
+    later(() => one(0), 250);
+  }
   function fillSlot(nd) {
     const s = $('#strip').querySelectorAll('.slot')[nd.slot], c = nd.card;
     s.classList.add('fill');
@@ -1199,14 +1289,15 @@ function bindAsk(it, need, prompt) {
   }
   function glow() { left.forEach(n => { const r = $('#rows').querySelectorAll('.row')[n.row]; const el = r && r.querySelector('.cardx[data-id="' + CSS.escape(n.answer) + '"]'); if (el) el.classList.add('hint'); }); }
   function armHint() {
-    later(() => say(prompt[prompt.length - 1]), 8000);
-    later(() => { S.hinted = true; glow(); }, 16000);
+    later(() => say(prompt[prompt.length - 1], () => readCards()), 8000);
+    later(() => { S.hinted = true; glow(); }, ears.length ? 20000 : 16000);   /* 소리 카드는 다시 읽어 주는 시간만큼 더 기다림 */
   }
-  const ear = $('#ear'); if (ear) onTap(ear, () => { if (!over && !S.admin) { clearTimers(); say(prompt, () => armHint()); } });
+  const ear = $('#ear'); if (ear) onTap(ear, () => { if (!over && !S.admin) { clearTimers(); say(prompt, () => readCards(() => armHint())); } });
+  if (pic) onTap(pic, () => { if (!over && !S.admin && !playing(pic)) playScene(pic, look(it)); });   /* 그림을 누르면 움직임을 다시 봄 */
   later(() => {
     $('#rows').querySelectorAll('.cardx').forEach(el => el.classList.add('show'));
     if (first) glow();                                  /* 첫 문제는 함께: 맞는 카드를 처음부터 보여 줌(도움으로 세지 않음) */
-    say(first && lv < 5 ? (lv >= 3 ? ['같이 해 봐요.'].concat(prompt.slice(1)) : ['같이 해 봐요.', prompt[prompt.length - 1]]) : prompt, () => armHint());
+    say(first && lv < 5 ? (lv >= 3 ? ['같이 해 봐요.'].concat(prompt.slice(1)) : ['같이 해 봐요.', prompt[prompt.length - 1]]) : prompt, () => readCards(() => armHint()));
   }, 700);
 }
 
@@ -1253,11 +1344,12 @@ function playCopy() {
     box.innerHTML = '<div class="pttl">따라 해요</div><div class="big" id="cpic"><img alt=""></div>' + (opt.face === 'pic' ? '' : '<div class="say">' + esc(p.hae) + '</div>') + '<button class="nextBtn" id="nx">다음</button>';
     playScene($('#cpic'), p);
     later(() => say(i === 0 ? ['그림처럼 해 봐요.', p.hae] : [p.hae]), 400);
+    onTap($('#cpic'), () => { if (S.admin || playing($('#cpic'))) return; clearTimers(); together(p.hae, playScene($('#cpic'), p), () => {}); });   /* 그림을 누르면 다시 봄 */
     onTap($('#nx'), () => { if (S.admin) return; clearTimers(); i++; draw(); });
   };
   draw();
 }
-/* 돌봐 주기 — 친구의 몸 상태를 보고 알맞은 일을 고름 */
+/* 돌봐 주기 — 몸 상태를 보고 알맞은 일을 고르면 그 일을 하는 장면이 나오고 기뻐함. 그림 속 사람이 '나'라서 '친구가'라고 하지 않음(2026-12-23) */
 const CARE = [
   { st:'baegopeuda', act:'meokda', o:'bap' },
   { st:'mongmareuda', act:'masida', o:'mul' },
@@ -1271,27 +1363,28 @@ function playCare() {
   const draw = () => {
     if (i >= L.length) { endAll(); return; }
     S.step = draw;
-    const c = L[i], st = PRED[c.st], act = PRED[c.act];
-    const wrong = shuffle(CARE.filter(x => x !== c)).slice(0, 2).map(x => PRED[x.act]);
+    const c = L[i], st = PRED[c.st], does = x => pickLook(PRED[x.act], 3, x.o), act = does(c);   /* does: '무엇을'에 맞는 그림(창문을 열어요 → 창문) */
+    const wrong = shuffle(CARE.filter(x => x !== c)).slice(0, 2).map(does);
     const ch = shuffle([act].concat(wrong));
     const line = a => (CARE.find(x => x.act === a.id).o ? obj(THING[CARE.find(x => x.act === a.id).o]) + ' ' : '') + a.hae;
-    box.innerHTML = '<div class="pttl">돌봐 주기</div><div style="display:flex;align-items:center;gap:3vw"><div class="big sm" id="cpic"><img alt=""></div>' + (opt.face === 'pic' ? '' : '<div class="say">친구가 ' + esc(st.hae) + '</div>') + '</div>'
+    box.innerHTML = '<div class="pttl">돌봐 주기</div><div style="display:flex;align-items:center;gap:3vw"><div class="big sm" id="cpic"><img alt=""></div>' + (opt.face === 'pic' ? '' : '<div class="say">' + esc(st.hae) + '</div>') + '</div>'
       + '<div class="row">' + ch.map(a => cardHTML({ id: a.id, img: pimg(a), label: line(a) }, opt.face, 'c-m')).join('') + '</div>';
     playScene($('#cpic'), st);
     let over = false;
     box.querySelectorAll('.cardx').forEach(el => onTap(el, () => {
       if (over || S.admin || !el.classList.contains('show')) return;
       const a = PRED[el.dataset.id];
-      if (a !== act) { clearTimers(); say(line(a)); return; }
+      if (a.id !== act.id) { clearTimers(); say(line(a)); return; }
       over = true; clearTimers(); el.classList.add('got');
       box.querySelectorAll('.cardx').forEach(x => { if (x !== el) x.classList.add('dim'); });
-      say(line(a), () => {
-        const im = $('#cpic img'); im.src = M + pimg(PRED.gippeuda);
-        const s = box.querySelector('.say'); if (s) s.textContent = '친구가 기뻐요';
-        say('친구가 기뻐요.', () => later(() => { i++; draw(); }, 1200));
+      const s = box.querySelector('.say'); if (s) s.textContent = line(a);
+      together(line(a), playScene($('#cpic'), act), () => {
+        flip($('#cpic'), pimg(PRED.gippeuda));
+        if (s) s.textContent = PRED.gippeuda.hae;
+        say(PRED.gippeuda.hae, () => later(() => { i++; draw(); }, 1200));
       });
     }));
-    later(() => { box.querySelectorAll('.cardx').forEach(el => el.classList.add('show')); say(i === 0 ? ['친구가 ' + st.hae, '어떻게 할까요?'] : ['친구가 ' + st.hae]); }, 600);
+    later(() => { box.querySelectorAll('.cardx').forEach(el => el.classList.add('show')); say(i === 0 ? [st.hae, '어떻게 할까요?'] : [st.hae]); }, 600);
     later(() => { const el = box.querySelector('.cardx[data-id="' + act.id + '"]'); if (el && !over) el.classList.add('hint'); }, 16000);
   };
   draw();
@@ -1301,19 +1394,19 @@ function playSlot() {
   const lv = +opt.lv, box = $('#play');
   const preds = lessonP(); let times = 0;
   const one = preds.filter(p => !p.obj && !p.tr);   /* 두 칸 뽑기는 한 자리 말만('엄마가 닦아요'처럼 '무엇을'이 빠진 문장이 나오지 않게) */
-  const kinds = lv <= 2 ? ['p'] : lv === 3 && one.length >= 2 ? ['who', 'p'] : ['who', 'obj', 'p'];
+  const kinds = lv <= 2 ? ['p'] : (lv === 3 && one.length >= 2) || !preds.some(p => p.obj) ? ['who', 'p'] : ['who', 'obj', 'p'];
   box.innerHTML = '<div class="pttl">문장 뽑기</div><div class="reels">' + kinds.map(k => '<div class="reel" data-k="' + k + '"><div class="im"><img alt=""></div><div class="tx"></div></div>').join('') + '</div><div class="say" id="sline">&nbsp;</div><button class="lever" id="lever">뽑기</button>';
   S.step = playSlot;   /* 이어서: 뽑기를 새로 */
   const lever = $('#lever');
   const setReel = (k, o) => { const r = box.querySelector('.reel[data-k="' + k + '"]'); r.querySelector('img').src = M + o.img; r.querySelector('.tx').textContent = opt.face === 'pic' ? '' : o.label; };
-  const randOf = (k, p) => k === 'who' ? asCard(p.ts ? thing(p.ts) : p.me ? WHO[0] : pick(WHO)) : k === 'obj' ? asCard(thing(pick(p.obj))) : asCard(p, p.hae);
+  const randOf = (k, p) => k === 'who' ? asCard(p.ts ? thing(p.ts) : p.me ? WHO[0] : pick(WHO)) : k === 'obj' ? asCard(thing(pick(drawnObj(p)))) : asCard(p, p.hae);
   onTap(lever, () => {
     if (lever.disabled || S.admin) return;
     lever.disabled = true; $('#sline').innerHTML = '&nbsp;';
     const pool = kinds.includes('obj') ? preds.filter(p => p.obj) : kinds.length === 2 ? one : preds;
     const p = pick(pool.length ? pool : preds);
-    const res = { p: asCard(p, p.hae) };
-    res.who = randOf('who', p); if (kinds.includes('obj')) res.obj = randOf('obj', p);
+    const it = makeItem(p, kinds.length === 1 ? 1 : 4), res = { p: asCard(look(it), p.hae) };   /* 수업과 같은 규칙: 무엇을과 그림을 맞추고 '엄마가 엄마를'이 나오지 않게 */
+    if (it.who) res.who = asCard(it.who); if (it.obj) res.obj = asCard(it.obj);
     const reels = box.querySelectorAll('.reel');
     reels.forEach(r => r.classList.add('spin'));
     clearInterval(S.tick); const tick = S.tick = setInterval(() => kinds.forEach(k => { const r = box.querySelector('.reel[data-k="' + k + '"]'); if (r.classList.contains('spin')) setReel(k, randOf(k, pick(pool))); }), 160);
@@ -1323,7 +1416,7 @@ function playSlot() {
       const line = kinds.length === 1 ? p.hae : subj(res.who.label) + ' ' + (res.obj ? obj(res.obj.label) + ' ' : '') + p.hae;
       if (opt.face !== 'pic') $('#sline').textContent = line;
       times++;
-      say(line, () => { if (times >= 6) later(endAll, 600); else lever.disabled = false; });
+      together(line, playScene(box.querySelector('.reel[data-k="p"] .im'), look(it)), () => { if (times >= 6) later(endAll, 600); else lever.disabled = false; });
     }, 900 + kinds.length * 600 + 200);
     later(() => clearInterval(tick), 900 + kinds.length * 600 + 250);
   });
@@ -1332,9 +1425,10 @@ function playSlot() {
 /* 낱말 나누기(공통 3학년 ㉠) — 이름 / 움직임 / 상태 */
 function playSort() {
   const box = $('#play');
-  const acts = shuffle(Object.values(PRED).filter(p => p.img && p.kind === 'act')).slice(0, 3);
-  const sts = shuffle(Object.values(PRED).filter(p => p.img && p.kind === 'state')).slice(0, 3);
-  const names = shuffle(Object.keys(THING)).slice(0, 2).map(t => ({ k:'name', img: thing(t).img, label: THING[t] })).concat([{ k:'name', img: WHO[2].img, label: WHO[2].w }]);
+  const known = Object.values(PRED).filter(p => p.img && p.b <= opt.book);   /* 이 편까지 나온 말로만 */
+  const acts = shuffle(known.filter(p => p.kind === 'act')).slice(0, 3);
+  const sts = shuffle(known.filter(p => p.kind === 'state')).slice(0, 3);
+  const names = shuffle([...new Set(known.flatMap(p => p.obj || []))].filter(t => !WHO.some(w => w.w === THING[t]))).slice(0, 2).map(t => ({ k:'name', img: thing(t).img, label: THING[t] })).concat([{ k:'name', img: WHO[2].img, label: WHO[2].w }]);
   const L = shuffle(names.concat(acts.map(p => ({ k:'act', img: pimg(p), label: p.w })), sts.map(p => ({ k:'state', img: pimg(p), label: p.w }))));
   const BIN = { name:['이름', '사람·물건의 이름', '이름을 나타내는 말'], act:['움직임', '무엇을 하는지', '움직임을 나타내는 말'], state:['상태', '어떤지(마음·몸·모습)', '성질이나 상태를 나타내는 말'] };
   box.innerHTML = '<div class="pttl">낱말 나누기</div><div id="sortCard" style="min-height:min(23vw,25vh)"></div><div class="bins">' + Object.keys(BIN).map(k => '<div class="bin" data-k="' + k + '"><div class="nm">' + BIN[k][0] + '</div><div class="sub">' + BIN[k][1] + '</div><div class="got"></div></div>').join('') + '</div>';
@@ -1381,7 +1475,7 @@ $('#dock').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const a = b.dataset.a;
   if (a === 'resume') resume();
-  else if (a === 'again') { S.step = null; resume(); newLesson(); }
+  else if (a === 'again') { S.step = null; MIX = {}; resume(); newLesson(); }
   else if (a === 'play') { if (S.items.length && S.k < S.items.length) addLog(); S.k = S.items.length; S.step = () => (opt.play === 'none' || (opt.play === 'sort' && opt.lv < 3)) ? playCopy() : startPlay(); resume(); }
   else if (a === 'setup') { setAdmin(false); S.run++; document.body.classList.add('setup'); renderSetup(); window.scrollTo(0, 0); }
   else if (a === 'help') $('#help').classList.toggle('open');
@@ -1391,7 +1485,7 @@ AdminButton.hold({ isOpen: () => S.admin, canOpen: () => !document.body.classLis
 fixOpt(); renderSetup();
 /* 제작자용: 이 앱이 하는 말 모두(나중에 목소리 묶음을 만들 때) — 콘솔에서 __voiceLines() */
 window.__voiceLines = () => {
-  const L = new Set(['보고 들어요.', '그림을 찾아요.', '무엇을 해요?', '어때요?', '듣고 만들어요.', '같이 해 봐요.', '알맞은 말을 골라요.', '모아 봐요.', '다 했어요.', '그림처럼 해 봐요.', '어떻게 할까요?', '친구가 기뻐요.', '뽑기를 눌러 봐요.', '어디에 넣을까요?']);
+  const L = new Set(['보고 들어요.', '그림을 찾아요.', '무엇을 해요?', '어때요?', '듣고 만들어요.', '같이 해 봐요.', '알맞은 말을 골라요.', '모아 봐요.', '다 했어요.', '그림처럼 해 봐요.', '어떻게 할까요?', '뽑기를 눌러 봐요.', '어디에 넣을까요?']);
   Object.values(PRED).forEach(p => { L.add(p.hae); if (p.past) L.add(p.past); if (p.will) L.add(p.will); if (p.mim) L.add(p.mim); });
   WHO.forEach(w => L.add(w.w)); Object.values(THING).forEach(t => L.add(t));
   return [...L];

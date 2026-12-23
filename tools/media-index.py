@@ -31,6 +31,11 @@ def J(p, d=None):
 
 syn = J('synonyms.json', {})
 EN = syn.get('en', {})
+try:   # 014 서술어 그림: 파일 이름(gada-l …)의 한글은 낱말표에서 — AI가 지은 이름이 '브러다'처럼 틀렸음(2026-12-23)
+    with open(os.path.join(ROOT, '014', 'tools', 'learn-list.py'), encoding='utf-8') as f:
+        for i, w, h in re.findall(r"\('([a-z]+)','([가-힣 ]+다)','([가-힣 ]+요)'", f.read()):
+            v = EN.get(i, []); v = v if isinstance(v, list) else [v]; EN[i] = v + [x for x in (w, h) if x not in v]
+except OSError: pass
 PLACE = {k.split('/')[-1]: v.get('name', '') for k, v in (J('stage/index.json', {}) or {}).items()}
 ROM = {}   # 로마자 파일 이름 → 한글(낱말·동물 목록에서): gom → 곰, tokki → 토끼
 for d in ((J('words/pics.json', {}) or {}), ((J('animals/index.json', {}) or {}).get('pics') or {})):
@@ -204,6 +209,11 @@ for e in items:
 #  ① 사진 모음 id(photos.json 제목) ② 010 물체·장면(SCENES) ③ synonyms.json "auto"(tools/name-fill.py가 Cloudflare AI로 채움)
 PHT = {p['id']: p.get('title', '') for p in (J('photos/photos.json', {}) or {}).get('photos', [])}
 AUTO = syn.get('auto', {})
+SHT = {}   # 뭉치그림 원본(sheets/)은 그 폴더 list.json에 적은 쓰임을 이름으로
+for f in glob.glob(os.path.join(M, '**', 'sheets', 'list.json'), recursive=True):
+    d = os.path.relpath(os.path.dirname(f), M).replace(os.sep, '/')
+    for x in json.load(open(f, encoding='utf-8')):
+        if isinstance(x, dict) and x.get('file'): SHT[d + '/' + x['file']] = x.get('uses') or x.get('why') or ''
 HAN = re.compile('[가-힣]')
 for e in items:
     if e['group'] in ('voice', 'code') or e['kind'] == '소리' or any(HAN.search(n) for n in e['names']): continue
@@ -222,6 +232,7 @@ for e in items:
         if k in OBJ: add += [OBJ[k][0], OBJ[k][1]]; break
         if k in SCN or 'w-' + k in SCN: add.append(SCN.get(k) or SCN['w-' + k]); break
         if k in PHT and PHT[k]: add.append(PHT[k]); break
+    if SHT.get(e['path']): add.append(SHT[e['path']])
     for k in (stem, base, (e['names'] or [''])[0]):
         v = AUTO.get(k)
         if v: add += v if isinstance(v, list) else [v]
