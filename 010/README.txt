@@ -150,6 +150,7 @@
 게시판 글: 아직 없음 → 생기면 reportLink·endLesson의 주소를 webapp/글번호로
 
 - 사용 횟수(2026-11-23): 공통 모듈 usage. 열 때 Usage.open('010'), 다 함 = finishBundle(묶음 끝, RUN.b>=0)에서 Usage.done(). 보기: charum.org/charum-api/usage-admin.php
+- 앱으로 설치(2026-12-23): 공통 모듈 installApp — 첫 화면 차름 로고 줄 오른쪽 '설치하기', 수업을 마친 화면에서도 권함(www.charum.org 주소에서만). 아이콘 media/brand/icons/010.png·webmanifest·머리 줄은 tools/app-install.js가 만듦(손으로 고치지 않음).
 
 다음 할 일
 0000000. (2026-12-14 선생님) ① 화분과 담장 사진(potted-tree)의 '창문'(유리·창틀) 뺌 — 어디가 유리이고 쇠인지 학생이 알기 어려움.

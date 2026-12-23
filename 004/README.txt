@@ -46,3 +46,4 @@
   AI 키 칸은 공통 모듈 aiKey(2026-11-25): Google 음성(관리 메뉴 → 더 정하기 → Google (키)일 때). "이 기기에 키 저장" 고르기는 없앰 — 키는 늘 이 기기·브라우저에 기억. 키는 webapp.* 칸이라 다른 차름 앱과 함께 씀(옛 앱 칸에만 있던 키는 열 때 옮김).
 
 - 사용 횟수(2026-11-23): 공통 모듈 usage. 열 때 Usage.open('004'), 다 함 = step() 끝(시를 끝까지 들음)에서 Usage.done(). 보기: charum.org/charum-api/usage-admin.php
+- 앱으로 설치(2026-12-23): 공통 모듈 installApp — 첫 화면 차름 로고 줄 오른쪽 '설치하기', 수업을 마친 화면에서도 권함(www.charum.org 주소에서만). 아이콘 media/brand/icons/004.png·webmanifest·머리 줄은 tools/app-install.js가 만듦(손으로 고치지 않음).

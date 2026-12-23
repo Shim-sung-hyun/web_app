@@ -68,6 +68,7 @@
  [공통 모듈·자료]
   el-cut.py        ElevenLabs로 받은 목소리 장(한 장에 여러 줄, 장 번호 폴더의 mp3 zip)을 줄마다 잘라 elevenlabs-roger(--pack로 다른 묶음, 014 학생 목소리)에 넣기(2026-12-03, 007) — 음성 인식으로 줄 맞춤·한 글자는 순서대로·--plan의 keys·splice(먹이 주기 끝말 잇기)·--review 귀로 확인할 mp3 · --dry · --no-hear(음성 인식 없이 순서대로, 짧은 조각은 버리지 않고 뒤 조각에 붙임, 2026-12-05) · 늘 '빠진 소리' 점검(어느 줄에도 안 든 말소리를 살펴볼 줄로 — 014 '아파요'→'파요'를 잡음). 자세한 것은 아래 7
   voice-even.py    목소리 묶음 고르게(2026-12-04, 014) — 말 앞뒤 빈 시간을 같게(앞 0.05초·뒤 0.15초) 자르고, 빠르기가 크게 벗어난 줄만 가운데 쪽으로(높낮이 그대로, 20% 안). 원본은 보관함(replaced/voice/묶음), --undo로 되돌림, 결과 표 묶음/even.json. 새로 넣은 소리도 이걸로 다시 돌리면 됨(늘 원본에서). 세 글자 이하는 빠르게 하지 않음, 묶음/fix.json에 적은 손으로 고친 줄은 건드리지 않음 · --loud --lines 새줄.json --like 앱의 voice-lines.json(2026-12-23, 008): 나중에 받은 녹음이 앞선 녹음보다 크거나 작을 때 크기만 맞춤(원본은 보관함, 여러 번 돌려도 그대로) · --check [--review 폴더](2026-12-05): 앞뒤 자르며 잘린 말소리·짧게 떨어진 첫 글자('아 … 파요')를 찾아 걸린 줄을 이은 mp3로 — 받침 닫힘(식|당)도 걸리니 귀로
+  app-install.js   앱으로 설치 차림(2026-12-23): 앱마다 아이콘(media/brand/icons/)·webmanifest를 만들고 앱 머리 줄·installApp 모듈 칸을 넣음 — node tools/app-install.js NNN|--all [--icons 다시 그림] [--check 맞는지만]
   sync-modules.py  common/의 모듈 원본을 앱마다 넣기 · voice-add.py 목소리 zip을 mp3로 넣기 · trash.py 버릴 파일(그림·사진·소리는 저절로 media/archive 보관함 — 비우지 않음)·버린 도구 보관함
   (007/tools/split.py 는 007 편 판 만들기 — 007 README)
 

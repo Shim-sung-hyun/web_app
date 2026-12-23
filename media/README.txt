@@ -26,6 +26,7 @@
   prompts/    모든 프롬프트 글 + 복사 화면 copy.html, 그림풍 견본 style-ref-*.png  (2026-11-22 세 곳에서 모음)
   archive/    보관함: cartoon/ 옛 만화풍 · replaced/ 다시 받기 전 · unused/ 안 쓰게 된 것   archive/README.txt, list.json
   brand/      차름 로고(charum-logo.png — 선생님이 올리면 모든 앱이 씀)
+              icons/ 앱 아이콘(설치했을 때, 512·192·180) — tools/app-install.js가 만듦
   catalog.json  전체 목록 · synonyms.json 비슷한 말
   fonts/      글꼴(학교안심 바른바탕 B)       007
   materials/  물질 카드 결 사진(빙, 받는 중)    010              materials/README.txt

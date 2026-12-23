@@ -69,3 +69,8 @@
 1-1. 선생님이 실제로 듣고 곡·빠르기·소리 크기, 앱이 지은 가락이 부를 만한지 확인(Claude는 소리를 직접 듣지 못함 — 멜로디가 반주보다 약 5dB 크게 맞춤)
 2. 게시판 글 올리면 글 번호 → reportLink(💬) 넣기, 홍보 그림(013/our-song-promo.jpg), 원하면 charum.org/study/013 불러오기 파일
 3. 새 기본 곡: 가사를 받으면 BUILTIN에 한 곡 더, 또는 곡 파일(.json)로 드림. 머리 오른쪽 노래 단추는 저절로 늘어남
+
+■ 앱으로 설치 (2026-12-23 선생님: 이 앱도 설치해서 쓰게)
+- 공통 모듈 installApp·아이콘(media/brand/icons/013.png)·our-song.webmanifest는 넣어 둠. 다만 지금 여는 GitHub 주소에서는 설치 단추가 나오지 않음 — 아이콘과 기록이 주소에 묶여, 지금 설치하면 나중에 옛 주소에 남기 때문.
+- 할 일(선생님): 013/server-loader.html 을 서버 study/013/our-song.html 로 올리면 https://www.charum.org/study/013/our-song.html 에서 '설치하기'가 저절로 나옴. 그 뒤로는 이 주소로만 알려 드림.
+- 이름·아이콘을 바꾸면 tools/app-install.js의 APPS를 고치고 돌림(머리 줄·webmanifest를 손으로 고치지 않음).
