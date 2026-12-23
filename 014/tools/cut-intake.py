@@ -19,7 +19,7 @@ SCENES = {'ireonada': (4, 4), 'ssitda': (4, 3), 'dakda': (4, 2), 'ipda': (4, 2),
           'gidarida': (3, 2), 'geonneoda': (4, 2), 'japda': (3, 3), 'maeda': (4, 3), 'dowajuda': (4, 3),
           'meomchuda': (3, 2), 'josimhada': (3, 2)}
 # 한 말에 여러 그림(2026-12-21) — 장면 두 개를 한 장에: 그림판 → [(윗줄 장면 이름, 카드 칸), (아랫줄 장면 이름, 카드 칸)]
-#   셋째 값 1 = 카드 칸만 씀(장면 안 만듦), None = 안 씀: 젖은 바닥 2칸은 물을 밟음 · 가위 1·2칸은 날이 벌어져 있음(2026-12-22)
+#   셋째 값 1 = 카드 칸만 씀(장면 안 만듦), None = 안 씀: 카페는 칸마다 자리가 달라 3칸만 · 젖은 바닥 2칸은 물을 밟음 · 가위 1·2칸은 날이 벌어져 있음(2026-12-22)
 PAIRS = {'var-scene-a': [('meomchuda-s2', 2), ('meomchuda-s3', 2)], 'var-scene-b': [('meomchuda-s4', 2), ('dowajuda-s2', 3)],
          'var-scene-c': [('josimhada-s2', 2), None], 'var-scene-d': [None, ('gidarida-s2', 2)],
          'var-scene-e': [('gidarida-s3', 2), ('dowajuda-s3', 3)],
@@ -31,9 +31,9 @@ PAIRS = {'var-scene-a': [('meomchuda-s2', 2), ('meomchuda-s3', 2)], 'var-scene-b
          'p3-scene-j': [('deonjida-l', 2), ('chada-l', 2)], 'p3-scene-k': [('chumchuda-l', 1), ('noraehada-l', 2)], 'p3-scene-l': [('nolda-s2', 1), ('insahada-s2', 2)],
          'p4-scene-a': [('sada-l', 3), ('goreuda-l', 2)], 'p4-scene-b': [('juda-l', 2), ('billida-l', 3)], 'p4-scene-c': [('tada-l', 2), ('naerida-l', 2)],
          'p4-scene-d': [('beorida-l', 2), ('naerida-s2', 2)],
-         'p5-scene-a': [('ilhada-l', 2), ('nareuda-l', 2)], 'p5-scene-b': [('cheongsohada-l', 2), ('jeopda-l', 2)], 'p5-scene-c': [('swida-l', 3), ('ilhada-s2', 2)],
+         'p5-scene-a': [('ilhada-l', 2), ('nareuda-l', 2)], 'p5-scene-b': [('cheongsohada-l', 2), ('jeopda-l', 2)], 'p5-scene-c': [('swida-l', 3), ('ilhada-s2', 3, 1)],
          'p5-scene-d': [('mandeulda-l', 2), ('yorihada-l', 2)], 'p5-scene-e': [('seoljeogihada-l', 1), ('swida-s2', 3)],
-         'p1-window': [('yeolda-o-changmun', 3), ('datda-o-changmun', 3)]}   # 창문은 장면으로 다시(2026-12-23) — 넣은 뒤 learn-list.py APART의 창문 줄을 지움
+         'p1-window': [('yeolda-o-changmun', 3), ('datda-o-changmun', 3)]}   # 창문은 장면으로 다시(2026-12-23)
 # 말길(my-board) 움직이는 그림(2026-12-22, PROMPTS-014-board-redo-gemini.txt): 이름이 말길 그대로(-l 없음). 자른 뒤 014/tools/mkscene.py <이름…>으로 칸 그림(-c)까지
 PAIRS.update({'board-a': [('bakk', 3), ('otipgi', 2)], 'board-b': [('gongnori', 3), ('kikbodeutada', 3)], 'board-c': [('dowajuda', 2), ('eopseojida', 3)],
               'board-d': [('mateopda', 3), ('geumanmeokda-b', 3)], 'board-e': [('geumanmeokda', 3), ('baegopeuda', 3)],
@@ -48,7 +48,7 @@ BOARD = {'p4-scene-c': ([('tada', 2), ('naerida', 2)], (.17, .21, .75))}
 NOLOGO = {'p4-scene-b', 'board-place2'}   # 제미나이 표시를 이미 지우고 고친 그림판
 # 넣는 이름이 <id>-l이 아닌 장면: 벗어요 기본은 모자(신발은 신어요와 똑같아 보임)라서 신발 장면은 '무엇을' 그림으로
 BASE = {'beotda': 'beotda-o-sinbal'}
-PICK = {'gongbuhada-l': (1, 3)}                            # 2칸은 연필을 다른 손에 쥠 → 책 넘김 → 공책에 씀
+PICK = {'swida-s2': (2, 3), 'gongbuhada-l': (1, 3)}                            # 쉬어요 집: 1칸은 소파 자리가 다름 · 공부해요: 2칸은 연필을 다른 손에 쥠 → 책 넘김 → 공책에 씀
 FLIP = {'dowajuda-l': (3, 4)}                              # 3·4칸에서 두 사람 자리가 1·2칸과 바뀜
 # 문은 문틀이 제자리에 있어야 '열리고 닫히는' 것이 보임 — 문틀 왼쪽 기둥을 두 장면 모두 51점에(칸 416점 기준 (옮길 x, y))
 NUDGE = {'yeolda-l': {1: (-66, 0), 2: (-43, 1), 3: (0, 0)}, 'datda-l': {1: (-17, 0), 2: (-43, 0), 3: (-33, 0)}}
@@ -250,7 +250,7 @@ for n in names:
             if not it: continue
             base, card = it[:2]; row = []
             if len(it) > 2:
-                c, w = cell(im, r0 * 3 + card); out.append(save(c, f'actions/{base}')); prev.append((base, [c], 1)); continue
+                (c, pt), = steady(im, [r0 * 3 + card], 0, base); put(c, pt, f'actions/{base}'); prev.append((base, [c], 1)); continue
             if not n.startswith('board'):                       # 학습 앱 장면: 칸끼리 맞춤
                 ks = PICK.get(base, (1, 2, 3)); its = steady(im, [r0 * 3 + i for i in ks], ks.index(card), base)
                 for i, (q, pt) in enumerate(its): put(q, pt, f'actions/{base}-{i + 1}')

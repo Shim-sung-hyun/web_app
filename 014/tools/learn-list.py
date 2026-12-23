@@ -11,7 +11,7 @@ T={'son':'손','eolgul':'얼굴','bal':'발','chaeksang':'책상','geoul':'거�
  'pyeonji':'편지','gyogwaseo':'교과서','kkot':'꽃','namu':'나무','jongi':'종이','saekjongi':'색종이','teipeu':'테이프','chilpan':'칠판','gabang':'가방','gong':'공','jul':'줄',
  'gwaja':'과자','beoseu':'버스','jihacheol':'지하철','taeksi':'택시','sseuregibongtu':'쓰레기','don':'돈','kadeu':'카드',
  'jongisangja':'상자','gyosil':'교실','gimbap':'김밥','keikeu':'케이크','sugeon':'수건','geureut':'그릇','eumak':'음악','tteokguk':'떡국'}
-NOIMG_T={'jul'}
+NOIMG_T=set()
 # 교육과정 다시 훑어보기(2026-12-18): 서술어 자릿수(공통 1학년 부록 — 한 자리 주어+서술어, 두 자리 주어+목적어+서술어)와 주어-서술어 호응(기본 [9국어03-03], 공통 3학년 문장의 짜임)
 # - 무엇을이 있는 말(두 자리)은 '누가 + 서술어'만으로 문장을 만들지 않음('엄마가 닦아요' X)
 # - THING_SUBJ: '무엇이 어떠하다'로만 쓰는 말(사람이 주어면 뜻이 달라짐 — '아빠가 맛있어요' X)
@@ -33,8 +33,8 @@ APART=[('meomchuda','gidarida'),('jota','gippeuda'),('gada','geotda'),('gongbuha
  ('oda','geotda'),('sada','juda'),('nolda','danggida'),('insahada','sondeulda'),('japda','dowajuda'),('ssitda','dakda'),('sogsanghada','geokjeongdoeda'),
  # 섞어서: 움직임과 마음·몸이 한 그림에 함께 보이는 짝
  ('utda','gippeuda'),('utda','jota'),('ulda','seulpeuda'),('jada','jollida'),('meokda','baegopeuda'),('masida','mongmareuda'),('wiheomhada','josimhada'),('wiheomhada','meomchuda'),('swida','pigonhada'),
- # 셋째 값: 그 '무엇을'일 때만 — 창문은 연 그림과 닫은 그림이 거의 같음(p1-window 장면이 오면 이 줄을 지움)
- ('yeolda','datda','changmun')]
+ # 5편 그림을 받고(2026-12-23): 수레를 미는 그림·부엌 그림이 일하는 것으로도 보임
+ ('himdeulda','nareuda'),('himdeulda','ilhada'),('yorihada','ilhada')]   # 셋째 값을 주면 그 '무엇을'일 때만
 # OPP: 뜻이 맞서거나 '무엇을'이 같은 짝 — 1·2단계와 처음 세 문제에서는 떼어 놓고, 3단계부터 셋 중에 고를 때 맞대어 냄(서술어를 알아야 고를 수 있게, 2026-12-23)
 OPP=[('yeolda','datda'),('ipda','beotda'),('sinda','beotda'),('ireonada','jada'),('utda','ulda'),('meokda','masida'),('boda','deutda'),('jota','silta'),('gippeuda','seulpeuda'),('deopda','chupda'),
  ('meomchuda','geonneoda'),('oda','gada'),('anda','ireoseoda'),('geotda','dallida'),('sseuda','jiuda'),('sseuda','geurida'),('jareuda','buchida'),('deonjida','chada'),
@@ -256,10 +256,7 @@ common=['보고 들어요.','그림을 찾아요.','무엇을 해요?','어때�
 names=WHO+[subj(x) for x in WHO]+sorted(set(T.values()))+sorted(set(obj(x) for x in T.values()))
 care=['친구가 배고파요','친구가 목말라요','친구가 졸려요','친구가 추워요','친구가 더워요']
 tot=len(common)+len(names)+len(care)+sum(len(v['낱말'])+len(v['문장']) for v in voice.values())
-with open(R+'014/학습-목소리-목록.txt','w') as f:
-  f.write('014 다음 말 그림판(학습) — 녹음할 말 전체 (014/학습-모을-목록.md와 함께, 2026-12-11)\n문장은 통째로 녹음(이어 붙이지 않음). 낱말은 카드를 누를 때 나는 소리.\n\n[안내 말]\n'+'\n'.join(common)+'\n\n[누가·무엇을 — 카드 소리]\n'+'\n'.join(names)+'\n\n[돌봐 주기]\n'+'\n'.join(care)+'\n')
-  for b,v in voice.items():
-    f.write(f'\n[{b}편 {BOOK[b]} — 낱말 {len(v["낱말"])}]\n'+'\n'.join(v['낱말'])+f'\n\n[{b}편 {BOOK[b]} — 문장 {len(v["문장"])}]\n'+'\n'.join(v['문장'])+'\n')
+# 녹음할 말은 앱이 내는 문장 그대로 — node 014/tools/learn-check.js --write 가 앱에서 뽑아 만듦(2026-12-23)
 head=f'''# 014 다음 말 그림판(학습) — 다섯 편 모두 모을 것 (2026-12-11)
 다섯 편을 다 만들고 공개만 차례로(OPEN_BOOKS). 움직임 말(동사)은 **모두 장면**(-1·-2·…) — 장수는 말마다 동작이 뜻을 전하는 데 필요한 만큼(3~5장).
 장수를 정한 기준: ① 한 번 바뀌는 동작(문 열기·앉기·인사)은 처음·중간·끝 3장 ② 손에 든 물건이 여러 단계를 거치는 동작(먹기·사기·옷 입기·김밥 만들기)은 단계마다 한 장씩 4~5장 ③ 되풀이 동작(걷기·달리기·닦기·춤)은 한 바퀴 4장(춤은 5장)을 두 번 돌림 ④ 짝 말(닫다·일어서다)은 짝의 장면을 거꾸로, 새로 받지 않음.
@@ -273,7 +270,7 @@ head=f'''# 014 다음 말 그림판(학습) — 다섯 편 모두 모을 것 (20
 | 멈춘 그림(마음·몸·모습 말) | **{cnt["s1"]}장** |
 | 물건·"나" 그림 | **{cnt["n"]}장** |
 | 그림 합계 | **{cnt["s3"]+cnt["s1"]+cnt["n"]}장** |
-| 녹음할 말 | **{tot}줄** (014/학습-목소리-목록.txt) |
+| 녹음할 말 | 014/학습-목소리-목록.txt |
 
 편마다 받을 그림:
 '''
@@ -288,9 +285,9 @@ open(R+'014/학습-모을-목록.md','w').write(head+'\n'.join(out)+'''
 
 ## 목소리
 - 녹음할 말은 014/학습-목소리-목록.txt — 안내 말, 카드 소리(낱말), 편마다 문장. 문장은 통째로(이어 붙이지 않음 — 007의 교훈).
-- 앱도 이에 맞춰 고침: 문제 문장을 아무렇게나 섞지 않고 이 목록의 문장에서만 냄(뜻이 맞는 문장만, 녹음할 줄이 정해짐).
+- 목록은 앱에서 바로 뽑음(node 014/tools/learn-check.js --write) — 앱은 이 목록의 말만 함.
 ''')
-print(cnt, tot, {b:(len(v['낱말']),len(v['문장'])) for b,v in voice.items()})
+print(cnt)
 
 # ── 앱 낱말 만들기(2026-12-18 선생님: 다섯 편을 다 만든 뒤 하나씩 공개 — 시험판 설정에 다섯 편이 다 나오게) ──
 # next-word.html의 '▼ 낱말' ~ '▲ 낱말 끝' 사이를 위 P·T와 그림 파일로 다시 씀. 그림이 새로 오면 이것만 다시 돌리면 앱에 저절로 들어감.
