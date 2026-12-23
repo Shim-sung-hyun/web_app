@@ -171,6 +171,7 @@ s{text-decoration:none}i,em{font-style:normal}
 .day7.nd .leaf::before{opacity:1}.day7.nd .mo,.day7.nd .no,.day7.nd .ev{opacity:0}
 .day7.nd .wk{transform:translateY(calc(var(--w)*.02)) scale(1.24)}
 .day7.big .pg.torn .leaf>*{opacity:.88}
+.day7.hint .leaf{outline:6px solid var(--math);outline-offset:4px}
 .day7 .tg{position:absolute;z-index:5;left:50%;top:-1.02em;width:4em;margin-left:-2em;padding:0;font-size:calc(var(--p)*.118);transition:transform .35s cubic-bezier(.3,1.5,.5,1),opacity .2s}
 .day7 .tg.off{opacity:0;pointer-events:none;transform:translateY(-.7em) scale(.7)}
 .flip .tools{transition:opacity .4s}.flip .tools.off{opacity:0;pointer-events:none}
@@ -420,7 +421,7 @@ body.admin #help.open{display:block}
     <button class="opt" data-v="class">전체학습<span>선생님이 눌러 가며 이끄는 수업입니다. 칸을 비우고 이름표를 떼었다 붙이며 학생에게 물어봅니다.</span></button>
     <button class="opt" data-v="solo">개별학습<span>학생이 문제를 보고 직접 눌러 풉니다. 막히면 앱이 도와줍니다.</span></button></div></div>
   <div class="sec" id="kLv"><h2><i>2</i>수준</h2><div data-k="lv">
-    <button class="opt" data-v="1">수준 1 · 오늘<span>카드 한 장을 눌러 오늘 요일과 날짜를 채웁니다. 틀릴 일이 없습니다.</span></button>
+    <button class="opt" data-v="1">수준 1 · 오늘<span>맨 앞에 선 오늘 카드를 누르고, 며칠인지 채웁니다. 틀릴 일이 없습니다.</span></button>
     <button class="opt" data-v="2">수준 2 · 이번 주<span>오늘과 어제(또는 내일)의 요일을 고르고, 이번 주에서 며칠인지 찾습니다.</span></button>
     <button class="opt" data-v="3">수준 3 · 이번 달<span>달력에서 오늘을 찾고, 지난달·이번 달·다음 달이 몇 월인지 고릅니다.</span></button>
     <button class="opt" data-v="4">수준 4 · 몇 주 후<span>같은 요일 줄을 내려가며 1주 후, 2주 후, 3주 후를 찾습니다.</span></button></div></div>
@@ -933,7 +934,7 @@ window.ProgBar = (function () {
   function begin(lv, skip, at) {
     stop(); S.admin = false; S.back = S.fit = null; S.did = false; S.kind = lv === 'class' ? 'class' : 'solo'; $('#act').classList.toggle('cls', S.kind === 'class'); store.set('webapp.days.began', (store.get('webapp.days.began') || 0) + 1); document.body.classList.remove('admin'); now = today(); $('#act').hidden = false; VoiceKit.fsAsk();
     const R = document.documentElement, rq = R.requestFullscreen || R.webkitRequestFullscreen; if (rq && !document.fullscreenElement && !document.webkitFullscreenElement) { try { const p = rq.call(R); if (p && p.catch) p.catch(() => VoiceKit.fsAsk(0)); } catch (e) { VoiceKit.fsAsk(0); } } else VoiceKit.fsAsk(0);
-    if (S.kind === 'class') { S.q = [flip, cWeek, cRel, cNth, cNear, cFar]; S.i = at || 0; } else { S.q = (skip ? [] : [flip]).concat(LV[lv]()); S.i = 0; } run();
+    if (S.kind === 'class') { S.q = [flip, cWeek, cRel, cNth, cNear, cFar]; S.i = at || 0; } else { S.quiz = String(lv) === '1'; S.skip = !!skip; S.q = (skip && !S.quiz ? [] : [flip]).concat(LV[lv]()); S.i = 0; } run();
   }
   addEventListener('resize', () => { if (S.fit && !$('#act').hidden) S.fit(); });
   const did = () => { if (S.did) return; S.did = true; if (window.Usage) Usage.done(); };
@@ -968,9 +969,9 @@ window.ProgBar = (function () {
   /* ── 하루: 이레가 줄을 섬 ──
      오늘이 맨 앞에 크게, 어제·내일이 그 뒤, 나머지는 더 뒤(멀수록 작고 위로). 지난 날은 날짜가 적혀 있고, 오늘과 올 날은 날짜 칸이 빔(nd)
      어제가 앞에 섰다가 1초 뒤 한 걸음 물러서고 오늘이 나옴(먼저 밀거나 눌러도 됨)
-     전체학습은 "무슨 요일일까요?" → 카드에 적힌 요일을 누르면 날짜가 들어가고, 어제 → 오늘 → 내일이 파도처럼 커짐. 개별학습은 보고 듣기만 */
+     전체학습은 "무슨 요일일까요?" → 카드에 적힌 요일을 누르면 날짜가 들어가고, 어제 → 오늘 → 내일이 파도처럼 커짐. 개별학습 수준 1도 같음(8초 뒤 다시 말하고 16초 뒤 테두리), 다른 수준은 보고 듣기만 */
   function flip() {
-    box.textContent = ''; const cls = S.kind === 'class', s = el('div', 'step stack flip'), q = el('p', 'ask'), row = el('div', 'row7 live'), bot = el('div', 'tools off'), C = {};
+    box.textContent = ''; const cls = S.kind === 'class', quiz = cls || S.quiz, s = el('div', 'step stack flip'), q = el('p', 'ask'), row = el('div', 'row7 live'), bot = el('div', 'tools off'), C = {};
     let f = -1, up = null, amt = 1, fold = 1, gone = false, open = false, free = false, p = 100, tall = false, X, Y, Z, UP;                              /* f 맨 앞에 선 날(오늘에서 며칠) · up 커진 날 */
     for (let k = -4; k < 4; k++) {
       const d = add(now, k), v = el('div', 'day7' + (k < 0 ? '' : ' nd')), pg = page(d, k < -1 ? 'torn' : k < 1 ? 'pad' : 'next'), t = near(d) ? el('span', 'tg off' + tint(k), near(d)) : null;
@@ -1001,7 +1002,7 @@ window.ProgBar = (function () {
     const settle = () => { calm(); [-1, 0, 1].forEach(show); rest(); open = false; free = true; bot.classList.remove('off'); S.back = () => {}; };
     const ask = () => {                                                                       /* 요일은 카드에 적혀 있고 날짜 칸만 빔 */
       calm(); back(); [0, 1].forEach(k => C[k].v.classList.add('nd')); C[1].t.classList.add('off'); bot.classList.add('off'); setAsk(q, ['오늘은 ' + md(now) + '.', '무슨 요일일까요?']); swell(null); free = false; open = true;
-      const tk = () => say('오늘은 ' + md(now) + '. 무슨 요일일까요?'); S.back = tk; tk();
+      const t = '오늘은 ' + md(now) + '. 무슨 요일일까요?', tk = () => say(t, cls ? null : () => { later(() => say('눌러 봐요.'), 600); later(() => say([t, '눌러 봐요.']), 8600); later(() => C[0].v.classList.add('hint'), 16600); }); S.back = tk; tk();
     };
     /* 물음에 있는 날짜가 카드의 빈칸으로 들어감 */
     const put = done => {
@@ -1012,23 +1013,24 @@ window.ProgBar = (function () {
     };
     const wave = () => {
       const seq = still.matches ? [[-1], [0], [1]] : [[-3, .3], [-2, .45], [-1], [0], [1], [2, .45], [3, .3]], go = i => {
-        if (i >= seq.length) { settle(); did(); return; } const [k, a] = seq[i], nx = () => later(() => go(i + 1), a ? 0 : 150); swell(k, a); if (a) { later(nx, 170); return; }
+        if (i >= seq.length) { if (cls) { settle(); did(); } else { rest(); later(onward, 1100); } return; } const [k, a] = seq[i], nx = () => later(() => go(i + 1), a ? 0 : 150); swell(k, a); if (a) { later(nx, 170); return; }
         line(k); paint(); if (sndOn()) say(words(k), nx); else later(nx, 2000);
       }; go(0);
     };
-    const hit = () => { open = false; S.back = settle; calm(); say(wd(now) + '.'); put(() => { line(0); paint(); hot(q); later(wave, 1300); }); };
+    const onward = () => { S.fit = null; next(); }, hit = () => { open = false; C[0].v.classList.remove('hint'); S.back = settle; calm(); say(wd(now) + '.'); put(() => { line(0); paint(); hot(q); later(wave, 1300); }); };
     const peek = k => { if (up === k) { rest(); hush(); return; } calm(); back(); line(k); swell(k); hot(q); say(words(k)); };
     const arrive = () => {
-      q.style.visibility = ''; C[0].t.classList.remove('off'); if (cls) { ask(); return; }
-      line(0); paint(); say(words(0), () => later(() => { line(1); swell(1); say(words(1), () => later(() => { S.fit = null; next(); }, 1300)); }, 700));
+      q.style.visibility = ''; C[0].t.classList.remove('off'); if (quiz) { ask(); return; }
+      line(0); paint(); say(words(0), () => later(() => { line(1); swell(1); say(words(1), () => later(onward, 1300)); }, 700));
     };
     const march = () => { if (gone || S.admin) return; gone = true; calm(); hush(); row.classList.remove('live'); C[-1].pg.className = 'pg torn ' + tone(C[-1].d); f = 0; paint(); q.style.visibility = 'hidden'; later(arrive, 720); };
-    Object.keys(C).forEach(k => onTap(C[k].v, () => { if (!gone || S.admin || !cls) return; if (open) { if (+k === 0) hit(); } else if (free) { if (+k) peek(+k); else if (up !== null) rest(); else goTab(1); } }));
+    Object.keys(C).forEach(k => onTap(C[k].v, () => { if (!gone || S.admin || !quiz) return; if (open) { if (+k === 0) hit(); } else if (free) { if (+k) peek(+k); else if (up !== null) rest(); else goTab(1); } }));
     /* 어제를 왼쪽으로 밀면 줄이 손가락을 따라옴 */
     let g = null; row.addEventListener('pointerdown', e => { if (gone || S.admin || fold) return; g = { x: e.clientX, w: p * X[1] }; try { row.setPointerCapture(e.pointerId); } catch (x) {} });
     row.addEventListener('pointermove', e => { if (!g || gone) return; const x = e.clientX - g.x; if (Math.abs(x) < 8 && !g.m) return; g.m = true; row.classList.add('live'); f = -1 + Math.max(-.12, Math.min(1, -x / g.w)); paint(); });
     const end1 = () => { if (!g || gone) return; const m = g.m, far = f > -.75; g = null; row.classList.remove('live'); if (!m || far) march(); else { f = -1; paint(); } }; row.addEventListener('pointerup', end1); row.addEventListener('pointercancel', end1);
     if (cls) bot.append(tool('다시 묻기', ask)); s.append(q, row); if (cls) s.append(bot); box.append(s); line(-1); S.fit = fit; fit(); void row.offsetWidth; fold = 0; row.classList.remove('live'); paint();
+    if (!cls && S.quiz && S.skip) { gone = true; C[-1].pg.className = 'pg torn ' + tone(C[-1].d); f = 0; paint(); q.style.visibility = 'hidden'; later(arrive, 800); return; }      /* 관리 메뉴에서 바로 시작: 어제 장면 없이 물음부터 */
     later(() => say(words(-1), () => later(march, 1000)), 700);                               /* 넘기라는 말 없이 1초 뒤 스스로 한 걸음 */
   }
 
@@ -1039,7 +1041,7 @@ window.ProgBar = (function () {
     askPick(f, { ask: a, ans: wd(s), others: many ? pickW(s, w) : [], blank: T.cell[s].querySelector('.w'), fill: fillW(T.cell[s], s), after: [nun(near(s)) + ' ' + isDay(s)] });
   };
   const LV = {
-    1: () => [qWeekday(now), () => {
+    1: () => [() => {                                                          /* 요일은 여는 장면(flip)의 카드 줄에서 물음 */
       const T = strip(weekOf(now), { plain: true, blank: now, what: 'n' }), a = ['오늘은 ' + wd(now) + '.', '며칠일까요?'], f = frame('stack', a, T.box), n = T.cell[now].querySelector('.n');
       askPick(f, { ask: a, ans: dd(now) + '일', blank: n, fill: () => { n.classList.remove('blank'); const b = el('u'); b.append(el('b', '', dd(now)), el('s', '', '일')); n.append(b); ring(b, now, true); }, after: ['오늘은 ' + dd(now) + '일이에요.'] });
     }],
