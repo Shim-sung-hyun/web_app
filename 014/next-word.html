@@ -101,6 +101,9 @@ body.m-ask #ask, body.m-show #show, body.m-sum #sum, body.m-play #play{display:f
 .c-s.t-text,.c-s.t-snd{height:min(10vw,10.5vh)}
 .c-s .tx{font-size:clamp(20px,3.4vh,34px)}
 
+/* 말마다 기록 */
+.wrec td.y{background:var(--c-soft);color:var(--c-deep)}
+
 /* 문장 칸 */
 .strip{display:flex;align-items:flex-end;gap:1vw;background:#fff;border:2px solid var(--line);border-radius:16px;padding:1.6vh 1.6vw;transition:border-color .4s,background .4s}
 .strip.done{border-color:var(--c);background:#FAFCFF}
@@ -110,6 +113,10 @@ body.m-ask #ask, body.m-show #show, body.m-sum #sum, body.m-play #play{display:f
 #q .strip.done{transform:scale(1.2)}
 #q .strip+.ear{transition:opacity .4s}
 #q .strip.done+.ear{opacity:0}
+/* 보고 만들기: 왼쪽에 큰 그림, 오른쪽에 문장 칸. 움직임은 큰 그림에서 보이므로 문장 칸은 커지지 않음 */
+#q.see .big{width:min(32vh,27vw);flex:none}
+#q.see .strip.done{transform:none}
+@media (orientation:portrait){#q.see{flex-wrap:wrap}#q.see .big{width:min(32vh,46vw);margin:0 20vw}}
 .slot{display:flex;align-items:flex-end;gap:.3vw}
 .slot .box{width:min(15vw,18vh);height:min(15vw,18vh);border:2px dashed #C9CED6;border-radius:12px;position:relative;background:#FBFBFA;display:flex;align-items:center;justify-content:center}
 .slot.t-text .box{height:min(8vw,9vh);width:auto;min-width:min(15vw,18vh);padding:0 1vw}
@@ -137,6 +144,9 @@ body.m-ask #ask, body.m-show #show, body.m-sum #sum, body.m-play #play{display:f
   .c-s .tx{font-size:15px;padding:.1em .2em .25em}
   .c-m .tx{font-size:18px;padding:.1em .2em .25em}
 }
+
+/* 휴대폰 세로: 카드 폭에 맞춰 글자를 작게 */
+@media (max-width:480px){.c-s{width:20vw;height:23vw}.c-s .tx,.c-m .tx{font-size:4.6vw}.c-m.t-text .tx{font-size:4.6vw}.c-l.t-text .tx{font-size:6.4vw}.row .lab{font-size:11px}}
 
 /* 보기 */
 #show{align-items:center;justify-content:center}
@@ -209,10 +219,12 @@ body.admin #cover{display:block}
     <h2><i>3</i>단계</h2>
     <div class="opts" id="lvRow"></div>
     <p class="note" id="lvNote"></p>
+    <div class="opts hidden" id="howRow" style="margin-top:8px"></div>
   </div>
   <div class="card">
     <h2><i>4</i>낱말 묶음</h2>
     <div class="opts" id="grpRow"></div>
+    <div class="opts hidden" id="partRow" style="margin-top:8px"></div>
     <p class="note" id="grpNote"></p>
   </div>
   <div class="card">
@@ -222,6 +234,8 @@ body.admin #cover{display:block}
   <div class="card">
     <h2><i>6</i>차례</h2>
     <div class="opts" id="showRow"></div>
+    <p class="note" style="margin-top:14px">한 낱말을 만나는 횟수</p>
+    <div class="opts" id="repRow" style="margin-top:6px"></div>
     <p class="note" style="margin-top:14px">마치고 할 놀이</p>
     <div class="opts" id="playRow" style="margin-top:6px"></div>
   </div>
@@ -252,6 +266,8 @@ body.admin #cover{display:block}
 <div id="help">
   <p><b>이어서</b> — 멈춘 곳부터 계속합니다. <b>처음부터 다시</b> — 같은 설정으로 새로 섞어 처음부터 합니다. <b>놀이로</b> — 남은 문제를 건너뛰고 고른 놀이를 합니다.</p>
   <p>앱이 말을 하면 학생이 카드를 누릅니다. 맞는 카드를 누르면 카드가 칸으로 들어가고 문장을 읽어 줍니다. 다른 카드를 처음 누르면 소리 없이 그 카드만 옅어집니다. 한 번 더 틀리면 누른 카드의 말을 들려준 뒤 틀린 카드는 아주 옅어지고 맞는 카드의 테두리가 진해집니다(도움 받음으로 기록). 틀렸을 때 일부러 누르는 놀이가 되지 않도록 효과음은 넣지 않았습니다. 선생님도 담담하게(아~ 하는 소리나 웃음 없이) 기다려 주세요. 8초 동안 고르지 않으면 한 번 더 말하고, 16초가 지나면 맞는 카드의 테두리가 진해집니다. 첫 문제는 맞는 카드를 처음부터 보여 주고 함께 해 봅니다.</p>
+  <p>두 칸·세 칸 단계에는 문장을 만드는 방법이 두 가지 있습니다. <b>듣고 만들기</b>는 앱이 들려준 문장을 그대로 만들고, <b>보고 만들기</b>는 문장을 들려주지 않고 움직이는 그림만 보고 만듭니다. 보고 만들기에서는 그림 속 사람이 '나'라서 '나는' 칸을 앱이 채워 두고, 도움이 필요하면 그때 문장을 들려줍니다.</p>
+  <p>묶음에 낱말이 많으면 네다섯 개씩 나누어 하고, 한 낱말을 두 번 만납니다. 도움을 받은 낱말은 끝에 한 번 더 나옵니다(세 개까지). 함께 해 보는 문제와 끝에 한 번 더 나온 문제는 맞힌 수에 넣지 않습니다.</p>
   <p>두 칸 단계에서 '무엇을'이 꼭 있어야 하는 말(먹어요·입어요·열어요 같은 말)은 앱이 '무엇을' 칸을 연하게 채워 둡니다. 학생은 '누가'와 '어떻게 해요'만 고릅니다. '무엇을'까지 고르는 것은 세 칸 단계입니다.</p>
   <p>그림은 1·2단계에서는 늘 같은 그림이 나옵니다. 3단계부터는 같은 말이라도 다른 상황의 그림이나, 문장의 '무엇을'에 맞는 그림(빵을 먹어요 → 빵 먹는 그림)이 나옵니다. 같은 말이 여러 상황에 쓰인다는 것을 보여 주려는 것입니다.</p>
   <p>가운데 둥근 귀 단추를 누르면 문제를 다시 들려줍니다. 큰 그림을 누르면 움직임을 한 번 더 보여 줍니다.</p>
@@ -835,6 +851,7 @@ const LEVELS = {
   5: { n:'늘이기', d:'어제·오늘, 냠냠·쿨쿨 같은 말을 더합니다', std:'공통 3학년 [4국04-02]' }
 };
 const FACES = { pic:['그림만','글자를 몰라도 됩니다'], both:['그림과 글자','그림 아래 글자'], text:['글자 읽기','글자만 보고 고릅니다'] };
+const HOWS = { mix:['듣고, 보고','처음엔 듣고, 다음엔 그림만 보고'], hear:['듣고 만들기','들은 문장을 그대로'], see:['보고 만들기','그림에 맞는 문장을 스스로'] };
 const PLAYS = { copy:['따라 해요','그림을 보고 몸으로'], care:['돌봐 주기','배고파요 → 밥을 먹어요'], slot:['문장 뽑기','뽑기 놀이로 문장 듣기'], sort:['낱말 나누기','이름·움직임·상태로 (3단계부터)'], none:['안 함',''] };
 
 const pimg = p => 'actions/' + p.img + (p.k ? '-k' : '') + '.webp';
@@ -847,7 +864,7 @@ const joO = w => hasB(w) ? '을' : '를';
 
 /* ── 저장 ── */
 const OPT_KEY = 'nextword2.opt', LOG_KEY = 'nextword2.log';
-const opt = Object.assign({ stu:'', book:1, lv:1, grp:'am', face:'both', show:'1', play:'copy', snd:'dev' }, RecordKit.json(OPT_KEY, {}));
+const opt = Object.assign({ stu:'', book:1, lv:1, grp:'am', face:'both', how:'mix', part:'0', rep:'2', show:'1', play:'copy', snd:'dev' }, RecordKit.json(OPT_KEY, {}));
 const saveOpt = () => RecordKit.save(OPT_KEY, opt);
 let LOG = RecordKit.json(LOG_KEY, []);
 { const n = LOG.length; LOG = Roster.purge(LOG, r => r.s); if (LOG.length !== n) RecordKit.save(LOG_KEY, LOG); }
@@ -929,15 +946,21 @@ function renderSetup() {
 
   const br = $('#bookRow'); br.innerHTML = '';
   Object.keys(BOOKS).forEach(b => { const open = bookOpen(b), all = Object.values(PRED).filter(p => p.b == b), ready = all.filter(p => p.img).length;
-    const el = optBtn(br, b + '편 ' + BOOKS[b], BETA ? '그림 ' + ready + '/' + all.length + (OPEN_BOOKS.includes(+b) ? '' : ' · 공개 전') : '', opt.book == b, () => { opt.book = +b; fixOpt(); saveOpt(); renderSetup(); }, !open);
+    const el = optBtn(br, b + '편 ' + BOOKS[b], BETA ? '그림 ' + ready + '/' + all.length + (OPEN_BOOKS.includes(+b) ? '' : ' · 공개 전') : '', opt.book == b, () => { opt.book = +b; opt.part = '0'; fixOpt(); saveOpt(); renderSetup(); }, !open);
     if (!open) el.innerHTML += '<small class="soon">준비 중</small>'; });
 
   const lr = $('#lvRow'); lr.innerHTML = '';
-  Object.keys(LEVELS).forEach(l => optBtn(lr, l + '단계 ' + LEVELS[l].n, LEVELS[l].d, opt.lv == l, () => { opt.lv = +l; fixOpt(); saveOpt(); renderSetup(); }));
+  Object.keys(LEVELS).forEach(l => optBtn(lr, l + '단계 ' + LEVELS[l].n, LEVELS[l].d, opt.lv == l, () => { opt.lv = +l; opt.part = '0'; fixOpt(); saveOpt(); renderSetup(); }));
   $('#lvNote').textContent = '성취기준 ' + LEVELS[opt.lv].std + (opt.lv == 5 ? ' — 어제·오늘에 맞게 말 바꾸기(먹었어요·먹어요), 꾸미는 말·흉내 내는 말(냠냠 먹어요)' : '');
 
+  const hr = $('#howRow'); hr.innerHTML = ''; hr.classList.toggle('hidden', opt.lv != 3 && opt.lv != 4);
+  Object.keys(HOWS).forEach(h => optBtn(hr, HOWS[h][0], HOWS[h][1], opt.how === h, () => { opt.how = h; saveOpt(); renderSetup(); }));
+
   const gr = $('#grpRow'); gr.innerHTML = '';
-  Object.keys(grps()).forEach(g => optBtn(gr, grps()[g][0], grps()[g][1], opt.grp === g, () => { opt.grp = g; if (g === 'mix') MIX = {}; saveOpt(); renderSetup(); }, !grpOk(g)));
+  Object.keys(grps()).forEach(g => optBtn(gr, grps()[g][0], grps()[g][1], opt.grp === g, () => { opt.grp = g; opt.part = '0'; if (g === 'mix') MIX = {}; saveOpt(); renderSetup(); }, !grpOk(g)));
+  const pt = $('#partRow'), PT = parts(groupPreds()); pt.innerHTML = ''; pt.classList.toggle('hidden', PT.length < 2 || !grpOk(opt.grp));
+  if (PT.length > 1) PT.map((L, i) => [String(i), '낱말 ' + (i + 1), L.map(p => p.hae).join(' · ')]).concat([['all', '모두', groupPreds().length + '개를 한꺼번에']]).forEach(([v, a, b]) =>
+    optBtn(pt, a, b, opt.part === v, () => { opt.part = v; saveOpt(); renderSetup(); }));
   const n = lessonPreds().length, wait = Object.values(PRED).filter(p => p.b == opt.book && !p.img);
   $('#grpNote').textContent = (grpOk(opt.grp) ? (opt.lv == 4 ? '세 칸 문장은 무엇을 하는지 나타내는 말(움직임)로 만듭니다. ' : '') + '오늘 나올 말 ' + n + '개: ' + lessonPreds().map(p => p.hae).join(' · ')
     : '이 편은 이 단계로 할 수 있는 말이 아직 모자랍니다(그림이 오면 저절로 열립니다).')
@@ -948,6 +971,8 @@ function renderSetup() {
   Object.keys(FACES).forEach(f => optBtn(fr, FACES[f][0], FACES[f][1], opt.face === f, () => { opt.face = f; saveOpt(); renderSetup(); }));
   const shr = $('#showRow'); shr.innerHTML = '';
   [['1', '보기부터', '오늘 나올 말을 먼저 보여 줍니다'], ['0', '바로 고르기', '보기를 건너뜁니다']].forEach(([v, a, b]) => optBtn(shr, a, b, opt.show === v, () => { opt.show = v; saveOpt(); renderSetup(); }));
+  const rr = $('#repRow'); rr.innerHTML = '';
+  [['2', '두 번', '섞어서 한 번씩, 다시 섞어서 한 번 더'], ['1', '한 번', '짧게 할 때']].forEach(([v, a, b]) => optBtn(rr, a, b, opt.rep === v, () => { opt.rep = v; saveOpt(); renderSetup(); }));
   const pr = $('#playRow'); pr.innerHTML = '';
   Object.keys(PLAYS).forEach(p => optBtn(pr, PLAYS[p][0], PLAYS[p][1], opt.play === p, () => { opt.play = p; saveOpt(); renderSetup(); }, p === 'sort' && opt.lv < 3));
   const sn = $('#sndRow'); sn.innerHTML = '';
@@ -966,12 +991,15 @@ function predsOf(b, g, lv) {
   let L = Object.values(PRED).filter(p => p.b == b && p.img && (lv < 3 || (!p.tr && !p.lone)) && !(lv === 5 && p.nowhen && !p.mim));
   if (lv === 4) L = L.filter(p => p.obj);
   if (g === 'mix') {   /* 한 번 뽑으면 그대로 — 설정에 보인 말이 수업에 나오게. '섞어서'를 누르거나 처음부터 다시 하면 새로 뽑음 */
-    const key = b + '-' + (lv < 3 ? 1 : lv); if (!MIX[key]) { const st = shuffle(L.filter(p => p.kind === 'state')).slice(0, 4); MIX[key] = shuffle(L.filter(p => p.kind === 'act')).slice(0, 8 - st.length).concat(st).map(p => p.id); }
+    const key = b + '-' + (lv < 3 ? 1 : lv); if (!MIX[key]) { const st = shuffle(L.filter(p => p.kind === 'state')).slice(0, 3); MIX[key] = shuffle(L.filter(p => p.kind === 'act')).slice(0, 6 - st.length).concat(st).map(p => p.id); }
     return MIX[key].map(id => PRED[id]);
   }
   return L.filter(p => p.grp === g);
 }
-function lessonPreds() { return predsOf(opt.book, opt.grp, +opt.lv); }
+const groupPreds = () => predsOf(opt.book, opt.grp, +opt.lv);
+/* 한 번에 여섯 개까지: 일곱 개부터는 고르게 나눔(9 → 5·4) */
+function parts(L) { const n = Math.ceil(L.length / 6) || 1, out = []; for (let i = 0, a = 0; i < n; i++) { const k = Math.ceil((L.length - a) / (n - i)); out.push(L.slice(a, a += k)); } return out; }
+function lessonPreds() { const L = groupPreds(), P = parts(L); return opt.part === 'all' ? L : P[+opt.part] || P[0]; }
 
 /* 기록 */
 function drawRec() {
@@ -979,7 +1007,10 @@ function drawRec() {
   const rows = LOG.filter(r => !opt.stu || r.s === opt.stu).slice(-30).reverse();
   box.innerHTML = rows.length ? '<table><tr><th>날짜</th><th>학생</th><th>편</th><th>단계</th><th>묶음</th><th>스스로</th><th>도움</th></tr>'
     + rows.map(r => '<tr><td>' + r.d + '</td><td>' + esc(Roster.nameOf(r.s) || '') + '</td><td>' + r.b + '</td><td>' + r.lv + ' ' + LEVELS[r.lv].n + '</td><td>' + ((GROUPS_B[r.b] || {})[r.g] || [''])[0] + '</td><td>' + r.ok + '/' + r.n + '</td><td>' + r.h + '</td></tr>').join('') + '</table>'
-    + '<button class="mini" id="csvBtn">CSV로 내려받기</button>' : '<p class="note">아직 기록이 없습니다. 학생을 고르고 수업을 마치면 남습니다.</p>';
+    + '<button class="mini" id="csvBtn">CSV로 내려받기</button>' + wordTable() : '<p class="note">아직 기록이 없습니다. 학생을 고르고 수업을 마치면 남습니다.</p>';
+  const wc = $('#wcsvBtn'); if (wc) wc.onclick = () => { const W = wordRecs(); RecordKit.download('다음말그림판_말마다_' + Roster.nameOf(opt.stu) + '.csv', RecordKit.csv(
+    ['편', '말', '단계', '방법', '만난 횟수', '스스로 맞힘', '한 번 틀리고 맞힘', '도움 받음', '최근 다섯 번'],
+    W.flatMap(([id, C]) => WCOLS.filter(c => C[c[0]]).map(c => { const a = C[c[0]], n = v => a.filter(x => x === v).length; return [PRED[id].b + '편', PRED[id].hae, c[0][0] + '단계', { h:'듣고 만들기', s:'보고 만들기', x:'' }[c[0][1]], a.length, n(2), n(1), n(0), a.slice(-5).map(x => ['도움', '한 번 틀림', '스스로'][x]).join(' → ')]; })))); };
   const c = $('#csvBtn'); if (c) c.onclick = () => {
     const all = LOG.filter(r => !opt.stu || r.s === opt.stu);
     RecordKit.download('다음말그림판_기록' + (opt.stu ? '_' + Roster.nameOf(opt.stu) : '') + '.csv', RecordKit.csv(
@@ -987,10 +1018,29 @@ function drawRec() {
       all.map(r => [r.d, Roster.nameOf(r.s) || '', r.b + '편', r.lv + '단계 ' + LEVELS[r.lv].n, ((GROUPS_B[r.b] || {})[r.g] || [''])[0], (FACES[r.f] || [''])[0], r.n, r.ok, r.h, LEVELS[r.lv].std])));
   };
 }
+/* 말마다 기록: 어느 서술어를 스스로 아는지. 칸 = 단계와 방법, 최근 다섯 번 가운데 스스로 맞힌 수. 최근 세 번을 잇달아 스스로 맞히면 색 칸 */
+const WCOLS = [['1x', '1 듣고 알기'], ['2x', '2 한 낱말'], ['3h', '3 듣고'], ['3s', '3 보고'], ['4h', '4 듣고'], ['4s', '4 보고'], ['5x', '5 늘이기']];
+function wordRecs() {
+  const W = {};
+  LOG.filter(r => r.s === opt.stu && r.w).forEach(r => r.w.forEach(x => {
+    const [id, m] = x.split(':'); if (!PRED[id] || m[0] === 'r') return;
+    const C = W[id] = W[id] || {}, k = r.lv + m[0]; (C[k] = C[k] || []).push(+m[1]);
+  }));
+  return Object.keys(PRED).filter(id => W[id]).map(id => [id, W[id]]);
+}
+function wordTable() {
+  if (!opt.stu) return '<p class="note">학생을 고르면 말마다 기록도 볼 수 있습니다.</p>';
+  const W = wordRecs(); if (!W.length) return '';
+  const cols = WCOLS.filter(c => W.some(w => w[1][c[0]]));
+  return '<p class="note" style="margin-top:14px">말마다 기록 — 최근 다섯 번 가운데 스스로 맞힌 수입니다. 세 번 잇달아 스스로 맞힌 칸은 파랗게 보입니다. \'보고\' 칸이 파란 말은 뜻을 알고 쓰는 말로 볼 수 있습니다.</p>'
+    + '<table class="wrec"><tr><th>편</th><th>말</th>' + cols.map(c => '<th>' + c[1] + '</th>').join('') + '</tr>'
+    + W.map(([id, C]) => '<tr><td>' + PRED[id].b + '</td><td>' + PRED[id].hae + '</td>' + cols.map(c => { const a = (C[c[0]] || []).slice(-5); return '<td' + (a.length > 2 && a.slice(-3).every(x => x === 2) ? ' class="y"' : '') + '>' + (a.length ? a.filter(x => x === 2).length + '/' + a.length : '') + '</td>'; }).join('') + '</tr>').join('') + '</table>'
+    + '<button class="mini" id="wcsvBtn">말마다 CSV로 내려받기</button>';
+}
 function addLog() {
-  if (!opt.stu || !S.items.length) return;
+  if (!opt.stu || !S.stat.n) return;
   const d = new Date(), p = n => String(n).padStart(2, '0');
-  LOG.push({ s: opt.stu, d: d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()), b: opt.book, lv: +opt.lv, g: opt.grp, f: opt.face, n: S.items.length, ok: S.stat.ok, h: S.stat.help });
+  LOG.push({ s: opt.stu, d: d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()), b: opt.book, lv: +opt.lv, g: opt.grp, f: opt.face, n: S.stat.n, ok: S.stat.ok, h: S.stat.help, w: S.stat.w });
   RecordKit.save(LOG_KEY, LOG);
 }
 
@@ -1006,15 +1056,25 @@ function preload(list) { list.forEach(s => { const i = new Image(); i.src = M + 
 
 function newLesson() {
   S.run++; clearTimers(); hush();
-  const preds = shuffle(lessonPreds());
-  const lv = +opt.lv;
-  S.items = preds.map(p => makeItem(p, lv));
-  /* 같은 꼴(5단계 때·꾸밈)이 너무 몰리지 않게는 makeItem이 번갈아 고름 */
-  S.k = 0; S.made = []; S.seat = {}; S.stat = { ok:0, help:0 };
+  S.items = buildItems(shuffle(lessonPreds()), +opt.lv);
+  S.k = 0; S.made = []; S.seat = {}; S.stat = { n:0, ok:0, help:0, w:[] };
   preload(S.items.map(look).flatMap(p => [pimg(p)].concat(pframes(p))).concat(S.items.filter(x => x.obj).map(x => x.obj.img), WHO.map(w => w.img)));
   S.step = opt.show === '1' ? () => showWord(0) : () => ask();
   S.step();
 }
+/* 문제 차례(2026-12-23): 섞어서 한 번씩, 다시 섞어서 한 번 더. 3·4단계 '듣고, 보고'는 첫 바퀴는 듣고, 둘째 바퀴는 그림만 보고 만듦 */
+const canSee = p => !p.obj || !!p.bo || p.obj.length === 1;   /* 그림에 무엇을이 분명한 말만 */
+function buildItems(preds, lv) {
+  const see = (p, late) => (lv === 3 || lv === 4) && canSee(p) && (opt.how === 'see' || (opt.how === 'mix' && late));
+  const two = opt.rep === '2', half = Math.ceil(preds.length / 2);
+  const A = preds.map((p, i) => makeItem(p, lv, see(p, !two && i >= half)));
+  S.show = A; S.total = A.length * (two ? 2 : 1);
+  if (!two) return A;
+  const r = shuffle(preds); if (r.length > 1 && r[0] === preds[preds.length - 1]) r.push(r.shift());   /* 같은 말이 잇달아 나오지 않게 */
+  return A.concat(r.map(p => makeItem(p, lv, see(p, true), A.find(x => x.p === p))));
+}
+/* 함께 해 보는 문제: 맨 처음, 그리고 처음 나온 보고 만들기 — 맞는 카드를 처음부터 보여 줌(기록하지 않음) */
+const joint = k => k === 0 || (S.items[k].see && !S.items.slice(0, k).some(x => x.see));
 let l5flip = 0;
 /* 한 말에 여러 그림(2026-12-21): 1·2단계는 기본 그림으로 익히고, 3단계부터 무엇을에 맞는 그림·상황이 다른 그림 */
 function pickLook(p, lv, o) {
@@ -1027,21 +1087,21 @@ function pickLook(p, lv, o) {
 }
 const look = it => it.v || it.p;
 const drawnObj = p => { const d = p.bo ? p.obj.filter(o => o === p.bo || (p.alt || []).some(a => a.o === o)) : []; return d.length ? d : p.obj; };
-function makeItem(p, lv) {
-  const it = { p };
+function makeItem(p, lv, see, prev) {   /* prev: 첫 바퀴에 만난 것 — 되도록 다른 문장으로 */
+  const it = { p, see: !!see }, other = (L, x) => { const M = L.filter(y => y !== x); return pick(M.length ? M : L); };
   if (lv >= 3) {
     const whoList = p.me ? WHO.slice(0, 1) : WHO;
-    it.who = p.ts ? thing(p.ts) : lv === 5 ? WHO[0] : pick(whoList);   /* ts: 무엇이 어떠하다 — 떡국이 뜨거워요 */
+    it.who = p.ts ? thing(p.ts) : lv === 5 || see ? WHO[0] : pick(whoList);   /* 보고 만들기: 그림 속 사람이 '나' */   /* ts: 무엇이 어떠하다 — 떡국이 뜨거워요 */
   }
   if (lv >= 3 && p.obj) {   /* 두 자리 말은 늘 '무엇을'과 함께(3단계는 앱이 채워 둠) — 그림이 있는 무엇을을 골라 문장과 그림을 맞춤 */
-    it.obj = thing(pick(drawnObj(p)));
+    it.obj = thing(other(drawnObj(p), prev && prev.obj && prev.obj.id));
     if (it.who.w === it.obj.w) it.who = pick(WHO.filter(w => w.w !== it.obj.w));   /* '친구가 친구를'이 되지 않게 */
   }
   it.v = pickLook(p, lv, it.obj && it.obj.id);
   if (lv === 5) {
     l5flip++;
-    it.type = p.mim && (l5flip % 2 || p.nowhen) ? 'mim' : 'when';
-    if (it.type === 'when') it.when = pick(p.will ? ['어제', '오늘', '이따가'] : ['어제', '오늘']);
+    it.type = p.mim && (p.nowhen || (prev ? prev.type === 'when' : l5flip % 2)) ? 'mim' : 'when';
+    if (it.type === 'when') it.when = other(p.will ? ['어제', '오늘', '이따가'] : ['어제', '오늘'], prev && prev.when);
   }
   return it;
 }
@@ -1094,7 +1154,7 @@ function together(line, ms, done) { let n = 2; const end = () => { if (!--n) don
 /* ── 보기 ── */
 function showWord(i) {
   setMode('show'); document.body.classList.add('calm');
-  const L = S.items;
+  const L = S.show;
   if (i === 0 && !S.intro) { S.intro = 1; $('#show').innerHTML = ''; later(() => say('보고 들어요.', () => later(() => showWord(0), 400)), 400); return; }
   if (i >= L.length) { S.intro = 0; S.step = () => ask(); later(S.step, 600); return; }
   S.step = () => showWord(i);
@@ -1128,18 +1188,19 @@ function ask() {
   if (S.k >= S.items.length) { addLog(); S.step = () => summary(); summary(); return; }
   S.step = () => ask();
   setMode('ask'); document.body.classList.remove('calm');
-  ProgBar.draw($('#prog'), S.items.length, S.k, { cellsClass:'', barClass:'bar' });
+  ProgBar.draw($('#prog'), S.total, Math.min(S.k, S.total), { cellsClass:'', barClass:'bar' });
   S.tries = 0; S.hinted = false;
-  const it = S.items[S.k], lv = +opt.lv, first = S.k === 0;
-  const nChoice = first ? 2 : S.k < 3 ? 2 : 3;
-  const q = $('#q'), rows = $('#rows'); q.innerHTML = ''; rows.innerHTML = '';
+  const it = S.items[S.k], lv = +opt.lv, first = joint(S.k);
+  const nChoice = first || S.k < 3 || it.again ? 2 : 3;
+  const q = $('#q'), rows = $('#rows'); q.classList.toggle('see', it.see); q.innerHTML = ''; rows.innerHTML = '';
   const others = (n, pool) => shuffle(pool).slice(0, n);
   /* 다른 카드 고르기 — 그림 하나에 둘 다 맞을 수 있는 짝(APART)은 늘 맨 뒤로(모자랄 때만).
      뜻이 맞서는 짝(OPP: 열어요·닫아요)은 1·2단계와 처음 세 문제에서는 떼어 놓고, 3단계부터 셋 중에 고를 때 맞대어 냄 — 서술어 뜻을 알아야 고를 수 있게(2026-12-23) */
   const distract = (p, k, same) => {
-    const all = lessonPreds().filter(x => x !== p), two = (L, x) => [p.id + ' ' + x.id, x.id + ' ' + p.id].some(k => L.includes(k) || (it.obj && L.includes(k + ':' + it.obj.id)));
+    const now = lessonPreds(), all = groupPreds().filter(x => x !== p), two = (L, x) => [p.id + ' ' + x.id, x.id + ' ' + p.id].some(k => L.includes(k) || (it.obj && L.includes(k + ':' + it.obj.id)));
     const far = x => !two(APART, x), opp = x => two(OPP, x), kin = x => !same || x.kind === p.kind, out = [];
-    const add = (f, n) => out.push(...shuffle(all.filter(x => f(x) && !out.includes(x))).slice(0, Math.min(n, k - out.length)));
+    k = Math.min(k, Math.max(1, all.filter(far).length));   /* 말이 셋뿐인 묶음: 헷갈리는 짝을 넣느니 카드를 줄임 */
+    const add = (f, n) => out.push(...shuffle(all.filter(x => f(x) && !out.includes(x))).sort((a, b) => lv < 3 ? now.includes(b) - now.includes(a) : 0).slice(0, Math.min(n, k - out.length)));
     if (lv >= 3 && k > 1) add(x => opp(x) && far(x), 1);
     add(x => far(x) && !opp(x) && kin(x), k); add(x => far(x) && !opp(x), k); add(far, k); add(() => true, k);
     return out;
@@ -1161,29 +1222,33 @@ function ask() {
     need = [{ row: 0, answer: it.p.id, say: id => PRED[id].hae }];
     prompt = [it.p.kind === 'act' ? '무엇을 해요?' : '어때요?'];
   } else if (lv === 3 || lv === 4) {
-    const giv = lv === 3 && it.obj;   /* 3단계 두 자리 말: '무엇을'은 앱이 채워 둠(고르지 않음) */
+    const see = it.see, giv = [];   /* 앱이 채워 두는 칸: 3단계 두 자리 말의 '무엇을', 보고 만들기의 '나는' */
+    if (see && !it.p.ts) giv.push([0, asCard(it.who), joS]);
+    if (lv === 3 && it.obj) giv.push([1, asCard(it.obj), joO]);
     const slots = [{ k:'who', cap: it.p.ts ? '무엇이' : '누가' }].concat(it.obj ? [{ k:'obj', cap:'무엇을' }] : []).concat([{ k:'p', cap: it.p.kind === 'act' ? '어떻게 해요' : '어때요' }]);
-    q.innerHTML = '<div class="strip" id="strip">' + slots.map((s, i) => '<div class="slot t-' + (opt.face === 'text' ? 'text' : 'pic') + '" data-i="' + i + '"><div><div class="box"></div><span class="cap"></span></div><span class="jo"></span></div>').join('') + '</div><div class="ear" id="ear">' + EAR + '</div>';
+    q.innerHTML = (see ? '<div class="big" id="pic"><img alt=""></div>' : '') + '<div class="strip" id="strip">' + slots.map((s, i) => '<div class="slot t-' + (opt.face === 'text' ? 'text' : 'pic') + '" data-i="' + i + '"><div><div class="box"></div><span class="cap"></span></div><span class="jo"></span></div>').join('') + '</div><div class="ear" id="ear">' + EAR + '</div>';
     const n = nChoice, size = lv === 4 ? 'c-s' : 'c-m';
     const sameObj = p => { const d = drawnObj(p); return it.obj && d.includes(it.obj.id) ? it.obj.id : pick(d); };   /* 다른 카드도 되도록 같은 물건으로(과자를 골라요·과자를 사요) — 물건만 보고 고르지 않게 */
-    const whoCh = it.p.ts ? seat(it.who, others(n - 1, Object.keys(THING).filter(t => t !== it.p.ts && !WHO.some(w => w.id === t)).map(thing)), 'who')
+    const whoCh = see && !it.p.ts ? [] : it.p.ts ? seat(it.who, others(n - 1, Object.keys(THING).filter(t => t !== it.p.ts && !WHO.some(w => w.id === t)).map(thing)), 'who')
       : it.p.me ? [it.who] : seat(it.who, others(n - 1, WHO.filter(w => w !== it.who)), 'who');
-    const R = [{ cap: slots[0].cap, cards: whoCh.map(w => asCard(w)), answer: it.who.id, say: id => (WHO.find(w => w.id === id) || { w: THING[id] }).w, slot: 0 }];
+    const R = !whoCh.length ? [] : [{ cap: slots[0].cap, cards: whoCh.map(w => asCard(w)), answer: it.who.id, say: id => (WHO.find(w => w.id === id) || { w: THING[id] }).w, slot: 0 }];
     if (lv === 4) {
       const wrongObj = Object.keys(THING).filter(t => !it.p.obj.includes(t));
       R.push({ cap:'무엇을', cards: seat(it.obj.id, others(n - 1, wrongObj), 'obj').map(t => asCard(thing(t))), answer: it.obj.id, say: id => THING[id], slot: 1, o: true });
     }
-    R.push({ cap: slots[slots.length - 1].cap, cards: seat(it.p, distract(it.p, n - 1, true), 'p').map(p => asCard(p === it.p ? look(it) : pickLook(p, lv, p.obj && sameObj(p)), p.hae)), answer: it.p.id, say: id => PRED[id].hae, slot: slots.length - 1 });
-    rows.innerHTML = R.map((r, i) => '<div class="row" data-r="' + i + '"><span class="lab">' + r.cap + '</span>' + r.cards.map(c => cardHTML(c, opt.face, size)).join('') + '<span class="lab"></span></div>').join('');
+    R.push({ cap: slots[slots.length - 1].cap, cards: seat(it.p, distract(it.p, n - 1, true), 'p').map(p => asCard(p === it.p ? look(it) : pickLook(p, lv, p.obj && sameObj(p)), p.hae)), answer: it.p.id, say: id => PRED[id].hae, slot: slots.length - 1,
+      face: see ? (opt.face === 'pic' ? 'snd' : 'text') : '', size: see ? 'c-l' : '' });   /* 보고 만들기: 서술어 카드에 그림이 있으면 같은 그림 찾기가 되므로 글자·소리로 */
+    rows.innerHTML = R.map((r, i) => '<div class="row" data-r="' + i + '"><span class="lab">' + r.cap + '</span>' + r.cards.map(c => cardHTML(c, r.face || opt.face, r.size || size)).join('') + '<span class="lab"></span></div>').join('');
     need = R.map((r, i) => ({ row: i, answer: r.answer, say: r.say, card: r.cards.find(c => c.id === r.answer), slot: r.slot, o: r.o }));
-    if (giv) {
-      const sl = q.querySelectorAll('.slot')[1], c = asCard(it.obj);
+    giv.forEach(([i, c, jo]) => {
+      const sl = q.querySelectorAll('.slot')[i];
       sl.classList.add('fill', 'given');
       sl.querySelector('.box').innerHTML = opt.face === 'text' ? '<b>' + esc(c.label) + '</b>' : '<img alt="" src="' + M + c.img + '">';
       if (opt.face === 'both') sl.querySelector('.cap').textContent = c.label;
-      if (opt.face !== 'pic') sl.querySelector('.jo').textContent = joO(c.label);
-    }
-    prompt = first ? ['듣고 만들어요.', sentence(it)] : [sentence(it)];
+      if (opt.face !== 'pic') sl.querySelector('.jo').textContent = jo(c.label);
+    });
+    const ask1 = it.p.kind === 'act' ? '무엇을 해요?' : '어때요?';
+    prompt = see ? (first ? ['그림을 보고 만들어요.', ask1] : [ask1]) : first ? ['듣고 만들어요.', sentence(it)] : [sentence(it)];
   } else {
     /* 5단계: 때 바꾸기 또는 꾸미는 말 */
     const p = it.p, face = opt.face === 'pic' ? 'snd' : 'text';
@@ -1208,8 +1273,18 @@ function ask() {
   bindAsk(it, need, prompt);
 }
 
+/* 기록: 2 스스로 · 1 한 번 틀리고 스스로 · 0 도움 받음. 도움 받은 말은 끝에 한 번 더(말마다 한 번, 세 개까지) — 다시 한 것은 맞힌 수에 넣지 않음 */
+function tally(it) {
+  const lv = +opt.lv, r = S.hinted ? 0 : S.tries ? 1 : 2, T = S.stat;
+  T.w.push(it.p.id + ':' + (it.again ? 'r' : lv === 3 || lv === 4 ? (it.see ? 's' : 'h') : 'x') + r);
+  if (it.again) return;
+  T.n++; if (r === 2) T.ok++; if (r) return;
+  T.help++;
+  const again = S.items.filter(x => x.again);
+  if (again.length < 3 && !again.some(x => x.p === it.p)) S.items.push(Object.assign({}, it, { again: true }));
+}
 function bindAsk(it, need, prompt) {
-  const lv = +opt.lv, first = S.k === 0;
+  const lv = +opt.lv, first = joint(S.k), model = it.see ? sentence(it) : prompt[prompt.length - 1];   /* model: 도와줄 때 들려주는 말 — 보고 만들기는 이때 문장을 들려줌 */
   let left = need.slice(), over = false, lockTo = 0;
   const pic = $('#pic');
   if (pic) playScene(pic, look(it));
@@ -1227,14 +1302,14 @@ function bindAsk(it, need, prompt) {
     left = left.filter(n => n !== nd);
     if (nd.slot != null) fillSlot(nd);
     if (nd.gap) $('#gap').textContent = el.textContent || nd.say(id);
-    if (left.length) { say(nd.say(id), () => armHint()); return; }
+    if (left.length) { say(nd.say(id), () => S.hinted ? armHint() : readCards(() => armHint())); return; }
     over = true;
-    if (S.hinted) S.stat.help++; else if (!S.tries) S.stat.ok++;
+    if (!first) tally(it);
     const line = sentence(it);
     const st = $('#strip'); if (st) st.classList.add('done');
     const mv = pic || moving(el);
-    S.made.push(it);
-    ProgBar.draw($('#prog'), S.items.length, S.k + 1, { cellsClass:'', barClass:'bar' });
+    if (!it.again) S.made.push(it);
+    ProgBar.draw($('#prog'), S.total, Math.min(S.k + 1, S.total), { cellsClass:'', barClass:'bar' });
     later(() => together(line, playScene(mv, look(it)), () => later(() => { S.k++; ask(); }, 900)), lv >= 3 ? 350 : 150);
   })));
   /* 맞힌 뒤 움직일 그림: 1단계는 고른 카드, 3·4단계는 문장의 서술어 칸. 글자 읽기에서는 읽은 글자가 이때 그림으로도 나옴(뜻 확인) */
@@ -1252,15 +1327,16 @@ function bindAsk(it, need, prompt) {
   }
   /* 소리 카드(그림만): 모두 같은 귀 모양이라 차례로 들려줌 — 들려주는 카드가 살짝 올라옴. 카드를 누르면 읽던 것을 그만둠 */
   const ears = [...$('#rows').querySelectorAll('.cardx.t-snd')], down = () => ears.forEach(c => c.classList.remove('spk'));
+  const sndNeed = need[need.length - 1];   /* 소리 카드는 늘 맨 아랫줄 */
   let reading = 0;
   function stopCards() { if (ears.length) { reading++; down(); hush(); } }
   function readCards(done) {
-    if (!ears.length) { done && done(); return; }
+    if (!ears.length || !left.includes(sndNeed)) { done && done(); return; }
     const n = ++reading, one = i => {
       if (n !== reading || over) return;
       down(); if (i >= ears.length) { done && done(); return; }
       if (ears[i].classList.contains('dim')) { one(i + 1); return; }
-      ears[i].classList.add('spk'); say(need[0].say(ears[i].dataset.id), () => later(() => one(i + 1), 350));
+      ears[i].classList.add('spk'); say(sndNeed.say(ears[i].dataset.id), () => later(() => one(i + 1), 350));
     };
     later(() => one(0), 250);
   }
@@ -1284,27 +1360,28 @@ function bindAsk(it, need, prompt) {
       row.querySelectorAll('.cardx').forEach(c => { if (c.dataset.id !== nd.answer) c.classList.add('dim', 'out'); });
       const a = row.querySelector('.cardx[data-id="' + CSS.escape(nd.answer) + '"]'); if (a) a.classList.add('hint');
       S.hinted = true; lockTo = 0;
-      say(prompt[prompt.length - 1], () => armHint());
+      say(model, () => armHint());
     }, 600));
   }
   function glow() { left.forEach(n => { const r = $('#rows').querySelectorAll('.row')[n.row]; const el = r && r.querySelector('.cardx[data-id="' + CSS.escape(n.answer) + '"]'); if (el) el.classList.add('hint'); }); }
   function armHint() {
-    later(() => say(prompt[prompt.length - 1], () => readCards()), 8000);
-    later(() => { S.hinted = true; glow(); }, ears.length ? 20000 : 16000);   /* 소리 카드는 다시 읽어 주는 시간만큼 더 기다림 */
+    later(() => say(S.hinted ? model : prompt[prompt.length - 1], () => readCards()), 8000);
+    later(() => { const h = S.hinted; S.hinted = true; glow(); if (it.see && !h) say(model); }, ears.length ? 20000 : 16000);   /* 소리 카드는 다시 읽어 주는 시간만큼 더 기다림 */
   }
   const ear = $('#ear'); if (ear) onTap(ear, () => { if (!over && !S.admin) { clearTimers(); say(prompt, () => readCards(() => armHint())); } });
   if (pic) onTap(pic, () => { if (!over && !S.admin && !playing(pic)) playScene(pic, look(it)); });   /* 그림을 누르면 움직임을 다시 봄 */
   later(() => {
     $('#rows').querySelectorAll('.cardx').forEach(el => el.classList.add('show'));
+    const again1 = it.again && !S.items[S.k - 1].again;
     if (first) glow();                                  /* 첫 문제는 함께: 맞는 카드를 처음부터 보여 줌(도움으로 세지 않음) */
-    say(first && lv < 5 ? (lv >= 3 ? ['같이 해 봐요.'].concat(prompt.slice(1)) : ['같이 해 봐요.', prompt[prompt.length - 1]]) : prompt, () => readCards(() => armHint()));
+    say(first && lv < 5 ? (it.see ? ['같이 해 봐요.'].concat(prompt) : lv >= 3 ? ['같이 해 봐요.'].concat(prompt.slice(1)) : ['같이 해 봐요.', prompt[prompt.length - 1]]) : again1 ? ['한 번 더 해 봐요.'].concat(prompt) : prompt, () => readCards(() => armHint()));
   }, 700);
 }
 
 /* ── 정리: 오늘 만든 말을 모아 하나씩 읽음 ── */
 function summary() {
   setMode('sum'); document.body.classList.add('calm');
-  const box = $('#sum'), lv = +opt.lv, L = S.made;
+  const box = $('#sum'), lv = +opt.lv, L = [...new Map(S.made.map(it => [it.p.id, it])).values()];   /* 두 번 만난 말은 나중 문장 하나만 */
   if (!L.length) { afterSum(); return; }
   if (lv <= 2) box.innerHTML = L.map(it => cardHTML(asCard(it.p, it.p.hae), opt.face === 'text' ? 'text' : opt.face, 'c-s')).join('');
   else box.innerHTML = L.map(it => {
@@ -1331,7 +1408,7 @@ function startPlay() {
   setMode('play'); document.body.classList.add('calm');
   ({ copy: playCopy, care: playCare, slot: playSlot, sort: playSort })[opt.play]();
 }
-const lessonP = () => (S.items.length ? S.items.map(i => i.p) : lessonPreds());
+const lessonP = () => (S.items.length ? [...new Set(S.items.map(i => i.p))] : lessonPreds());
 
 /* 따라 해요 — 그림을 보고 몸으로. 선생님(또는 학생)이 '다음'을 누르면 넘어감, 시간 제한 없음 */
 function playCopy() {
@@ -1485,7 +1562,7 @@ AdminButton.hold({ isOpen: () => S.admin, canOpen: () => !document.body.classLis
 fixOpt(); renderSetup();
 /* 제작자용: 이 앱이 하는 말 모두(나중에 목소리 묶음을 만들 때) — 콘솔에서 __voiceLines() */
 window.__voiceLines = () => {
-  const L = new Set(['보고 들어요.', '그림을 찾아요.', '무엇을 해요?', '어때요?', '듣고 만들어요.', '같이 해 봐요.', '알맞은 말을 골라요.', '모아 봐요.', '다 했어요.', '그림처럼 해 봐요.', '어떻게 할까요?', '뽑기를 눌러 봐요.', '어디에 넣을까요?']);
+  const L = new Set(['보고 들어요.', '그림을 찾아요.', '무엇을 해요?', '어때요?', '듣고 만들어요.', '그림을 보고 만들어요.', '한 번 더 해 봐요.', '같이 해 봐요.', '알맞은 말을 골라요.', '모아 봐요.', '다 했어요.', '그림처럼 해 봐요.', '어떻게 할까요?', '뽑기를 눌러 봐요.', '어디에 넣을까요?']);
   Object.values(PRED).forEach(p => { L.add(p.hae); if (p.past) L.add(p.past); if (p.will) L.add(p.will); if (p.mim) L.add(p.mim); });
   WHO.forEach(w => L.add(w.w)); Object.values(THING).forEach(t => L.add(t));
   return [...L];

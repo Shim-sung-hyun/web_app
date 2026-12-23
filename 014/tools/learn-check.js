@@ -17,17 +17,20 @@ const R = path.resolve(__dirname, '../..');
         Object.assign(opt, { book: bk, lv, show: '0', snd: '0' });
         const two = (L, a, c, ob) => [a + ' ' + c, c + ' ' + a].some(k => L.includes(k) || (ob && L.includes(k + ':' + ob)));
         for (const g of Object.keys(grps())) { opt.grp = g; if (!grpOk(g)) continue;
-          for (const face of ['pic', 'both', 'text']) for (let t = 0; t < (g === 'mix' ? 14 : 9); t++) { opt.face = face; MIX = {}; newLesson();
+          for (const face of ['pic', 'both', 'text']) for (let t = 0; t < (g === 'mix' ? 14 : 9); t++) { opt.face = face; opt.how = ['mix', 'hear', 'see'][t % 3]; opt.rep = t % 4 ? '2' : '1'; opt.part = ['0', '1', 'all'][t % 3]; MIX = {}; newLesson();
             S.items.forEach((it, k) => { S.k = k; if (k) ask(); o.n++;
               const at = bk + '편 ' + g + ' ' + lv + '단계 ' + it.p.hae + ': ', last = [...[...document.querySelectorAll('#rows .row')].pop().querySelectorAll('.cardx')].map(c => c.dataset.id);
               const ans = lv <= 4 ? it.p.id : it.type === 'mim' ? it.p.mim : FORM[it.when], i = last.indexOf(ans), v = look(it), ob = it.obj && it.obj.id;
               if (i < 0 || new Set(last).size !== last.length) o.bad[at + '답 카드가 이상함 ' + last] = 1;
               (o.seat[last.length] = o.seat[last.length] || [0, 0, 0])[i]++;
-              if (lv <= 4) { const pool = lessonPreds().map(q => q.id).filter(q => q !== ans), free = pool.filter(q => !two(APART, ans, q, ob)), calm = free.filter(q => !two(OPP, ans, q));
+              if (lv <= 4) { const pool = groupPreds().map(q => q.id).filter(q => q !== ans), free = pool.filter(q => !two(APART, ans, q, ob)), calm = free.filter(q => !two(OPP, ans, q));
                 last.filter(x => x !== ans).forEach(x => {
                   if (two(APART, ans, x, ob)) (free.length >= last.length - 1 ? o.bad : o.small)[at + '헷갈리는 짝 ' + x] = 1;
                   if ((lv < 3 || k < 3) && two(OPP, ans, x) && calm.length >= last.length - 1) o.bad[at + '너무 이른 짝 ' + x] = 1; });
                 if (lv > 2 && last.length === 3 && free.some(q => two(OPP, ans, q))) { o.opp[1]++; if (last.some(x => two(OPP, ans, x))) o.opp[0]++; } }
+              if (it.see) { o.see = (o.see || 0) + 1; if (!it.p.ts && it.who.id !== 'na') o.bad[at + '보고 만들기인데 ' + it.who.w] = 1;
+                if ([...document.querySelectorAll('#rows .row')].pop().querySelector('img')) o.bad[at + '보고 만들기 서술어 카드에 그림이 있음'] = 1; if (!document.querySelector('#pic')) o.bad[at + '그림 없음'] = 1; }
+              if (k && S.items[k - 1].p === it.p) o.bad[at + '같은 말이 잇달아'] = 1;
               if (ob && it.who && it.who.w === it.obj.w) o.bad[at + it.who.w + ' → ' + it.obj.w] = 1;
               if (ob && it.p.bo) { const a = (it.p.alt || []).find(a => a.img === v.img); if ((a ? a.o || it.p.bo : it.p.bo) !== ob) o.bad[at + ob + ' ≠ ' + v.img] = 1; }
               document.querySelectorAll('#ask img').forEach(m => { const s = m.getAttribute('src'); if (s) o.files[s.split('/media/')[1]] = 1; });
@@ -40,7 +43,7 @@ const R = path.resolve(__dirname, '../..');
   const F = new Set(); let n = 0, bad = 0;
   for (const [j, r, e] of out.sort((a, c) => a[0][0] - c[0][0] || a[0][1] - c[0][1])) {
     n += r.n; Object.keys(r.files).forEach(f => F.add(f)); const B = Object.keys(r.bad).concat([...new Set(e)].map(x => '오류 ' + x)); bad += B.length;
-    if (r.n) console.log(j[0] + '편 ' + j[1] + '단계', r.n + '문항 · 맞는 자리', Object.values(r.seat).map(s => s.filter(Boolean).join('/')).join(' · '), r.opp[1] ? '· 뜻이 맞서는 짝 ' + r.opp.join('/') : '');
+    if (r.n) console.log(j[0] + '편 ' + j[1] + '단계', r.n + '문항 · 맞는 자리', Object.values(r.seat).map(s => s.filter(Boolean).join('/')).join(' · '), (r.see ? '· 보고 만들기 ' + r.see + ' ' : '') + (r.opp[1] ? '· 뜻이 맞서는 짝 ' + r.opp.join('/') : ''));
     B.slice(0, 8).forEach(x => console.log('   ✗ ' + x)); const sm = Object.keys(r.small); if (sm.length) console.log('   (말이 모자라 함께 나옴) ' + sm.slice(0, 4).join(' | '));
   }
   const miss = [...F].filter(f => !fs.existsSync(R + '/media/' + f));
