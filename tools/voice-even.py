@@ -4,6 +4,7 @@
   python3 tools/voice-even.py kore-0.92 orus-0.92 --lines 014/voice-lines.json [--dry]
   python3 tools/voice-even.py kore-0.92 --undo          # 보관함 원본으로 되돌리기
   python3 tools/voice-even.py elevenlabs-hope --check [--review 폴더]   # 고르게 한 뒤 점검(파일은 안 바꿈, 2026-12-05) — 걸린 줄을 이은 mp3
+  python3 tools/voice-even.py elevenlabs-roger --loud --lines 새줄.json --like 008/voice-lines.json [--dry]   # 나중에 받은 소리의 크기만 앞선 소리에 맞춤(2026-12-23)
 
  까닭(2026-12-04 선생님: "소리들 템포가 차이 나게 다름"): 만든 소리마다 말 앞에 0~1초 빈 시간이 제각각이고,
    몇몇 줄은 말 자체가 많이 빠르거나 느림.
@@ -18,6 +19,8 @@
  손으로 고친 줄: <묶음>/fix.json {"해시": "까닭"} 에 적은 소리는 건드리지 않음(2026-12-05 Hope '아파요'처럼 따로 고친 것)
  --check: ① 앞뒤를 자르며 말소리가 잘렸는지(원본에서 잘린 곳 바로 옆 0.25초에 -35dB 넘는 소리가 0.05초 넘게 있으면 알림 — 바람·잡음도 걸리니 귀로)
    ② 첫 글자가 짧게 떨어져 있는지('아 … 파요'처럼 첫 덩어리가 0.2초 아래이고 뒤에 틈 — '파요'로 들릴 수 있음. 받침 닫힘(식|당·밥|주)도 걸리니 귀로)
+ --loud(2026-12-23, 008): 나중에 따로 받은 소리가 더 크거나 작을 때 크기만 맞춤(자르기·빠르기는 그대로). --lines 맞출 줄, --like 본이 될 줄(여섯 글자 이상만 잼,
+   --lines에 든 줄은 뺌). 본의 가운데 크기(LUFS)와 1dB 넘게 다른 소리만 바꿈. 새로 받은 소리를 넣은 뒤 한 번 돌려 볼 것(--dry로 차이부터)
  결과 표: <묶음>/even.json (줄마다 앞 빈 시간·빠르기 전후·바꾼 배율)
 """
 import argparse, datetime, hashlib, json, os, re, subprocess, sys
@@ -71,14 +74,40 @@ def check(pk, src, arc, review=None):
         open(out[:-4] + '_차례.txt', 'w', encoding='utf-8').write('\n'.join(f'{i + 1}. {t}' for i, (t, _) in enumerate(flag)) + '\n'); os.remove(lst); os.remove(gap)
         print('  귀로 확인:', out)
 
+def lufs(f):   # 말소리 크기(LUFS, 앞뒤 빈 곳은 빼고). 너무 짧아 못 재면 None
+    e = subprocess.run(['ffmpeg', '-hide_banner', '-i', f, '-af', 'silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse,ebur128=framelog=quiet', '-f', 'null', '-'], capture_output=True, text=True).stderr
+    m = re.findall(r'I:\s+(-?[\d.]+) LUFS', e); v = float(m[-1]) if m else -70
+    return v if v > -60 else None
+
+def loud(pk, src, arc, lines, like, alist, have, dry):
+    files = set(json.load(open(os.path.join(src, 'index.json'), encoding='utf-8'))['files']); fx = os.path.join(src, 'fix.json'); fix = json.load(open(fx, encoding='utf-8')) if os.path.exists(fx) else {}
+    todo = [(t, h16(t)) for t in dict.fromkeys(lines) if h16(t) in files and h16(t) not in fix]; mine = {h for _, h in todo}; at = lambda h: os.path.join(src, h + '.mp3')
+    ref = [h16(t) for t in dict.fromkeys(like) if h16(t) in files and h16(t) not in mine and len(re.findall('[가-힣]', t)) >= 6]
+    with ThreadPoolExecutor(8) as ex: R = [v for v in ex.map(lambda h: lufs(at(h)), ref) if v is not None]; V = list(ex.map(lambda th: lufs(at(th[1])), todo))
+    if not R: sys.exit('본이 될 소리(--like)가 이 묶음에 없음')
+    md = float(np.median(R)); ok = [v for v in V if v is not None]; print(f'{pk}: 본 {len(R)}줄 가운데 {md:.1f} LUFS ({min(R):.1f}~{max(R):.1f}) · 맞출 {len(todo)}줄 가운데 {np.median(ok):.1f} ({min(ok):.1f}~{max(ok):.1f})')
+    jobs = [(t, h, md - v) for (t, h), v in zip(todo, V) if v is not None and abs(md - v) > 1]
+    if dry: print(f'  1dB 넘게 다른 {len(jobs)}줄을 바꿀 것 (--dry라 그대로 둠)'); return
+    os.makedirs(arc, exist_ok=True); today = datetime.date.today().isoformat()
+    def run(j):
+        t, h, g = j; f = at(h); o = os.path.join(arc, h + '.mp3'); tmp = f + '.tmp.mp3'; sr, br = probe(f)
+        if not os.path.exists(o): subprocess.run(['cp', f, o], check=True)   # 처음 바꾸는 소리만 원본을 보관함으로
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f, '-af', f'volume={g:.2f}dB' + (',alimiter=limit=0.95:level=0' if g > 0 else ''), '-ar', str(sr), '-ac', '1', '-b:a', str(br), tmp], check=True); os.replace(tmp, f)
+    with ThreadPoolExecutor(8) as ex: list(ex.map(run, jobs)); A = [v for v in ex.map(lambda th: lufs(at(th[1])), todo) if v is not None]
+    for t, h, _ in jobs:
+        fr = f'media/voice/{pk}/{h}.mp3'
+        if fr not in have: alist.append({'file': f'replaced/voice/{pk}/{h}.mp3', 'from': fr, 'kind': 'replaced', 'date': today, 'why': f'voice-even --loud: 크기를 앞선 소리에 맞추기 전 원본 ({t})'}); have.add(fr)
+    print(f'  {len(jobs)}줄을 맞춤 → 가운데 {np.median(A):.1f} ({min(A):.1f}~{max(A):.1f})')
+
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('packs', nargs='+'); ap.add_argument('--lines'); ap.add_argument('--dry', action='store_true'); ap.add_argument('--undo', action='store_true'); ap.add_argument('--check', action='store_true'); ap.add_argument('--review', help='--check에서 걸린 줄을 이어 붙인 mp3를 둘 폴더')
+    ap = argparse.ArgumentParser(); ap.add_argument('packs', nargs='+'); ap.add_argument('--lines'); ap.add_argument('--dry', action='store_true'); ap.add_argument('--undo', action='store_true'); ap.add_argument('--check', action='store_true'); ap.add_argument('--review', help='--check에서 걸린 줄을 이어 붙인 mp3를 둘 폴더'); ap.add_argument('--loud', action='store_true', help='크기만 맞춤'); ap.add_argument('--like', help='--loud의 본이 될 줄 목록(json)')
     a = ap.parse_args()
     alist = json.load(open(ALIST, encoding='utf-8')) if os.path.exists(ALIST) else []
     have = {x['from'] for x in alist}
     for pk in a.packs:
         src = os.path.join(VOICE, pk); arc = os.path.join(ARCH, 'replaced', 'voice', pk)
         if a.check: check(pk, src, arc, a.review); continue
+        if a.loud: loud(pk, src, arc, json.load(open(a.lines, encoding='utf-8')), json.load(open(a.like, encoding='utf-8')), alist, have, a.dry); continue
         if a.undo:
             n = 0
             for fn in sorted(os.listdir(arc)) if os.path.isdir(arc) else []:
