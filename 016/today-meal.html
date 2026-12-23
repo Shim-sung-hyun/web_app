@@ -167,7 +167,7 @@ button{background:none;border:0;cursor:pointer;text-align:left;touch-action:mani
 /* 떠서 움직이는 것(날아가기·끌기) */
 .fly{position:fixed;z-index:60;object-fit:contain;transform-origin:0 0;transition:transform .6s cubic-bezier(.3,.1,.3,1),opacity .25s;pointer-events:none;margin:0;touch-action:none}
 .fly.pp{display:flex;align-items:center;justify-content:center;text-align:center;background:#fdfdfa;border-radius:6px;font-weight:700;line-height:1.2;word-break:keep-all;white-space:nowrap;box-shadow:0 1px 2px rgba(25,35,30,.3),0 6px 12px rgba(25,35,30,.16)}
-.fly.held{pointer-events:auto;filter:drop-shadow(0 10px 12px rgba(25,35,30,.3))}
+.fly.held{pointer-events:auto;cursor:grabbing;filter:drop-shadow(0 12px 12px rgba(25,35,30,.36))}
 
 /* 식판 채우기 */
 .play{display:flex;flex-direction:column}
@@ -215,9 +215,11 @@ button{background:none;border:0;cursor:pointer;text-align:left;touch-action:mani
 .pbar .bigbtn{font-size:clamp(23px,2vw,34px);padding:.52em 1em .54em}
 .tool{font-size:clamp(18px,1.5vw,25px);font-weight:500;color:var(--sub);padding:.55em .3em;border-bottom:2px solid #93a69c;line-height:1.1}
 .pbar .off{display:none}
-.mic{display:flex;align-items:center;gap:.45em;background:#fdfdfa;border-radius:3em;padding:.42em 1.1em .44em .7em;font-size:clamp(21px,1.85vw,31px);font-weight:700;line-height:1.2;box-shadow:0 1px 2px rgba(25,35,30,.32),0 5px 10px rgba(25,35,30,.14)}
-.mic svg{width:1.55em;height:1.55em;color:var(--math)}
+.pill{display:flex;align-items:center;white-space:nowrap;gap:.45em;background:#fdfdfa;border-radius:3em;padding:.42em 1.1em .44em .7em;font-size:clamp(21px,1.85vw,31px);font-weight:700;line-height:1.2;box-shadow:0 1px 2px rgba(25,35,30,.32),0 5px 10px rgba(25,35,30,.14)}
+.pill svg{width:1.55em;height:1.55em;color:var(--math)}
+.pill:active{background:#e6eee9}
 .mic.on{background:var(--math);color:#fff}.mic.on svg{color:#fff}
+.mic.on+.pill{display:none}
 .name{align-items:center;gap:clamp(12px,2.4vh,26px)}
 .name .item{cursor:default}
 
@@ -225,6 +227,7 @@ button{background:none;border:0;cursor:pointer;text-align:left;touch-action:mani
 .say{align-items:flex-start;padding-left:clamp(0px,1vw,20px);gap:clamp(12px,2.8vh,30px)}
 .say .a{font-size:clamp(28px,3.1vw,56px);min-height:2.6em}
 .say .pbar{justify-content:flex-start}
+.how{font-size:clamp(18px,1.65vw,29px);line-height:1.4;font-weight:500;color:var(--sub);word-break:keep-all}
 .say .a u{display:inline-block;text-decoration:none;border-bottom:5px solid var(--deep);line-height:1.2}
 .say .a u.bl{min-width:3em}   /* 빈칸일 때만 너비를 둠 — 짧은 이름 뒤 토씨가 떨어져 보이지 않게 */
 .say .a .pad{margin:0 .1em .2em 0;vertical-align:bottom}
@@ -232,15 +235,19 @@ button{background:none;border:0;cursor:pointer;text-align:left;touch-action:mani
 .stk{position:absolute;z-index:4;width:calc(var(--tw)*.115);transform:translate(-50%,-50%) rotate(var(--r,0deg));pointer-events:none;filter:drop-shadow(0 1px 1px rgba(20,30,25,.45)) drop-shadow(0 2px 4px rgba(20,30,25,.22))}
 .stk svg,.sheet svg,.fly svg{display:block;width:100%;height:auto}
 @keyframes stick{from{transform:translate(-50%,-50%) rotate(var(--r,0deg)) scale(1.45);opacity:0}}
-.sheet{display:flex;gap:calc(var(--tw)*.018);background:#fdfdfa;border-radius:5px;padding:calc(var(--tw)*.02) calc(var(--tw)*.022);box-shadow:0 1px 2px rgba(25,35,30,.32),0 6px 12px rgba(25,35,30,.14)}
-.sheet button{width:calc(var(--tw)*.118);cursor:grab}
-.sheet button.lifted{opacity:.15}
+@keyframes press{from{transform:translate(-50%,-50%) scale(1.16)}}
+.sheet{--sk:calc(var(--tw)*.118);display:flex;background:#fdfdfa;border-radius:5px;box-shadow:0 1px 2px rgba(25,35,30,.32),0 6px 12px rgba(25,35,30,.14)}
+.sheet button{position:relative;padding:calc(var(--sk)*.17) calc(var(--sk)*.11);cursor:grab}      /* 종이 어디를 눌러도 가까운 스티커가 잡힘 */
+.sheet svg{width:var(--sk)}
+.sheet button.lifted svg{opacity:0}
+.sheet button.lifted::before{content:"";position:absolute;left:50%;top:50%;width:calc(var(--sk)*.9);height:calc(var(--sk)*.9);transform:translate(-50%,-50%);border-radius:50%;background:#eceee7;box-shadow:inset 0 0 0 1.5px #d3d9d1}      /* 스티커를 뗀 자국 */
 .sheet.hint{outline:5px solid var(--math);outline-offset:4px}
 .fly.st{filter:drop-shadow(0 8px 8px rgba(25,35,30,.3))}
 .step .fd{cursor:pointer}
-.step .fd.sel::after{content:"";position:absolute;inset:-2%;border:6px solid var(--math);border-radius:22px;pointer-events:none}
-.step .fd.sel.bowl::after,.step .fd.sel.dishy::after{border-radius:50%}
+.step .fd.sel::after,.step .fd.near::after{content:"";position:absolute;inset:-2%;border:6px solid var(--math);border-radius:22px;pointer-events:none}
+.step .fd.sel.bowl::after,.step .fd.sel.dishy::after,.step .fd.near.bowl::after,.step .fd.near.dishy::after{border-radius:50%}
 .step .fd.hint::after{content:"";position:absolute;inset:-2%;border:5px solid #7fb0a6;border-radius:22px;pointer-events:none}
+.step .fd.hint.bowl::after,.step .fd.hint.dishy::after{border-radius:50%}
 
 /* 끝 */
 .fin{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,2.4vh,28px);--tw:min(60vw,calc((var(--vh) - 262px)*1.3333),1080px)}
@@ -248,7 +255,8 @@ button{background:none;border:0;cursor:pointer;text-align:left;touch-action:mani
 .fin .bye{font-size:clamp(25px,2.9vw,54px);text-align:center}
 .fin .set{display:flex;align-items:center;justify-content:center;gap:clamp(10px,1.4vw,26px)}
 .fin .beside{width:calc(var(--tw)*.272)}
-#act .again{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);opacity:0;transition:opacity .6s}
+.ends{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 16px;opacity:0;visibility:hidden;transition:opacity .5s}
+.ends.in{visibility:visible}
 
 /* 학습 설정 */
 #set{max-width:660px;margin:0 auto;padding:44px 20px 40px}
@@ -328,10 +336,12 @@ body.admin #help.open{display:block}
   .sfill .beside{margin-top:6px}.step .beside.n3{--eu:calc(var(--tw)/920*.98)}
   .choices{flex-direction:row}
   .say{align-items:center;gap:14px}.say .a{font-size:clamp(28px,5.4vw,50px);text-align:center;min-height:1.3em}
-  .sheet button{width:max(58px,calc(var(--tw)*.118))}
+  .sheet{--sk:max(58px,calc(var(--tw)*.118))}
+  .how{font-size:clamp(18px,3vw,28px)}
   .fin{--tw:min(calc(100vw - 24px),calc((var(--vh) - 300px)*.8),760px)}
   .fin .set{flex-direction:column}.fin .beside{width:var(--tw)}
   .fin .bye{font-size:clamp(26px,5vw,46px)}
+  .ends{gap:10px}.ends .pill{font-size:clamp(19px,3vw,30px)}
   body.admin #dock{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 2px;max-width:min(calc(100vw - 24px),600px);width:max-content;overflow:visible;white-space:normal}
   #dock button{white-space:nowrap}
   #dock::before{content:"";order:1;flex:0 0 100%;border-top:1px solid #dbe3de}#dock>button:not(.main){order:2}
@@ -343,6 +353,10 @@ body.admin #help.open{display:block}
 }
 @media (max-width:400px){.week button[aria-current=true] small{font-size:17px}.week .mv{flex-basis:26px;min-width:26px}#dock .lvs button{padding:9px 6px}}
 @media (min-width:600px) and (max-aspect-ratio:1/1){.menu ol{columns:2;column-gap:36px}.menu li{break-inside:avoid}#wk{--tw:210px}#wk section{grid-template-columns:210px 1fr}#wk li{font-size:20px}}
+/* 키가 낮은 휴대폰(주소 줄이 보이는 동안): 말하기 장면은 관리 단추 옆자리까지 씀 */
+@media (max-aspect-ratio:1/1) and (max-height:760px){
+  .step.talk{min-height:calc(100% + 56px);margin-bottom:-56px}.talk .hd span{display:none}.say{gap:8px}.say .a{font-size:clamp(24px,6.8vw,28px)}
+}
 /* 눕힌 휴대폰 */
 @media (max-height:500px) and (min-width:641px){
   :root{--tw:min(52vw,calc((var(--vh) - 130px)*1.3333))}
@@ -358,8 +372,8 @@ body.admin #help.open{display:block}
   .item span{font-size:15px;line-height:1.2}
   .target{font-size:30px}.choices{flex-direction:row}
   .sday .ask{min-height:0}.sday .ask .slot{height:1.15em}
-  .say{gap:9px}.say .a{font-size:26px;min-height:1.3em}.mic{font-size:20px}
-  .fin{gap:6px;--tw:min(50vw,calc((var(--vh) - 104px)*1.3333))}
+  .say{gap:8px}.say .a{font-size:26px;min-height:1.3em}.pill{font-size:19px}.how{font-size:16px}
+  .fin{gap:6px;--tw:min(50vw,calc((var(--vh) - 150px)*1.3333))}.fin .bye{font-size:23px}
 }
 @media (prefers-reduced-motion:no-preference){.fd .tag{transition:opacity .12s}}
 @media print{
@@ -440,8 +454,8 @@ body.admin #help.open{display:block}
   <p><b>출력</b> — 오늘 식판과 오려 붙일 음식 카드가 두 장 나옵니다. 식판 칸의 흐린 글자 위에 카드를 붙이거나 글자를 따라 씁니다.</p>
   <p>8초가 지나면 한 번 더 말하고, 16초가 지나면 할 곳에 테두리가 생깁니다. 다른 것을 누르거나 다른 데 놓으면 아무 일도 일어나지 않습니다.</p>
   <p><b>쓰기</b> — 쓴 글자가 맞는지는 앱이 가리지 않습니다. 선생님이 보고 말해 주세요. 그림을 누르면 이름을 들려주고 흐린 글자가 나와 따라 쓸 수 있습니다.</p>
-  <p><b>말하기 단추</b> — 누를 때만 듣습니다. 발음이 조금 달라도 받아 주고, 못 알아들으면 이름을 한 번 들려준 뒤 다시 말한 것은 그대로 받아 줍니다.</p>
-  <p>좋아하는 음식과 싫어하는 음식에는 틀린 답이 없습니다. 붙인 스티커를 다시 누르면 떼어집니다. 앱이 말해 주는 문장을 듣고 따라 말하게 해 주세요.</p>
+  <p><b>말하기 단추</b> — 누를 때만 듣습니다. 발음이 조금 달라도 받아 줍니다. 식판 채우기에서는 못 알아들으면 이름을 한 번 들려주고, 다시 말한 것은 그대로 받아 줍니다. 좋아하는 음식은 ‘김치’, ‘밥’처럼 줄여 말해도 되고, 두 번 못 알아들으면 음식을 눌러서 답할 수 있습니다.</p>
+  <p>좋아하는 음식과 싫어하는 음식에는 틀린 답이 없습니다. 끌던 스티커를 놓치면 그 자리에 잠깐 떠 있습니다. 다시 끌거나 음식을 누르면 붙습니다. 붙인 스티커를 누르면 떼어집니다. 앱이 말해 주는 문장을 듣고 따라 말하게 해 주세요.</p>
 </div>
 <div id="paper"></div>
 
@@ -1076,18 +1090,18 @@ const Meal = (() => {
     };
     if (VoiceKit.fsBusy()) VoiceKit.afterFull(() => one(0)); else one(0);
   }
-  /* 전자칠판: 60px 안에서 떼거나 pointercancel이어도 누름 */
+  /* 전자칠판: 60px 안에서 떼거나 pointercancel이어도 누름. 무엇을 끄는 동안 닿은 것(손바닥)은 누름이 아님 */
   function onTap(e, fn) {
-    let x = 0, y = 0, dn = false; e.addEventListener('pointerdown', v => { dn = true; x = v.clientX; y = v.clientY; });
+    let x = 0, y = 0, dn = false; e.addEventListener('pointerdown', v => { dn = !(S.hold && S.hold.busy()); x = v.clientX; y = v.clientY; });
     const up = v => { if (!dn) return; dn = false; if (v.type === 'pointercancel' || Math.hypot(v.clientX - x, v.clientY - y) < 60) fn(v); };
     e.addEventListener('pointerup', up); e.addEventListener('pointercancel', up); e.addEventListener('click', v => { v.preventDefault(); if (v.detail === 0) fn(v); });
   }
 
-  /* ── 떠서 움직이는 것 ── lift: 카드의 그림(글씨)을 떼어 같은 자리에 띄움, send: 그 자리로 보냄 */
+  /* ── 떠서 움직이는 것 ── lift: 카드의 그림(글씨)을 떼어 같은 자리에 띄움(스티커는 svg라 className으로는 .fly가 안 붙어 화면 밖에 그려짐 — setAttribute로), send: 그 자리로 보냄 */
   function lift(src) {
     const a = src.getBoundingClientRect(), pic = src.tagName === 'IMG', k = src.offsetHeight ? a.height / src.offsetHeight : 1, f = pic && src.naturalWidth ? Math.min(a.width / src.naturalWidth, a.height / src.naturalHeight) : 0;
     const w = f ? src.naturalWidth * f : a.width, h = f ? src.naturalHeight * f : a.height, x = a.left + (a.width - w) / 2, y = a.top + (a.height - h) / 2, g = src.cloneNode(true);
-    g.className = 'fly' + (pic ? '' : src.tagName === 'B' ? ' pp' : ' st'); g.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px` + (pic ? '' : `;font-size:${parseFloat(getComputedStyle(src).fontSize) * k}px`);
+    g.setAttribute('class', 'fly' + (pic ? '' : src.tagName === 'B' ? ' pp' : ' st')); g.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px` + (pic ? '' : `;font-size:${parseFloat(getComputedStyle(src).fontSize) * k}px`);
     g.at = { x, y, w, h }; document.body.append(g); return g;
   }
   function send(g, z, fill) {
@@ -1095,28 +1109,39 @@ const Meal = (() => {
     requestAnimationFrame(() => requestAnimationFrame(() => { g.style.transform = `translate(${z.left + z.width / 2 - x - w * k / 2}px,${z.top + z.height / 2 - y - h * k / 2}px) scale(${k})`; }));
   }
   const inside = (e, x, y, m) => { const r = e.getBoundingClientRect(); return r.width > 0 && x > r.left - m && x < r.right + m && y > r.top - m && y < r.bottom + m; };
-  /* 끌기(수준 2): 집으면 손을 따라오고, 받을 곳에 놓으면 들어감. 다른 데 놓으면 잠깐 그 자리에 있다가 돌아감(그동안 다시 잡을 수 있음).
-     o.src 떼어 낼 것, o.off 지금은 안 됨, o.aim(보이기) 갈 곳을 밝힘, o.hit(x, y) 받을 곳이면 참인 값, o.drop(그 값, 뜬 것), o.rest() 도로 놓은 뒤 */
+  /* 끌기(수준 2): 잡는 순간 커지며 떠오름 — 손가락이면 손가락 위로 올라와 가려지지 않음. 받을 곳에 놓으면 들어감.
+     다른 데 놓거나 누르기만 하면 떠 있는 채로 기다리다가 돌아감(그동안 다시 잡을 수 있음).
+     o.src 떼어 낼 것, o.off 지금은 안 됨, o.big·o.min 커지는 크기(배·가장 작은 너비), o.aim(보이기) 갈 곳을 밝힘,
+     o.hit(x, y, 손x, 손y) 받을 곳이면 참인 값(x, y는 손과 뜬 것의 가운데 → 손 → 뜬 것 차례로 물음 — 손가락으로 겨누든 뜬 것으로 겨누든 맞게), o.over(그 값) 지금 그 위에 있음을 밝힘,
+     o.drop(그 값, 뜬 것), o.miss() 다른 데 놓음, o.stay 떠서 기다리는 시간, o.rest() 돌아간 뒤 */
   function drag(c, o) {
-    let g = null, id = null, sx = 0, sy = 0, x = 0, y = 0, px = 0, py = 0, back = 0; const me = {};
-    const free = () => { ['pointermove', 'pointerup', 'pointercancel'].forEach((n, i) => removeEventListener(n, i ? up : mv)); id = null; };
-    const gone = () => { clearTimeout(back); o.aim(false); c.classList.remove('lifted'); if (g) g.remove(); g = null; if (S.hold === me) S.hold = null; if (o.rest) o.rest(); };
-    const home = () => { if (!g) return; g.classList.remove('held'); g.style.transition = ''; g.style.transform = 'none'; o.aim(false); back = setTimeout(gone, still.matches ? 0 : 600); };
-    const mv = e => { if (e.pointerId !== id) return; if (!g || !g.isConnected) { free(); return; } px = e.clientX; py = e.clientY; x = px - sx; y = py - sy; g.style.transform = `translate(${x}px,${y}px)`; };
+    let g = null, id = null, x = 0, y = 0, px = 0, py = 0, dx = 0, dy = 0, A = null, B = null, t0 = 0, an = 0, back = 0, on = null, went = false, seen = 0; const me = {};
+    const free = () => { ['pointermove', 'pointerup', 'pointercancel'].forEach((n, i) => removeEventListener(n, i ? up : mv)); id = null; cancelAnimationFrame(an); };
+    const mark = v => { if (v === on) return; on = v; if (o.over) o.over(v); };
+    const calm = () => { clearTimeout(back); mark(null); o.aim(false); if (S.hold === me) S.hold = null; };
+    const gone = () => { calm(); c.classList.remove('lifted'); if (g) g.remove(); g = null; if (o.rest) o.rest(); };
+    const fall = () => { if (!g) return; mark(null); o.aim(false); g.classList.remove('held'); g.style.transition = ''; g.style.transform = 'none'; clearTimeout(back); back = setTimeout(gone, still.matches ? 0 : 600); };
+    const give = v => { const q = g; g = null; calm(); o.drop(v, q); };
+    const paint = () => {                                                      /* A → B: 손에서 떨어진 자리와 크기가 0.14초 동안 바뀜 */
+      const u = still.matches ? 1 : Math.min(1, (performance.now() - t0) / 140), e = u * (2 - u), [a, b, k] = A.map((v, i) => v + (B[i] - v) * e), { w, h } = g.at; x = px + a; y = py + b;
+      g.style.transform = `translate(${x - w * k / 2 - g.at.x}px,${y - h * k / 2 - g.at.y}px) scale(${k})`; cancelAnimationFrame(an); if (u < 1) an = requestAnimationFrame(paint);
+      mark(went && !(o.off && o.off()) && [[(x + px) / 2, (y + py) / 2], [px, py], [x, y]].reduce((v, q) => v || o.hit(...q, px, py), null) || null);
+    };
+    const mv = e => { if (e.pointerId !== id) return; if (!g || !g.isConnected) { free(); return; } seen = performance.now(); px = e.clientX; py = e.clientY; if (Math.hypot(px - dx, py - dy) > 13) went = true; paint(); };
     const up = e => {
-      if (e.pointerId !== id) return; free(); if (!g || !g.isConnected || S.admin) return gone();
-      const r = g.getBoundingClientRect(), hit = !(o.off && o.off()) && (o.hit(px, py) || o.hit(r.left + r.width / 2, r.top + r.height / 2));
-      if (hit) { const q = g; g = null; o.aim(false); if (S.hold === me) S.hold = null; o.drop(hit, q); return; }
-      if (Math.hypot(x, y) < 14) { clearTimeout(back); back = setTimeout(gone, 700); } else { clearTimeout(back); back = setTimeout(home, 650); }
+      if (e.pointerId !== id) return; if (g && g.isConnected) { t0 = -999; if (e.type === 'pointerup') mv(e); else paint(); } const v = on; free(); if (!g || !g.isConnected || S.admin) return gone();
+      if (v) return give(v); if (o.miss) o.miss(); clearTimeout(back); back = setTimeout(fall, o.stay || 900);
     };
     const down = e => {
-      if (S.admin || e.button || id !== null || o.off && o.off()) return; if (S.hold && S.hold !== me) S.hold.gone(); e.preventDefault(); clearTimeout(back);
-      if (!g) { x = y = 0; g = lift(o.src()); g.addEventListener('pointerdown', down); c.classList.add('lifted'); }
-      clear();
-      const m = new DOMMatrix(getComputedStyle(g).transform); x = m.e; y = m.f; g.classList.add('held'); g.style.transition = 'none'; g.style.transform = `translate(${x}px,${y}px)`;
-      id = e.pointerId; px = e.clientX; py = e.clientY; sx = px - x; sy = py - y; S.hold = me; o.aim(true); addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+      if (S.admin || e.button || S.hold && S.hold.busy() || o.off && o.off()) return; if (S.hold && S.hold !== me) S.hold.gone(); e.preventDefault(); free(); clearTimeout(back);
+      if (!g || !g.isConnected) { g = lift(o.src()); g.addEventListener('pointerdown', down); c.classList.add('lifted'); } clear();
+      const { w, h } = g.at, m = new DOMMatrix(getComputedStyle(g).transform), z = m.a, K = Math.max(o.big || 1.3, (o.min || 0) / w); px = dx = e.clientX; py = dy = e.clientY; x = g.at.x + m.e + w * z / 2; y = g.at.y + m.f + h * z / 2;
+      const near = Math.abs(x - px) < w * z && Math.abs(y - py) < h * z; A = [x - px, y - py, z]; B = e.pointerType === 'touch' ? [0, -Math.min(48, h * K / 2 + 8), K] : near ? [x - px, y - py, K] : [0, 0, K];
+      went = false; t0 = seen = performance.now(); g.classList.add('held'); g.style.transition = 'none'; id = e.pointerId; S.hold = me; o.aim(true); addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up); paint();
     };
-    me.gone = () => { free(); gone(); }; c.addEventListener('pointerdown', down); c.addEventListener('click', e => e.preventDefault());
+    me.gone = () => { free(); gone(); }; me.busy = () => id !== null && performance.now() - seen < 2000;                 /* 끄는 동안 다른 손가락이 닿아도 놓치지 않음. 뗀 것을 기기가 알려 주지 않아도 2초 뒤에는 풀림 */
+    me.put = v => { if (!g || id !== null) return false; give(v); return true; };                                       /* 떠서 기다리는 것을 그 자리로 보냄 */
+    c.addEventListener('pointerdown', down); c.addEventListener('click', e => e.preventDefault());
   }
   /* 끌어 갈 길을 한 번 보여 줌 */
   function way(src, to) { if (still.matches || !src) return; const g = lift(src); g.style.opacity = .55; send(g, to.getBoundingClientRect(), .9); g.style.transition = 'transform 1.4s ease-in-out,opacity .3s'; soon(() => { g.style.opacity = 0; }, 1650); soon(() => g.remove(), 2000); }
@@ -1137,9 +1162,22 @@ const Meal = (() => {
   /* 소리대로 풀어(된소리·거센소리, ㅐ·ㅔ를 같게) 들은 말 어딘가에 그 이름이 있는지 — 0이면 똑같고 1이면 전혀 다름 */
   const sound = s => [...s].map(c => { const n = c.charCodeAt(0) - 0xAC00; return n < 0 || n > 11171 ? '' : 'kknttlmppss_cccktph'[n / 588 | 0] + 'aEaEeEeEoaEEoueEiuwii'[n % 588 / 28 | 0] + '_kkknnntlkmlllplmppttNttktpt'[n % 28]; }).join('').replace(/_/g, '');
   const far = (w, h) => { const a = sound(w), b = sound(h); let p = Array(b.length + 1).fill(0); for (let i = 1; i <= a.length; i++) { const c = [i]; for (let j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] !== b[j - 1])); p = c; } return a ? Math.min(...p) / a.length : 1; };
-  const nearest = (names, L) => { let best = null, m = .41; names.forEach(n => L.forEach(h => { const v = far(n, h); if (v < m || v === m && best && n.length > best.length) { m = v; best = n; } })); return best; };
+  const bare = h => h.trim().split(/\s+|(?=좋|싫|맛있)/).map(x => x.replace(/(이에요|예요|이요|이랑|하고|랑|요|은|는|이|가|을|를|도|만)$/, '') || x);          /* 들은 말을 토씨를 뗀 낱말로 */
+  const nearest = (names, L) => { let best = null, m = .41; names.forEach(n => L.forEach(h => { const v = n.length > 1 ? far(n, h) : bare(h).includes(n) ? 0 : 1; if (v < m || v === m && best && n.length > best.length) { m = v; best = n; } })); return best; };
+  /* 줄여 부른 말(배추김치 → 김치, 보리밥 → 밥): 이름의 앞이나 뒤 토막이 들은 말에 있을 때. 한 글자는 끝 글자만. 오늘 음식 가운데 하나뿐이어야 함 */
+  const short = (names, L) => {
+    let best = null, m = 0;
+    names.forEach(n => L.forEach(h => {
+      const all = sound(h); let k = n.length - 1; while (k > 1 && !all.includes(sound(n.slice(-k))) && !all.includes(sound(n.slice(0, k)))) k--;
+      if (k === 1 && !bare(h).includes(n.slice(-1))) k = 0; if (k > m) { m = k; best = n; } else if (k && k === m && best !== n) best = '';
+    })); return best || null;
+  };
+  const ICON = {
+    mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>', pen: '<path d="M4 20l1.1-4.4L16.4 4.3a1.7 1.7 0 0 1 2.4 0l.9.9a1.7 1.7 0 0 1 0 2.4L8.4 18.9zM14.2 6.5l3.3 3.3"/>',
+    again: '<path d="M19.6 14.2A8 8 0 1 1 19 8M19.6 3.6V8.4h-4.8"/>', tray: '<rect x="2.5" y="4.5" width="19" height="15" rx="2.6"/><path d="M2.5 10.6h19M8.8 4.5v6.1M15.2 4.5v6.1M13 10.6v8.9"/>' };
+  function pill(icon, text, cls) { const b = el('button', 'pill' + (cls ? ' ' + cls : '')); b.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[icon]}</svg>`; b.append(el('span', '', text)); return b; }
   function mic(hit, end) {
-    if (!Ear.can()) return null; const b = el('button', 'mic'), s = el('span', '', '말하기'); b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>'; b.append(s);
+    if (!Ear.can()) return null; const b = pill('mic', '말하기', 'mic'), s = b.lastChild;
     onTap(b, () => {
       if (S.admin) return; if (b.classList.contains('on')) { Ear.stop(); return; } clear(); b.classList.add('on'); s.textContent = '듣고 있어요'; const run = S.run;
       Ear.start(hit, L => { if (!live(run)) return; if (!Ear.can()) b.remove(); end(L); }, () => { b.classList.remove('on'); s.textContent = '말하기'; });
@@ -1188,7 +1226,8 @@ const Meal = (() => {
     next();
   }
   function next() { stop(); const a = S.plan.shift(); S.got = new Set(); if (a === 'talk') { S.face = new Map(); S.q = 0; } S.step = { day: stepDay, fill: stepFill, talk: stepTalk }[a] || stepEnd; S.step(); }
-  function leave() { stop(); S.step = null; $('#act').hidden = true; box().textContent = ''; document.body.classList.remove('learn'); }
+  function small() { const x = document.exitFullscreen || document.webkitExitFullscreen; if (x && (document.fullscreenElement || document.webkitFullscreenElement)) { try { const q = x.call(document); if (q && q.catch) q.catch(() => {}); } catch (e) {} } }          /* 전체 화면에서 나옴 */
+  function leave() { stop(); small(); S.step = null; $('#act').hidden = true; box().textContent = ''; document.body.classList.remove('learn'); }
   function home() { leave(); draw(); }
 
   /* ── 요일 ── 그날 앞뒤로 사흘씩 일곱 장이 앞뒤로 섬. 답하면 어제 → 오늘 → 내일이 파도처럼 커지며 지나감 */
@@ -1225,7 +1264,7 @@ const Meal = (() => {
 
     if (lv === '1') onTap(front, () => !S.admin && right());                    /* 앞에 선 오늘 카드를 누름. 다른 카드는 아무 일 없음 */
     if (lv === '2') {                                                          /* 카드의 요일을 떼어 문장의 빈칸으로 */
-      C.forEach((c, i) => drag(c, { src: () => c.querySelector('b'), off: () => done, aim: v => slot.classList.toggle('near', v), hit: (x, y) => i === 3 && inside(q, x, y, 40), drop: (h, g) => { done = true; clear(); send(g, slot.getBoundingClientRect(), .92); soon(() => { g.remove(); c.classList.remove('lifted'); done = false; right(); }, 640); }, rest: () => !done && wait() }));
+      C.forEach((c, i) => drag(c, { src: () => c.querySelector('b'), big: 1.2, off: () => done, aim: v => slot.classList.toggle('near', v), hit: (x, y) => i === 3 && inside(q, x, y, 40), drop: (h, g) => { done = true; clear(); send(g, slot.getBoundingClientRect(), .92); soon(() => { g.remove(); c.classList.remove('lifted'); done = false; right(); }, 640); }, rest: () => !done && wait() }));
       wait = () => { nudge([...words, '빈칸에 넣어 봐요.'], () => [front, slot]); later(() => way(front.querySelector('b'), slot), 16300); };
     }
     if (lv === '3') {                                                          /* 오늘 카드의 빈칸에 한 글자를 쓰거나 말함 */
@@ -1284,7 +1323,7 @@ const Meal = (() => {
       say(word(d) + '.', () => left || full1()); wait();
     };
     const deal = d => {
-      const c = card(d, true); c.d = d; if (opt.lv === '2') drag(c, { src: () => inner(c), off: () => c.classList.contains('gone'), aim: v => d.at.classList.toggle('aim', v), hit: onto(B, d), drop: (h, f) => took(c, d, f), rest: wait });
+      const c = card(d, true); c.d = d; if (opt.lv === '2') drag(c, { src: () => inner(c), stay: 2500, off: () => c.classList.contains('gone'), aim: v => d.at.classList.toggle('aim', v), hit: onto(B, d), drop: (h, f) => took(c, d, f), rest: wait });
       else onTap(c, () => { if (!busy && !S.admin && !c.classList.contains('gone')) took(c, d, lift(inner(c))); }); return c;
     };
     pool.splice(0, max).forEach(d => g.append(deal(d))); wait(); later(() => say([t.meal, t.put]), 600);
@@ -1334,48 +1373,64 @@ const Meal = (() => {
     like: '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M51 2c28 0 47 20 47 47S79 98 50 98 2 77 2 50 23 2 51 2z" fill="#fff"/><path d="M50 9c24 0 41 17 41 40S74 91 50 91 9 74 9 50 26 9 50 9z" fill="#f0bf3f"/><ellipse cx="25" cy="59" rx="7" ry="5" fill="#e6954a"/><ellipse cx="76" cy="58" rx="7" ry="5" fill="#e6954a"/><path d="M30 44c1-7 10-8 12 0M59 43c2-7 11-7 12 1M34 61c7 12 25 13 33-1" fill="none" stroke="#3d2614" stroke-width="5" stroke-linecap="round"/><path d="M50 69c1 9 13 9 13-2-4 3-8 3-13 2z" fill="#d9695c" stroke="#3d2614" stroke-width="3.4" stroke-linejoin="round"/></svg>',
     no: '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M49 2c28 0 49 21 49 48S78 98 50 98 2 78 2 51 21 2 49 2z" fill="#fff"/><path d="M50 9c24 0 41 17 41 40S74 91 50 91 9 74 9 50 26 9 50 9z" fill="#a9bac4"/><path d="M26 40c5-3 10-3 14-1M60 39c5-2 10-1 14 2M35 70c8-6 21-7 31-1" fill="none" stroke="#2b3a45" stroke-width="5" stroke-linecap="round"/><path d="M33 49v5M66 49v5" stroke="#2b3a45" stroke-width="7" stroke-linecap="round"/><path d="M47 67c-1 14 12 15 13 1-4-2-9-2-13-1z" fill="#c9857d" stroke="#2b3a45" stroke-width="3.4" stroke-linejoin="round"/></svg>' };
   const TURN = [-7, 5, -3, 8, -5, 3, 6, -8];
-  function stick(d, k, pop) { const old = d.at.querySelector('.stk'); if (old) old.remove(); if (!k) return; const x = el('span', 'stk'); x.innerHTML = FACE[k]; x.style.cssText = `left:80%;top:15%;--r:${TURN[S.foods.indexOf(d) % 8]}deg`; if (pop && !still.matches) x.style.animation = 'stick .25s ease-out'; d.at.append(x); }
+  function stick(d, k, pop) { const old = d.at.querySelector('.stk'); if (old) old.remove(); if (!k) return; const x = el('span', 'stk'); x.innerHTML = FACE[k]; x.style.cssText = `left:80%;top:15%;--r:${TURN[S.foods.indexOf(d) % 8]}deg`; if (pop && !still.matches) x.style.animation = pop + ' .25s ease-out'; d.at.append(x); }          /* pop: stick 톡 나타남, press 끌고 온 것이 꾹 붙음 */
   function stepTalk() {
-    const t = T(), me = S.q ? 'no' : 'like', v = S.q ? '싫어해요' : '좋아해요', big = t.face(S.q), B = board(big, t.yum), { sd, order } = B; $('#prog').hidden = true; sd.classList.add('say');
+    const t = T(), me = S.q ? 'no' : 'like', v = S.q ? '싫어해요' : '좋아해요', big = t.face(S.q), B = board(big, t.yum), { sd, order } = B; $('#prog').hidden = true; sd.classList.add('say'); B.s.classList.add('talk');
     const a = el('div', 'ask a'), fin = el('button', 'bigbtn'), any = () => order.some(d => S.face.get(d) === me), sync = () => { fin.textContent = any() ? '다 했어요' : '없어요'; }, line = x => { const n = el('span', 'nw'), u = el('u', x ? '' : 'bl', x || '\u00a0'); n.append(u, x ? eul(x) : ''); a.replaceChildren(n, ' ' + v + '.'); (S.fit = () => { a.style.fontSize = ''; const k = sd.clientWidth / n.offsetWidth; if (k < 1) a.style.fontSize = parseFloat(getComputedStyle(a).fontSize) * k * .98 + 'px'; })(); };
-    const words = [big, opt.lv === '1' ? '눌러 봐요.' : opt.lv === '2' ? '스티커를 붙여 봐요.' : Ear.can() ? '말하거나 써 봐요.' : '음식을 누르고 써 봐요.'], wait = () => { nudge(words, () => opt.lv === '2' ? [...sd.querySelectorAll('.sheet')] : order.map(d => d.at)); };
-    const set = d => { S.face.set(d, me); clear(); stick(d, me, true); const w = word(d); line(w); sync(); fin.style.visibility = ''; say(`${w}${eul(w)} ${v}.`); };
+    const how = () => opt.lv === '1' ? '음식을 눌러 봐요.' : opt.lv === '2' ? '스티커를 음식에 붙여 봐요.' : Ear.can() ? '말하거나 써 봐요.' : '음식을 누르고 이름을 써 봐요.', hw = el('p', 'how', how()); let wait = () => nudge([big, how()], () => order.map(d => d.at));
+    const twice = d => { const n = performance.now(), q = n - (d.tap || -9e9) < 1000; d.tap = n; return q; };         /* 톡톡 두 번 눌러도 붙었다가 바로 떼어지지 않게 */
+    const set = (d, pop) => { twice(d); S.face.set(d, me); clear(); stick(d, me, pop || 'stick'); const w = word(d); line(w); sync(); fin.style.visibility = ''; say(`${w}${eul(w)} ${v}.`); };
     const off = d => { if (S.face.get(d) !== me) return false; S.face.delete(d); clear(); hush(); stick(d); line(); sync(); return true; };    /* 붙인 것을 다시 누르면 떼어짐 */
-    sd.append(a); line(); sync(); fin.style.visibility = 'hidden'; const done = () => { if (S.q) return next(); S.q = 1; stop(); S.step(); };
+    sd.append(hw, a); line(); sync(); fin.style.visibility = 'hidden'; const done = () => { if (S.q) return next(); S.q = 1; stop(); S.step(); };
     onTap(fin, () => !S.admin && done());
 
-    if (opt.lv === '1') order.forEach(d => onTap(d.at, () => { if (!S.admin && !off(d)) set(d); }));
-    if (opt.lv === '2') {                                                      /* 스티커를 떼어 음식에 붙임 */
-      const sh = el('div', 'sheet'), over = (x, y) => order.filter(d => inside(d.at, x, y, Math.max(26, d.at.offsetWidth * .22))).map(d => { const r = d.at.getBoundingClientRect(); return [Math.hypot(x - r.left - r.width / 2, y - r.top - r.height / 2), d]; }).sort((p, q) => p[0] - q[0]).map(x => x[1])[0];
-      for (let i = 0; i < 3; i++) { const c = el('button'); c.innerHTML = FACE[me]; c.style.setProperty('--r', TURN[i] + 'deg'); c.setAttribute('aria-label', v); sh.append(c); drag(c, { src: () => c.firstChild, aim: () => {}, hit: over, drop: (d, g) => { const r = d.at.getBoundingClientRect(), z = B.tr.offsetWidth * .115; send(g, { left: r.left + r.width * .8 - z / 2, top: r.top + r.height * .15 - z / 2, width: z, height: z }); g.style.transitionDuration = '.2s'; soon(() => { g.remove(); set(d); }, 220); setTimeout(() => c.classList.remove('lifted'), 500); }, rest: wait }); }
-      sd.prepend(sh); order.forEach(d => onTap(d.at, () => !S.admin && off(d)));
+    if (opt.lv === '1') order.forEach(d => onTap(d.at, () => { if (!S.admin && !twice(d) && !off(d)) set(d); }));
+    if (opt.lv === '2') {                                                      /* 스티커를 떼어 음식에 붙임. 스티커 아래 음식에 테두리가 생기고, 놓으면 거기에 붙음. 놓치거나 누르기만 했으면 떠서 기다리고, 그때 음식을 눌러도 붙음 */
+      const sh = el('div', 'sheet'), z = () => B.tr.offsetWidth * .115, at = (x, y, w) => ({ left: x - w / 2, top: y - w / 2, width: w, height: w });
+      const over = (x, y, wide) => { let b = null, m = 1e9; order.forEach(d => { const r = d.at.getBoundingClientRect(), q = Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom)); if (q < m && q < (wide ? Math.max(34, r.width * .3) : 1)) { m = q; b = d; } }); return b; };
+      for (let i = 0; i < 3; i++) {
+        const c = el('button'); c.innerHTML = FACE[me]; c.setAttribute('aria-label', v); sh.append(c);
+        drag(c, { src: () => c.firstChild, big: 1.55, min: 84, stay: 9000, aim: () => {}, over: d => order.forEach(q => q.at.classList.toggle('near', q === d)), hit: (x, y, hx, hy) => over(x, y, !inside(sh, hx, hy, 0)), miss: () => later(() => say('음식에 붙여 봐요.'), 1300), rest: () => wait(),
+          drop: (d, g) => { const r = d.at.getBoundingClientRect(); send(g, at(r.left + r.width * .8, r.top + r.height * .15, z())); g.style.transitionDuration = '.2s'; soon(() => { g.remove(); set(d, 'press'); }, 260); setTimeout(() => c.classList.remove('lifted'), 500); } });
+      }
+      a.before(sh); order.forEach(d => onTap(d.at, () => { if (S.admin || S.hold && S.hold.put(d)) return; if (!twice(d)) off(d); }));
+      wait = () => { nudge([big, how()], () => [sh]); later(() => { const r = B.tr.getBoundingClientRect(); way(sh.firstChild.firstChild, { getBoundingClientRect: () => at(r.left + r.width / 2, r.top + r.height / 2, z() * 1.6) }); }, 8600); };         /* 다시 말할 때 스티커가 식판으로 가는 것을 흐리게 한 번 보여 줌 */
     }
-    if (opt.lv === '3') {                                                      /* 이름을 말하거나, 음식을 고르고 이름을 씀 */
-      const bar = el('div', 'pbar'), m = mic(L => nearest(order.map(word), L), L => { const w = nearest(order.map(word), L); if (w) { shut(); return set(order.find(d => word(d) === w)); } if (L.some(x => /없/.test(x))) return done(); if (!Ear.can()) say('음식을 누르고 써 봐요.'); else if (L.length) say('한 번 더 말해 봐요.'); wait(); }); let open = null;
-      const shut = () => { if (open) { open.at.classList.remove('sel'); open = null; } bar.replaceChildren(...(m ? [m] : [])); fin.hidden = false; };
+    if (opt.lv === '3') {                                                      /* 이름을 말하거나, 음식을 고르고 이름을 씀. 두 번 못 알아들으면 그다음은 음식을 누르기만 해도 붙음 */
+      const bar = el('div', 'pbar'), names = order.map(word), quick = names.filter(n => n.length > 1 && !names.some(q => q !== n && q.includes(n))), pick = '음식을 눌러 봐요.'; let open = null, help = null, miss = 0;         /* quick: 말하는 도중에 바로 알아들어도 되는 이름(‘김’은 ‘김치’일 수도 있어 끝까지 들음) */
+      const point = x => { clear(); order.forEach(d => d.at.classList.add('hint')); say(x); later(() => say(x), 9000); };
+      const shut = () => { if (open) { open.at.classList.remove('sel'); open = help = null; } bar.replaceChildren(...(m && Ear.can() ? [m, pen] : [])); hw.textContent = how(); hw.hidden = fin.hidden = false; };
+      const m = mic(L => nearest(quick, L), L => {
+        const none = L.some(x => /없/.test(x)), w = nearest(names, L) || !none && short(names, L); if (w) { miss = 0; shut(); return set(order.find(d => word(d) === w)); } if (none) return done();
+        if (L.some(x => /(^|\s)(다|전부|모두)\s*(다\s*)?(좋|맛있|싫)/.test(x))) { shut(); clear(); order.forEach(d => { if (!S.face.has(d)) { S.face.set(d, me); stick(d, me, 'stick'); } }); a.style.fontSize = ''; a.textContent = `다 ${v}.`; S.fit = null; sync(); fin.style.visibility = ''; return say(a.textContent); }
+        if (!Ear.can()) { shut(); return point(pick); } if (++miss > 1) return point(pick); if (L.length) say('한 번 더 말해 봐요.'); wait();
+      });
+      const pen = m && pill('pen', '쓰기'); if (pen) onTap(pen, () => { if (S.admin) return; Ear.stop(); miss = 0; point((S.q ? '싫어하는 ' : '좋아하는 ') + pick); });
       const write = d => {
-        shut(); open = d; d.at.classList.add('sel'); const w = word(d), L = letters(d), r = rows(L.length), o = writer(w, L, Math.ceil(L.length / r), { mic: 0, done: () => { shut(); set(d); } }); fin.hidden = true;
-        { const n = el('span', 'nw'); n.append(o.p, eul(w)); a.style.fontSize = ''; a.replaceChildren(n, ' ' + v + '.'); } (S.fit = () => o.p.style.setProperty('--q', Math.floor(Math.min(wideNow() ? 130 : 110, (sd.clientWidth - parseFloat(getComputedStyle(a).fontSize) * 1.2 - 6) / Math.ceil(L.length / r), innerHeight * (r > 1 ? .12 : .2))) + 'px'))(); bar.replaceChildren(o.bar); say(w + '.'); o.wait();
+        shut(); open = d; d.at.classList.add('sel'); let easy = false; const w = word(d), L = letters(d), r = rows(L.length), o = writer(w, L, Math.ceil(L.length / r), { mic: 0, done: () => { shut(); set(d); }, show: () => { easy = true; say(pick); } }); hw.hidden = fin.hidden = true;
+        help = () => { if (!easy) return o.help(); shut(); set(d); };          /* 고른 음식을 또 누르면 이름을 들려주고 흐린 글자를 보여 줌. 16초가 지나면 눌러도 붙음 */
+        { const n = el('span', 'nw'); n.append(o.p, eul(w)); a.style.fontSize = ''; a.replaceChildren(n, ' ' + v + '.'); } (S.fit = () => o.p.style.setProperty('--q', Math.floor(Math.min(wideNow() ? 130 : 110, (sd.clientWidth - parseFloat(getComputedStyle(a).fontSize) * 1.2 - 6) / Math.ceil(L.length / r), innerHeight * (r > 1 ? .11 : .2))) + 'px'))(); bar.replaceChildren(o.bar); say(w + '.'); o.wait();
       };
-      sd.append(bar); shut(); order.forEach(d => onTap(d.at, () => { if (S.admin || open === d) return; if (off(d)) return shut(); write(d); }));
+      sd.append(bar); shut(); order.forEach(d => onTap(d.at, () => { if (S.admin || twice(d)) return; if (open === d) return help(); if (off(d)) return shut(); if (miss > 1) { miss = 0; shut(); return set(d); } write(d); }));
     }
-    sd.append(fin); wait(); later(() => say(words), 600); soon(() => { fin.style.visibility = ''; }, 5000);
+    sd.append(fin); wait(); later(() => say([big, how()]), 600); soon(() => { fin.style.visibility = ''; }, 5000);
   }
 
-  /* ── 끝 ── 오늘의 식판(붙인 스티커까지)과 한마디만 */
-  const BYE = '오늘도 맛있게 먹고 더 건강해지자고요.';
+  /* ── 끝 ── 오늘의 식판(붙인 스티커까지)과 한마디. 말이 끝나고 조금 있다가 '한 번 더 하기'(학습을 처음부터)와 '급식 보기'(급식 화면)가 나타남 */
+  const BYE = ['오늘도 맛있게 먹고', '더 건강해지자고요.'];                        /* 좁은 화면에서는 이 사이에서 줄이 바뀜 */
   function stepEnd() {
     const b = box(); b.textContent = ''; $('#prog').hidden = true; if (window.Usage) Usage.done();
-    const s = el('div', 'step fin'), g = el('div', 'set'), t = tray(S.foods), n = t.extra.length, bs = el('div', 'beside n' + (n > 4 ? 5 : n)), again = el('button', 'lk again', '처음으로'); t.extra.forEach(d => bs.append(food(d, 'beside', t.id(d))));
-    g.append(t.t); if (n) g.append(bs); s.append(g, el('p', 'ask bye', BYE), again); b.append(s); spots(s); onTap(again, () => !S.admin && again.classList.contains('in') && home());
-    soon(() => say(BYE, () => soon(() => again.classList.add('in'), 3500)), 700);
+    const out = () => { const f = e => { e.preventDefault(); e.stopPropagation(); }; addEventListener('click', f, true); setTimeout(() => removeEventListener('click', f, true), 400); home(); };          /* 떼는 손가락의 click이 바뀐 화면(급식)의 음식에 닿지 않게 */
+    const s = el('div', 'step fin'), g = el('div', 'set'), t = tray(S.foods), n = t.extra.length, bs = el('div', 'beside n' + (n > 4 ? 5 : n)), ends = el('div', 'ends'), go = (b, fn) => { onTap(b, () => !S.admin && ends.classList.contains('in') && fn()); return b; }; t.extra.forEach(d => bs.append(food(d, 'beside', t.id(d))));
+    g.append(t.t); if (n) g.append(bs); ends.append(go(pill('again', '한 번 더 하기'), () => begin()), go(pill('tray', '급식 보기'), out)); const bye = el('p', 'ask bye'); bye.append(el('span', 'nw', BYE[0]), ' ', el('span', 'nw', BYE[1])); s.append(g, bye, ends); b.append(s); spots(s);
+    soon(() => say(BYE.join(' '), () => soon(() => ends.classList.add('in'), 1800)), 700);
   }
 
   /* ── 관리 메뉴 ── */
   function setAdmin(v) {
     if (v) { if (S.hold) S.hold.gone(); clear(); hush(); Ear.stop(); unfly(); }
     S.admin = v; document.body.classList.toggle('admin', v); levels(); if (!v) { $('#help').classList.remove('open'); return; }
-    const x = document.exitFullscreen || document.webkitExitFullscreen; if (x && (document.fullscreenElement || document.webkitFullscreenElement)) { try { const q = x.call(document); if (q && q.catch) q.catch(() => {}); } catch (e) {} }
+    small();
   }
   const levels = () => document.querySelectorAll('#dock [data-lv]').forEach(b => { const v = b.dataset.lv === opt.lv; b.classList.toggle('on', v); b.setAttribute('aria-pressed', v); });
   function resume() { setAdmin(false); if (!S.step) return; stop(); S.step(); }
