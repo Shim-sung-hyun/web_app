@@ -46,7 +46,7 @@ audio{height:28px;vertical-align:middle;margin-left:6px}
 <div class="row">
  <div><label for="pack">묶음</label>
   <select id="pack"><option value="azure-sunhi-0.92">azure-sunhi-0.92 · Azure 선희 · 빠르기 0.92 (008 베타부터)</option><option value="leda-0.92">leda-0.92 · Google Leda · 빠르기 0.92 (001·003·005·006·009)</option><option value="leda-0.90">leda-0.90 · Google Leda · 빠르기 0.90 (007)</option><option value="kore-0.92">kore-0.92 · Google Kore · 빠르기 0.92 (014 학생 목소리 여)</option><option value="orus-0.92">orus-0.92 · Google Orus · 빠르기 0.92 (014 학생 목소리 남)</option></select></div>
- <div><label for="app">쓰는 앱 번호</label><input id="app" value="008" inputmode="numeric"></div>
+ <div><label for="app">쓰는 앱 번호</label><input id="app" value="008"></div>
 </div>
 </section>
 
@@ -117,8 +117,10 @@ function syncSvc(){ const az=$('svc').value==='azure'; $('azRegionBox').hidden=!
 $('svc').onchange=syncSvc;
 function syncPack(){ const az=$('pack').value.startsWith('azure-'); $('svc').value=az?'azure':'google'; $('svc').disabled=true; if(az) $('azVoice').value='ko-KR-SunHiNeural'; $('azVoice').disabled=az; syncSvc(); }
 /* 주소로 바로 채우기(2026-11-22): voice-maker.html?app=010 → 그 앱의 말 목록·묶음. ?pack=·?url=로 따로 정해도 됨 */
-{ const q=new URLSearchParams(location.search), APPS={'014-learn':{pack:'leda-0.92',url:'https://shim-sung-hyun.github.io/web_app/014/voice-lines-learn.json'},'001':{pack:'leda-0.92',url:'https://shim-sung-hyun.github.io/web_app/001/voice-lines.json'},'014':{pack:q.get('pack')==='orus-0.92'?'orus-0.92':'kore-0.92',url:'https://shim-sung-hyun.github.io/web_app/014/voice-lines.json'},'010':{pack:'azure-sunhi-0.92',url:'https://shim-sung-hyun.github.io/web_app/010/voice-lines.json'},'008':{pack:'azure-sunhi-0.92',url:'https://shim-sung-hyun.github.io/web_app/008/voice-lines.json'}};
-  const a=q.get('app'), d=APPS[a]||{}; if(a&&/^\d{3}/.test(a)) $('app').value=a.slice(0,3);
+{ const q=new URLSearchParams(location.search), APPS={'014-01':{pack:'leda-0.92',url:'https://shim-sung-hyun.github.io/web_app/014/voice-lines-learn.json'},'001':{pack:'leda-0.92',url:'https://shim-sung-hyun.github.io/web_app/001/voice-lines.json'},'014':{pack:q.get('pack')==='orus-0.92'?'orus-0.92':'kore-0.92',url:'https://shim-sung-hyun.github.io/web_app/014/voice-lines.json'},'010':{pack:'azure-sunhi-0.92',url:'https://shim-sung-hyun.github.io/web_app/010/voice-lines.json'},'008':{pack:'azure-sunhi-0.92',url:'https://shim-sung-hyun.github.io/web_app/008/voice-lines.json'}};
+  APPS['014-02']=APPS['014'];
+  const a=q.get('app')==='014-learn'?'014-01':q.get('app'), d=APPS[a]||{}; if(a&&/^\d{3}(-\d{2})?$/.test(a)) $('app').value=a;
+  $('app').onchange=()=>{ const d=APPS[$('app').value.trim()]; if(d){ $('pack').value=d.pack; $('url').value=d.url; syncPack(); } };   /* 번호만 바꿔 적어도 목록 주소·묶음이 따라 바뀜(2026-12-23) */
   const pk=q.get('pack')||d.pack; if(pk&&[...$('pack').options].some(o=>o.value===pk)) $('pack').value=pk;
   const u=q.get('url')||d.url; if(u&&/^https:\/\/shim-sung-hyun\.github\.io\//.test(u)) $('url').value=u; }
 $('pack').onchange=syncPack; syncPack();
