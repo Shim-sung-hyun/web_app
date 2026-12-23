@@ -50,6 +50,7 @@ GitHub 원본:           https://shim-sung-hyun.github.io/web_app/001/shape-find
   다음 할 일: 없음(내 사진·Gemini 키 길은 진짜 키로 선생님이 한 번 확인).
 
 - 사용 횟수(2026-11-23): 공통 모듈 usage. 열 때 Usage.open('001'), 다 함 = showEnd(도형 한 장 마침)에서 Usage.done(). 보기: charum.org/charum-api/usage-admin.php
+- 앱으로 설치(2026-12-23): 공통 모듈 installApp — 첫 화면 차름 로고 줄 오른쪽 '설치하기', 수업을 마친 화면에서도 권함(www.charum.org 주소에서만). 아이콘 media/brand/icons/001.png·webmanifest·머리 줄은 tools/app-install.js가 만듦(손으로 고치지 않음).
 
 ■ 교육과정 연결 (2026-12-12)
   수학 기본 [6수학02-01~04](평면 모양 찾기·탐색·분류·그리기) · 공통 [2수03-03~05](삼각형·사각형·원), [4수03-02](각·직각, 3단계).

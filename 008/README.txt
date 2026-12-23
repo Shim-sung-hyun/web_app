@@ -165,6 +165,7 @@
   transform(옮김·좌우 뒤집기)을 함께 그릴 때 생기는 그리기 문제로 봄. 숨은 동물 찾기 장면(.hideCard)의 동물은 그림자 필터 없이, will-change:transform. 다시 보이면 기기·브라우저 확인
 
 - 사용 횟수(2026-11-23): 공통 모듈 usage. 열 때 Usage.open('008'), 다 함 = finishBundle(묶음 끝, RUN.b>=0)에서 Usage.done(). 보기: charum.org/charum-api/usage-admin.php
+- 앱으로 설치(2026-12-23): 공통 모듈 installApp — 첫 화면 차름 로고 줄 오른쪽 '설치하기', 수업을 마친 화면에서도 권함(www.charum.org 주소에서만). 아이콘 media/brand/icons/008.png·webmanifest·머리 줄은 tools/app-install.js가 만듦(손으로 고치지 않음).
 
 다음 할 일
 - (선생님) 몸 살펴보기를 학생과 해 보고: 동그라미 자리·문장·틀린 보기가 어색한 동물 알려 주기

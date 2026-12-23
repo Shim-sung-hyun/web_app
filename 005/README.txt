@@ -44,4 +44,5 @@
   공통 모듈로 옮김(2026-11-25 총괄): adminButton(한 번 누르기 AdminButton.tap)·reportLink·endLesson·recordKit·voiceKit. 앱 안 그 칸들은 손으로 고치지 않음(common/ 원본 → tools/sync-modules.py). 이 앱만 다른 것은 endLesson 칸 바로 뒤 한 줄 ReportLink.set·EndLesson.set(게시판 글 주소·영역 색·보일 때).
 
 - 사용 횟수(2026-11-23): 공통 모듈 usage. 열 때 Usage.open('005'), 다 함 = logNumber 옆(수 하나 읽음)에서 Usage.done(). 보기: charum.org/charum-api/usage-admin.php
+- 앱으로 설치(2026-12-23): 공통 모듈 installApp — 첫 화면 차름 로고 줄 오른쪽 '설치하기', 수업을 마친 화면에서도 권함(www.charum.org 주소에서만). 아이콘 media/brand/icons/005.png·webmanifest·머리 줄은 tools/app-install.js가 만듦(손으로 고치지 않음).
 - 관리 메뉴에서 위 줄이 0.4초마다 오르내리던 것(좁은 창·휴대폰): 공통 모듈 homeLink를 고쳐 나음(2026-12-22).

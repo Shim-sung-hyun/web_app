@@ -29,3 +29,4 @@ GitHub 주소:          https://shim-sung-hyun.github.io/web_app/006/place-count
   공통 모듈로 옮김(2026-11-25 총괄): adminButton(누르기는 앱의 onTap 그대로)·reportLink·endLesson·recordKit·voiceKit·progBar. 앱 안 그 칸들은 손으로 고치지 않음(common/ 원본 → tools/sync-modules.py). 이 앱만 다른 것은 endLesson 칸 바로 뒤 한 줄 ReportLink.set·EndLesson.set(게시판 글 주소·영역 색·보일 때).
 
 - 사용 횟수(2026-11-23): 공통 모듈 usage. 열 때 Usage.open('006'), 다 함 = 통과 단추(logPass 옆)에서 Usage.done(). 보기: charum.org/charum-api/usage-admin.php
+- 앱으로 설치(2026-12-23): 공통 모듈 installApp — 첫 화면 차름 로고 줄 오른쪽 '설치하기', 수업을 마친 화면에서도 권함(www.charum.org 주소에서만). 아이콘 media/brand/icons/006.png·webmanifest·머리 줄은 tools/app-install.js가 만듦(손으로 고치지 않음).

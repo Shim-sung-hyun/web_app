@@ -82,6 +82,7 @@
   · 캡처 01~14·홍보 그림(tools/promo-pencil.html?app=009)은 연필풍으로 새로 찍음(2026-11-15).
 
 - 사용 횟수(2026-11-23): 공통 모듈 usage. 열 때 Usage.open('009'), 다 함 = finishLesson(수업 끝)에서 Usage.done(). 보기: charum.org/charum-api/usage-admin.php
+- 앱으로 설치(2026-12-23): 공통 모듈 installApp — 첫 화면 차름 로고 줄 오른쪽 '설치하기', 수업을 마친 화면에서도 권함(www.charum.org 주소에서만). 아이콘 media/brand/icons/009.png·webmanifest·머리 줄은 tools/app-install.js가 만듦(손으로 고치지 않음).
 
 과학 교과 점검으로 고친 것(2026-12-12)
   · 중 * 고개 바꿈(녹음 그대로): 상어 '물고기의 한 가지예요'(아기 상어 노래 대신 — 연령), 고래 '새끼를 낳고 젖을 먹여요'(몸 색 대신), 펭귄 '날개가 있지만 날지 못해요'(배가 하얘요 대신), 벌 '곤충이에요'(꿀 고개가 셋이라 하나 대신)
