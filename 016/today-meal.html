@@ -57,6 +57,9 @@ button{background:none;border:0;cursor:pointer;text-align:left;touch-action:mani
 .fd.on{z-index:2}.fd.on .tag{opacity:1}
 .beside{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--tw)*.012);height:calc(var(--tw)*.75);--eu:calc(var(--tw)/920)}
 .beside .fd{width:calc(var(--w)*var(--eu));filter:drop-shadow(0 2px 2px rgba(25,35,38,.3)) drop-shadow(0 8px 9px rgba(25,35,38,.2))}
+/* 쌈장·초장 한 숟가락: 음식 그림의 오른쪽 아래 가장자리에 얹음 */
+.fd .dab{position:absolute;left:var(--dx,77%);top:var(--dy,71%);width:var(--dw,33%);transform:translate(-50%,-50%)}
+.fd.r .dab{--dx:82%;--dy:75%;--dw:21%}.beside .fd .dab{--dx:69%;--dy:63%;--dw:30%}
 .beside.n4{--eu:calc(var(--tw)/920*.73)}
 .beside.n5{--eu:calc(var(--tw)/920*.47);flex-flow:row wrap;align-content:center}
 .beside .no{font-size:calc(var(--eu)*36);width:70%;overflow-wrap:anywhere}
@@ -1096,6 +1099,10 @@ const Meal = (() => {
   const el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.textContent = h; return e; };
   const img = src => { const i = new Image(); i.alt = ''; i.draggable = false; i.decoding = 'async'; i.src = MEAL + src; return i; };
   const whole = d => { const s = el('span', 'nm'), k = d.pre && d.name.endsWith(d.head) ? d.name.length - d.head.length : 0; if (k) s.append(d.name.slice(0, k), el('wbr')); s.append(d.name.slice(k)); return s; };   /* 이름은 모두 같은 크기. 길면 쇠고기 · 불고기처럼 뜻이 나뉘는 데서 줄을 바꿈 */
+  /* 소스 그림. 이미 양념이 그려진 음식(NODAB)에는 얹지 않음 */
+  const DABS = [['ssamjang', /쌈장/], ['cho-gochujang', /초고추장|초장/], ['yangnyeom-ganjang', /간장|양념장/], ['ketchup', /케[첩찹]/], ['mustard', /머스[터타]드/], ['tartar', /타르(타르)?소스/]];
+  const NODAB = 'donkatsu hotdog sotteok bibimbap salmon ondubu dotorimuk muk-salad tangsuyuk jeyuk dubujorim tteokbokki dakgangjeong dakbokkeum chop-steak ojingeo eomukbokkeum'.split(' ');
+  const dab = d => { const s = !NODAB.includes(d.pic) && (d.dip || []).map(x => DABS.find(y => y[1].test(x.name))).find(Boolean); return s ? 'sauce/' + s[0] + '.webp' : ''; };
   function food(d, where, i) {                                                /* where: side rice soup beside */
     const b = el('button', 'fd'), p = d.pic && PICS[d.pic]; b.type = 'button'; b.setAttribute('aria-label', d.name); b.dataset.i = i; let w = 250;
     const text = () => { const t = el('span', 'no', d.head); if (d.head.length < 5 && d.pre && d.name.length < 9) t.prepend(d.pre, el('wbr')); b.append(t); };   /* 참치마요 · 덮밥처럼 뜻이 나뉘는 데서 줄을 바꿈 */
@@ -1113,6 +1120,7 @@ const Meal = (() => {
       if (p) b.append(img(p.on)); else { if (where === 'soup') b.append(img('tray/bowl.webp')); else b.style.aspectRatio = where === 'rice' ? '448/352' : '260/218'; text(); }
       if (where === 'side') b.dataset.i = i.i;
     }
+    if (p && p.slot !== 'soup' && dab(d)) { const o = img(dab(d)); o.className = 'dab'; b.append(o); }
     const tg = el('span', 'tag', d.name); if (alAll(d).length) tg.append(el('small', '', alAll(d).map(n => AL[n]).join(', '))); b.append(tg); return b;
   }
   function tray(ds) {
