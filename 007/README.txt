@@ -99,7 +99,7 @@
 - 2026-10-31(009 세션): 먹이 주기 그림 (지금 media/play/feed/food) 80장 모두 tools/clean-edges.py → edge-specks.py로 테두리 정리. 블랙베리·블루베리·당근 잎·셀러리·클로버·포도·단풍잎·사탕수수·채소 통·물풀·귀뚜라미는 그림 안에 갇힌 흰 바탕도 투명하게. 동물 그림 (지금 media/play/feed/animal) 62장(입 벌림·먹음)도 같은 방법으로 정리, 갇힌 흰 바탕은 없었음.
 
 - 사용 횟수(2026-11-23): 공통 모듈 usage. 열 때 Usage.open('007'), 다 함 = endScreen(수업 끝, 시연 빼고) — 통합본에 넣고 split.py에서 Usage.done(). 보기: charum.org/charum-api/usage-admin.php
-- 앱으로 설치(2026-12-23): 공통 모듈 installApp — 첫 화면 차름 로고 줄 오른쪽 '설치하기', 수업을 마친 화면에서도 권함(www.charum.org 주소에서만). 아이콘 media/brand/icons/007.png·webmanifest·머리 줄은 tools/app-install.js가 만듦(손으로 고치지 않음). 편마다 아이콘·이름이 따로(007-1~4). 새 편을 열 때: tools/app-install.js의 APPS에 그 편 한 줄 → 돌림 → split.py(4편은 미리 넣어 둠).
+- 앱으로 설치(2026-12-23): 공통 모듈 installApp — 첫 화면 차름 로고 줄 오른쪽 '설치하기', 수업을 마친 화면에서도 권함(www.charum.org 주소에서만). 아이콘 media/brand/icons/007.png·webmanifest·머리 줄은 tools/app-install.js가 만듦(손으로 고치지 않음). 편마다 아이콘·이름이 따로(007-1~4). 새 편을 열 때: tools/app-install.js의 APPS에 그 편 한 줄 → 돌림 → split.py(4편은 미리 넣어 둠 — 공개하면 그 줄의 hide를 지우고 다시 돌려 설치 QR 한 장에 실음).
 
 [교육과정 맞춤] (2026-12-12, 기본교육과정 국어 초3~6·중 성취기준과 비공개 저장소 기본 초3~6 단원 정리를 보고 고침)
 - 1·2학년 자료 검토: 공통 1·2학년 한글 해득(자모→받침)은 통글자인 007과 짜임이 달라 그대로 쓰지 않음. 기본 초3~4 '낱말을 배워요' 카드 낱말과 견주어 빈 낱말을 채움(아래 6).
