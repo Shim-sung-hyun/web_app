@@ -17,7 +17,7 @@
      여러 장을 이어 넣을 때는 장마다 --later(오리기만) 뒤에 --refit new 한 번
   python3 tools/meal-food.py --look a,b,c,밥,국   식판에 올린 모습 한 장(/tmp/charum-meal.jpg)
 
-바탕이 투명하게 온 원본은 그 투명도를 그대로 쓰고(--pale 안 씀), 흰 바탕이면 바탕을 지움. 저절로 알아봄.
+바탕이 투명하게 온 원본은 그 투명도를 그대로 쓰고(--pale 안 씀), 흰 바탕이면 바탕을 지움. 투명 대신 바둑판이 그려져 왔으면(빙) 그림자까지 벗겨 냄. 저절로 알아봄.
 칸 자리는 016/sketch/tray.json. on/ 그림은 칸 크기의 두 배라 앱에서는 칸 자리에 그대로 겹치면 됨(닿은 그늘까지 들어 있음).
 떠 보이지 않게 하는 법(선생님 2026-12-22): 음식 모양을 칸에 맞춰 벽에 닿게 채우고, 비스듬한 그림자 없이 닿은 자리에만 그늘을 넣고,
 가장자리의 흰 테는 안쪽 색으로 바꿈.
@@ -70,6 +70,23 @@ def cut_food(s, kind, pale):
     if not n: raise SystemExit('조각을 못 찾음')
     m = N.binary_erosion(l == 1 + np.argmax(N.sum(m, l, range(1, n + 1)))); al = np.clip((G(m.astype(np.float32), 1.1) - .25) / .6, 0, 1)
     inn = N.binary_erosion(m, iterations=3); _, (iy, ix) = N.distance_transform_edt(~inn, return_indices=True); c = s.copy(); c[~inn] = (s[iy, ix] * .75 + s * .25)[~inn]
+    return crop(c, al)
+
+def is_checker(im):
+    """투명 대신 흰색·회색 바둑판이 그림으로 그려져 왔는지(빙에서 자주) — 둘레가 색기 없이 두 밝기로 나뉨"""
+    e = np.concatenate([im[:24].reshape(-1, 3), im[-24:].reshape(-1, 3), im[:, :24].reshape(-1, 3), im[:, -24:].reshape(-1, 3)]); l = e.mean(1)
+    return np.median(e.max(1) - e.min(1)) < 5 and np.mean(l > 249) > .2 and np.mean((l > 190) & (l < 243)) > .2
+
+def cut_checker(s):
+    """그려진 바둑판과 그 위 그림자(색기 없음)를 바깥에서부터 벗겨 냄. 색기 옅은 음식(숙주나물)은 조금만"""
+    q = N.median_filter(s, size=(5, 5, 1)); ch = q.max(2) - q.min(2); lu = q.mean(2)
+    def shape(t):
+        l, n = N.label(np.pad(N.binary_opening((ch < t) & (lu > 95), iterations=1), 1, constant_values=True)); z = np.bincount(l.ravel()); bg = ((l == l[0, 0]) | ((l > 0) & (z[l] > 120) & (t > 14)))[1:-1, 1:-1]
+        m = N.binary_opening(~bg, iterations=2); l, n = N.label(m)
+        if not n: raise SystemExit('조각을 못 찾음')
+        z = N.sum(m, l, range(1, n + 1)); return N.binary_erosion(np.isin(l, 1 + np.nonzero(z > z.max() * .02)[0]), iterations=2)
+    m = shape(13); m = shape(21) if np.median(ch[m]) > 80 else m; al = np.clip((G(m.astype(np.float32), 1.) - .2) / .6, 0, 1)
+    inn = N.binary_erosion(m, iterations=2); _, (iy, ix) = N.distance_transform_edt(~inn, return_indices=True); c = s.copy(); c[~inn] = (s[iy, ix] * .75 + s * .25)[~inn]; print('  색기', round(float(np.median(ch[m]))))
     return crop(c, al)
 
 def cut_soup(s):
@@ -188,13 +205,13 @@ if __name__ == '__main__':
     a('src', nargs='?'); a('--cells', default='2x2'); a('--kind', default='side', choices=['side', 'rice', 'soup', 'snack', 'drink']); a('--names', default=''); a('--pale', type=float, default=44); a('--film', type=float, default=0)
     a('--refit', nargs='?', const='all', default=''); a('--later', action='store_true'); a('--look', default=''); q = ap.parse_args(); ip = os.path.join(M, 'index.json'); idx = json.load(open(ip, encoding='utf-8'))
     if q.src:
-        im = np.asarray(Image.open(q.src).convert('RGBA')).astype(np.float32); A = im[..., 3] / 255; im = im[..., :3]; clear = A.min() < .1; im, A = unlogo(im, A) if clear else (im, A); print('투명 바탕' if clear else '흰 바탕')
+        im = np.asarray(Image.open(q.src).convert('RGBA')).astype(np.float32); A = im[..., 3] / 255; im = im[..., :3]; clear = A.min() < .1; im, A = unlogo(im, A) if clear else (im, A); chk = not clear and is_checker(im); print('투명 바탕' if clear else '그려진 바둑판 → 벗겨 냄' if chk else '흰 바탕')
         if clear and q.kind == 'soup': im = im * A[..., None] + 255 * (1 - A[..., None])
         cols, rows = map(int, q.cells.split('x')); H, W = im.shape[:2]; names = q.names.split(','); used = []; new = []
         for n, nm in enumerate(names):
             if nm in ('', '-'): continue
             key, ko = nm.split('='); ko, fl, kd, kp = (ko.split(':') + [''] * 3)[:4]; fl = float(fl) if fl else q.film; kd = kd or q.kind; c, r = n % cols, n // cols; b = slice(r * H // rows, (r + 1) * H // rows), slice(c * W // cols, (c + 1) * W // cols); s = im[b]
-            o = cut_soup(s) if kd == 'soup' else cut_alpha(s, A[b]) if clear else cut_food(s, kd, q.pale); o.save(os.path.join(M, 'food', key + '.webp'), quality=92, method=6)
+            o = cut_soup(s) if kd == 'soup' else cut_alpha(s, A[b]) if clear else cut_checker(s) if chk else cut_food(s, kd, q.pale); o.save(os.path.join(M, 'food', key + '.webp'), quality=92, method=6)
             e = idx.get(key, {}); e.update(file=f'food/{key}.webp', name=ko, slot=kd, size=list(o.size)); e.setdefault('names', [])
             if fl: e['film'] = fl
             else: e.pop('film', None)
