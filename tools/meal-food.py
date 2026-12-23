@@ -10,6 +10,7 @@
      한 장에 종류가 섞이면 이름 뒤에 milk=우유::drink 처럼(이름:번짐:종류:모양)
      모양: 1 = 둥근 그릇 대신 네모 접시에(김·전·돈가스처럼 모양이 뚜렷한 것), 2 = 식판 칸에도 늘이지 않고 그대로(만두·김밥)
      투명 바탕이면 오른쪽 아래 제미나이 반짝이 로고를 거꾸로 셈해 저절로 지움
+     index.json의 "fill": 2 = 줄기·채 모양이라 사이로 식판이 비쳐야 하는 음식(고사리·진미채·감자튀김). 적고 --refit 이름
      --pale 44   둘레의 흰 테로 볼 색기(나물처럼 진한 것은 24, 흰 음식이 깎이면 낮춤)
      --film 0    국물이 바닥에 얇게 번지는 너비(김치 4 · 불고기 3 · 나물 1.5)
   python3 tools/meal-food.py --refit          식판이 바뀌었을 때 food/에서 on/을 모두 다시 만듦 (--refit new 아직 안 담은 것만, --refit a,b 그것만)
@@ -89,12 +90,12 @@ def rrad(th,w,h,r):   # 둥근 네모의 각도별 반지름
     for a in th:
         x,y=np.abs(np.cos(a))*t,np.abs(np.sin(a))*t; d=np.hypot(np.maximum(x-w/2+r,0),np.maximum(y-h/2+r,0))+np.minimum(np.maximum(x-w/2+r,y-h/2+r),0)-r; out.append(t[np.argmax(d>0)])
     return np.array(out)
-def fit(im,w,h,r,inset,rough=.55,film=0.,wall=1.,touch=1.,trim=.965,hold=False):
-    """w,h,r = 칸 크기(1배). inset = 칸 테두리에서 음식이 닿는 선까지. 돌려줌: 칸 크기 그림(두 배, 닿은 그늘 포함). hold = 칸에 맞춰 늘이지 않고 모양 그대로"""
+def fit(im,w,h,r,inset,rough=.55,film=0.,wall=1.,touch=1.,trim=.965,hold=False,fill=12):
+    """w,h,r = 칸 크기(1배). inset = 칸 테두리에서 음식이 닿는 선까지. 돌려줌: 칸 크기 그림(두 배, 닿은 그늘 포함). hold = 칸에 맞춰 늘이지 않고 모양 그대로. fill = 조각 사이 틈을 메우는 정도(고사리·감자튀김처럼 사이로 바닥이 보여야 하면 2)"""
     a=np.asarray(im.convert('RGBA')).astype(np.float32); al=a[...,3]/255; H0,W0=al.shape; cy,cx=(H0-1)/2,(W0-1)/2
     n=720; th=np.arange(n)*2*np.pi/n; R=np.arange(0,int(np.hypot(H0,W0)/2)+2,.5)
     P=N.map_coordinates(al,[cy+np.sin(th)[:,None]*R,cx+np.cos(th)[:,None]*R],order=1); rf=np.array([R[np.nonzero(p>.5)[0][-1]] for p in P])
-    rf=N.gaussian_filter1d(rf,2,mode='wrap')*trim; base=N.gaussian_filter1d(rf,28,mode='wrap')
+    rf=N.gaussian_filter1d(rf,2,mode='wrap')*trim; base=N.gaussian_filter1d(rf,10,mode='wrap')
     tw,thh,tr=(w-2*inset)*S,(h-2*inset)*S,max(8,(r-inset*.55))*S; rt=rrad(th,tw,thh,tr)
     rn=rt*np.clip(1+rough*(rf/base-1),.90,1.035)                     # 큰 모양은 칸을 따르고, 들쭉날쭉한 결은 남김
     W,H=int(w*S),int(h*S); y,x=np.mgrid[0:H,0:W].astype(np.float32); X,Y=x-W/2+.5,y-H/2+.5; q=np.hypot(X,Y); t=np.mod(np.arctan2(Y,X),2*np.pi)*n/(2*np.pi)
@@ -105,7 +106,7 @@ def fit(im,w,h,r,inset,rough=.55,film=0.,wall=1.,touch=1.,trim=.965,hold=False):
     _,(iy,ix)=N.distance_transform_edt(~N.binary_erosion(ins,iterations=2),return_indices=True)
     solid=a[iy,ix,:3]; far=~N.binary_erosion(ins,iterations=2); solid[far]=G(solid,(2.5,2.5,0))[far]                 # 가장자리에 섞인 흰빛 대신 안쪽 색(깨진 점 없이 부드럽게)
     c=np.dstack([N.map_coordinates(solid[...,j],[sy,sx],order=1,mode='nearest') for j in range(3)])
-    m=np.clip((g-q)/2.4+.5,0,1)*(N.map_coordinates(N.binary_closing(np.pad(ins,30),iterations=12)[30:-30,30:-30].astype(np.float32),[sy,sx],order=1)>.0)
+    m=np.clip((g-q)/2.4+.5,0,1)*(N.map_coordinates(N.binary_closing(np.pad(ins,30),iterations=fill)[30:-30,30:-30].astype(np.float32),[sy,sx],order=1)>.0)
     if hold: m=N.map_coordinates(ins.astype(np.float32),[sy,sx],order=1)
     m=G(m.astype(np.float32),.8 if hold else 1.0); hard=m>.5
     di=N.distance_transform_edt(hard)/S; do=N.distance_transform_edt(~hard)/S
@@ -161,14 +162,14 @@ def place(im, size, box, base=None):
     o.alpha_composite(q); o.alpha_composite(f); return o
 
 def on_tray(key, e):
-    im = Image.open(os.path.join(M, e['file'])).convert('RGBA'); k = e['slot']; kp = e.get('keep', 0); T = lambda n: Image.open(os.path.join(M, 'tray', n + '.webp')).convert('RGBA'); film = e.get('film', 0)
+    im = Image.open(os.path.join(M, e['file'])).convert('RGBA'); k = e['slot']; kp = e.get('keep', 0); fg = e.get('fill', 12); T = lambda n: Image.open(os.path.join(M, 'tray', n + '.webp')).convert('RGBA'); film = e.get('film', 0)
     def save(d, o): os.makedirs(os.path.join(M, d), exist_ok=True); o.save(os.path.join(M, d, key + '.webp'), quality=92, method=6); e[d] = f'{d}/{key}.webp'
     if k == 'soup': save('on', in_bowl(im))
     elif k == 'snack': b = T('plate'); save('on', place(im, (b.width / S, b.height / S), (166, 138), b))
     elif k == 'drink': save('on', place(im, (172, 236), (128, 192)))
-    elif k == 'rice': x, y, w, h, r = SLOT[k][0]; save('on', fit(im, w, h, r, 15, rough=.32, touch=.72, film=film, hold=kp > 1))
+    elif k == 'rice': x, y, w, h, r = SLOT[k][0]; save('on', fit(im, w, h, r, 15, rough=.32, touch=.72, film=film, hold=kp > 1, fill=fg))
     else:
-        x, y, w, h, r = SLOT[k][0]; save('on', fit(im, w, h, r, 14, film=film, hold=kp > 1)); b = T('plate' if kp else 'dish'); f = fit(im, 198, 170, 40, 15, wall=.5, hold=True) if kp else fit(im, 196, 196, 98, 17, film=film); b.alpha_composite(f, ((b.width - f.width) // 2, (b.height - f.height) // 2)); save('dish', b)
+        x, y, w, h, r = SLOT[k][0]; save('on', fit(im, w, h, r, 14, film=film, hold=kp > 1, fill=fg)); b = T('plate' if kp else 'dish'); f = fit(im, 198, 170, 40, 15, wall=.5, hold=True) if kp else fit(im, 196, 196, 98, 17, film=film, fill=fg); b.alpha_composite(f, ((b.width - f.width) // 2, (b.height - f.height) // 2)); save('dish', b)
     return key, e
 
 def all_on(keys, idx):
@@ -201,7 +202,7 @@ if __name__ == '__main__':
             idx[key] = e; used.append(ko); new.append(key); print(key, ko, o.size)
         if not q.later: all_on(new, idx)
         d = datetime.date.today(); f = f"{next(x for x in names if '=' in x).split('=')[0]}-{d:%Y%m%d}.webp"; lp = os.path.join(M, 'sheets/list.json'); L = json.load(open(lp, encoding='utf-8'))
-        Image.open(q.src).convert('RGBA' if clear else 'RGB').save(os.path.join(M, 'sheets', f), quality=96, method=6); L = [x for x in L if x['file'] != f] + [{'file': f, 'why': '받은 원본: ' + ' · '.join(used), 'date': str(d), 'until': str(d + datetime.timedelta(days=183)), 'size': [W, H]}]
+        Image.open(q.src).convert('RGBA' if clear else 'RGB').save(os.path.join(M, 'sheets', f), quality=96, method=3); L = [x for x in L if x['file'] != f] + [{'file': f, 'why': '받은 원본: ' + ' · '.join(used), 'date': str(d), 'until': str(d + datetime.timedelta(days=183)), 'size': [W, H]}]
         json.dump(L, open(lp, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     if q.refit:
         k = [k for k, e in idx.items() if e.get('slot') and (q.refit == 'all' or not e.get('on') or not os.path.exists(os.path.join(M, 'on', k + '.webp')) or k in q.refit.split(','))]; all_on(k, idx); print('다시 담음', len(k))
