@@ -318,6 +318,20 @@ body.admin #dock{display:block}
 body.admin #help.open{display:block}
 #help p+p{margin-top:8px}
 #paper{display:none}
+.lks{display:flex;flex-wrap:wrap;gap:4px 26px}
+#prt .tip{margin:16px 0 0}
+#prt{position:fixed;inset:0;z-index:100000;overflow:auto;background:var(--table);overscroll-behavior:contain}
+#prt .in{max-width:760px;margin:0 auto;padding:34px 20px 60px}
+body:has(#prt:not([hidden])) #chCorner{display:none!important}
+#prt .ptop{display:flex;align-items:baseline;justify-content:space-between;gap:16px}
+#prt h1{font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400;font-size:38px;line-height:1.2;outline:0}
+#prt .lead{margin:4px 0 22px;font-size:18px;color:var(--sub)}
+#prt h2{font-size:19px;font-weight:700;margin:26px 0 10px}
+#prt .bigbtn{width:100%;margin-top:22px}#prt .bigbtn:disabled{background:#8d9a94}
+#prt .pf{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px}
+#prt .pf button{display:flex;flex-direction:column;align-items:center;gap:6px;background:#fff;border:2px solid transparent;border-radius:6px;padding:10px 6px 9px;font-size:16px;font-weight:700;line-height:1.25;word-break:keep-all;opacity:.62}
+#prt .pf img{width:100%;height:84px;object-fit:contain}
+#prt .pf button[aria-pressed=true]{border-color:var(--math);box-shadow:inset 0 -5px var(--math);opacity:1}
 
 /* ── 세로 화면·휴대폰 ── */
 @media (max-width:640px),(max-aspect-ratio:1/1){
@@ -415,6 +429,14 @@ body.admin #help.open{display:block}
   #paper .cd{border:.3mm dashed #777;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:1.5mm 1.5mm 1mm}
   #paper .cd img{flex:1 1 0;min-height:0;max-width:100%;object-fit:contain}
   #paper .cd b{font-size:5.4mm;line-height:7mm;white-space:nowrap}
+  #paper .on{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1mm}
+  #paper .on.o img{border-radius:50%}
+  #paper .on img{flex:0 1 auto;min-height:0;max-width:100%;object-fit:contain}#paper .on b{flex:none;font-weight:700;line-height:1.15;white-space:nowrap}
+  #paper .col{display:grid;gap:6mm;height:176mm;margin-top:3mm}
+  #paper .fo{min-width:0;min-height:0;display:flex;flex-direction:column;align-items:center}
+  #paper .fo .ln{flex:1 1 0;min-height:0;width:100%;object-fit:contain}
+  #paper .fo div{flex:none;display:flex;align-items:center;justify-content:center;gap:5mm;margin-top:2mm}
+  #paper .fo div img{object-fit:contain}#paper .fo div b{font-weight:700;color:#c4c9c6;white-space:nowrap;line-height:1.15}
   #paper .cd.tx b{margin:auto;font-size:7mm;white-space:normal;word-break:keep-all;text-align:center}
 }
 </style>
@@ -472,7 +494,7 @@ body.admin #help.open{display:block}
     <button class="opt" data-v="0">아무거나 먼저<span>담고 싶은 음식부터 담습니다. 틀릴 일이 없습니다. 수준 3은 이름을 쓰거나 말합니다.</span></button>
     <button class="opt" data-v="1">이름 듣고 찾기<span>수준 1은 오늘 음식만 나옵니다. 수준 2는 다른 음식이 한두 가지 섞입니다. 수준 3은 여러 음식 가운데 하나만 오늘 음식입니다.</span></button></div></details>
   <div class="goWrap"><button class="bigbtn" id="setGo">시작하기</button></div>
-  <button class="lk" id="plain">급식 보기로 돌아가기</button>
+  <div class="lks"><button class="lk" id="toPrint">학습지 출력</button><button class="lk" id="plain">급식 보기로 돌아가기</button></div>
   <p class="by">함께 만든 사람: 한국경진학교 <span>박혜향, 조영동, 심승현</span></p>
 </section>
 
@@ -481,11 +503,25 @@ body.admin #help.open{display:block}
 <div id="dock">
   <button class="main" data-a="resume">이어서</button><span class="lvs">수준<button data-lv="1">1 누르기</button><button data-lv="2">2 끌기</button><button data-lv="3">3 쓰거나 말하기</button></span><button data-a="day">요일</button><button data-a="fill">식판 채우기</button><button data-a="care" id="dockCare">조심할 음식</button><button data-a="talk">말하기</button><button data-a="home">급식 보기</button><button data-a="print">출력</button><button data-a="setup">설정</button><button data-a="help">도움말</button>
 </div>
+<section id="prt" role="dialog" aria-modal="true" aria-labelledby="prtH" hidden><div class="in">
+  <div class="ptop"><h1 id="prtH" tabindex="-1">학습지 출력</h1><button class="lk" id="prtX">닫기</button></div>
+  <p class="lead" id="prtDay"></p>
+  <div class="opts" data-p="what">
+    <button class="opt" data-v="cut">오려 붙이기<span>음식 카드를 오려서 빈 식판에 붙입니다. 두 장입니다.</span></button>
+    <button class="opt" data-v="tray">식판 색칠하기<span>음식이 담긴 식판을 색칠합니다. 한 장입니다.</span></button>
+    <button class="opt" data-v="food">음식 색칠하기<span>고른 음식을 크게 색칠하고 이름을 따라 씁니다.</span></button></div>
+  <div id="pCard"><h2>카드 그림</h2><div class="opts" data-p="card">
+    <button class="opt" data-v="photo">색 그림</button><button class="opt" data-v="line">색칠 도안<span>색칠한 다음 오려 붙입니다.</span></button></div></div>
+  <div id="pFood"><h2>색칠할 음식</h2><div class="pf" id="pPick"></div>
+    <h2>한 장에</h2><div class="opts" data-p="per"><button class="opt" data-v="1">하나</button><button class="opt" data-v="2">둘</button><button class="opt" data-v="4">넷</button></div></div>
+  <p class="tip" id="prtNo" role="status"></p>
+  <button class="bigbtn" id="prtGo">출력하기</button>
+</div></section>
 <div id="help">
   <p><b>이어서</b> — 멈춘 곳부터 계속합니다.</p>
   <p><b>수준</b> — 다음 학생에게 맞는 것을 고르고 ‘이어서’를 누르면, 하던 곳에서 그 수준으로 이어집니다. 이미 담은 음식은 그대로 있습니다.</p>
   <p><b>요일 · 식판 채우기 · 말하기</b> — 그 활동을 처음부터 합니다.</p>
-  <p><b>출력</b> — 오늘 식판과 오려 붙일 음식 카드가 두 장 나옵니다. 식판 칸의 흐린 글자 위에 카드를 붙이거나 글자를 따라 씁니다.</p>
+  <p><b>출력</b> — 오려 붙이기, 식판 색칠하기, 음식 색칠하기 가운데 골라 종이로 뽑습니다. 흐린 글자는 따라 쓰거나 그 위에 카드를 붙입니다. 손힘이 약한 학생은 음식 하나를 한 장에 크게 뽑아 주세요.</p>
   <p><b>조심할 음식</b> — 설정에서 알레르기를 적어 둔 학생이 있고, 그 재료가 든 음식이 나오는 날에만 말하기 앞에 나옵니다. 무엇이 들었는지는 보아서 알 수 없으니 앱이 먼저 알려 줍니다. 학생이 표시를 붙인 뒤 “저는 새우를 못 먹어요. 빼 주세요.”처럼 직접 말해 보게 해 주세요.</p>
   <p>8초가 지나면 한 번 더 말하고, 16초가 지나면 할 곳에 테두리가 생깁니다. 다른 것을 누르거나 다른 데 놓으면 아무 일도 일어나지 않습니다.</p>
   <p><b>이름 듣고 찾기</b> — 이름은 한 번만 말합니다. 큰 글씨로 적힌 이름을 누르면 다시 들려줍니다. 기다리면 짧은 설명으로 귀띔하고, 그다음에는 자리를 알려 줍니다.</p>
@@ -1695,7 +1731,7 @@ const Meal = (() => {
   function resume() { setAdmin(false); if (!S.step) return; stop(); S.step(); }
   $('#dock').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return; if (b.dataset.lv) { opt.lv = b.dataset.lv; saveOpt(); levels(); return; }                 /* 수준은 고르기만 하고, 이어서를 누르면 하던 곳에서 그 수준으로 */
-    const a = b.dataset.a; if (a === 'resume') resume(); else if (a === 'help') { $('#help').style.setProperty('--ht', $('#dock').getBoundingClientRect().bottom + 8 + 'px'); $('#help').classList.toggle('open'); } else if (a === 'print') paper(); else if (a === 'home') { setAdmin(false); home(); }
+    const a = b.dataset.a; if (a === 'resume') resume(); else if (a === 'help') { $('#help').style.setProperty('--ht', $('#dock').getBoundingClientRect().bottom + 8 + 'px'); $('#help').classList.toggle('open'); } else if (a === 'print') askPrint(); else if (a === 'home') { setAdmin(false); home(); }
     else if (a === 'setup') { setAdmin(false); leave(); openSet(); } else if (on(day, kind)) { setAdmin(false); begin(a); }
   });
   AdminButton.hold({ isOpen: () => S.admin, canOpen: () => document.body.classList.contains('learn') && !document.body.classList.contains('setup'), open: () => setAdmin(true), close: () => resume() });
@@ -1727,19 +1763,63 @@ const Meal = (() => {
   });
   $('#learn').onclick = () => { roster.refresh(); openSet(); }; $('#setGo').onclick = () => begin(); $('#plain').onclick = () => { view = 'day'; draw(); scrollTo(0, 0); };
 
-  /* ── 출력: 첫 장 식판(선 그림 + 흐린 이름), 둘째 장 오릴 카드(칸 크기 그대로) ── */
+  /* ── 출력: 오려 붙이기(빈 식판 + 칸 크기 그대로인 카드) · 식판 색칠하기 · 음식 색칠하기 ──
+     색칠 도안은 선생님이 쓰기로 고른 것(line/list.json의 ok)만. 주소에 ?draft를 붙이면 아직 안 고른 것도 미리 봄 */
+  const PR = Object.assign({ what: 'cut', card: 'photo', per: '1' }, store.get('webapp.meal.print')), DRAFT = /[?&]draft\b/.test(location.search);
+  let LINE = null, lineBad = false, prFoods = [], prOff = new Set(), prBack = null;
+  const lineOf = d => { const e = d && d.pic && LINE && LINE[d.pic]; return e && e.try && (e.state === 'ok' || DRAFT && e.state === 'new') ? `${MEAL}line/${d.pic}.webp?v=${e.try}` : ''; };
+  async function askPrint() {
+    const me = on(day, kind); if (!me) return; const seen = new Set(); prFoods = foods(me).filter(d => { const k = word(d); if (seen.has(k)) return false; seen.add(k); return true; }); prOff = new Set(); prBack = document.activeElement;
+    $('#prtDay').textContent = `${md(day)} ${wd(day)}요일 ${KIND[kind]}`; $('#prt').hidden = false; $('#prt').scrollTop = 0; drawPrint(); $('#prtH').focus();
+    if (!LINE) { lineBad = false; try { LINE = await getJ(MEAL + 'line/list.json', 12000); } catch (e) { lineBad = true; } drawPrint(); }
+  }
+  function shutPrint() { $('#prt').hidden = true; if (prBack && prBack.isConnected) prBack.focus(); }
+  const prPick = () => prFoods.filter(d => lineOf(d) && !prOff.has(word(d)));
+  function drawPrint() {
+    document.querySelectorAll('#prt [data-p] .opt').forEach(b => { const v = PR[b.parentNode.dataset.p] === b.dataset.v; b.classList.toggle('on', v); b.setAttribute('aria-pressed', v); });
+    $('#pCard').hidden = PR.what !== 'cut'; $('#pFood').hidden = PR.what !== 'food';
+    const W = $('#pPick'), have = prFoods.filter(lineOf), none = prFoods.filter(d => !lineOf(d)).map(word), color = PR.what !== 'cut' || PR.card === 'line'; W.textContent = '';
+    have.forEach(d => { const b = el('button'), i = new Image(), k = word(d); i.src = lineOf(d); i.alt = ''; b.append(i, k); b.setAttribute('aria-pressed', !prOff.has(k)); b.onclick = () => { prOff.has(k) ? prOff.delete(k) : prOff.add(k); b.setAttribute('aria-pressed', !prOff.has(k)); goPrint(); }; W.append(b); });
+    $('#prtNo').textContent = !color ? '' : lineBad ? '색칠 도안을 불러오지 못했습니다. 인터넷을 확인하고 다시 열어 주세요.' : !LINE ? '색칠 도안을 불러오는 중입니다.' : !have.length ? '이날 음식에는 아직 색칠 도안이 없습니다. 오려 붙이기의 색 그림은 바로 쓸 수 있습니다.' : none.length ? `아직 색칠 도안이 없는 음식: ${none.join(', ')}. ${PR.what === 'tray' ? '식판에는 흐린 이름만 나옵니다.' : PR.what === 'cut' ? '이 카드는 색 그림으로 나옵니다.' : ''}` : '';
+    goPrint();
+  }
+  function goPrint() { const n = prPick().length; $('#prtGo').disabled = PR.what === 'food' ? !n : (PR.what === 'tray' || PR.card === 'line') && !prFoods.some(lineOf); $('#prtGo').textContent = PR.what === 'food' && n ? `${Math.ceil(n / PR.per)}장 출력하기` : '출력하기'; }
+  $('#prt').addEventListener('click', e => { const b = e.target.closest('.opt'); if (!b) return; PR[b.parentNode.dataset.p] = b.dataset.v; store.set('webapp.meal.print', PR); drawPrint(); });
+  $('#prtX').onclick = shutPrint; $('#prt').addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); shutPrint(); } });
+  $('#toPrint').onclick = askPrint; $('#prtGo').onclick = () => paper();
+
   function paper() {
-    const me = on(day, kind); if (!me) return; const L = foods(me), P = Meal.plan(L), K = 200 / 920, pg = $('#paper'); pg.textContent = '';
+    const me = on(day, kind); if (!me) return; const L = foods(me), P = Meal.plan(L), K = 200 / 920, pg = $('#paper'), waits = []; pg.textContent = '';
     const head = r => { const h = el('h3', '', `${md(day)} ${wd(day)}요일 ${KIND[kind]}`); h.append(el('span', '', r)); return h; };
+    const pic = (src, c) => { const i = new Image(); i.alt = ''; if (c) i.className = c; i.src = src; waits.push(i.decode().catch(() => i.remove())); return i; };
     const n = P.extra.length, cols = n > 3 ? 2 : 1, rows = Math.ceil(n / cols), ew = cols === 2 ? 34 : 56, eh = Math.min(47, 150 / Math.max(rows, 1) - 4), ex = i => 206 + ew / 2 + (i % cols) * (ew + 3), ey = i => 75 + ((i / cols | 0) - (rows - 1) / 2) * (eh + 4);
     const spots = [[P.rice, 274 * K, 464 * K, 448 * K, 352 * K, 'r'], [P.soup, 694 * K, 464 * K, 352 * K, 352 * K, 'c'], ...[180, 460, 740].map((x, i) => [P.side[i], x * K, 159 * K, 260 * K, 218 * K, 'r']), ...P.extra.map((d, i) => [d, ex(i), ey(i), ew, eh, 'r'])];
-    const a = el('div', 'pg'), b = el('div', 'pg'); a.append(head('이름'));
-    let v = `<svg width="277mm" height="152mm" viewBox="0 0 277 152" fill="none" stroke="#9aa5a0" stroke-width=".5"><rect x=".4" y=".4" width="199.2" height="149.2" rx="12"/>`;
-    spots.forEach(([, x, y, w, h, k]) => v += k === 'c' ? `<circle cx="${x}" cy="${y}" r="${w / 2}"/>` : `<rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="5"/>`); a.insertAdjacentHTML('beforeend', v + '</svg>');
-    spots.forEach(([d, x, y, w]) => { if (!d) return; const t = word(d), c = el('div', 'cell', t); c.style.cssText = `left:${x}mm;top:${y + 14}mm;width:${w - 4}mm;font-size:${Math.min(11, (w - 6) / t.length)}mm`; a.append(c); });
-    const cs = el('div', 'cards'), waits = [];
-    spots.forEach(([d, , , w, h, k]) => { if (!d) return; const c = el('div', 'cd' + (d.pic ? '' : ' tx')); if (k === 'c') w = h = 53; c.style.cssText = `width:${w}mm;height:${h}mm`; if (d.pic) { const i = new Image(); i.src = shot(d); waits.push(i.decode().catch(() => {})); c.append(i); } const nm = el('b', '', word(d)); if (word(d).length * 5.4 > w - 3) nm.style.fontSize = (w - 3) / word(d).length + 'mm'; c.append(nm); cs.append(c); });
-    b.append(cs); pg.append(a, b); PrintFit.page('landscape', 10); Promise.all(waits).then(() => window.print());
+    /* 식판 한 장: 칸마다 흐린 이름, 색칠하기면 도안 + 이름 */
+    const tray = color => {
+      const a = el('div', 'pg'); a.append(head('이름'));
+      let v = `<svg width="277mm" height="152mm" viewBox="0 0 277 152" fill="none" stroke="#9aa5a0" stroke-width=".5"><rect x=".4" y=".4" width="199.2" height="149.2" rx="12"/>`;
+      spots.forEach(([, x, y, w, h, k]) => v += k === 'c' ? `<circle cx="${x}" cy="${y}" r="${w / 2}"/>` : `<rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="5"/>`); a.insertAdjacentHTML('beforeend', v + '</svg>');
+      spots.forEach(([d, x, y, w, h, k]) => {
+        if (!d) return; const t = word(d), s = color && lineOf(d);
+        if (!s) { const c = el('div', 'cell', t); c.style.cssText = `left:${x}mm;top:${y + 14}mm;width:${w - 4}mm;font-size:${Math.min(11, (w - 6) / t.length)}mm`; a.append(c); return; }
+        const c = el('div', 'on' + (k === 'c' ? ' o' : '')), cw = k === 'c' ? w * .86 : w - 5, ch = k === 'c' ? h - 5 : h - 4, b = el('b', '', t), f = Math.min(5.4, (k === 'c' ? w * .56 : w - 4) / t.length); b.style.fontSize = f + 'mm';
+        const i = pic(s); i.style.maxHeight = ch - f * 1.15 - 1 + 'mm'; c.style.cssText = `left:${x}mm;top:${y + 14}mm;width:${cw}mm;height:${ch}mm`; c.append(i, b); a.append(c);
+      }); return a;
+    };
+    if (PR.what === 'tray') pg.append(tray(true));
+    else if (PR.what === 'food') {
+      const per = +PR.per, D = prPick(), H = { 1: 20, 2: 15, 4: 9.5 }[per], cw = per === 1 ? 277 : 135;
+      for (let q = 0; q < D.length; q += per) {
+        const a = el('div', 'pg'), g = el('div', 'col'); a.append(head('이름')); g.style.gridTemplate = `repeat(${per === 4 ? 2 : 1},minmax(0,1fr))/repeat(${per === 1 ? 1 : 2},minmax(0,1fr))`;
+        D.slice(q, q + per).forEach(d => { const c = el('div', 'fo'), t = word(d), r = el('div'), b = el('b', '', t), s = pic(shot(d)), z = H * 1.35; s.style.cssText = `width:${z * 1.25}mm;height:${z}mm`; b.style.fontSize = Math.min(H, (cw - z * 1.25 - 10) / t.length) + 'mm'; r.append(s, b); c.append(pic(lineOf(d), 'ln'), r); g.append(c); });
+        a.append(g); pg.append(a);
+      }
+    } else {
+      const b = el('div', 'pg'), cs = el('div', 'cards');
+      spots.forEach(([d, , , w, h, k]) => { if (!d) return; const c = el('div', 'cd' + (d.pic ? '' : ' tx')); if (k === 'c') w = h = 53; c.style.cssText = `width:${w}mm;height:${h}mm`; if (d.pic) c.append(pic(PR.card === 'line' && lineOf(d) || shot(d))); const nm = el('b', '', word(d)); if (word(d).length * 5.4 > w - 3) nm.style.fontSize = (w - 3) / word(d).length + 'mm'; c.append(nm); cs.append(c); });
+      b.append(cs); pg.append(tray(), b);
+    }
+    PrintFit.page('landscape', 10); $('#prtGo').disabled = true; Promise.all(waits).then(() => { goPrint(); window.print(); });
   }
 
   /* ── 시작 ── */

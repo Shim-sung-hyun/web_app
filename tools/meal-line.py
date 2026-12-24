@@ -145,7 +145,7 @@ def main():
             return 0
         except Exception as x:
             e.setdefault('state', 'redo'); e['fail'] = e.get('fail', 0) + 1; print('실패', k, str(x)[:200]); return 0
-        im.save(os.path.join(D, k + '.webp'), quality=82, method=6)
+        im.point(lambda v: 255 if v > 232 else 0 if v < 24 else v // 16 * 17).convert('RGB').save(os.path.join(D, k + '.webp'), lossless=True, method=6)   # 바탕을 새하얗게(출력할 때 옅은 네모가 안 보이게), 파일도 더 작음
         e.update(state='new', ink=ink); e['try'] = e.get('try', 0) + 1; e.pop('fail', None)
         print('그림', k, X[k]['name'], ink); return 1
     with ThreadPoolExecutor(3) as ex: n = sum(ex.map(run, todo[:a.max]))
