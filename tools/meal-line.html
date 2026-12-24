@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>색칠 도안 고르기</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#f4f3ee;color:#22282a;font:16px/1.6 "Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all}
+  main{max-width:1180px;margin:0 auto;padding:28px 20px 120px}
+  h1{font-size:24px;margin:0 0 4px}
+  p{margin:0 0 14px;color:#4d5658}
+  .show{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0 0 18px}
+  .show button{border:0;background:none;font:inherit;padding:6px 0;color:#4d5658;border-bottom:3px solid transparent;cursor:pointer}
+  .show button[aria-pressed=true]{color:#22282a;font-weight:700;border-color:#22282a}
+  #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+  .c{display:block;width:100%;text-align:left;border:2px solid #d9d6cc;border-radius:6px;background:#fff;padding:10px;font:inherit;color:inherit;cursor:pointer}
+  .c .l{display:block;width:100%;height:180px;object-fit:contain}
+  .c .b{display:flex;align-items:center;gap:8px;margin-top:8px}
+  .c .b img{width:46px;height:40px;object-fit:contain}
+  .c b{flex:1;font-size:16px;line-height:1.3}
+  .c i{font-style:normal;font-size:14px;font-weight:700}
+  .c[data-m=redo]{border-color:#b4530f;background:#fff6ec}.c[data-m=redo] i{color:#a0480b}
+  .c[data-m=no]{border-color:#6b7072;background:#ececea}.c[data-m=no] i{color:#4b5052}
+  .c[data-m=no] .l{opacity:.35}
+  button:focus-visible{outline:3px solid #1f5f8b;outline-offset:2px}
+  footer{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #cfccc2;padding:12px 20px}
+  footer div{max-width:1140px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+  #say{flex:1;min-width:180px}
+  #copy{border:0;border-radius:6px;background:#22404f;color:#fff;font:inherit;font-weight:700;padding:11px 20px;cursor:pointer}
+  #copy:disabled{background:#8d979b;cursor:default}
+  textarea{width:100%;height:90px;font:14px/1.5 monospace}
+</style>
+</head>
+<body>
+<main>
+<h1>색칠 도안 고르기</h1>
+<p>마음에 안 드는 도안만 눌러 주세요. 한 번 누르면 <b>다시 그리기</b>, 두 번 누르면 <b>안 쓰기</b>, 세 번 누르면 처음으로 돌아갑니다.<br>다 보신 뒤 아래 단추로 복사해서 Claude에게 붙여 주시면, 누르지 않은 도안은 모두 쓰는 것으로 알겠습니다.</p>
+<div class="show" id="show"></div>
+<div id="grid"></div>
+</main>
+<footer><div><span id="say" role="status">불러오는 중입니다.</span><button id="copy" disabled>고른 것 복사</button></div></footer>
+<script>
+const M='../media/meal/',KEY='charum.mealLinePick',$=s=>document.querySelector(s);
+let X={},L={},view='new',pick={};
+try{pick=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+const WORD={redo:'다시 그리기',no:'안 쓰기'},TABS=[['new','아직 안 본 것'],['ok','쓰기로 한 것'],['redo','다시 그릴 것'],['no','안 쓰는 것']];
+// 도안이 새로 그려지면(횟수가 바뀌면) 앞서 누른 표시는 잊음
+const mark=k=>{const p=pick[k];return p&&p[1]===L[k].try?p[0]:''};
+const ids=s=>Object.keys(L).filter(k=>X[k]&&L[k].try&&L[k].state===s).sort((a,b)=>X[a].name.localeCompare(X[b].name,'ko'));
+function foot(){
+  const a=ids(view),r=a.filter(k=>mark(k)==='redo').length,n=a.filter(k=>mark(k)==='no').length;
+  const can=view==='new'?a.length>0:r+n>0;
+  $('#say').textContent=!a.length?(view==='new'?'새로 볼 도안이 없습니다. 내일 다시 들러 주세요.':'아직 없습니다.'):`${a.length}가지 · 다시 그리기 ${r} · 안 쓰기 ${n}`;
+  $('#copy').disabled=!can;$('#copy').textContent='고른 것 복사';
+}
+function draw(){
+  $('#show').innerHTML=TABS.map(([s,t])=>`<button data-s="${s}" aria-pressed="${s===view}">${t} ${ids(s).length}</button>`).join('');
+  $('#grid').innerHTML=ids(view).map(k=>`<button class="c" data-k="${k}" data-m="${mark(k)}"><img class="l" loading="lazy" src="${M}line/${k}.webp?${L[k].try}" alt=""><span class="b"><img loading="lazy" src="${M+X[k].file}" alt=""><b>${X[k].name}</b><i>${WORD[mark(k)]||''}</i></span></button>`).join('');
+  foot();
+}
+$('#show').onclick=e=>{const b=e.target.closest('button');if(b){view=b.dataset.s;draw();scrollTo(0,0)}};
+$('#grid').onclick=e=>{const b=e.target.closest('.c');if(!b)return;const k=b.dataset.k,m={'':'redo',redo:'no',no:''}[mark(k)];
+  if(m)pick[k]=[m,L[k].try];else delete pick[k];
+  try{localStorage.setItem(KEY,JSON.stringify(pick))}catch(e){}
+  b.dataset.m=m;b.querySelector('i').textContent=WORD[m]||'';foot()};
+$('#copy').onclick=async()=>{
+  const a=ids(view),g=m=>a.filter(k=>mark(k)===m),o=['색칠 도안을 골랐습니다. 이대로 적어 주세요.'];
+  if(view==='new'&&g('').length)o.push('ok='+g('').join(','));
+  if(g('redo').length)o.push('redo='+g('redo').join(','));
+  if(g('no').length)o.push('no='+g('no').join(','));
+  const t=o.join('\n');
+  try{await navigator.clipboard.writeText(t);$('#copy').textContent='복사했습니다';$('#say').textContent='Claude에게 붙여 넣어 주세요.'}
+  catch(e){$('#say').innerHTML='<textarea readonly></textarea>';const x=$('#say textarea');x.value=t;x.select()}
+};
+Promise.all(['index.json','line/list.json'].map(f=>fetch(M+f+'?'+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()}))).then(([a,b])=>{X=a;L=b;draw()}).catch(()=>{$('#say').textContent='불러오지 못했습니다. 잠시 뒤 새로고침해 주세요.'});
+</script>
+</body>
+</html>

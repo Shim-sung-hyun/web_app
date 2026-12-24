@@ -87,6 +87,7 @@
 - **검토**(2026-12-10 선생님: 마지막 승인만 내가): 기증 사진은 받자마자 비공개 `charum-inbox` `inbox/`로, 휴대폰 사진은 `phone/`으로 → 예약 작업이 매일 Claude 세션을 열어 권리(초상권·개인 정보·저작권) 검토 → 비공개 대기함 `pending/`(걸린 것은 까닭·흐린 사진과 함께) → 그림 당번(charum-inbox Actions)이 만화풍 그림 → 선생님이 회원 메뉴 "사진 나눔 N"(`share-review.php`)에서 사진+그림 / 그림만 / 빼기를 고르고 승인하면 서버가 바로 공개 모음·자료실에 넣음. 공개 저장소엔 선생님이 승인한 사진만. 절차 `media/photos/REVIEW.md`.
 - 제작자용 만들기 화면(001 폴더): `sample-maker`(도형 확인 → photos.json), `art-maker`(끝 그림), `line-maker`(도안). 결과를 Claude에게 주면 모음에 넣음.
 - **그림 당번**(2026-12-07 선생님): 사진 모음에 들어간 사진은 GitHub Actions가 4시간마다 Cloudflare로 만화풍 그림(`cartoon.webp`, 그림체는 서식지 소품·옛 만화풍 동물 — 본보기 `tools/photo-cartoon-style.jpg`)을 저절로 그려 넣음. 사용량이 차면 다음 차례에 이어서. `tools/photo-cartoon.py`. 그린 뒤 자료실 목록(`media/catalog.json`)도 저절로 다시 만듦 — 자료실 그림풍 "그림 당번(사진을 만화풍으로)", 선생님이 대신 그린 것은 "선생님 그림(사진을 만화풍으로)"(2026-12-09).
+- **색칠 당번**(2026-12-24 선생님): 급식 그림(016)을 날마다 남은 Cloudflare 무료 사용량만큼 색칠 도안으로 그림(`tools/meal-line.py`, `media/meal/line/`). 선생님이 `tools/meal-line.html`에서 고른 것만 앱에 씀.
 - 설명서는 기증을 권하는 말로(금지는 끝에 짧게).
 
 ## 5. 목소리·키·서버
