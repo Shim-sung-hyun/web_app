@@ -28,6 +28,7 @@ P = ("Turn the food in image 1 into a black and white coloring book page. "
      "Simplify: large clear areas, fewer and bigger pieces, leave out sesame seeds, chili flakes, chopped garnish, sauce edges and tiny texture. "
      "Realistic shape of the real food, not cute, no face, no plate, no shadow. {more}"
      "Copy only the line drawing style of image 2, not its food.")
+LIKE = "Copy only the line drawing style of image 2, not its food."
 MORE = {'rice': "Draw the rice as one smooth mound that is mostly empty white, with only about twenty big rice grains far apart. Draw the other ingredients big and clear. ",
         'soup': "Keep the round edge as one clean circle. The broth stays empty white. ",
         'drink': "Keep any letters exactly as they are, as outlined letters. ", 'snack': "Keep any letters exactly as they are, as outlined letters. "}
@@ -37,6 +38,10 @@ SIMPLE2 = "Draw fewer, thicker and bigger pieces, each about twice as wide as in
 
 class Limit(Exception):
     pass
+
+
+class Gray(Exception):
+    """선이 아니라 회색 사진처럼 나옴(본보기가 비쳐 나온 것도)."""
 
 
 def J(p, d=None):
@@ -72,6 +77,8 @@ def tidy(im):
     """흐린 얼룩은 하얗게, 선은 까맣게, 둘레는 자름. 돌려주는 것: 그림, 빽빽한 정도(그림 네모에서 선이 차지한 몫)."""
     from PIL import Image
     g = im.convert('L').point(lambda v: 0 if v < 60 else 255 if v > 190 else round((v - 60) * 255 / 130))
+    h = im.convert('L').histogram(); gray = sum(h[70:225]) / sum(h)
+    if gray > .12: raise Gray(f'회색이 많음 {gray:.2f}')
     box = g.point(lambda v: 255 if v < 128 else 0).getbbox()
     if not box: raise RuntimeError('빈 그림')
     c = g.crop(box); h = c.histogram(); ink = sum(h[:128]) / (c.width * c.height)
@@ -88,18 +95,19 @@ def one(acc, tok, k, e):
     i = 3 if k == 'waffle' else 5                                   # 본보기 = 와플(와플 차례엔 브로콜리)
     ref = r.crop((i % 3 * w, i // 3 * h, (i % 3 + 1) * w, (i // 3 + 1) * h)).resize((512, 512), Image.LANCZOS)
     more = MORE.get(e.get('slot'), '')
-    a = tidy(ask(acc, tok, P.format(more=more), [s, ref]))
+    try: a = tidy(ask(acc, tok, P.format(more=more), [s, ref]))
+    except Gray: a = tidy(ask(acc, tok, P.format(more=more).replace(LIKE, ''), [s]))   # 본보기 없이 한 번 더
     if a[1] > DENSE.get(e['slot'], .27):
         try:
             b = tidy(ask(acc, tok, P.format(more=more + SIMPLE.get(e['slot'], SIMPLE2)), [s.filter(ImageFilter.MedianFilter(9)) if e['slot'] == 'rice' else s, ref]))
             if b[1] < a[1]: a = b
-        except Limit: pass
+        except (Limit, Gray): pass
     return a
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--max', type=int, default=80); ap.add_argument('--ids', default='')
+    ap.add_argument('--max', type=int, default=200); ap.add_argument('--ids', default='')
     ap.add_argument('--mark', nargs='+'); ap.add_argument('--left', action='store_true')
     a = ap.parse_args()
     X = {k: v for k, v in J(os.path.join(M, 'index.json')).items() if v.get('slot')}; L = J(LOG, {})
