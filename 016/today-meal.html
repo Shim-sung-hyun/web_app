@@ -332,7 +332,6 @@ body.admin #dock{display:block}
 body.admin #help.open{display:block}
 #help p+p{margin-top:8px}
 #paper{display:none}
-.lks{display:flex;flex-wrap:wrap;gap:4px 26px}
 #prt .tip{margin:16px 0 0}
 #prt{position:fixed;inset:0;z-index:100000;overflow:auto;background:var(--table);overscroll-behavior:contain}
 #prt .in{max-width:760px;margin:0 auto;padding:34px 20px 60px}
@@ -342,6 +341,9 @@ body:has(#prt:not([hidden])) #chCorner{display:none!important}
 #prt .lead{margin:4px 0 22px;font-size:18px;color:var(--sub)}
 #prt h2{font-size:19px;font-weight:700;margin:26px 0 10px}
 #prt .bigbtn{width:100%;margin-top:22px}#prt .bigbtn:disabled{background:#8d9a94}
+#prt .pd{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 20px}
+#prt .pd button{background:#fff;border:2px solid transparent;border-radius:6px;padding:8px 13px;font-size:17px;line-height:1.3}
+#prt .pd button[aria-pressed=true]{border-color:var(--math);font-weight:700}
 #prt .pf{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px}
 #prt .pf button{display:flex;flex-direction:column;align-items:center;gap:6px;background:#fff;border:2px solid transparent;border-radius:6px;padding:10px 6px 9px;font-size:16px;font-weight:700;line-height:1.25;word-break:keep-all;opacity:.62}
 #prt .pf img{width:100%;height:84px;object-fit:contain}
@@ -497,7 +499,7 @@ body:has(#prt:not([hidden])) #chCorner{display:none!important}
     <button class="opt" data-v="2">2 끌기<span>손가락으로 끌어다 놓습니다. 가까이에만 놓아도 들어갑니다.</span></button>
     <button class="opt" data-v="3">3 쓰거나 말하기<span>요일과 음식 이름을 칸에 쓰거나 마이크에 말합니다.</span></button></div>
     <p class="tip" id="micTip" hidden></p>
-    <p class="tip">하는 동안에도 오른쪽 아래 둥근 단추를 3초 누르면 학생마다 수준을 바꾸거나, 활동을 다시 하거나, 급식 보기로 나갈 수 있습니다.</p></div>
+    <p class="tip">하는 동안에도 오른쪽 아래 둥근 단추를 3초 누르면 학생마다 수준을 바꾸거나, 활동을 다시 하거나, 학습지를 뽑거나, 급식 보기로 나갈 수 있습니다.</p></div>
   <div class="sec"><h2><i>2</i>오늘 할 것</h2><div class="opts" data-m="acts">
     <button class="opt" data-v="day">요일<span>오늘이 무슨 요일인지 찾습니다.</span></button>
     <button class="opt" data-v="fill">식판 채우기<span>오늘 음식을 식판에 담습니다.</span></button>
@@ -518,7 +520,6 @@ body:has(#prt:not([hidden])) #chCorner{display:none!important}
     <button class="opt" data-v="key">자판으로 치기<span>화면의 자판이나 컴퓨터 자판으로 칩니다.</span></button>
     <button class="opt" data-v="hand">손으로 쓰기<span>손가락이나 펜으로 네모 칸에 씁니다.</span></button></div></details>
   <div class="goWrap"><button class="bigbtn" id="setGo">시작하기</button></div>
-  <div class="lks"><button class="lk" id="toPrint">학습지 출력</button><button class="lk" id="plain">급식 보기로 돌아가기</button></div>
   <p class="by">함께 만든 사람: 한국경진학교 <span>박혜향, 조영동, 심승현</span></p>
 </section>
 
@@ -530,6 +531,7 @@ body:has(#prt:not([hidden])) #chCorner{display:none!important}
 <section id="prt" role="dialog" aria-modal="true" aria-labelledby="prtH" hidden><div class="in">
   <div class="ptop"><h1 id="prtH" tabindex="-1">학습지 출력</h1><button class="lk" id="prtX">닫기</button></div>
   <p class="lead" id="prtDay"></p>
+  <div class="pd" id="pDay" role="group" aria-label="며칠 급식"></div>
   <div class="opts" data-p="what">
     <button class="opt" data-v="cut">오려 붙이기<span>음식 카드를 오려서 빈 식판에 붙입니다. 두 장입니다.</span></button>
     <button class="opt" data-v="tray">식판 색칠하기<span>음식이 담긴 식판을 색칠합니다. 한 장입니다.</span></button>
@@ -544,8 +546,8 @@ body:has(#prt:not([hidden])) #chCorner{display:none!important}
 <div id="help">
   <p><b>이어서</b> — 멈춘 곳부터 계속합니다.</p>
   <p><b>수준</b> — 다음 학생에게 맞는 것을 고르고 ‘이어서’를 누르면, 하던 곳에서 그 수준으로 이어집니다. 이미 담은 음식은 그대로 있습니다.</p>
-  <p><b>요일 · 식판 채우기 · 말하기</b> — 그 활동을 처음부터 합니다.</p>
-  <p><b>출력</b> — 오려 붙이기, 식판 색칠하기, 음식 색칠하기 가운데 골라 종이로 뽑습니다. 흐린 글자는 따라 쓰거나 그 위에 카드를 붙입니다. 손힘이 약한 학생은 음식 하나를 한 장에 크게 뽑아 주세요.</p>
+  <p><b>요일 · 식판 채우기 · 말하기</b> — 그 활동을 처음부터 합니다. 학습은 늘 오늘 날짜와 오늘 급식으로 합니다. 오늘 급식이 없으면 보고 있던 날의 급식으로 합니다.</p>
+  <p><b>출력</b> — 다음 주 급식까지 날을 골라 미리 뽑을 수 있습니다. 오려 붙이기, 식판 색칠하기, 음식 색칠하기 가운데 골라 종이로 뽑습니다. 흐린 글자는 따라 쓰거나 그 위에 카드를 붙입니다. 손힘이 약한 학생은 음식 하나를 한 장에 크게 뽑아 주세요.</p>
   <p><b>조심할 음식</b> — 설정에서 알레르기를 적어 둔 학생이 있고, 그 재료가 든 음식이 나오는 날에만 말하기 앞에 나옵니다. 무엇이 들었는지는 보아서 알 수 없으니 앱이 먼저 알려 줍니다. 학생이 표시를 붙인 뒤 “저는 새우를 못 먹어요. 빼 주세요.”처럼 직접 말해 보게 해 주세요.</p>
   <p>8초가 지나면 한 번 더 말하고, 16초가 지나면 할 곳에 테두리가 생깁니다. 다른 것을 누르거나 다른 데 놓으면 아무 일도 일어나지 않습니다.</p>
   <p><b>이름 듣고 찾기</b> — 이름은 한 번만 말합니다. 큰 글씨로 적힌 이름을 누르면 다시 들려줍니다. 기다리면 짧은 설명으로 귀띔하고, 그다음에는 자리를 알려 줍니다.</p>
@@ -1244,7 +1246,7 @@ const Meal = (() => {
     if (view === 'day') days().forEach(d => { const b = el('button'), cur = d === day; b.append(el('i', '', cur ? when(d) : d === today() ? '오늘' : ''), wd(d) + (cur ? '요일' : ''), el('small', '', cur ? md(d) : dd(d))); b.setAttribute('aria-label', md(d) + ' ' + wd(d) + '요일'); if (cur) b.setAttribute('aria-current', 'true'); b.onclick = () => go(d); n.append(b); });
     else { const L = days(), a = L[0], z = L[L.length - 1], k = Math.round((D(mon) - D(monOf(t))) / 6048e5), w = el('p', 'wt'); if (Math.abs(k) < 2) w.append(el('b', '', ['지난주', '이번 주', '다음 주'][k + 1])); w.append(md(a) + ' ~ ' + (a.slice(4, 6) === z.slice(4, 6) ? +z.slice(6) + '일' : md(z))); n.append(w); }
     n.append(mv('›', '다음 주', 7));
-    $('#school').textContent = school.n; $('#learn').hidden = !on(day, kind); document.querySelectorAll('#mode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === view));
+    $('#school').textContent = school.n; $('#learn').hidden = !on(day, kind) && !kinds(today()).length; document.querySelectorAll('#mode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === view));
   }
   function draw() {
     show('main'); drawTop(); $('#day').hidden = view !== 'day'; $('#wk').hidden = view !== 'week'; $('#foot').hidden = false;
@@ -1521,8 +1523,9 @@ const Meal = (() => {
   }
 
   /* 날과 때를 말로 */
-  const T = () => {
-    const w = when(day), was = day < today(), y = wd(day) + '요일', who = w || md(day), at = w ? w + (w === '어제' ? '는 ' : '은 ') + md(day) : md(day) + '은';
+  const now = () => day;
+  const T = d0 => {                                                           /* d0: 요일 활동은 급식 날이 아니라 늘 오늘 */
+    const day = d0 || now(), w = when(day), was = day < today(), y = wd(day) + '요일', who = w || md(day), at = w ? w + (w === '어제' ? '는 ' : '은 ') + md(day) : md(day) + '은';
     return { y, at, near: !!w, day: `${at} ${y}${was ? '이었어요' : '이에요'}.`, ask: '무슨 요일' + (was ? '이었을까요?' : '일까요?'), meal: `${who} ${KIND[kind]}은 무엇${was ? '이었을까요?' : '일까요?'}`, put: (w === '오늘' ? '오늘의 ' : '') + '음식을 식판에 담아 봐요.',
       yum: who + (w ? '' : '에') + ' 뭐가 맛있' + (was ? '었을까?' : '을까?'), face: k => `${who} 메뉴 중에 ${k ? '싫어하는' : '좋아하는'} 음식은 무엇인가요?` };
   };
@@ -1544,7 +1547,7 @@ const Meal = (() => {
 
   /* ── 요일 ── 그날 앞뒤로 사흘씩 일곱 장이 앞뒤로 섬. 답하면 어제 → 오늘 → 내일이 파도처럼 커지며 지나감 */
   function stepDay() {
-    const t = T(), lv = opt.lv, b = box(); b.textContent = ''; $('#prog').hidden = true;
+    const day = today(), t = T(day), lv = opt.lv, b = box(); b.textContent = ''; $('#prog').hidden = true;
     const s = el('div', 'step sday'), q = el('div', 'ask'), rk = el('div', 'rank'), C = [], line = (...a) => { const p = el('span'); p.append(...a); return p; }, tell = (...a) => q.replaceChildren(...a), hues = ['red', '', '', '', '', '', 'blue'];
     for (let k = -3; k < 4; k++) {
       const d = add(day, k), w = when(d), hue = hues[D(d).getDay()], c = el('button', 'dc ' + (w === '어제' ? 'yst' : w === '내일' ? 'tmr' : !k || w ? 'now' : '')), f = el('div', 'face');
@@ -1806,8 +1809,10 @@ const Meal = (() => {
   let rs = 0; addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(() => { if (S.fit && !$('#act').hidden) S.fit(); }, 120); });
 
   /* ── 학습 설정 ── */
+  /* 학습은 늘 오늘 급식으로(2026-12-24 선생님). 오늘 급식이 없을 때만 보던 날 급식으로 하고, 요일 활동은 그때도 오늘 */
+  function toToday() { const t = today(), k = kinds(t); if (day === t || !k.length) return; day = t; mon = monOf(t); note = ''; kind = k.includes(2) ? 2 : k[0]; }
   function openSet() {
-    show('set'); $('#setDay').textContent = `${when(day) ? when(day) + ' ' : ''}${md(day)} ${wd(day)}요일 ${KIND[kind]}`; $('#micTip').hidden = opt.lv !== '3';
+    toToday(); show('set'); $('#setDay').textContent = `${day === today() ? '' : '오늘은 급식이 없습니다. '}${when(day) ? when(day) + ' ' : ''}${md(day)} ${wd(day)}요일 ${KIND[kind]}`; $('#micTip').hidden = opt.lv !== '3';
     $('#micTip').textContent = Ear.can() ? '말하기는 크롬·엣지·사파리에서 됩니다. 처음 한 번은 마이크를 써도 되는지 물으니 허용해 주세요. 말소리는 글자로 바꾸려고 구글이나 애플로 보내지고, 차름에는 남지 않습니다.' : Ear.has ? '지금은 마이크를 쓸 수 없어 쓰기만 나옵니다. 브라우저 설정에서 이 사이트의 마이크를 허용한 뒤 다시 열어 주세요.' : '이 브라우저에서는 쓰기만 나옵니다. 크롬이나 사파리로 열면 말하기도 됩니다.';
     document.querySelectorAll('#set [data-k] .opt,#set [data-m] .opt').forEach(b => { const g = b.parentNode.dataset, v = g.m ? opt.acts.includes(b.dataset.v) : opt[g.k] === b.dataset.v; b.classList.toggle('on', v); b.setAttribute('aria-pressed', v); }); drawAl(); scrollTo(0, 0);
   }
@@ -1829,16 +1834,23 @@ const Meal = (() => {
     const b = e.target.closest('.opt'); if (!b) return; const g = b.parentNode.dataset, v = b.dataset.v;
     if (g.k) opt[g.k] = v; else { const has = opt.acts.includes(v); if (has && opt.acts.length === 1) return; opt.acts = ['day', 'fill', 'talk'].filter(x => x === v ? !has : opt.acts.includes(x)); } saveOpt(); const y = scrollY; openSet(); scrollTo(0, y);
   });
-  $('#learn').onclick = () => { roster.refresh(); openSet(); }; $('#setGo').onclick = () => begin(); $('#plain').onclick = () => { view = 'day'; draw(); scrollTo(0, 0); };
+  $('#learn').onclick = async () => { const my = turn; try { await week(monOf(today())); } catch (e) {} if (my !== turn) return; view = 'day'; roster.refresh(); openSet(); }; $('#setGo').onclick = () => { toToday(); begin(); };
 
   /* ── 출력: 오려 붙이기(빈 식판 + 칸 크기 그대로인 카드) · 식판 색칠하기 · 음식 색칠하기 ──
      색칠 도안은 선생님이 쓰기로 고른 것(line/list.json의 ok)만. 주소에 ?draft를 붙이면 아직 안 고른 것도 미리 봄 */
   const PR = Object.assign({ what: 'cut', card: 'photo', per: '1' }, store.get('webapp.meal.print')), DRAFT = /[?&]draft\b/.test(location.search);
   let LINE = null, lineBad = false, prFoods = [], prOff = new Set(), prBack = null;
   const lineOf = d => { const e = d && d.pic && LINE && LINE[d.pic]; return e && e.try && (e.state === 'ok' || DRAFT && e.state === 'new') ? `${MEAL}line/${d.pic}.webp?v=${e.try}` : ''; };
+  let prAt = { d: '', k: 2 };
+  function prDay(d, k) {
+    prAt = { d, k }; const seen = new Set(); prFoods = foods(on(d, k)).filter(x => { const w = word(x); if (seen.has(w)) return false; seen.add(w); return true; }); prOff = new Set(); $('#prtDay').textContent = `${md(d)} ${wd(d)}요일 ${KIND[k]}`; drawDays(); drawPrint();
+  }
+  function drawDays() {                                                        /* 수업 앞서 뽑아 둘 수 있게 다음 주까지 */
+    const W = $('#pDay'), m = monOf(today()), L = [...new Set([m, add(m, 7)].flatMap(x => weeks[wkey(x)] || []).map(x => x.d).filter(d => d >= today()).concat(prAt.d))].sort(); W.textContent = ''; W.hidden = L.length < 2;
+    L.forEach(d => { const b = el('button', '', when(d) === '오늘' ? '오늘' : `${dd(d)} ${wd(d)}요일`), k = kinds(d); b.setAttribute('aria-pressed', d === prAt.d); b.onclick = () => prDay(d, k.includes(prAt.k) ? prAt.k : k.includes(2) ? 2 : k[0]); W.append(b); });
+  }
   async function askPrint() {
-    const me = on(day, kind); if (!me) return; const seen = new Set(); prFoods = foods(me).filter(d => { const k = word(d); if (seen.has(k)) return false; seen.add(k); return true; }); prOff = new Set(); prBack = document.activeElement;
-    $('#prtDay').textContent = `${md(day)} ${wd(day)}요일 ${KIND[kind]}`; $('#prt').hidden = false; $('#prt').scrollTop = 0; drawPrint(); $('#prtH').focus();
+    if (!on(day, kind)) return; prBack = document.activeElement; $('#prt').hidden = false; $('#prt').scrollTop = 0; prDay(day, kind); $('#prtH').focus(); week(add(monOf(today()), 7)).then(drawDays, () => {});
     if (!LINE) { lineBad = false; try { LINE = await getJ(MEAL + 'line/list.json', 12000); } catch (e) { lineBad = true; } drawPrint(); }
   }
   function shutPrint() { $('#prt').hidden = true; if (prBack && prBack.isConnected) prBack.focus(); }
@@ -1854,10 +1866,10 @@ const Meal = (() => {
   function goPrint() { const n = prPick().length; $('#prtGo').disabled = PR.what === 'food' ? !n : (PR.what === 'tray' || PR.card === 'line') && !prFoods.some(lineOf); $('#prtGo').textContent = PR.what === 'food' && n ? `${Math.ceil(n / PR.per)}장 출력하기` : '출력하기'; }
   $('#prt').addEventListener('click', e => { const b = e.target.closest('.opt'); if (!b) return; PR[b.parentNode.dataset.p] = b.dataset.v; store.set('webapp.meal.print', PR); drawPrint(); });
   $('#prtX').onclick = shutPrint; $('#prt').addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); shutPrint(); } });
-  $('#toPrint').onclick = askPrint; $('#prtGo').onclick = () => paper();
+  $('#prtGo').onclick = () => paper();
 
   function paper() {
-    const me = on(day, kind); if (!me) return; const L = foods(me), P = Meal.plan(L), K = 200 / 920, pg = $('#paper'), waits = []; pg.textContent = '';
+    const day = prAt.d, kind = prAt.k, me = on(day, kind); if (!me) return; const L = foods(me), P = Meal.plan(L), K = 200 / 920, pg = $('#paper'), waits = []; pg.textContent = '';
     const head = r => { const h = el('h3', '', `${md(day)} ${wd(day)}요일 ${KIND[kind]}`); h.append(el('span', '', r)); return h; };
     const pic = (src, c) => { const i = new Image(); i.alt = ''; if (c) i.className = c; i.src = src; waits.push(i.decode().catch(() => i.remove())); return i; };
     const n = P.extra.length, cols = n > 3 ? 2 : 1, rows = Math.ceil(n / cols), ew = cols === 2 ? 34 : 56, eh = Math.min(47, 150 / Math.max(rows, 1) - 4), ex = i => 206 + ew / 2 + (i % cols) * (ew + 3), ey = i => 75 + ((i / cols | 0) - (rows - 1) / 2) * (eh + 4);
