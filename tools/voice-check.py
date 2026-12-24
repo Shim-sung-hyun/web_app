@@ -9,6 +9,7 @@
 하는 일: 소리를 발음 기호로 옮기는 모델 둘(HF, Apache-2.0)에게 '표준 꼴'과 '규칙 하나를 어긴 꼴' 가운데 어느 쪽이 더 맞는지 묻고,
  둘 다 어긴 꼴이라 하면 [틀림], 하나만 뚜렷하면 [귀로]. 빠진 음절과 글에 없는데 붙은 소리도 봄(잘라 붙인 소리는 둘 다 볼 것). 된소리는 막힌 시간(ms)도 잼 — 예사소리 15~35ms, 된소리 55~80ms.
 모델 하나만 믿지 말 것: 1번은 '물질·물병'처럼 글자가 예사소리인 낱말을 늘 예사소리로 듣는 버릇이 있음.
+말 가운데 ㅎ이 ㅇ처럼 약해지는 것(비스드미·가마니)은 틀림으로 치지 않음(2026-12-24 선생님 — 요즘 말에서 받아들임).
 못 재는 것: 억양, 긴소리, 빠르기, 말투. 마지막은 선생님 귀로(media/voice/listen.html).
 준비: pip install torch transformers soundfile (모델 1.2GB 둘은 처음에 저절로 받음, huggingface.co)"""
 import argparse, hashlib, json, os, re, subprocess, sys
@@ -138,6 +139,7 @@ def check(job):
     for (i, kind, _, at), a, b in zip(W, A[1:], B[1:]):
         a, b = a - A[0], b - B[0]
         if a <= 0 or b <= 1.5: continue
+        if kind == 'ㅎ이 빠짐': continue   # 말 가운데 ㅎ이 ㅇ처럼 약해지는 것은 허용(2026-12-24 선생님)
         ms = None
         if at is not None and at + 1 < len(s) and not s[at].startswith('S'):
             al = al or align(lp, [v[k] for k in s]); ms = closure(x, al[at - 1][0] * .02, (al[at + 1][0] + 1) * .02)
