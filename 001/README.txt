@@ -95,3 +95,4 @@ GitHub 원본:           https://shim-sung-hyun.github.io/web_app/001/shape-find
   다음 할 일
     1. 세모 사진 끝 그림: 원하시면 art-maker.html(결제한 Gemini 키)로 그려 files.art·line에 — CC BY라 고쳐 그려도 되고 출처에 '그림으로 바꿈'을 적음.
     2. 게시판 글(shape-finder_manual.html)을 차름 갤러리 001 글 본문에 다시 붙여 넣기(12-23까지 바뀐 것).
+- 2026-12-24 물체 이름 "열쇠구멍" → "열쇠 구멍"(띄어쓰기, 선생님). media/photos/photos.json 세 곳·voice-lines.json·소리 이름 2개를 함께 바꿈(소리는 그대로).
