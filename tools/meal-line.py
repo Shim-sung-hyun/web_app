@@ -19,7 +19,7 @@ M = os.path.join(ROOT, 'media', 'meal'); D = os.path.join(M, 'line'); LOG = os.p
 MODEL = '@cf/black-forest-labs/flux-2-klein-4b'
 REF = os.path.join(M, 'sheets', 'color-116-20261224.webp')
 TRIES = 3          # 그리기가 거푸 실패하면 그만
-DENSE = .20        # 선이 이보다 빽빽하면 더 단순하게 한 번 더 그려 덜 빽빽한 쪽을 씀
+DENSE = {'rice': .17}  # 다른 것은 .27 — 선이 이보다 빽빽하면 더 단순하게 한 번 더 그려 덜 빽빽한 쪽을 씀
 
 P = ("Turn the food in image 1 into a black and white coloring book page. "
      "Bold black outlines of even thickness on a pure white background. Only lines: no color, no gray, no shading, "
@@ -31,7 +31,8 @@ P = ("Turn the food in image 1 into a black and white coloring book page. "
 MORE = {'rice': "Draw the rice as one smooth mound that is mostly empty white, with only about twenty big rice grains far apart. Draw the other ingredients big and clear. ",
         'soup': "Keep the round edge as one clean circle. The broth stays empty white. ",
         'drink': "Keep any letters exactly as they are, as outlined letters. ", 'snack': "Keep any letters exactly as they are, as outlined letters. "}
-SIMPLE = "Draw it very simply for a small child to color: about ten big shapes in total, wide empty white areas between lines, no texture at all. "
+SIMPLE = {'rice': "Draw it very simply for a small child to color: about ten big shapes in total, wide empty white areas between lines, no texture at all. "}
+SIMPLE2 = "Draw fewer, thicker and bigger pieces, each about twice as wide as in image 1, still covering the whole food evenly from edge to edge with no empty middle. "
 
 
 class Limit(Exception):
@@ -88,9 +89,9 @@ def one(acc, tok, k, e):
     ref = r.crop((i % 3 * w, i // 3 * h, (i % 3 + 1) * w, (i // 3 + 1) * h)).resize((512, 512), Image.LANCZOS)
     more = MORE.get(e.get('slot'), '')
     a = tidy(ask(acc, tok, P.format(more=more), [s, ref]))
-    if a[1] > DENSE:
+    if a[1] > DENSE.get(e['slot'], .27):
         try:
-            b = tidy(ask(acc, tok, P.format(more=more + SIMPLE), [s.filter(ImageFilter.MedianFilter(9)), ref]))
+            b = tidy(ask(acc, tok, P.format(more=more + SIMPLE.get(e['slot'], SIMPLE2)), [s.filter(ImageFilter.MedianFilter(9)) if e['slot'] == 'rice' else s, ref]))
             if b[1] < a[1]: a = b
         except Limit: pass
     return a
