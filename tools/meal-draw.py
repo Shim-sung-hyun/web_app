@@ -16,7 +16,7 @@ Q = ' Match the photo style, lighting and camera angle of image 1, but draw the 
 
 if __name__ == '__main__':
     a = argparse.ArgumentParser(); a.add_argument('--ids', default=''); a.add_argument('--max', type=int, default=4); q = a.parse_args()
-    ps = [p for sh in json.load(open(os.path.join(M, 'next.json'), encoding='utf-8'))['sheets'] for p in sh['pieces'] if p.get('en')]
+    N = json.load(open(os.path.join(M, 'next.json'), encoding='utf-8')); ps = [p for p in [x for sh in N['sheets'] for x in sh['pieces']] + N.get('trial', []) if p.get('en')]
     ids = [x for x in q.ids.split(',') if x]; ps = [p for p in ps if (p['id'] in ids if ids else not os.path.exists(os.path.join(D, p['id'] + '-a.webp')))][:q.max]
     acc, tok = os.environ['CF_ACCOUNT_ID'], os.environ['CF_API_TOKEN']; os.makedirs(D, exist_ok=True)
     for p in ps:
