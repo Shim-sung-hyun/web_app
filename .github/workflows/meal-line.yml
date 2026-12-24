@@ -1,21 +1,27 @@
-# 급식 그림 → 색칠 도안 시험(2026-12-24 선생님) — tools/meal-line.py. 손으로 돌릴 때만 돎
+# 색칠 당번 — 급식 그림을 색칠 도안으로(016, 2026-12-24 선생님). tools/meal-line.py
+# 날마다 한 번, 그날 남은 Cloudflare 무료 사용량만큼. 사용량은 0시(UTC)에 새로 차므로 그 앞(한국 아침 7시 41분)에 돌아 사진 그림 당번이 먼저 쓰게 함
 name: meal-line
 on:
+  schedule:
+    - cron: '41 22 * * *'
   workflow_dispatch:
     inputs:
-      sheet:
-        description: '색칠 도안 묶음 번호(116~125)'
-        required: true
-      names:
-        description: '음식 여섯 가지 영어 이름, | 로 나눔'
-        required: true
+      max:
+        description: '이번에 그릴 음식 수'
+        default: '80'
+      ids:
+        description: '이 음식만(id, 쉼표로. 비우면 차례대로)'
+        default: ''
 permissions:
   contents: write
+concurrency:
+  group: meal-line
+  cancel-in-progress: false
 jobs:
   draw:
-    if: github.actor != 'github-actions[bot]'
+    if: github.repository_owner == 'Shim-sung-hyun'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -27,13 +33,17 @@ jobs:
         env:
           CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
-          SHEET: ${{ inputs.sheet }}
-          NAMES: ${{ inputs.names }}
-        run: python tools/meal-line.py "$SHEET" --out media/meal/line-test --names "$NAMES"
+          MAX: ${{ inputs.max || '80' }}
+          IDS: ${{ inputs.ids }}
+        run: python tools/meal-line.py --max "$MAX" --ids "$IDS"
+      - name: catalog
+        run: python tools/media-index.py
       - name: save
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add media/meal/line-test
-          git commit -m "색칠 도안 시험 - Cloudflare로 그림"
-          git push origin "HEAD:$GITHUB_REF_NAME"
+          git add media/meal/line media/catalog.json
+          git diff --cached --quiet && exit 0
+          git commit -m "색칠 당번 - 급식 그림을 색칠 도안으로"
+          for i in 1 2 3; do git pull --rebase -q origin "$GITHUB_REF_NAME" && git push -q origin "HEAD:$GITHUB_REF_NAME" && exit 0; sleep 5; done
+          exit 1

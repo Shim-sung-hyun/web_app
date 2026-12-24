@@ -1,38 +1,53 @@
 #!/usr/bin/env python3
-"""급식 그림 → 색칠 도안 (016 오늘 뭐먹?, Cloudflare FLUX.2 klein, 2026-12-24 시험)
+"""색칠 당번 — 급식 그림을 색칠 도안으로 (016 오늘 뭐먹?, 2026-12-24 선생님)
 
-색칠 도안 묶음 그림(media/prompts/color-sheets/color-N.jpg, 가로 셋 세로 둘)을 한 칸씩 잘라
-검은 선만 있는 도안으로 바꿔 --out 폴더에 넣는다. 두 가지로 그려 견줌: a = 글만, b = 글 + 그림체 본보기(제미나이로 받은 도안 한 칸).
-  CF_ACCOUNT_ID=... CF_API_TOKEN=... python3 tools/meal-line.py 116 --names "napa kimchi|..." --out 폴더
-열쇠는 GitHub 비밀 칸에만 있어 .github/workflows/meal-line.yml이 돌린다.
+media/meal/food의 음식 그림을 Cloudflare Workers AI(FLUX.2 klein)로 검은 선만 있는 도안으로 바꾼다.
+→ media/meal/line/<id>.webp (흰 바탕 검은 선), 기록 media/meal/line/list.json {id: {state, try, ink, date}}
+  state  new = 선생님이 아직 안 봄 · ok = 써도 됨 · redo = 다시 그리기 · no = 안 씀(다시 안 그림)
+차례는 media/meal/line/order.json(자주 나오는 음식 먼저), 거기 없는 새 음식은 그 뒤.
+.github/workflows/meal-line.yml이 날마다 한 번, 그날 남은 무료 사용량만큼 돌린다(차면 멈추고 다음 날 이어서).
+선생님은 tools/meal-line.html에서 보고 고른 글을 Claude에게 주고, Claude가 --mark로 적는다.
+  CF_ACCOUNT_ID=... CF_API_TOKEN=... python3 tools/meal-line.py [--max 80] [--ids a,b]
+  python3 tools/meal-line.py --mark ok=a,b redo=c no=d
+  python3 tools/meal-line.py --left        몇 가지 남았는지
 """
-import argparse, base64, io, json, os, sys, urllib.request, urllib.error, uuid
+import argparse, base64, io, json, os, sys, time, urllib.request, urllib.error, uuid
 from concurrent.futures import ThreadPoolExecutor
-from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+M = os.path.join(ROOT, 'media', 'meal'); D = os.path.join(M, 'line'); LOG = os.path.join(D, 'list.json')
 MODEL = '@cf/black-forest-labs/flux-2-klein-4b'
-REF = os.path.join(ROOT, 'media', 'meal', 'sheets', 'color-116-20261224.webp')
-P = ("Turn the food in image 1 ({name}) into a black and white coloring book page. "
-     "Clean bold black outlines of even thickness on a pure white background. Only lines: no color, no gray, no shading, "
+REF = os.path.join(M, 'sheets', 'color-116-20261224.webp')
+TRIES = 3          # 그리기가 거푸 실패하면 그만
+DENSE = .20        # 선이 이보다 빽빽하면 더 단순하게 한 번 더 그려 덜 빽빽한 쪽을 씀
+
+P = ("Turn the food in image 1 into a black and white coloring book page. "
+     "Bold black outlines of even thickness on a pure white background. Only lines: no color, no gray, no shading, "
      "no hatching, no solid black areas. Every line is closed so each area can be colored in. "
      "Keep the same food, the same shape, the same arrangement and the same position as image 1. "
-     "Simplify: large clear areas, fewer and bigger pieces, leave out sesame seeds, chili flakes and tiny texture. "
-     "Realistic shape of the real food, not cute, no face, no plate, no text.")
-S = " Copy only the line drawing style of image 2, not its food."
+     "Simplify: large clear areas, fewer and bigger pieces, leave out sesame seeds, chili flakes, chopped garnish, sauce edges and tiny texture. "
+     "Realistic shape of the real food, not cute, no face, no plate, no shadow. {more}"
+     "Copy only the line drawing style of image 2, not its food.")
+MORE = {'rice': "Draw the rice as one smooth mound that is mostly empty white, with only about twenty big rice grains far apart. Draw the other ingredients big and clear. ",
+        'soup': "Keep the round edge as one clean circle. The broth stays empty white. ",
+        'drink': "Keep any letters exactly as they are, as outlined letters. ", 'snack': "Keep any letters exactly as they are, as outlined letters. "}
+SIMPLE = "Draw it very simply for a small child to color: about ten big shapes in total, wide empty white areas between lines, no texture at all. "
 
 
-def cell(path, i):
-    im = Image.open(path).convert('RGB'); w, h = im.width // 3, im.height // 2
-    x, y = i % 3 * w, i // 3 * h
-    return im.crop((x, y, x + w, y + h)).resize((768, 768), Image.LANCZOS)
+class Limit(Exception):
+    pass
+
+
+def J(p, d=None):
+    return json.load(open(p, encoding='utf-8')) if os.path.exists(p) else d
 
 
 def jpg(im):
     b = io.BytesIO(); im.save(b, 'JPEG', quality=92); return b.getvalue()
 
 
-def draw(acc, tok, prompt, ims):
+def ask(acc, tok, prompt, ims):
+    from PIL import Image
     bd = uuid.uuid4().hex; o = io.BytesIO()
     for k, v in {'prompt': prompt, 'width': '1024', 'height': '1024'}.items():
         o.write(f'--{bd}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode())
@@ -45,30 +60,85 @@ def draw(acc, tok, prompt, ims):
     try:
         with urllib.request.urlopen(req, timeout=180) as r: j = json.loads(r.read())
     except urllib.error.HTTPError as e:
-        raise RuntimeError(f'{e.code} ' + e.read().decode('utf-8', 'replace')[:300])
+        t = e.read().decode('utf-8', 'replace')[:300]
+        if e.code == 429 or 'neuron' in t.lower() or 'daily' in t.lower(): raise Limit(t)
+        if e.code in (401, 403): raise Limit(f'열쇠가 맞지 않음({e.code}) {t}')
+        raise RuntimeError(f'{e.code} {t}')
     return Image.open(io.BytesIO(base64.b64decode((j.get('result') or j)['image'])))
+
+
+def tidy(im):
+    """흐린 얼룩은 하얗게, 선은 까맣게, 둘레는 자름. 돌려주는 것: 그림, 빽빽한 정도(그림 네모에서 선이 차지한 몫)."""
+    from PIL import Image
+    g = im.convert('L').point(lambda v: 0 if v < 60 else 255 if v > 190 else round((v - 60) * 255 / 130))
+    box = g.point(lambda v: 255 if v < 128 else 0).getbbox()
+    if not box: raise RuntimeError('빈 그림')
+    c = g.crop(box); h = c.histogram(); ink = sum(h[:128]) / (c.width * c.height)
+    p = 14; o = Image.new('L', (c.width + 2 * p, c.height + 2 * p), 255); o.paste(c, (p, p)); o.thumbnail((800, 800), Image.LANCZOS)
+    return o, round(ink, 3)
+
+
+def one(acc, tok, k, e):
+    from PIL import Image, ImageFilter
+    m = Image.open(os.path.join(M, e['file'])).convert('RGBA')
+    z = min(650 / m.width, 650 / m.height); m = m.resize((round(m.width * z), round(m.height * z)), Image.LANCZOS)
+    s = Image.new('RGB', (768, 768), 'white'); s.paste(m, (384 - m.width // 2, 384 - m.height // 2), m)
+    r = Image.open(REF).convert('RGB'); w, h = r.width // 3, r.height // 2
+    i = 3 if k == 'waffle' else 5                                   # 본보기 = 와플(와플 차례엔 브로콜리)
+    ref = r.crop((i % 3 * w, i // 3 * h, (i % 3 + 1) * w, (i // 3 + 1) * h)).resize((512, 512), Image.LANCZOS)
+    more = MORE.get(e.get('slot'), '')
+    a = tidy(ask(acc, tok, P.format(more=more), [s, ref]))
+    if a[1] > DENSE:
+        try:
+            b = tidy(ask(acc, tok, P.format(more=more + SIMPLE), [s.filter(ImageFilter.MedianFilter(9)), ref]))
+            if b[1] < a[1]: a = b
+        except Limit: pass
+    return a
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('sheet'); ap.add_argument('--names', required=True); ap.add_argument('--out', required=True)
+    ap.add_argument('--max', type=int, default=80); ap.add_argument('--ids', default='')
+    ap.add_argument('--mark', nargs='+'); ap.add_argument('--left', action='store_true')
     a = ap.parse_args()
+    X = {k: v for k, v in J(os.path.join(M, 'index.json')).items() if v.get('slot')}; L = J(LOG, {})
+    save = lambda: open(LOG, 'w', encoding='utf-8').write(json.dumps({k: L[k] for k in sorted(L)}, ensure_ascii=False, indent=0) + '\n')
+    if a.mark:
+        for s in a.mark:
+            st, ids = s.split('=', 1)
+            if st not in ('ok', 'redo', 'no', 'new'): sys.exit('ok·redo·no·new 가운데 하나: ' + s)
+            for k in ids.split(','):
+                if k not in X: sys.exit('없는 음식: ' + k)
+                L.setdefault(k, {}).update(state=st)
+                if st == 'redo': L[k]['fail'] = 0
+        save(); print('적음'); return
+    order = [k for k in J(os.path.join(D, 'order.json'), []) if k in X]; seen = set(order); order += [k for k in X if k not in seen]
+    todo = [k for k in order if L.get(k, {}).get('state', 'redo') == 'redo' and L.get(k, {}).get('fail', 0) < TRIES]
+    todo.sort(key=lambda k: k not in L)                              # 다시 그릴 것 먼저
+    if a.ids: todo = [k for k in a.ids.split(',') if k in X]
+    print(f'남은 음식 {len(todo)}가지 / 모두 {len(X)}가지')
+    if a.left: return
     acc, tok = os.environ.get('CF_ACCOUNT_ID', '').strip(), os.environ.get('CF_API_TOKEN', '').strip()
-    if not acc or not tok: sys.exit('CF_ACCOUNT_ID·CF_API_TOKEN이 없음')
-    os.makedirs(a.out, exist_ok=True)
-    src = os.path.join(ROOT, 'media', 'prompts', 'color-sheets', f'color-{a.sheet}.jpg')
+    if not acc or not tok: print('CF_ACCOUNT_ID·CF_API_TOKEN이 없음 — 쉬어 감'); return
+    stop = []
 
-    def one(t):
-        i, name, k = t
-        ims = [cell(src, i)] + ([cell(REF, 3 if i == 5 else 5)] if k == 'b' else [])   # 본보기 = 와플(와플 차례엔 브로콜리)
+    def run(k):
+        if stop: return 0
+        e = L.setdefault(k, {}); e['date'] = time.strftime('%Y-%m-%d')
         try:
-            draw(acc, tok, P.format(name=name) + (S if k == 'b' else ''), ims).convert('L').save(os.path.join(a.out, f'{a.sheet}-{i + 1}{k}.webp'), quality=92)
-            print('그림', i + 1, k, name); return 1
-        except Exception as e:
-            print('실패', i + 1, k, name, e); return 0
-    with ThreadPoolExecutor(3) as ex:
-        n = sum(ex.map(one, [(i, x.strip(), k) for i, x in enumerate(a.names.split('|')) for k in 'ab']))
-    if not n: sys.exit('한 장도 못 그림')
+            im, ink = one(acc, tok, k, X[k])
+        except Limit as x:
+            if not stop: print('오늘은 여기까지(사용량이 다 찼거나 열쇠 문제):', x)
+            stop.append(1)
+            if 'state' not in e: L.pop(k, None)
+            return 0
+        except Exception as x:
+            e.setdefault('state', 'redo'); e['fail'] = e.get('fail', 0) + 1; print('실패', k, str(x)[:200]); return 0
+        im.save(os.path.join(D, k + '.webp'), quality=82, method=6)
+        e.update(state='new', ink=ink); e['try'] = e.get('try', 0) + 1; e.pop('fail', None)
+        print('그림', k, X[k]['name'], ink); return 1
+    with ThreadPoolExecutor(3) as ex: n = sum(ex.map(run, todo[:a.max]))
+    save(); print(f'{n}가지 그림')
 
 
 main()
