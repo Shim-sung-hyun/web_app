@@ -219,7 +219,7 @@ def main():
                 from voice_splice import Splicer   # 발음 기호 모델을 씀: pip install torch transformers (처음에 모델을 받음)
                 E = to_f32(os.path.join(OUT, f'{o.app}-feed-ends.mp3')); s2, e2 = segments(E, 3)[2]; splicer = Splicer(OUT, o.app, E[s2:e2])
             for k in ent['splice']:
-                y, note = splicer.make(x, q, k)
+                y, note = splicer.make(x, ent['keys'][0], k)   # 받을 글이 '달기 모이를…'처럼 읽는 법이어도 앱 말로 이음
                 if y is None: doubt.append((card, k, '이어 만들지 못함(안 넣음): ' + note))
                 else: put(y, k); joined.append(y)
     if not o.dry:
