@@ -86,7 +86,7 @@ def tidy(im):
     return o, round(ink, 3)
 
 
-def one(acc, tok, k, e):
+def one(acc, tok, k, e, again=False):
     from PIL import Image, ImageFilter
     m = Image.open(os.path.join(M, e['file'])).convert('RGBA')
     z = min(650 / m.width, 650 / m.height); m = m.resize((round(m.width * z), round(m.height * z)), Image.LANCZOS)
@@ -94,12 +94,14 @@ def one(acc, tok, k, e):
     r = Image.open(REF).convert('RGB'); w, h = r.width // 3, r.height // 2
     i = 3 if k == 'waffle' else 5                                   # 본보기 = 와플(와플 차례엔 브로콜리)
     ref = r.crop((i % 3 * w, i // 3 * h, (i % 3 + 1) * w, (i // 3 + 1) * h)).resize((512, 512), Image.LANCZOS)
-    more = MORE.get(e.get('slot'), '')
-    try: a = tidy(ask(acc, tok, P.format(more=more), [s, ref]))
+    slot = e['slot'] if e['slot'] != 'rice' or e['name'].endswith('밥') else 'side'      # 밥 자리에 놓는 국수·덮밥 아닌 것에는 밥알 말을 쓰지 않음
+    more = MORE.get(slot, ''); ims = lambda x: [x] if again else [x, ref]                # 다시 그릴 때는 본보기를 뺌(본보기 와플이 섞여 나오기도 해서)
+    Q = P.replace(LIKE, '') if again else P
+    try: a = tidy(ask(acc, tok, Q.format(more=more), ims(s)))
     except Gray: a = tidy(ask(acc, tok, P.format(more=more).replace(LIKE, ''), [s]))   # 본보기 없이 한 번 더
-    if a[1] > DENSE.get(e['slot'], .27):
+    if a[1] > DENSE.get(slot, .27):
         try:
-            b = tidy(ask(acc, tok, P.format(more=more + SIMPLE.get(e['slot'], SIMPLE2)), [s.filter(ImageFilter.MedianFilter(9)) if e['slot'] == 'rice' else s, ref]))
+            b = tidy(ask(acc, tok, Q.format(more=more + SIMPLE.get(slot, SIMPLE2)), ims(s.filter(ImageFilter.MedianFilter(9)) if slot == 'rice' else s)))
             if b[1] < a[1]: a = b
         except (Limit, Gray): pass
     return a
@@ -135,7 +137,7 @@ def main():
         if stop: return 0
         e = L.setdefault(k, {}); e['date'] = time.strftime('%Y-%m-%d')
         try:
-            im, ink = one(acc, tok, k, X[k])
+            im, ink = one(acc, tok, k, X[k], bool(e.get('try')))
         except Limit as x:
             if not stop: print('오늘은 여기까지(사용량이 다 찼거나 열쇠 문제):', x)
             stop.append(1)
