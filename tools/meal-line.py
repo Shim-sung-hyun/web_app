@@ -9,6 +9,7 @@ media/meal/food의 음식 그림을 Cloudflare Workers AI(FLUX.2 klein)로 검�
 선생님은 tools/meal-line.html에서 보고 고른 글을 Claude에게 주고, Claude가 --mark로 적는다.
   CF_ACCOUNT_ID=... CF_API_TOKEN=... python3 tools/meal-line.py [--max 80] [--ids a,b]
   python3 tools/meal-line.py --mark ok=a,b redo=c no=d
+  python3 tools/meal-line.py --unframe egg-fry:1,dakbokkeum   식판 칸 모양 바깥 테두리를 지움(:몇 겹, opencv·scipy 필요, 꼭 눈으로 확인)
   python3 tools/meal-line.py --left        몇 가지 남았는지
 """
 import argparse, base64, io, json, os, sys, time, urllib.request, urllib.error, uuid
@@ -29,7 +30,8 @@ P = ("Turn the food in image 1 into a black and white coloring book page. "
      "Realistic shape of the real food, not cute, no face, no plate, no shadow. {more}"
      "Copy only the line drawing style of image 2, not its food.")
 LIKE = "Copy only the line drawing style of image 2, not its food."
-MORE = {'rice': "Draw the rice as one smooth mound that is mostly empty white, with only about twenty big rice grains far apart. Draw the other ingredients big and clear. ",
+MORE = {'side': "The food was photographed as a pile with a rounded square edge of sauce or juice under it. That square edge is NOT food: never draw a frame, a border, a tray or any line around the whole pile. Draw only the separate pieces of food lying on empty white paper, so the outside edge of the drawing is just the edges of the outermost pieces. ",
+        'rice': "Draw the rice as one smooth mound that is mostly empty white, with only about twenty big rice grains far apart. Draw the other ingredients big and clear. ",
         'soup': "Keep the round edge as one clean circle. The broth stays empty white. ",
         'drink': "Keep any letters exactly as they are, as outlined letters. ", 'snack': "Keep any letters exactly as they are, as outlined letters. "}
 SIMPLE = {'rice': "Draw it very simply for a small child to color: about ten big shapes in total, wide empty white areas between lines, no texture at all. "}
@@ -86,6 +88,11 @@ def tidy(im):
     return o, round(ink, 3)
 
 
+def put(im, f):
+    # 바탕을 새하얗게(출력할 때 옅은 네모가 안 보이게), 파일도 더 작음
+    im.point(lambda v: 255 if v > 232 else 0 if v < 24 else v // 16 * 17).convert('RGB').save(f, 'WEBP', lossless=True, method=6)
+
+
 def one(acc, tok, k, e, again=False):
     from PIL import Image, ImageFilter
     m = Image.open(os.path.join(M, e['file'])).convert('RGBA')
@@ -107,10 +114,31 @@ def one(acc, tok, k, e, again=False):
     return a
 
 
+def unframe(g, sol=.8):
+    """바깥 테두리에 닿은 빈 바닥(오목한 틈 = 양념·접시)을 바깥으로 터서 테두리 선을 한 겹 지움. 케이크·피자처럼 테두리가 음식 모양인 것에는 쓰지 않음"""
+    import cv2, numpy as np
+    from scipy import ndimage as nd
+    T = 11; g = cv2.copyMakeBorder(g, 6, 6, 6, 6, cv2.BORDER_CONSTANT, value=255); ink = g < 150
+    lab, n = nd.label(~ink); out = lab == lab[0, 0]; near = cv2.dilate(out.astype(np.uint8), np.ones((2 * T + 1,) * 2, np.uint8)) > 0
+    area = np.bincount(lab.ravel()); bad = []
+    for i in range(1, n + 1):
+        if i == lab[0, 0] or area[i] < 150: continue
+        r = lab == i
+        if (r & near).sum() < 40: continue
+        c = max(cv2.findContours(r.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0], key=cv2.contourArea)
+        if area[i] / max(cv2.contourArea(cv2.convexHull(c)), 1) < sol: bad.append(i)
+    if not bad: return g
+    B = np.isin(lab, bad); keep = ~(out | B) & ~ink; far = nd.distance_transform_edt
+    db, do = far(~B), far(~out); dk = far(~keep) if keep.any() else np.full(g.shape, 1e9)
+    er = ink & (db < T) & (do < T) & (dk > np.maximum(db, do) + 1.5); h = g.copy(); h[cv2.dilate(er.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0] = 255
+    k, _ = nd.label(h < 150); sz = np.bincount(k.ravel()); h[(sz[k] < 60) & (k > 0)] = 255
+    return h
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--max', type=int, default=200); ap.add_argument('--ids', default='')
-    ap.add_argument('--mark', nargs='+'); ap.add_argument('--left', action='store_true')
+    ap.add_argument('--mark', nargs='+'); ap.add_argument('--unframe', default=''); ap.add_argument('--left', action='store_true')
     a = ap.parse_args()
     X = {k: v for k, v in J(os.path.join(M, 'index.json')).items() if v.get('slot')}; L = J(LOG, {})
     save = lambda: open(LOG, 'w', encoding='utf-8').write(json.dumps({k: L[k] for k in sorted(L)}, ensure_ascii=False, indent=0) + '\n')
@@ -123,6 +151,14 @@ def main():
                 L.setdefault(k, {}).update(state=st)
                 if st == 'redo': L[k]['fail'] = 0
         save(); print('적음'); return
+    if a.unframe:
+        import numpy as np
+        from PIL import Image
+        for s in a.unframe.split(','):
+            k, _, n = s.partition(':'); f = os.path.join(D, k + '.webp'); g = np.array(Image.open(f).convert('L'))
+            for _ in range(int(n or 1)): g = unframe(g)
+            im, ink = tidy(Image.fromarray(g)); put(im, f); L[k].update(ink=ink, state='new'); L[k]['try'] += 1; print('테두리 지움', k, ink)
+        save(); return
     order = [k for k in J(os.path.join(D, 'order.json'), []) if k in X]; seen = set(order); order += [k for k in X if k not in seen]
     todo = [k for k in order if L.get(k, {}).get('state', 'redo') == 'redo' and L.get(k, {}).get('fail', 0) < TRIES]
     todo.sort(key=lambda k: k not in L)                              # 다시 그릴 것 먼저
@@ -145,7 +181,7 @@ def main():
             return 0
         except Exception as x:
             e.setdefault('state', 'redo'); e['fail'] = e.get('fail', 0) + 1; print('실패', k, str(x)[:200]); return 0
-        im.point(lambda v: 255 if v > 232 else 0 if v < 24 else v // 16 * 17).convert('RGB').save(os.path.join(D, k + '.webp'), lossless=True, method=6)   # 바탕을 새하얗게(출력할 때 옅은 네모가 안 보이게), 파일도 더 작음
+        put(im, os.path.join(D, k + '.webp'))
         e.update(state='new', ink=ink); e['try'] = e.get('try', 0) + 1; e.pop('fail', None)
         print('그림', k, X[k]['name'], ink); return 1
     with ThreadPoolExecutor(3) as ex: n = sum(ex.map(run, todo[:a.max]))
