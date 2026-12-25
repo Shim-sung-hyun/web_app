@@ -4,6 +4,7 @@
      --again  이미 부탁한 것(next.json)이나 앱에 있는 그림(index.json)을 새 글로 다시 부탁할 때. 옛 장에서는 빠지고, 앱에 있는 그림은 "again": 1로 적힘(규칙은 비워 둠)
 목록.txt 한 줄에 한 가지, 네 줄이 그림 한 장(빈 줄·# 줄은 건너뜀):
   id ¦ 이름 ¦ 갈래(side·rice·soup·snack·drink) ¦ 참고(찾은 이름:번호 또는 사진 주소, 없으면 -) ¦ 규칙(정규식, 제 이름과 다른 끝말에도 쓰려면 뒤에 ' @끝말 이름 …' — match.json ends의 이름) ¦ 생김새 ¦ 모양(없으면 갈래 기본)
+  python3 tools/meal-prompt.py --day 262 195 263 …   맨 끝 글(없으면 새 글)을 오늘 그릴 차례대로 다시 엮음: 다른 글에 있던 안 받은 장은 그 글에서 이리로 옮김(글은 그대로). 하루에 그릴 수 있는 장수가 정해져 있어(2026-12-25 선생님) 한 번에 22장만 — 많이 나오는 것부터, 바꾸기와 없는 음식을 번갈아
 먼저 node tools/meal-missing.js --try '정규식'으로 무엇이 걸리는지 보고, 만든 뒤 --blocked로 끝말에 막힌 것이 없는지 봄.
 설명 쓰는 법(2026-12-25 선생님: 채가 우동사리처럼 길고, 너무 네모나고, 꽉 차고, 가지런함): 조각 수를 한 사람 몫으로 적고(전 3장·두부 2~4쪽·김치 5~6쪽), '가지런히·나란히·가득·수북·길게·왼쪽 반은'을 쓰지 않음(걸리면 알려 줌).
   채·나물·줄기는 '손가락 마디 두 개 길이'나 '새끼손가락 길이로 짧게 자른'이라고 적음(길어도 가운뎃손가락). 덮밥은 '밥 위에 한 국자 얹은, 한쪽으로 치우쳐 하얀 밥이 보이는'.
@@ -11,6 +12,24 @@
 받으면: 하나하나 보고 tools/meal-food.py로 넣기 → next.json의 rule을 match.json 맨 위에 → say.json 한 줄 → next.json에서 그 장을 지움."""
 import datetime, glob, json, os, re, sys, urllib.parse as U
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); P = lambda *a: os.path.join(R, *a); A = sys.argv[1:]; C = {}; AG = '--again' in A; A = [a for a in A if a != '--again']
+if '--day' in A:
+    W = [int(x) for x in A[A.index('--day') + 1:]]; assert len(set(W)) == len(W); cut = lambda t: re.split(r'(?m)^(?=━+ \d+ ·)', t); num = lambda b: int(re.match(r'━+ (\d+)', b)[1]); FL = lambda f: open(P('media/prompts', f), encoding='utf-8').read()
+    N = json.load(open(P('media/meal/next.json'), encoding='utf-8')); S = {s['n']: s for s in N['sheets']}; bad = [n for n in W if n not in S]; assert not bad, ('안 받은 장이 아님', bad)
+    day = str((datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=9)).date()); mx = max(int(re.search(r'food-(\d+)', q)[1]) for q in glob.glob(P('media/prompts/PROMPTS-016-food-*.txt')) if re.search(r'food-(\d+)', q))
+    name = f'PROMPTS-016-food-{mx}.txt'; H0 = cut(FL(name)); left = [num(b) for b in H0[1:] if num(b) in S and num(b) not in W]; assert not left or all(S[n]['note'] == name for n in left)
+    if left: name = f'PROMPTS-016-food-{mx + 1}.txt'   # 맨 끝 글에 빠지는 장이 있으면 그 글은 두고 새 글로
+    B = {}; c = P('media/prompts/copy.html'); T = open(c, encoding='utf-8').read(); g = sum(len(S[n]['pieces']) for n in W); title = f'016 — 오늘 뭐먹?, 급식 음식 {g}가지, {len(W)}장(제미나이, {day}) — 하루에 그릴 만큼, 위에서부터'
+    for f in {S[n]['note'] for n in W}:
+        q = cut(FL(f)); B.update({num(b): b for b in q[1:] if num(b) in W}); rest = [b for b in q[1:] if num(b) not in W]
+        if f != name:   # 남은 장 수로 제목도 맞춤
+            z = f'급식 음식 {sum(b.count(" — 이것만 다시") for b in rest)}가지'; q[0] = re.sub(r'급식 음식 \d+가지, \d+장', f'{z}, {len(rest)}장', q[0], count=1)
+            T = re.sub(rf"(?m)^( \['{re.escape(f)}','[^']*?)급식 음식 \d+가지, [^']*?\d+장", lambda m: m[1] + f'{z}, 남은 {len(rest)}장', T)
+            open(P('media/prompts', f), 'w', encoding='utf-8').write(''.join([q[0].split('※')[0].rstrip('\n') + f'\n※ {len(q) - 1 - len(rest)}장은 {name}로 옮겼습니다. 여기 있는 것만 남은 것입니다.\n\n'] + rest))
+    assert set(B) == set(W), set(W) - set(B); o = [f'016 오늘 뭐먹? — 급식 음식 {g}가지, {len(W)}장, 제미나이용 ({day})', '많이 나오는 음식부터 놓았습니다. 위에서부터 그리시다가 하루에 그릴 수 있는 만큼 다 쓰면 거기서 멈추시면 됩니다. 남은 장은 다음 묶음에 다시 넣어 드립니다.'] + [l for l in H0[0].split('\n')[1:] if l.strip() and not l.startswith(('※', '많이 나오는'))]
+    for n in W: B[n] = re.sub(r'(━+ \d+ · .*?)(?: · (?:옛 그림 바꾸기|없는 음식))?\n', lambda m: m[1] + (' · 옛 그림 바꾸기' if any(p.get('again') for p in S[n]['pieces']) else ' · 없는 음식') + '\n', B[n], count=1).rstrip('\n') + '\n\n'; S[n]['note'] = name
+    open(P('media/prompts', name), 'w', encoding='utf-8').write('\n'.join(o) + '\n\n' + ''.join(B[n] for n in W)); json.dump(N, open(P('media/meal/next.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    T = re.sub(rf"\n \['{re.escape(name)}'.*", '', T); k = 'const FILES=[\n'; assert T.count(k) == 1; T = T.replace(k, k + f" ['{name}','{title}'],\n"); open(c, 'w', encoding='utf-8').write(T)
+    print(f'{name}: {len(W)}장 {g}가지\nhttps://shim-sung-hyun.github.io/web_app/media/prompts/copy.html?f={name}'); sys.exit()
 if '--cand' in A:
     i = A.index('--cand'); [C.update(json.load(open(f, encoding='utf-8'))) for f in A[i + 1:]]; A = A[:i]
 SH = {'side': '학교 급식에서 집게나 국자로 한 번 떠 담은 한 사람 몫', 'rice': '학교 급식에서 주걱으로 떠 담은 한 사람 몫', 'soup': '둥근 하얀 그릇에 담은 모양', 'snack': '접시 없이 음식만 자연스럽게 놓은 모양', 'drink': '탁자 위에 세워 놓은 것을 바로 앞에서 본 모양'}

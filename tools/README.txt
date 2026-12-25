@@ -40,10 +40,10 @@
   white-bg.py      흰 바탕을 투명하게, 그 자리에서(2026-12-16) — 가장자리에서 이어진 흰색만 지우고 크기·자리는 그대로(장면 1·2·3 안 어긋남). webp·png만. --check 어두운 바탕 미리보기
   meal-line.py     색칠 당번(2026-12-24) — 급식 그림을 색칠 도안으로(Cloudflare FLUX.2 klein) → media/meal/line/. GitHub Actions meal-line.yml이 날마다 남은 무료 사용량만큼. 선생님이 고른 글은 --mark ok=… redo=… no=…, 남은 수 --left
   meal-draw.py     급식 음식 사진 자동 그리기 시험(2026-12-24) — media/meal/next.json의 "en" 설명으로 → media/meal/draft/. GitHub Actions meal-draw.yml을 손으로 부를 때만
-  meal-missing.js   식단표에 있는데 그림이 없는 급식 음식 찾기(2026-12-25) — 오늘에서 가까운 날부터 보임. 나이스에서 급식 더 모으기(--fetch), 학교 번호 목록(--schools), 규칙 시험(--try), 앞 판과 견주어 그림이 달라진 음식 모두 보기(--changed, 규칙·그림을 고치면 꼭), 새로 받은 음식 이름에 어떤 그림이 붙는지(--who new, 급식을 받으면 꼭)·한 그림에 붙는 이름 모두(--who 그림id), 급식표를 앱이 어떻게 읽는지(--read '밥 | 국 | …'), 끝말에 막혀 글씨로 나오는 음식(--blocked). 모은 것 media/meal/menu-names.json
+  meal-missing.js   식단표에 있는데 그림이 없는 급식 음식 찾기(2026-12-25) — 오늘에서 가까운 날부터 보임. 나이스에서 급식 더 모으기(--fetch), 학교 번호 목록(--schools), 규칙 시험(--try), 앞 판과 견주어 그림이 달라진 음식 모두 보기(--changed, 규칙·그림을 고치면 꼭), 바꿀 옛 그림(--old), 안 받은 장(--wait), 새로 받은 음식 이름에 어떤 그림이 붙는지(--who new, 급식을 받으면 꼭)·한 그림에 붙는 이름 모두(--who 그림id), 급식표를 앱이 어떻게 읽는지(--read '밥 | 국 | …'), 끝말에 막혀 글씨로 나오는 음식(--blocked). 모은 것 media/meal/menu-names.json
   meal-ref.py      음식 참고 사진을 만개의레시피에서 6장씩 찾아 한 장에 모음(주소만 씀)
-  meal_part.py     016 급식(2026-12-25): 꽉 차고 가지런한 음식 그림을 한 사람 몫만 자연스럽게 덜어 담기 — 가운데 덩이만 남기거나(pile) 온전한 조각만 골라 흩어 놓음(pick). 조각은 SAM 2.1이 알아봄(--seg), --set 이름=pile 이름=pick:4
-  meal-prompt.py   음식 목록 글 → 제미나이 프롬프트 글 + copy.html + 받을 그림 next.json을 한꺼번에
+  meal_part.py     016 급식(2026-12-25): 꽉 차고 가지런한 음식 그림을 한 사람 몫만 자연스럽게 덜어 담기 — 가운데 덩이만 남기거나(pile) 온전한 조각만 골라 흩어 놓음(pick). 조각은 SAM 2.1이 알아봄(--seg), --set 이름=pile 이름=pick:4. 오린 그림을 크게 보기(--look)와 조각 사이 흰 자국 지우기(--wipe)
+  meal-prompt.py   음식 목록 글 → 제미나이 프롬프트 글 + copy.html + 받을 그림 next.json을 한꺼번에(--day 번호…: 안 받은 장을 하루에 그릴 만큼 한 글로 엮음)
   name-fill.py     목록 당번의 이름 짓기(2026-12-16) — 한글 이름 없는 그림을 Cloudflare AI로 이름 지어 media/synonyms.json "auto"에(--list 보기만). GitHub Actions media-index.yml이 media/가 바뀌면 media-index.py와 함께 저절로 돌림
   cartoon-take.py  선생님이 그린 그림을 만화풍 그림으로 넣기(2026-12-07) — 흰 배경 빼고 512. --id 사진id 파일 · --inbox ../charum-inbox(share-review '그림 올리기'로 올린 것, 넣고 지움)
   gemini-logo.py   Gemini 그림 오른쪽 아래 흰 반짝이 로고 지우기(2026-11-22) — 덮어 그린 투명도를 거꾸로 셈해 원래 색으로(결·선이 그대로).
