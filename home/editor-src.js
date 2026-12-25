@@ -1,5 +1,6 @@
 /* 차름 홈 글쓰기 에디터 (원본). 고친 뒤 README.txt의 '묶기' 명령으로 editor.js를 다시 만든다.
    글자를 다루는 속 부분은 Tiptap(MIT)이고, 단추와 규칙은 차름에 맞춘 것. */
+import DOMPurify from 'dompurify';
 import { Editor, Node, mergeAttributes } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import Image from '@tiptap/extension-image';
@@ -97,5 +98,26 @@ export function losesStyle(html) {
     if (!known.has(el.tagName)) return true;
     const st = (el.getAttribute('style') || '').replace(/(text-align|color|min-width|width)\s*:[^;]+;?/g, '').trim();
     return !!st;
+  });
+}
+
+/* 화면에 내보내기 전 글 거르기(DOMPurify). 옛 손님 글이나 복사해 온 소스에 스크립트·가짜 입력 칸·화면 덮기가 섞여 있어도 돌지 않게 한다.
+   끼워 넣는 창은 아래 사이트만. 다른 곳은 링크로 바꾼다. */
+const FRAMES = /^https:\/\/(www\.youtube\.com|www\.youtube-nocookie\.com|player\.vimeo\.com|drive\.google\.com|docs\.google\.com|play-tv\.kakao\.com|tv\.kakao\.com|www\.charum\.org|shim-sung-hyun\.github\.io)\//i;
+DOMPurify.addHook('uponSanitizeElement', (n, d) => {
+  if (d.tagName !== 'iframe' || !n.getAttribute) return;
+  const src = (n.getAttribute('src') || '').trim().replace(/^\/\//, 'https://');
+  if (FRAMES.test(src)) return n.setAttribute('src', src);
+  if (/^https?:\/\//i.test(src) && n.parentNode) { const a = n.ownerDocument.createElement('a'); a.href = src; a.target = '_blank'; a.rel = 'noopener'; a.textContent = '다른 사이트의 화면 보기'; n.parentNode.insertBefore(a, n); }
+  n.remove();
+});
+DOMPurify.addHook('afterSanitizeAttributes', n => {
+  if (n.tagName === 'A' && n.hasAttribute('href') && !n.getAttribute('href').startsWith('#')) { n.setAttribute('target', '_blank'); n.setAttribute('rel', 'noopener'); }
+  if (n.style && /fixed|sticky/i.test(n.style.position)) n.style.position = '';
+});
+export function cleanHtml(html) {
+  return DOMPurify.sanitize(String(html || ''), {
+    USE_PROFILES: { html: true }, ADD_TAGS: ['iframe'], ADD_ATTR: ['target', 'allow', 'allowfullscreen', 'frameborder'],
+    FORBID_TAGS: ['style', 'form', 'input', 'button', 'textarea', 'select', 'option', 'dialog', 'marquee'], FORBID_ATTR: ['id', 'name'],
   });
 }

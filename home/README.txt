@@ -13,7 +13,7 @@
   data.js      처음 들어 있는 게시판·글 제목(지금 홈에 공개된 것만). 본문은 아직 안 옮김
   editor-src.js 에디터 원본(속은 Tiptap, MIT) → 묶은 것이 editor.js. editor.js는 손으로 고치지 않는다
   묶기: 빈 폴더에서
-    npm i esbuild @tiptap/core @tiptap/pm @tiptap/starter-kit @tiptap/extension-image @tiptap/extension-text-align @tiptap/extension-table @tiptap/extension-text-style @tiptap/extension-placeholder
+    npm i esbuild @tiptap/core @tiptap/pm @tiptap/starter-kit @tiptap/extension-image @tiptap/extension-text-align @tiptap/extension-table @tiptap/extension-text-style @tiptap/extension-placeholder dompurify
     editor-src.js를 그 폴더에 복사한 뒤
     npx esbuild editor-src.js --bundle --minify --format=iife --global-name=CharumEditor --target=es2020,safari15 --legal-comments=none --outfile=editor.js
 
@@ -26,6 +26,14 @@
     나중에 넣으려면 이름·연락처·주소를 잠가 보관하는 장치가 먼저 필요
   - 웹앱 글 아래에 "이 앱을 만든 사람의 책" 한 줄을 조용히 넣는다(webapp 게시판 글에만)
   - 지금 홈의 모양과 말투를 살린다: "○가 쓰다" 표기, 글자 크기 단추, 웹앱 카드의 '앱 실행'
+
+■ 보안에서 지킬 것 (2026-12-25)
+  - 글을 화면에 내보낼 때는 꼭 clean()(editor-src.js cleanHtml, DOMPurify)을 거친다. 손으로 만든 거르기는 링크·svg로 뚫려서 바꿈.
+    끼워 넣는 창은 FRAMES에 적힌 사이트만, 나머지는 링크로. 사이트를 더하면 index.html의 frame-src도 함께.
+  - index.html의 CSP(두 번째 울타리)는 풀지 않는다. 그래서 html 안에 script나 onclick을 직접 쓰지 않는다.
+  - 댓글·이름·제목은 글자로만(esc), 바깥 주소는 web()으로.
+  - 정식판: 글쓰기·관리는 Cloudflare Access(이메일 번호)로 막고 서버에서도 다시 확인. 댓글은 Turnstile + 횟수 제한 + 글자만. 옛 글은 넣을 때 한 번, 보여 줄 때 한 번 거른다.
+    열쇠는 Cloudflare 비밀 칸에만. 로그인·개인정보가 필요한 자료는 새 홈에 두지 않는다.
 
 ■ 지금 되는 것
   글쓰기(제목 크기·굵게·색·맞춤·목록·인용·링크·사진·파일·유튜브·표·소스), 사진 저절로 줄이기(긴 쪽 1600), 임시 저장과 이어 쓰기,

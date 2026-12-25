@@ -36,17 +36,9 @@ const plain = h => parse(h).body.textContent.replace(/\s+/g, ' ').trim();
 const firstImg = h => parse(h).querySelector('img')?.getAttribute('src') || '';
 const size = n => n > 1048576 ? (n / 1048576).toFixed(1) + 'MB' : Math.max(1, Math.round(n / 1024)) + 'KB';
 
-/* 올린 글 안에서 스크립트가 돌지 않게 한다(다른 곳에서 복사한 소스에 섞여 들어올 수 있음) */
-function clean(html) {
-  const d = parse(html);
-  d.querySelectorAll('script,object,embed,base,meta,link,form').forEach(x => x.remove());
-  d.querySelectorAll('*').forEach(x => [...x.attributes].forEach(a => {
-    if (/^on/i.test(a.name) || a.name === 'srcdoc' || (/^(href|src|action|xlink:href)$/i.test(a.name) && /^\s*(javascript|vbscript|data:text)/i.test(a.value))) x.removeAttribute(a.name);
-  }));
-  d.querySelectorAll('iframe').forEach(x => { if (!/^https:\/\//.test(x.src)) x.remove(); });
-  d.querySelectorAll('a[target=_blank]').forEach(x => x.rel = 'noopener');
-  return d.body.innerHTML;
-}
+/* 글을 화면에 내보낼 때는 반드시 clean을 거친다(editor-src.js cleanHtml). 바깥 주소는 web을 거친다 */
+const clean = h => E.cleanHtml(h);
+const web = u => /^https?:\/\//i.test(u || '') ? esc(u) : '#';
 
 async function load() {
   await store.open();
@@ -79,7 +71,7 @@ $('#b-find').onclick = () => { const f = $('#find'); f.hidden = !f.hidden; if (!
 $('#findf').onsubmit = e => { e.preventDefault(); const q = $('#findq').value.trim(); if (q) location.hash = '#/find/' + encodeURIComponent(q); };
 
 /* ---------- 조각 ---------- */
-const link = p => `#/${p.board}/${p.id}`;
+const link = p => `#/${encodeURIComponent(p.board)}/${encodeURIComponent(p.id)}`;
 const lock = p => p.secret ? '<span class="lock">비공개</span>' : '';
 const cn = p => { const n = comments.filter(c => c.post === p.id).length; return n ? `<em>${n}</em>` : ''; };
 const thumb = p => p.thumb || firstImg(p.html);
@@ -94,7 +86,7 @@ function gridList(list) {
   return `<ul class="grid${list.some(p => p.app) ? ' apps' : ''}">${list.map(p => {
     const t = thumb(p), pic = `<span class="thumb">${t ? `<img src="${esc(t)}" alt="" loading="lazy">` : '그림은 글을 옮길 때 나옵니다'}</span>`;
     return p.app
-      ? `<li class="is-app"><div class="app-row"><a href="${link(p)}">${esc(p.title)}</a><a class="run" href="${esc(p.app)}" target="_blank" rel="noopener">앱 실행</a></div><a href="${link(p)}" tabindex="-1" aria-hidden="true">${pic}</a></li>`
+      ? `<li class="is-app"><div class="app-row"><a href="${link(p)}">${esc(p.title)}</a><a class="run" href="${web(p.app)}" target="_blank" rel="noopener">앱 실행</a></div><a href="${link(p)}" tabindex="-1" aria-hidden="true">${pic}</a></li>`
       : `<li><a href="${link(p)}">${pic}<span class="t">${esc(p.title)}${lock(p)}${cn(p)}</span></a></li>`;
   }).join('')}</ul>`;
 }
@@ -158,7 +150,7 @@ async function postView(p) {
     <a class="crumb" href="#/${esc(p.board)}">${esc(b?.name || '')}${p.cat ? ' · ' + esc(p.cat) : ''}</a>
     <h1>${esc(p.title)}${lock(p)}</h1>
     <div class="meta"><span>${meta}</span><span class="size" role="group" aria-label="글자 크기"><button data-f="-1" title="글자 작게">가−</button><button data-f="1" title="글자 크게">가+</button></span></div>
-    ${p.app ? `<p class="run-big"><a class="run" href="${esc(p.app)}" target="_blank" rel="noopener">앱 실행</a></p>` : ''}
+    ${p.app ? `<p class="run-big"><a class="run" href="${web(p.app)}" target="_blank" rel="noopener">앱 실행</a></p>` : ''}
     <div class="post-body${p.raw || p.manual ? ' raw' : ''}" id="body"></div>
     ${p.board === 'webapp' && books.length ? `<p class="mybook">이 앱을 만든 사람의 책 ${books.map(k => `<a href="#/books/${esc(k.id)}">${esc(k.title)}</a>`).join('')}</p>` : ''}
     ${p.files?.length ? `<div class="files">${p.files.map((f, n) => `<div><a href="#" data-dl="${n}">${esc(f.name)}</a> ${size(f.size)}</div>`).join('')}</div>` : ''}
@@ -196,7 +188,7 @@ async function bookView(b) {
   app.innerHTML = `<div class="wrap page"><article class="bookpage"><div>${cover(b)}${pages.length ? '<button class="btn" id="b-see">미리보기</button>' : ''}</div><div>
     <a class="crumb" href="#/books">책</a><h1>${esc(b.title)}</h1>${b.sub ? `<p class="s">${esc(b.sub)}</p>` : ''}${b.info ? `<p class="i">${esc(b.info)}</p>` : ''}
     <div class="post-body">${(b.intro || '').split(/\n\s*\n/).filter(t => t.trim()).map(t => `<p>${esc(t.trim()).replace(/\n/g, '<br>')}</p>`).join('')}</div>
-    ${links.length ? `<div class="buy"><h2>사는 곳</h2>${links.map(l => `<a class="btn" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name)}</a>`).join('')}</div>` : ''}
+    ${links.length ? `<div class="buy"><h2>사는 곳</h2>${links.map(l => `<a class="btn" href="${web(l.url)}" target="_blank" rel="noopener">${esc(l.name)}</a>`).join('')}</div>` : ''}
     ${b.cover && links.length && b.intro ? '' : `<p class="todo">아직 비어 있는 것: ${[!b.cover && '표지', !b.intro && '소개', !links.length && '서점 주소', !pages.length && '미리보기'].filter(Boolean).join(', ')}</p>`}
     <p class="edit"><a class="btn sm" href="#/book-edit/${esc(b.id)}">책 고치기</a></p></div></article></div>`;
   if (pages.length) $('#b-see').onclick = () => flip(pages, b.title);
