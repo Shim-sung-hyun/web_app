@@ -12,6 +12,10 @@ window.CHARUM_SEED = {
     { id: 'store', group: '자료실', name: '자료 창고', type: 'list', count: 307 },
     { id: 'whitus', group: '소식', name: '알림 받기/알리기', type: 'list', count: 493 }
   ],
+  books: [
+    { id: 'k1', title: '감정적 인간', sub: '그냥 피고 그냥 지는 당신의 모든 감정에 대하여', links: [] },
+    { id: 'k2', title: '우린 좀 특별한 통신을 했답니다', links: [] }
+  ],
   /* 웹앱 글: 본문은 저장소의 설명서를 그대로 불러온다 */
   apps: [
     ['a001', '001/shape-finder', '도형 찾기'],

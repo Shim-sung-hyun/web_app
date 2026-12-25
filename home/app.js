@@ -25,7 +25,7 @@ const store = {
   del: (n, id) => store.run(n, 'readwrite', s => s.delete(id)),
 };
 
-let boards = [], posts = [], comments = [], me = '영구만세';
+let boards = [], posts = [], comments = [], me = '영구만세', books = [];
 const board = id => boards.find(b => b.id === id);
 const post = id => posts.find(p => p.id === id);
 const day = t => t ? new Date(t).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' }) : '';
@@ -53,6 +53,7 @@ async function load() {
   const m = await store.get('meta', 'boards');
   boards = m ? m.list : S.boards.map(b => ({ ...b, cats: [] }));
   me = (await store.get('meta', 'me'))?.name || me;
+  books = (await store.get('meta', 'books'))?.list || S.books.map(b => ({ ...b }));
   const seed = [
     ...S.apps.map(([id, path, title]) => ({ id, board: 'webapp', title, by: me, manual: `../${path}_manual.html`, thumb: `../${path}-promo.jpg`, app: `https://www.charum.org/study/${path === '007/word-learn' ? '007/word-learn-1' : path}.html`, old: /^\d/.test(id) ? OLD + 'webapp/' + id : OLD + 'webapp', seed: 1 })),
     ...S.posts.map(([b, id, title]) => ({ id, board: b, title, by: '', old: OLD + b + '/' + id, seed: 1 })),
@@ -70,7 +71,7 @@ function menu() {
     const list = boards.filter(b => b.group === g && !b.hide);
     return `<li data-g="${esc(g)}"><a href="#/${esc(list[0].id)}">${esc(g)}</a>${list.length > 1 ? `<ul>${list.map(b => `<li><a href="#/${esc(b.id)}">${esc(b.name)}</a></li>`).join('')}</ul>` : ''}</li>`;
   });
-  items.splice(3, 0, `<li><a href="${OLD}charumpublisher" target="_blank" rel="noopener">책</a></li>`);
+  items.splice(3, 0, `<li data-g="책"><a href="#/books">책</a></li>`);
   $('#gnb').innerHTML = `<ul>${items.join('')}</ul>`;
 }
 $('#burger').onclick = () => $('#burger').setAttribute('aria-expanded', $('#hd').classList.toggle('open'));
@@ -114,10 +115,8 @@ function home() {
   </div></section>
   <section class="block"><div class="wrap"><div class="bh"><h2>이야기</h2><a href="#/${first('이야기')}">전체 보기 →</a></div>${three('이야기')}</div></section>
   <section class="block"><div class="wrap"><div class="bh"><h2>교육</h2><a href="#/${first('교육')}">전체 보기 →</a></div>${three('교육')}</div></section>
-  <section class="block"><div class="wrap"><div class="bh"><h2>책</h2><a href="${OLD}charumpublisher" target="_blank" rel="noopener">출판사 소개 →</a></div>
-    <div class="books">
-      <div class="book"><div class="cover">감정적 인간</div><div><h3>감정적 인간</h3><p>그냥 피고 그냥 지는 당신의 모든 감정에 대하여</p></div></div>
-      <div class="book"><div class="cover">우린 좀 특별한 통신을 했답니다</div><div><h3>우린 좀 특별한 통신을 했답니다</h3><p>표지와 소개는 지금 홈의 것을 옮겨 넣을 자리입니다.</p></div></div>
+  <section class="block"><div class="wrap"><div class="bh"><h2>책</h2><a href="#/books">전체 보기 →</a></div>
+    <div class="books">${books.slice(0, 2).map(bookCard).join('')}
     </div></div></section>
   <section class="block"><div class="wrap"><div class="bh"><h2>자료실</h2></div><div class="strip">
     <a href="#/webapp">학습용 웹앱 <span>→</span></a><a href="#/store">자료 창고 <span>→</span></a><a href="${OLD}consultation" target="_blank" rel="noopener">특수교육 상담실 <span>→</span></a></div></div></section>
@@ -144,7 +143,8 @@ function boardView(b, cat = '') {
 }
 function findView(q) {
   const k = q.toLowerCase(), hit = posts.filter(p => (p.title + ' ' + (p.html ? plain(p.html) : '')).toLowerCase().includes(k));
-  app.innerHTML = `<div class="wrap page"><div class="ptitle"><h1>“${esc(q)}” 찾기<small>${hit.length}개를 찾았습니다.</small></h1></div>${tableList(hit, true)}</div>`;
+  const inBooks = books.filter(b => [b.title, b.sub, b.intro].join(' ').toLowerCase().includes(k));
+  app.innerHTML = `<div class="wrap page"><div class="ptitle"><h1>“${esc(q)}” 찾기<small>${hit.length + inBooks.length}개를 찾았습니다.</small></h1></div>${inBooks.length ? `<div class="books" style="margin-bottom:34px">${inBooks.map(bookCard).join('')}</div>` : ''}${hit.length || !inBooks.length ? tableList(hit, true) : ''}</div>`;
 }
 
 /* ---------- 글 보기 ---------- */
@@ -160,6 +160,7 @@ async function postView(p) {
     <div class="meta"><span>${meta}</span><span class="size" role="group" aria-label="글자 크기"><button data-f="-1" title="글자 작게">가−</button><button data-f="1" title="글자 크게">가+</button></span></div>
     ${p.app ? `<p class="run-big"><a class="run" href="${esc(p.app)}" target="_blank" rel="noopener">앱 실행</a></p>` : ''}
     <div class="post-body${p.raw || p.manual ? ' raw' : ''}" id="body"></div>
+    ${p.board === 'webapp' && books.length ? `<p class="mybook">이 앱을 만든 사람의 책 ${books.map(k => `<a href="#/books/${esc(k.id)}">${esc(k.title)}</a>`).join('')}</p>` : ''}
     ${p.files?.length ? `<div class="files">${p.files.map((f, n) => `<div><a href="#" data-dl="${n}">${esc(f.name)}</a> ${size(f.size)}</div>`).join('')}</div>` : ''}
     <div class="tools"><div>${sib[i - 1] ? `<a class="btn" href="${link(sib[i - 1])}">다음 글</a>` : ''}${sib[i + 1] ? `<a class="btn" href="${link(sib[i + 1])}">이전 글</a>` : ''}<a class="btn" href="#/${esc(p.board)}">목록</a></div>
     ${p.seed ? '' : `<div><a class="btn" href="#/write?id=${esc(p.id)}">고치기</a><button class="btn del" id="del">지우기</button></div>`}</div>
@@ -179,6 +180,74 @@ async function postView(p) {
   $('#cf').onsubmit = async e => {
     e.preventDefault(); const name = $('#cn').value.trim(), text = $('#ct').value.trim(); if (!name || !text) return;
     await store.put('comments', { id: 'c' + Date.now(), post: p.id, name, text, at: Date.now() }); await load(); postView(post(p.id));
+  };
+}
+
+/* ---------- 책 ---------- */
+const book = id => books.find(b => b.id === id);
+const saveBooks = () => store.put('meta', { id: 'books', list: books });
+const cover = b => `<span class="cover">${b.cover ? `<img src="${esc(b.cover)}" alt="${esc(b.title)} 표지">` : esc(b.title)}</span>`;
+const bookCard = b => `<a class="book" href="#/books/${esc(b.id)}">${cover(b)}<span><strong>${esc(b.title)}</strong>${b.sub ? `<span class="s">${esc(b.sub)}</span>` : ''}</span></a>`;
+function booksView() {
+  app.innerHTML = `<div class="wrap page"><div class="ptitle"><h1>책</h1><a class="btn" href="${OLD}charumpublisher" target="_blank" rel="noopener">출판사 소개</a></div>${books.length ? `<div class="books">${books.map(bookCard).join('')}</div>` : '<p class="none">아직 책이 없습니다.</p>'}</div>`;
+}
+async function bookView(b) {
+  const pages = (await store.get('meta', 'pages-' + b.id))?.list || [], links = (b.links || []).filter(l => l.url);
+  app.innerHTML = `<div class="wrap page"><article class="bookpage"><div>${cover(b)}${pages.length ? '<button class="btn" id="b-see">미리보기</button>' : ''}</div><div>
+    <a class="crumb" href="#/books">책</a><h1>${esc(b.title)}</h1>${b.sub ? `<p class="s">${esc(b.sub)}</p>` : ''}${b.info ? `<p class="i">${esc(b.info)}</p>` : ''}
+    <div class="post-body">${(b.intro || '').split(/\n\s*\n/).filter(t => t.trim()).map(t => `<p>${esc(t.trim()).replace(/\n/g, '<br>')}</p>`).join('')}</div>
+    ${links.length ? `<div class="buy"><h2>사는 곳</h2>${links.map(l => `<a class="btn" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name)}</a>`).join('')}</div>` : ''}
+    ${b.cover && links.length && b.intro ? '' : `<p class="todo">아직 비어 있는 것: ${[!b.cover && '표지', !b.intro && '소개', !links.length && '서점 주소', !pages.length && '미리보기'].filter(Boolean).join(', ')}</p>`}
+    <p class="edit"><a class="btn sm" href="#/book-edit/${esc(b.id)}">책 고치기</a></p></div></article></div>`;
+  if (pages.length) $('#b-see').onclick = () => flip(pages, b.title);
+}
+/* 책장 넘겨 보기: 표지는 한 면, 안쪽은 두 면씩. 좁은 화면은 한 면씩 */
+function flip(pages, title) {
+  const one = matchMedia('(max-width:768px)').matches, spreads = [];
+  if (one) pages.forEach(p => spreads.push([p])); else { spreads.push([pages[0]]); for (let i = 1; i < pages.length; i += 2) spreads.push(pages.slice(i, i + 2)); }
+  const d = document.createElement('dialog'); d.className = 'flip'; d.setAttribute('aria-label', title + ' 미리보기');
+  d.innerHTML = '<div class="sheet"></div><div class="fbar"><button data-m="-1">이전</button><span aria-live="polite"></span><button data-m="1">다음</button><button data-x>닫기</button></div>';
+  let at = 0, x0 = null; const sheet = $('.sheet', d);
+  const show = n => { at = Math.max(0, Math.min(spreads.length - 1, n)); sheet.className = 'sheet' + (spreads[at].length === 2 ? ' two-up' : ''); sheet.innerHTML = spreads[at].map(u => `<img src="${esc(u)}" alt="" draggable="false">`).join(''); $('span', d).textContent = `${at + 1} / ${spreads.length}`; $('[data-m="-1"]', d).disabled = !at; $('[data-m="1"]', d).disabled = at === spreads.length - 1; };
+  $$('[data-m]', d).forEach(b => b.onclick = () => show(at + +b.dataset.m)); $('[data-x]', d).onclick = () => d.close();
+  d.onkeydown = e => { const m = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (m) { e.preventDefault(); show(at + m); } };
+  sheet.onclick = e => { if (matchMedia('(hover:hover)').matches) show(at + (e.clientX < innerWidth / 2 ? -1 : 1)); };
+  d.ontouchstart = e => { x0 = e.touches.length === 1 && !(visualViewport?.scale > 1.05) ? e.touches[0].clientX : null; };
+  d.ontouchend = e => { if (x0 == null) return; const m = e.changedTouches[0].clientX - x0; if (Math.abs(m) > 45) show(at + (m < 0 ? 1 : -1)); x0 = null; };
+  d.onclose = () => d.remove(); document.body.append(d); show(0); d.showModal();
+}
+async function bookEdit(b) {
+  const isNew = !b; b = b ? { ...b } : { id: 'k' + Date.now(), title: '', links: [] };
+  let pages = isNew ? [] : (await store.get('meta', 'pages-' + b.id))?.list || [];
+  const shops = ['교보문고', '알라딘', '예스24'], etc = (b.links || []).find(l => !shops.includes(l.name)) || {}, url = n => (b.links || []).find(l => l.name === n)?.url || '';
+  app.innerHTML = `<div class="wrap page"><form class="bform" id="bf"><h1>${isNew ? '책 더하기' : '책 고치기'}</h1>
+    <label>제목<input class="in" id="k-title" value="${esc(b.title)}" maxlength="100" required></label>
+    <label>작은 제목<input class="in" id="k-sub" value="${esc(b.sub || '')}" maxlength="150"></label>
+    <label>펴낸 정보<input class="in" id="k-info" value="${esc(b.info || '')}" maxlength="150" placeholder="지은이, 펴낸 날, 쪽수, 값"></label>
+    <label>소개<textarea class="in" id="k-intro" rows="8">${esc(b.intro || '')}</textarea></label>
+    <div class="f"><b>표지</b><div id="k-cover"></div><button type="button" class="btn sm" id="c-pick">표지 고르기</button><input type="file" id="c-file" accept="image/*" hidden></div>
+    <div class="f"><b>미리보기</b><p>표지부터 차례대로 보여 줄 쪽 그림을 한꺼번에 고르면 파일 이름 순서로 들어갑니다.</p><div class="pgs" id="k-pages"></div><button type="button" class="btn sm" id="p-pick">쪽 그림 더하기</button><input type="file" id="p-file" accept="image/*" multiple hidden></div>
+    <div class="f"><b>서점 주소</b><p>넣은 서점만 책 화면에 단추로 나옵니다.</p>${shops.map((n, i) => `<label class="row"><span>${n}</span><input class="in" type="url" id="s-${i}" value="${esc(url(n))}" placeholder="https://"></label>`).join('')}
+    <div class="row"><input class="in" id="e-name" value="${esc(etc.name || '')}" placeholder="다른 곳" aria-label="다른 서점 이름" maxlength="20"><input class="in" type="url" id="e-url" value="${esc(etc.url || '')}" placeholder="https://" aria-label="다른 서점 주소"></div></div>
+    <div class="tools"><div><button class="btn main">저장</button><a class="btn" href="${isNew ? '#/admin' : '#/books/' + esc(b.id)}">그만두기</a></div></div></form></div>`;
+  const draw = () => {
+    $('#k-cover').innerHTML = b.cover ? `<img src="${esc(b.cover)}" alt="표지" style="height:136px;display:block;margin-bottom:8px">` : '';
+    $('#k-pages').innerHTML = pages.map((u, i) => `<span><img src="${esc(u)}" alt="${i + 1}번째 쪽"><button type="button" data-l="${i}" ${i ? '' : 'disabled'}>앞으로</button><button type="button" data-x="${i}">빼기</button></span>`).join('');
+    $$('#k-pages [data-l]').forEach(x => x.onclick = () => { const i = +x.dataset.l; [pages[i - 1], pages[i]] = [pages[i], pages[i - 1]]; draw(); });
+    $$('#k-pages [data-x]').forEach(x => x.onclick = () => { pages.splice(+x.dataset.x, 1); draw(); });
+  }; draw();
+  const take = async (list, max) => { const ok = [], bad = []; for (const f of list) { const u = await E.shrinkPhoto(f, max).catch(() => null); u ? ok.push(u) : bad.push(f.name); } if (bad.length) alert('이 브라우저가 열지 못하는 그림입니다.\n' + bad.join('\n')); return ok; };
+  $('#c-pick').onclick = () => $('#c-file').click(); $('#p-pick').onclick = () => $('#p-file').click();
+  $('#c-file').onchange = async e => { const [u] = await take([...e.target.files], 900); if (u) b.cover = u; e.target.value = ''; draw(); };
+  $('#p-file').onchange = async e => { const l = [...e.target.files].sort((a, c) => a.name.localeCompare(c.name, 'ko', { numeric: true })); e.target.value = ''; pages.push(...await take(l, 1600)); draw(); };
+  $('#bf').onsubmit = async e => {
+    e.preventDefault(); const v = id => $('#' + id).value.trim(); if (!v('k-title')) return $('#k-title').focus();
+    const links = [...shops.map((n, i) => ({ name: n, url: v('s-' + i) })), { name: v('e-name') || '다른 서점', url: v('e-url') }].filter(l => l.url);
+    if (links.some(l => !/^https?:\/\//i.test(l.url))) return alert('서점 주소는 https://로 시작해야 합니다.');
+    Object.assign(b, { title: v('k-title'), sub: v('k-sub'), info: v('k-info'), intro: v('k-intro'), links });
+    const i = books.findIndex(x => x.id === b.id); i < 0 ? books.push(b) : books[i] = b;
+    try { await store.put('meta', { id: 'pages-' + b.id, list: pages }); await saveBooks(); } catch (_) { return alert('저장하지 못했습니다. 브라우저의 저장 공간이 모자랄 수 있습니다.'); }
+    location.hash = '#/books/' + b.id;
   };
 }
 
@@ -326,9 +395,10 @@ function adminView() {
     <td style="width:120px"><select class="in" data-t="${i}" aria-label="모양"><option value="list">목록형</option><option value="gallery" ${b.type === 'gallery' ? 'selected' : ''}>그림형</option></select></td>
     <td><button class="btn sm" data-u="${i}" ${i ? '' : 'disabled'}>위로</button> <button class="btn sm" data-d="${i}" ${i < boards.length - 1 ? '' : 'disabled'}>아래로</button> <button class="btn sm" data-h="${i}">${b.hide ? '보이기' : '숨기기'}</button></td></tr>`).join('')}</tbody></table>
     <p style="margin-top:14px"><button class="btn" id="b-add">게시판 더하기</button></p></section>
+  <section><h2>책</h2><p>표지, 소개, 미리보기, 서점 주소를 넣습니다. 맨 앞의 두 권이 첫 화면에 나옵니다.</p><table><tbody>${books.map((b, i) => `<tr><td><a href="#/books/${esc(b.id)}">${esc(b.title)}</a></td><td><button class="btn sm" data-ku="${i}" ${i ? '' : 'disabled'}>위로</button> <a class="btn sm" href="#/book-edit/${esc(b.id)}">고치기</a> <button class="btn sm del" data-kx="${i}">지우기</button></td></tr>`).join('')}</tbody></table><p style="margin-top:14px"><a class="btn" href="#/book-edit">책 더하기</a></p></section>
   <section><h2>글쓴이 이름</h2><p>새로 쓰는 글에 이 이름이 붙습니다.</p><input class="in" id="me" value="${esc(me)}" maxlength="20" aria-label="글쓴이 이름" style="max-width:220px"></section>
   <section><h2>내가 쓴 글 ${mine.length}개</h2>${tableList(mine, true)}</section>
-  <section><h2>백업</h2><p>여기서 쓴 글, 사진, 파일, 댓글을 파일 하나로 내려받습니다. 다른 컴퓨터에서 되돌릴 수 있습니다.</p><button class="btn" id="bk">전체 내려받기</button> <button class="btn" id="rs">백업에서 되돌리기</button><input type="file" id="rsf" accept=".json" hidden></section></div></div>`;
+  <section><h2>백업</h2><p>여기서 쓴 글, 사진, 파일, 댓글, 책을 파일 하나로 내려받습니다. 다른 컴퓨터에서 되돌릴 수 있습니다.</p><button class="btn" id="bk">전체 내려받기</button> <button class="btn" id="rs">백업에서 되돌리기</button><input type="file" id="rsf" accept=".json" hidden></section></div></div>`;
   const redo = async () => { await saveBoards(); adminView(); };
   const each = (a, f) => $$(`[data-${a}]`, app).forEach(x => f(x, +x.dataset[a]));
   each('n', (x, i) => x.onchange = () => { if (x.value.trim()) boards[i].name = x.value.trim(); redo(); });
@@ -337,12 +407,14 @@ function adminView() {
   each('u', (x, i) => x.onclick = () => { [boards[i - 1], boards[i]] = [boards[i], boards[i - 1]]; redo(); });
   each('d', (x, i) => x.onclick = () => { [boards[i + 1], boards[i]] = [boards[i], boards[i + 1]]; redo(); });
   each('h', (x, i) => x.onclick = () => { boards[i].hide = !boards[i].hide; redo(); });
+  each('ku', (x, i) => x.onclick = async () => { [books[i - 1], books[i]] = [books[i], books[i - 1]]; await saveBooks(); adminView(); });
+  each('kx', (x, i) => x.onclick = async () => { if (!confirm(`"${books[i].title}" 책을 지울까요?`)) return; const [k] = books.splice(i, 1); await saveBooks(); await store.del('meta', 'pages-' + k.id); adminView(); });
   $('#me').onchange = async e => { const n = e.target.value.trim(); if (n) { await store.put('meta', { id: 'me', name: n }); await load(); } adminView(); };
   $('#b-add').onclick = () => { const n = prompt('새 게시판 이름을 넣어 주세요.'); if (!n?.trim()) return; boards.push({ id: 'b' + Date.now(), group: '이야기', name: n.trim(), type: 'list', cats: [] }); redo(); };
   $('#bk').onclick = async () => {
     const b64 = b => new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(b); });
     const ps = await Promise.all((await store.all('posts')).map(async p => ({ ...p, files: await Promise.all((p.files || []).map(async f => ({ name: f.name, size: f.size, data: await b64(f.blob) }))) })));
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ kind: 'charum-home', v: 1, at: Date.now(), me, boards, posts: ps, comments })], { type: 'application/json' }));
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ kind: 'charum-home', v: 1, at: Date.now(), me, boards, posts: ps, comments, books, pages: (await store.all('meta')).filter(m => m.id.startsWith('pages-')) })], { type: 'application/json' }));
     a.download = `charum-home-${short(Date.now()).replace(/\./g, '')}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   };
   $('#rs').onclick = () => $('#rsf').click();
@@ -352,7 +424,7 @@ function adminView() {
     if (!confirm(`글 ${d.posts.length}개와 댓글 ${d.comments.length}개를 되돌립니다.\n같은 글은 백업의 내용으로 바뀝니다.`)) return;
     for (const p of d.posts) { p.files = await Promise.all((p.files || []).map(async f => ({ name: f.name, size: f.size, blob: await (await fetch(f.data)).blob() }))); await store.put('posts', p); }
     for (const c of d.comments) await store.put('comments', c);
-    await store.put('meta', { id: 'boards', list: d.boards }); if (d.me) await store.put('meta', { id: 'me', name: d.me }); await load(); adminView();
+    await store.put('meta', { id: 'boards', list: d.boards }); if (d.me) await store.put('meta', { id: 'me', name: d.me }); if (d.books) await store.put('meta', { id: 'books', list: d.books }); for (const g of d.pages || []) await store.put('meta', g); await load(); adminView();
   };
 }
 
@@ -362,12 +434,13 @@ async function route() {
   const my = ++turn; clearInterval(slideTimer);
   if (leave) { const f = leave; leave = null; await f(); }
   if (my !== turn) return;
-  ed?.destroy(); ed = null;
+  ed?.destroy(); ed = null; $$('dialog.flip').forEach(d => d.close());
   $('#hd').classList.remove('open'); $('#burger').setAttribute('aria-expanded', 'false'); $('#find').hidden = true;
   const [path, qs] = location.hash.slice(2).split('?'), [a, b] = path.split('/').map(decodeURIComponent);
   window.scrollTo(0, 0);
-  const g = board(a)?.group; $$('#gnb>ul>li').forEach(x => x.classList.toggle('on', !!g && x.dataset.g === g));
+  const g = a === 'books' ? '책' : board(a)?.group; $$('#gnb>ul>li').forEach(x => x.classList.toggle('on', !!g && x.dataset.g === g));
   if (!a) home(); else if (a === 'write') await writeView(new URLSearchParams(qs)); else if (a === 'admin') adminView(); else if (a === 'find') findView(b || '');
+  else if (a === 'book-edit') await bookEdit(book(b)); else if (a === 'books' && !b) booksView(); else if (a === 'books' && book(b)) await bookView(book(b));
   else if (b && post(b)) await postView(post(b)); else if (board(a)) boardView(board(a)); else app.innerHTML = '<div class="wrap page"><p class="none">찾는 글이 없습니다. <a href="#/" style="text-decoration:underline">첫 화면으로</a></p></div>';
   document.title = ($('#app h1')?.childNodes[0]?.textContent.trim() || '차름') + ' · 차름 홈 베타';
 }
