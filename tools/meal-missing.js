@@ -1,40 +1,49 @@
 #!/usr/bin/env node
-/* 식단표에는 있는데 그림이 없는 음식 찾기 (016 오늘 뭐먹?, 2026-12-25 선생님: 하루 50가지씩, 다 찰 때까지)
-   node tools/meal-missing.js              그림이 있는 정도와, 그림 없는 음식(많이 나온 차례). 이미 부탁한 것(next.json)은 뺌
-   node tools/meal-missing.js --top 150    몇 가지까지 보일지
+/* 식단표에는 있는데 그림이 없는 음식 찾기 (016 오늘 뭐먹?, 2026-12-25 선생님: 오늘에서 가까운 날 메뉴부터, 다 찰 때까지)
+   node tools/meal-missing.js              그림이 있는 정도와, 그림 없는 음식 — 다가오는 가까운 날부터, 그다음 가까운 지난날(같은 날이면 많이 나온 차례). 이미 부탁한 것(next.json)은 뺌
+   node tools/meal-missing.js --top 150    몇 가지까지 보일지 · --many  날에 상관없이 많이 나온 차례로
    node tools/meal-missing.js --try '정규식' [--try …]   그 규칙을 맨 위에 넣으면 어떤 이름이 걸리는지
-   node tools/meal-missing.js --fetch 특수학교 40 20261214   그 갈래 학교를 그만큼 골라 그 주(월요일) 급식을 나이스에서 받아 모음(초등학교·중학교·고등학교·특수학교)
-   모은 이름은 media/meal/menu-names.json {음식 이름: 몇 번} — 학교 이름은 적지 않음. NODE_USE_ENV_PROXY=1이 있어야 나이스에 닿음 */
+   node tools/meal-missing.js --schools    학교 번호 목록 만들기(media/meal/schools.json, 이름은 안 적음). 나이스는 키가 없으면 한 번에 다섯 곳까지, 쪽 번호는 안 먹힘 → 이름 글자를 바꿔 가며 찾음
+   node tools/meal-missing.js --fetch 60 20261228 [20261221 …]   갈래마다 학교 60곳씩 새로 골라 그 주(월요일) 점심을 받아 모음(같은 학교·같은 주는 한 번만)
+   모은 것 media/meal/menu-names.json {날: {날짜: {음식: 몇 번}}, 이름: 한 주 지난 것을 합친 것} — 학교 이름은 적지 않음. NODE_USE_ENV_PROXY=1이 있어야 나이스에 닿음 */
 const fs = require('fs'), path = require('path'), R = path.join(__dirname, '..'), P = f => path.join(R, f), J = f => JSON.parse(fs.readFileSync(P(f), 'utf8'));
 const H = fs.readFileSync(P('016/today-meal.html'), 'utf8'), a = H.indexOf('const Meal = (() =>'), Meal = new Function(H.slice(a, H.indexOf('</script>', a)) + ';return Meal')();
-const NF = 'media/meal/menu-names.json', N = fs.existsSync(P(NF)) ? J(NF) : { 끼: {}, 받은것: [], 이름: {} }, A = process.argv.slice(2), X = J('media/meal/index.json'), RU = J('media/meal/match.json').rules;
-const tidy = r => r.replace(/<[^>]*>/g, '').replace(/\(([\d\s.,·]+)\)?/g, '').replace(/\s+/g, ' ').trim();
-const add = (kind, dishes) => { N.끼[kind] = (N.끼[kind] || 0) + 1; dishes.map(tidy).filter(Boolean).forEach(n => { N.이름[n] = (N.이름[n] || 0) + 1; }); };
-const save = () => { N.이름 = Object.fromEntries(Object.entries(N.이름).sort((x, y) => y[1] - x[1] || (x[0] < y[0] ? -1 : 1))); fs.writeFileSync(P(NF), JSON.stringify(N, null, 0).replace(/,"/g, ',\n"')); };
-module.exports = { add, save };
-async function fetchIn(kind, count, mon) {
-  const U = 'https://open.neis.go.kr/hub/', get = async q => { for (let i = 0; i < 3; i++) try { return await (await fetch(U + q, { signal: AbortSignal.timeout(15000) })).json(); } catch (e) {} return {}; };
-  const REG = 'B10 C10 D10 E10 F10 G10 H10 I10 J10 K10 M10 N10 P10 Q10 R10 S10 T10'.split(' '), many = async (L, f) => { let i = 0; await Promise.all([0, 1, 2, 3, 4, 5].map(async () => { while (i < L.length) await f(L[i++]); })); };
-  const pages = Math.max(1, Math.ceil(count / 17 / 5) + (kind === '특수학교' ? 1 : 0)), skip = kind === '특수학교' ? 0 : [...mon].reduce((s, c) => s * 7 + +c, 0) % 9, jobs = REG.flatMap(o => Array.from({ length: pages }, (_, i) => [o, i + 1 + skip])), S = [];
-  await many(jobs, async ([o, p]) => { const d = await get(`schoolInfo?Type=json&pSize=5&pIndex=${p}&ATPT_OFCDC_SC_CODE=${o}&SCHUL_KND_SC_NM=${encodeURIComponent(kind)}`); if (d.schoolInfo) S.push(...d.schoolInfo[1].row); });
-  S.sort((x, y) => (x.SD_SCHUL_CODE * 7919 % 10007) - (y.SD_SCHUL_CODE * 7919 % 10007)); const e = new Date(Date.UTC(+mon.slice(0, 4), mon.slice(4, 6) - 1, +mon.slice(6) + 4)).toISOString().slice(0, 10).replace(/-/g, ''); let n = 0, s = 0;
-  await many(S.slice(0, count), async x => {
-    const key = x.SD_SCHUL_CODE + mon, k = [...key].reduce((q, c) => (q * 31 + +c) % 1e9, 7).toString(36); if (N.받은것.includes(k)) return;
-    const d = await get(`mealServiceDietInfo?Type=json&pSize=5&ATPT_OFCDC_SC_CODE=${x.ATPT_OFCDC_SC_CODE}&SD_SCHUL_CODE=${x.SD_SCHUL_CODE}&MMEAL_SC_CODE=2&MLSV_FROM_YMD=${mon}&MLSV_TO_YMD=${e}`);
-    if (!d.mealServiceDietInfo) return; N.받은것.push(k); s++; d.mealServiceDietInfo[1].row.forEach(r => { n++; add(kind, r.DDISH_NM.split(/<br\s*\/?>/)); });
-  });
-  save(); console.log(`${kind} ${mon}: 학교 ${s}곳, ${n}끼 모음`);
+const NF = 'media/meal/menu-names.json', N = fs.existsSync(P(NF)) ? J(NF) : { 끼: {}, 받은것: [], 날: {}, 이름: {} }, A = process.argv.slice(2), X = J('media/meal/index.json'), RU = J('media/meal/match.json').rules;
+const tidy = r => r.replace(/<[^>]*>/g, '').replace(/\(([\d\s.,·]+)\)?/g, '').replace(/\s+/g, ' ').trim().replace(/[,"]+$/, ''), day = n => new Date(Date.now() + 9 * 36e5 + n * 864e5).toISOString().slice(0, 10).replace(/-/g, ''), TODAY = day(0);
+const add = (kind, ymd, dishes) => { N.끼[kind] = (N.끼[kind] || 0) + 1; const o = N.날[ymd] = N.날[ymd] || {}; new Set(dishes.map(tidy).filter(Boolean)).forEach(n => { o[n] = (o[n] || 0) + 1; }); };
+const sorted = o => Object.fromEntries(Object.entries(o).sort((x, y) => y[1] - x[1] || (x[0] < y[0] ? -1 : 1)));
+const save = () => { for (const d of Object.keys(N.날)) { if (d < day(-7)) { for (const [n, c] of Object.entries(N.날[d])) N.이름[n] = (N.이름[n] || 0) + c; delete N.날[d]; } else N.날[d] = sorted(N.날[d]); } N.이름 = sorted(N.이름); fs.writeFileSync(P(NF), JSON.stringify(N).replace(/(?<=["\d\]}]),"/g, ',\n"')); };
+const U = 'https://open.neis.go.kr/hub/', get = async q => { for (let i = 0; i < 3; i++) try { return await (await fetch(U + q, { signal: AbortSignal.timeout(15000) })).json(); } catch (e) {} return {}; };
+const REG = 'B10 C10 D10 E10 F10 G10 H10 I10 J10 K10 M10 N10 P10 Q10 R10 S10 T10'.split(' '), many = async (L, f) => { let i = 0; await Promise.all(Array.from({ length: 8 }, async () => { while (i < L.length) await f(L[i++]); })); };
+const SF = 'media/meal/schools.json', KIND = ['특수학교', '초등학교', '중학교', '고등학교'];
+async function schools() {
+  const S = Object.fromEntries(KIND.map(k => [k, new Set()])), ch = [...'가고광구금남대동명문백부산상서성송신안양영용원은인일장전정중진창천평포풍하한해화']; let left = [];
+  const ask = async ([k, o, c]) => { const d = await get(`schoolInfo?Type=json&pSize=5&pIndex=1&ATPT_OFCDC_SC_CODE=${o}&SCHUL_KND_SC_NM=${encodeURIComponent(k)}&SCHUL_NM=${encodeURIComponent(c)}`); (d.schoolInfo ? d.schoolInfo[1].row : []).forEach(x => S[k].add(x.ATPT_OFCDC_SC_CODE + x.SD_SCHUL_CODE)); };
+  for (const k of KIND) for (const o of REG) for (const c of (k === '특수학교' ? ch : ch.filter((x, i) => i % 2 === KIND.indexOf(k) % 2))) left.push([k, o, c]);
+  await many(left, ask); fs.writeFileSync(P(SF), JSON.stringify(Object.fromEntries(KIND.map(k => [k, [...S[k]].sort()]))).replace(/\],/g, '],\n')); console.log(KIND.map(k => k + ' ' + S[k].size).join(' · '));
 }
-function report(rules, quiet) {
-  Meal.set(rules, X); let t = 0, ok = 0, ask = 0; const c = {}, by = {}, wait = new Set(J('media/meal/next.json').sheets.flatMap(s => s.pieces.map(p => p.id)));
-  for (const [raw, n] of Object.entries(N.이름)) for (const d of Meal.parse([raw])) { if (!d.slot) continue; t += n; if (d.pic) { if (wait.has(d.pic)) ask += n; else ok += n; (by[d.pic] = by[d.pic] || {})[d.name] = (by[d.pic][d.name] || 0) + n; } else { const k = d.name.replace(/\s/g, ''); (c[k] = c[k] || { n: 0, k: d.kind }).n += n; } }
-  return { t, ok, ask, by, none: Object.entries(c).sort((x, y) => y[1].n - x[1].n || (x[0] < y[0] ? -1 : 1)) };
+async function fetchIn(count, mons) {
+  const S = J(SF), had = new Set(N.받은것), h = (s, m) => [...s].reduce((q, c) => (q * 31 + c.charCodeAt(0)) % 1000003, m);
+  for (const mon of mons) { const e = new Date(Date.UTC(+mon.slice(0, 4), mon.slice(4, 6) - 1, +mon.slice(6) + 6)).toISOString().slice(0, 10).replace(/-/g, '');
+    for (const k of KIND) { const L = S[k].filter(x => !had.has(x + mon.slice(2))).sort((x, y) => h(x + mon, 7) - h(y + mon, 7)); let s = 0, n = 0, i = 0;
+      await Promise.all(Array.from({ length: 8 }, async () => { while (s < count && i < L.length && i < count * 4) { const x = L[i++], d = await get(`mealServiceDietInfo?Type=json&pSize=5&ATPT_OFCDC_SC_CODE=${x.slice(0, 3)}&SD_SCHUL_CODE=${x.slice(3)}&MMEAL_SC_CODE=2&MLSV_FROM_YMD=${mon}&MLSV_TO_YMD=${e}`);
+        if (!d.mealServiceDietInfo) continue; had.add(x + mon.slice(2)); N.받은것.push(x + mon.slice(2)); s++; d.mealServiceDietInfo[1].row.forEach(r => { n++; add(k, r.MLSV_YMD, r.DDISH_NM.split(/<br\s*\/?>/)); }); } }));
+      save(); console.log(`${k} ${mon}: 학교 ${s}곳, ${n}끼 (물어본 학교 ${i})`); } }
+}
+function report(rules) {
+  Meal.set(rules, X); let t = 0, ok = 0, ask = 0; const c = {}, by = {}, K = {}, wait = new Set(J('media/meal/next.json').sheets.flatMap(s => s.pieces.map(p => p.id)));
+  const near = d => d >= TODAY ? +d - +TODAY : 1e6 + (+TODAY - +d);   // 다가오는 날 먼저, 그다음 가까운 지난날
+  const one = (raw, n, ymd) => { for (const d of Meal.parse([raw])) { if (!d.slot) continue; const k = d.name.replace(/\s/g, ''); t += n; K[k] = d.pic ? (wait.has(d.pic) ? 'ask' : 'ok') : 'no'; if (d.pic) { if (wait.has(d.pic)) ask += n; else ok += n; (by[d.pic] = by[d.pic] || {})[d.name] = (by[d.pic][d.name] || 0) + n; } else { const o = c[k] = c[k] || { n: 0, k: d.kind, d: '' }; o.n += n; if (ymd && (!o.d || near(ymd) < near(o.d))) o.d = ymd; } } };
+  for (const [d, o] of Object.entries(N.날)) for (const [raw, n] of Object.entries(o)) one(raw, n, d); for (const [raw, n] of Object.entries(N.이름)) one(raw, n, '');
+  const V = Object.values(K), q = v => v.d ? near(v.d) : 9e9, m = A.includes('--many');
+  return { t, ok, ask, by, all: V.length, has: V.filter(x => x === 'ok').length, asked: V.filter(x => x === 'ask').length, none: Object.entries(c).sort((x, y) => (m ? 0 : q(x[1]) - q(y[1])) || y[1].n - x[1].n || (x[0] < y[0] ? -1 : 1)) };
 }
 if (require.main === module) (async () => {
-  if (A[0] === '--fetch') return fetchIn(A[1], +A[2], A[3]);
+  if (A[0] === '--schools') return schools();
+  if (A[0] === '--fetch') return fetchIn(+A[1], A.slice(2));
   const tr = A.flatMap((x, i) => x === '--try' ? [A[i + 1]] : []), pend = J('media/meal/next.json').sheets.flatMap(s => s.pieces.filter(p => p.rule).map(p => { X[p.id] = X[p.id] || { slot: p.kind || s.kind, name: p.name }; return [p.id, p.rule]; }));
   if (tr.length) { const q = report([...tr.map((r, i) => ['try' + i, r]), ...pend, ...RU].map(r => (r[0].startsWith('try') && (X[r[0]] = { slot: 'side', name: '' }), r))); tr.forEach((r, i) => console.log(r, '→', Object.entries(q.by['try' + i] || {}).sort((x, y) => y[1] - x[1]).map(x => x.join(' ')).join(', '))); return; }
   const r = report([...pend, ...RU]), top = +(A[A.indexOf('--top') + 1] || 0) || 100, p = x => (x / r.t * 100).toFixed(2) + '%';
-  console.log(`모은 급식 ${JSON.stringify(N.끼)} · 음식 ${r.t}번\n그림 있음 ${p(r.ok)} · 부탁해 둔 것까지 ${p(r.ok + r.ask)} · 그림 없는 이름 ${r.none.length}가지`);
-  console.log(r.none.slice(0, top).map(([k, v]) => `${k} ${v.n}${v.k ? `[${v.k}]` : ''}`).join(', '));
+  console.log(`모은 점심 ${Object.values(N.끼).reduce((x, y) => x + y, 0)}끼 ${JSON.stringify(N.끼)}\n음식 이름으로: ${r.all}가지 가운데 그림 있음 ${r.has}가지(${(r.has / r.all * 100).toFixed(1)}%), 부탁해 둔 것 ${r.asked}가지, 없음 ${r.none.length}가지\n식단표에 나온 횟수로: ${r.t}번 가운데 ${r.ok}번 ${p(r.ok)} · 부탁해 둔 것까지 ${p(r.ok + r.ask)}`);
+  let last = null; console.log(r.none.slice(0, top).map(([k, v]) => { const h = v.d !== last && !A.includes('--many') ? `\n[${v.d || '지난 것'}] ` : ''; last = v.d; return `${h}${k} ${v.n}${v.k ? `[${v.k}]` : ''}`; }).join(', '));
 })();
