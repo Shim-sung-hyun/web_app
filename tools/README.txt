@@ -101,7 +101,7 @@
   media/stage/install.html          무대 설치(장소 고르기부터 — AI로 채우기: 제미나이 키·Gemini 3.5 Flash Lite, 그림풍·AI 고르기, 내 저장소 그림 열기 — GitHub 공개 저장소 주소를 넣어 누구나) · arrange.html 배치 고치기 · touchup.html 소품 손질(짝 src-align.py) · touchup.html?parts 010 물질 묶음 그림 손질(원래 그림 한 장을 손질하면 점선 그림에도, 원본 media/materials/parts/src/·손질 지도 hand/<키>.png — parts-panels.py가 그대로 씀, 2026-12-16)
   media/stage/prop-room.html        소품실 보기(짝 prop-room.py) · test.html 무대 보기 · hide-test.html 숨기기 시험(?place=) · hide-judge.html 숨기기 평가
   charum.org/charum-api/voice-admin.php  말길 소리 첨가(옛 이름 학생 목소리 부탁, 2026-12-09 이름 바꿈, 관리자 로그인, 원본 server/charum-api/voice-admin.php, 2026-12-04) — 014 내 말판 등록한 말 → 확인·만들기 → 기기가 받아 감
-  charum.org/charum-api/home-count.php  홈 세어 보기(관리자 로그인, 원본 server/charum-api/home-count.php, 2026-12-25 — 새 홈으로 옮길 글·파일 수와 크기, 읽기만)
+  charum.org/charum-api/home-count.php  홈 세어 보기와 내보내기(관리자 로그인, 원본 server/charum-api/home-count.php, 2026-12-25 — 새 홈으로 옮길 글·파일을 세고 zip 묶음으로 받기, 읽기만)
   charum.org/charum-api/usage-admin.php  앱 사용 횟수(관리자 로그인, 원본 server/charum-api/usage-admin.php, 2026-11-23)
   tools/meal-line.html             색칠 도안 고르기 — 색칠 당번이 그린 것을 보고 다시 그리기·안 쓰기를 눌러 복사 → Claude가 tools/meal-line.py --mark
   tools/gemini-model-test.html      AI 키 확인 — Gemini 키·Cloudflare 토큰(charum-ai Worker /analyze로 내 계정 사진 분석)을 같은 사진으로, 시간·빠르기 순위, 1분 넘으면 중지, 표시된 모델 차례로(2026-11-25 Cloudflare 합침) · 동의 안 된 Cloudflare 계정은 "Meta 모델 사용에 동의하고 계속" 단추(워커 /agree, 누를 때만)

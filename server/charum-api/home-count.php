@@ -1,10 +1,12 @@
 <?php
 /* =====================================================================
-   차름 홈 세어 보기 — 관리자 화면 (home-count.php) — 2026-12-25 판
+   차름 홈 세어 보기·내보내기 — 관리자 화면 (home-count.php) — 2026-12-25 둘째 판
    charum.org에 "관리자"로 로그인한 사람만 열린다.
    새 홈(저장소 home/)으로 옮길 글·댓글·파일이 몇 개이고 얼마나 큰지 센다.
-   - 읽기만 한다. DB와 파일을 바꾸거나 지우지 않고, 어디로도 보내지 않는다.
-   - 화면에는 숫자, 게시판 이름, 그림이 걸린 사이트 이름만 나온다. 글 내용·회원 이름·이메일·DB 비밀번호는 내보내지 않는다.
+   - 읽기만 한다. DB와 파일을 바꾸거나 지우지 않고, 관리자의 브라우저로만 내려보낸다.
+   - 세어 보기: 숫자와 게시판·사이트 이름만. 닫힌 게시판은 이름에 학생 이름이 있을 수 있어 이름을 내보내지 않는다.
+   - 내보내기: 누구나 볼 수 있는 글·댓글과 거기 붙은 파일만 zip 묶음으로. 비밀글·닫힌 게시판·상담 글과
+     이메일·IP·비밀번호·아이디·회원 이름(user_name)·확장 변수(주소만 빼고)는 넣지 않는다.
    - 주소: https://www.charum.org/charum-api/home-count.php
    - 다 세었으면 서버에서 지워도 된다.
    ===================================================================== */
@@ -15,6 +17,7 @@ $isAdmin = Rhymix\Framework\Session::isAdmin();
 const LIMIT_FILES = 20000;               /* Cloudflare Pages 무료: 파일 수 */
 const LIMIT_ONE = 26214400;              /* 파일 하나 25MiB */
 const LIMIT_ROW = 2000000;               /* Cloudflare D1: 글 하나 2MB */
+const PART = 20971520;                   /* 파일 묶음 하나 20MB(깃허브 웹 올리기 한도 25MB보다 작게) */
 const STEP_SEC = 6;                      /* 한 번에 이만큼만 일하고 이어서 부른다(호스팅 시간 제한에 안 걸리게) */
 $ROOT = rtrim(defined('RX_BASEDIR') ? RX_BASEDIR : dirname(__DIR__), '/') . '/';
 
@@ -98,9 +101,11 @@ function stepBase() {
       if (isOpen((int)$r['m'])) $who[$r['w']] += (int)$r['n'];
   }
   $boards = []; $pages = [];
+  $k = 0;
   foreach ($b as $m) {
+    if ($m['shut'] !== '') { $k++; $m['title'] = '닫힌 게시판 ' . $k; $m['mid'] = ''; }
     if ($m['go'] + $m['stay'] > 0 || $m['type'] === 'board') $boards[] = $m;
-    elseif ($m['type'] === 'page') $pages[] = ['mid' => $m['mid'], 'title' => $m['title']];
+    elseif ($m['type'] === 'page' && $m['shut'] === '') $pages[] = ['mid' => $m['mid'], 'title' => $m['title']];
   }
   usort($boards, function ($x, $y) { return $y['go'] - $x['go'] ?: $y['stay'] - $x['stay']; });
   $tb = []; $dbAll = 0;
@@ -225,11 +230,104 @@ function stepDisk($i) {
   jout(['ok' => true, 'after' => $i, 'done' => $i >= count($d), 'dirs' => $out]);
 }
 
+/* ---------- 5. 내보내기 ---------- */
+function pick($table, $a, $cols) {   /* 있는 칸만 고른다(판마다 칸이 다를 수 있음) */
+  $q = []; foreach ($cols as $c => $as) $q[] = (has($table, $c) ? "$a.$c" : 'NULL') . " AS $as";
+  return implode(', ', $q);
+}
+function goFiles() {   /* 옮길 파일: 첨부 목록 + 글에만 주소가 적힌 그림. 순서가 늘 같아야 묶음 번호가 안 바뀐다 */
+  global $ROOT;
+  $docs = openDocs(); $cm = []; $L = []; $seen = []; $gone = [];
+  if (has('comments')) foreach (rows('SELECT comment_srl AS c, document_srl AS d FROM ' . t('comments') . ' WHERE ' . pubCmt()) as $r) if (isset($docs[(int)$r['d']])) $cm[(int)$r['c']] = (int)$r['d'];
+  foreach (rows('SELECT file_srl AS i, upload_target_srl AS t, source_filename AS s, uploaded_filename AS u FROM ' . t('files') . ' ORDER BY file_srl') as $r) {
+    $t = (int)$r['t']; $doc = isset($docs[$t]) ? $t : (isset($cm[$t]) ? $cm[$t] : 0); if (!$doc) continue;
+    $rel = relPath($r['u']); if ($rel === '' || !is_file($ROOT . $rel)) { $gone[] = (int)$r['i']; continue; }
+    $L[] = ['id' => (int)$r['i'], 'doc' => $doc, 'cmt' => isset($docs[$t]) ? 0 : $t, 'name' => (string)$r['s'], 'path' => $rel, 'size' => (int)filesize($ROOT . $rel)]; $seen[$rel] = 1;
+  }
+  $more = []; $after = 0;
+  while ($P = rows('SELECT document_srl AS d, content AS c FROM ' . t('documents') . " WHERE document_srl > ? AND content LIKE '%files/attach/%' AND " . pubSql() . ' ORDER BY document_srl LIMIT 100', [$after])) foreach ($P as $r) {
+    $after = (int)$r['d']; if (!isset($docs[$after])) continue;
+    if (!preg_match_all('~\bsrc\s*=\s*["\']?(?:https?:)?(?://(?:www\.)?(?:charum|truespedu)\.org)?\.?/?(files/attach/images/[^"\'\s>?#]+)~i', html_entity_decode((string)$r['c'], ENT_QUOTES, 'UTF-8'), $m)) continue;
+    foreach ($m[1] as $u) { $rel = relPath(rawurldecode($u)); if ($rel !== '' && !isset($seen[$rel]) && preg_match('/\.(jpe?g|png|gif|webp|bmp|svg)$/i', $rel) && is_file($ROOT . $rel)) { $seen[$rel] = 1; $more[$rel] = ['id' => 0, 'doc' => $after, 'cmt' => 0, 'name' => basename($rel), 'path' => $rel, 'size' => (int)filesize($ROOT . $rel)]; } }
+  }
+  ksort($more, SORT_STRING); foreach ($more as $f) $L[] = $f;
+  $n = 0; $sum = PART + 1;   /* 묶음 나누기 */
+  foreach ($L as &$f) { if ($sum + $f['size'] > PART) { $n++; $sum = 0; } $sum += $f['size']; $f['part'] = $n; } unset($f);
+  return [$L, $n, $gone];
+}
+function risky($h, $mine) {   /* 새 홈에 올리기 전에 사람이 볼 글: 전화번호·주민번호·남의 이메일 */
+  $x = strip_tags(html_entity_decode(preg_replace('/<[^>]*>/', ' ', (string)$h), ENT_QUOTES, 'UTF-8')); $k = [];
+  if (preg_match('/(?<!\d)\d{6}\s*-\s*[1-4]\d{6}(?!\d)/', $x)) $k[] = '주민번호 꼴';
+  if (preg_match('/(?<!\d)01[016789][-. ]?\d{3,4}[-. ]?\d{4}(?!\d)/', $x)) $k[] = '휴대폰 번호';
+  if (!$mine && preg_match('/[\w.+-]+@[\w-]+\.[\w.]{2,}/', $x)) $k[] = '이메일';
+  return $k;
+}
+function posts($each) {   /* 옮길 글을 하나씩 만들어 $each에 넘긴다 */
+  $docs = openDocs(); $m = mods(); $cat = []; $boss = []; $cm = []; $url = []; $risk = [];
+  if (has('document_categories')) foreach (rows('SELECT category_srl AS i, title AS t FROM ' . t('document_categories')) as $r) $cat[(int)$r['i']] = $r['t'];
+  if (has('member', 'is_admin')) foreach (rows('SELECT member_srl AS i FROM ' . t('member') . " WHERE is_admin = 'Y'") as $r) $boss[(int)$r['i']] = 1;
+  if (has('comments')) foreach (rows('SELECT c.document_srl AS d, c.comment_srl AS id, c.content AS html, ' . pick('comments', 'c', ['parent_srl' => 'parent', 'nick_name' => 'nick', 'member_srl' => 'who', 'regdate' => 'date']) . ' FROM ' . t('comments') . ' c WHERE ' . pubCmt('c.') . ' ORDER BY c.comment_srl') as $r) {
+    if (!isset($docs[(int)$r['d']])) continue;
+    $mine = isset($boss[(int)$r['who']]); if ($k = risky($r['html'], $mine)) $risk[(int)$r['d']] = array_merge(isset($risk[(int)$r['d']]) ? $risk[(int)$r['d']] : [], $k);
+    $cm[(int)$r['d']][] = ['id' => (int)$r['id'], 'parent' => (int)$r['parent'], 'nick' => $r['nick'], 'mine' => $mine, 'date' => $r['date'], 'html' => $r['html']];
+  }
+  if (has('document_extra_vars', 'value')) foreach (rows('SELECT document_srl AS d, ' . pick('document_extra_vars', 'e', ['eid' => 'k', 'var_idx' => 'i']) . ', value AS v FROM ' . t('document_extra_vars') . " e WHERE value LIKE 'http%'") as $r)
+    if (isset($docs[(int)$r['d']]) && preg_match('~^https?://\S+$~', trim($r['v']))) $url[(int)$r['d']][(string)($r['k'] ?: $r['i'])] = trim($r['v']);   /* 앱 주소 같은 링크만 */
+  $after = 0;
+  while ($L = rows('SELECT d.document_srl AS id, d.module_srl AS m, d.content AS html, ' . pick('documents', 'd', ['title' => 'title', 'category_srl' => 'cat', 'nick_name' => 'nick', 'member_srl' => 'who', 'regdate' => 'date', 'last_update' => 'edit', 'readed_count' => 'hits', 'voted_count' => 'likes', 'is_notice' => 'notice', 'tags' => 'tags']) . ' FROM ' . t('documents') . ' d WHERE d.document_srl > ? AND ' . pubSql('d.') . ' ORDER BY d.document_srl LIMIT 100', [$after])) foreach ($L as $r) {
+    $after = $id = (int)$r['id']; if (!isset($docs[$id])) continue;
+    $mine = isset($boss[(int)$r['who']]); $k = array_merge(risky($r['title'] . ' ' . $r['html'], $mine), isset($risk[$id]) ? $risk[$id] : []);
+    $each(['id' => $id, 'board' => $m[(int)$r['m']]['mid'], 'cat' => isset($cat[(int)$r['cat']]) ? $cat[(int)$r['cat']] : '', 'title' => $r['title'], 'nick' => $r['nick'], 'mine' => $mine, 'date' => $r['date'], 'edit' => $r['edit'],
+      'hits' => (int)$r['hits'], 'likes' => (int)$r['likes'], 'notice' => $r['notice'], 'tags' => $r['tags'], 'links' => isset($url[$id]) ? $url[$id] : new stdClass, 'check' => array_values(array_unique($k)), 'html' => $r['html'], 'comments' => isset($cm[$id]) ? $cm[$id] : []]);
+  }
+}
+function js($a) { return json_encode($a, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE); }
+function stepPlan() {
+  list($L, $n, $gone) = goFiles(); $part = []; $p = 0; $c = 0; $check = []; $bad = []; $m = mods();
+  foreach ($L as $f) { if (!isset($part[$f['part']])) $part[$f['part']] = ['n' => $f['part'], 'count' => 0, 'size' => 0]; $part[$f['part']]['count']++; $part[$f['part']]['size'] += $f['size']; }
+  posts(function ($d) use (&$p, &$c, &$check) { $p++; $c += count($d['comments']); if ($d['check']) $check[] = [$d['board'], $d['id'], implode(', ', $d['check'])]; });
+  jout(['ok' => true, 'posts' => $p, 'cmts' => $c, 'files' => count($L), 'gone' => count($gone), 'parts' => array_values($part), 'check' => $check]);
+}
+function zipOut($name, $E) {   /* 서버에 zip 기능이 없어도 되게 직접 쓴다. $E: [안의 이름, 파일 경로 또는 null, 글(이미 줄임), 원래 크기, crc] */
+  $dt = getdate(); $time = ($dt['hours'] << 11) | ($dt['minutes'] << 5) | ($dt['seconds'] >> 1); $date = (($dt['year'] - 1980) << 9) | ($dt['mon'] << 5) | $dt['mday'];
+  $dir = ''; $at = 0; $heads = [];
+  foreach ($E as $i => $e) {
+    if ($e[1] !== null) { $size = $raw = (int)filesize($e[1]); $crc = hexdec(hash_file('crc32b', $e[1])); $how = 0; } else { $size = strlen($e[2]); $raw = $e[3]; $crc = $e[4]; $how = 8; }
+    $core = pack('vvvvvVVVvv', 20, 0x0800, $how, $time, $date, $crc, $size, $raw, strlen($e[0]), 0);
+    $heads[$i] = "PK\x03\x04" . $core . $e[0];
+    $dir .= "PK\x01\x02" . pack('v', 20) . $core . pack('vvvVV', 0, 0, 0, 0, $at) . $e[0];
+    $at += strlen($heads[$i]) + $size;
+  }
+  $end = "PK\x05\x06" . pack('vvvvVVv', 0, 0, count($E), count($E), strlen($dir), $at, 0);
+  while (ob_get_level()) ob_end_clean(); @ini_set('zlib.output_compression', '0');
+  header('Content-Type: application/zip'); header('Content-Disposition: attachment; filename="' . $name . '"'); header('Cache-Control: no-store, no-transform'); header('X-Accel-Buffering: no');
+  header('Content-Length: ' . ($at + strlen($dir) + strlen($end)));
+  foreach ($E as $i => $e) { echo $heads[$i]; if ($e[1] !== null) readfile($e[1]); else echo $e[2]; flush(); }
+  echo $dir . $end; exit;
+}
+function stepGet($n) {
+  global $ROOT;
+  list($L, $last, $gone) = goFiles();
+  if ($n < 0 || $n > $last) jout(['error' => 'bad']);
+  if ($n > 0) {
+    $E = []; foreach ($L as $f) if ($f['part'] === $n) $E[$f['path']] = [$f['path'], $ROOT . $f['path']];
+    zipOut(sprintf('charum-files-%02d.zip', $n), array_values($E));
+  }
+  $E = []; $put = function ($name, $str) use (&$E) { $E[] = [$name, null, gzdeflate($str, 6), strlen($str), hexdec(hash('crc32b', $str))]; };
+  $buf = []; $no = 0; $np = 0; $nc = 0;
+  $save = function () use (&$buf, &$no, $put) { if ($buf) $put(sprintf('posts/%03d.json', ++$no), "[\n" . implode(",\n", $buf) . "\n]"); $buf = []; };
+  posts(function ($d) use (&$buf, &$np, &$nc, $save) { $buf[] = js($d); $np++; $nc += count($d['comments']); if (count($buf) >= 200) $save(); }); $save();
+  $B = []; foreach (mods() as $m) if ($m['shut'] === '' && ($m['type'] === 'board' || $m['type'] === 'page')) $B[] = ['mid' => $m['mid'], 'type' => $m['type'], 'title' => $m['title']];
+  $put('boards.json', js($B)); $put('files.json', "[\n" . implode(",\n", array_map('js', $L)) . "\n]");
+  $put('info.json', js(['made' => date('c'), 'posts' => $np, 'comments' => $nc, 'files' => count($L), 'parts' => $last, 'gone' => $gone]));
+  zipOut('charum-posts.zip', $E);
+}
+
 if (isset($_GET['a'])) {
   if (!$isAdmin) jout(['error' => 'login']);
   if (!isset($_SERVER['HTTP_X_CHARUM'])) jout(['error' => 'bad']);   /* 다른 사이트에서 몰래 부르지 못하게 */
   if (session_id() !== '') session_write_close();
-  @set_time_limit(60);
+  @set_time_limit(in_array($_GET['a'], ['plan', 'get'], true) ? 180 : 60);
   $after = max(0, (int)(isset($_GET['after']) ? $_GET['after'] : 0));
   try {
     switch ((string)$_GET['a']) {
@@ -237,6 +335,8 @@ if (isset($_GET['a'])) {
       case 'files': stepFiles($after); break;
       case 'scan': stepScan($after); break;
       case 'disk': stepDisk($after); break;
+      case 'plan': stepPlan(); break;
+      case 'get': stepGet($after); break;
     }
     jout(['error' => 'bad']);
   } catch (Throwable $e) {   /* DB 주소·비밀번호가 섞일 수 있어 오류 글은 그대로 내보내지 않는다 */
@@ -258,6 +358,7 @@ header('X-Robots-Tag: noindex');
 <style>
 :root{--ink:#232220;--sub:#6f6a62;--line:#E8E3D6;--pri:#2F6E5D;--tint:#EAF1EE;--red:#B4432E}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 body{margin:0;color:var(--ink);background:#fff;font:15.5px/1.7 'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;word-break:keep-all}
 main{max-width:860px;margin:0 auto;padding:36px 20px 70px}
 h1{font:600 27px/1.4 'Noto Serif KR',serif;margin:0 0 10px}
@@ -276,13 +377,14 @@ td small{color:var(--sub);display:block;font-size:12.5px}
 .sum b{font:600 25px/1.3 'Noto Serif KR',serif;display:block}
 .sum span{font-size:13.5px;color:var(--sub)}
 .v{font-weight:600;white-space:nowrap;color:var(--pri)}.v.no{color:var(--red)}
-#msg{margin:14px 0 0;color:var(--pri)}#msg.err{color:var(--red)}
+#msg,#msg2{margin:14px 0;color:var(--pri)}#msg.err,#msg2.err{color:var(--red)}
+td button{font-size:13.5px;padding:4px 12px}td a{color:var(--pri)}
 .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
 </style>
 </head>
 <body>
 <main>
-<h1>홈 세어 보기</h1>
+<h1>홈 세어 보기와 내보내기</h1>
 <?php if (!$isAdmin): ?>
 <p>관리자로 로그인해야 볼 수 있습니다.</p>
 <a class="btn main" href="/index.php?act=dispMemberLoginForm&amp;success_return_url=<?php echo rawurlencode('/charum-api/home-count.php'); ?>">로그인</a>
@@ -292,6 +394,12 @@ td small{color:var(--sub);display:block;font-size:12.5px}
 <div class="acts"><button class="main" id="go">세어 보기</button><button id="cp" hidden>결과 복사</button></div>
 <p id="msg" role="status"></p>
 <div id="out"></div>
+<h2 style="margin-top:52px">내보내기</h2>
+<p>옮길 글과 파일을 zip 묶음으로 내려받습니다. 받은 묶음은 선생님 컴퓨터에만 저장되고 다른 곳으로 가지 않습니다.</p>
+<p class="sub">비밀글, 닫힌 게시판, 상담 글은 넣지 않습니다. 이메일, IP, 비밀번호, 아이디도 넣지 않습니다. 글쓴이 별명은 지금 홈에 보이는 그대로 들어갑니다.</p>
+<div class="acts"><button id="plan">묶음 만들기</button><button class="main" id="every" hidden>모두 받기</button></div>
+<p id="msg2" role="status"></p>
+<div id="out2"></div>
 <script>
 (function () {
 'use strict';
@@ -342,7 +450,7 @@ function show(b, f, s, d) {
   T.push('옮길 글 ' + go + ' · 댓글 ' + cmt + ' · 파일 ' + fn + ' (' + mb(fs) + ')', '글 크기 ' + mb(bytes) + ' · 가장 긴 글 ' + mb(b.max) + ' · 2MB 넘는 글 ' + b.big);
   if (big.length) { h += '<h2>25MB가 넘는 파일</h2>' + table(['글 번호', '종류', '크기'], big.map(function (x) { return [x[0], esc(x[1]), mb(x[2])]; })); T.push('25MB 넘는 파일: ' + big.map(function (x) { return x[0] + ' ' + x[1] + ' ' + mb(x[2]); }).join(', ')); }
 
-  h += '<h2>게시판마다</h2>' + table(['게시판', '옮길 글', '댓글', '빼는 글'], b.boards.map(function (x) { return [esc(x.title) + '<small>' + esc(x.mid) + (x.shut ? ' · ' + x.shut : '') + '</small>', num(x.go), num(x.cmt), num(x.stay)]; }));
+  h += '<h2>게시판마다</h2>' + table(['게시판', '옮길 글', '댓글', '빼는 글'], b.boards.map(function (x) { return [esc(x.title) + '<small>' + esc(x.mid) + (x.shut ? (x.mid ? ' · ' : '') + x.shut : '') + '</small>', num(x.go), num(x.cmt), num(x.stay)]; }));
   if (b.lost) h += '<p class="sub" style="margin-top:8px">게시판이 없는 글(휴지통 등)이 ' + num(b.lost) + '개 있습니다. 옮기지 않습니다.</p>';
   h += '<p class="sub" style="margin-top:8px">옮길 글을 쓴 사람: 관리자 ' + num(b.who.admin) + '개, 회원 ' + num(b.who.member) + '개, 손님·탈퇴한 회원 ' + num(b.who.guest) + '개. 남아 있는 회원은 ' + num(b.members) + '명입니다.</p>';
   T.push('', '게시판(옮길 글/댓글/빼는 글)'); b.boards.forEach(function (x) { T.push('- ' + x.mid + ' ' + x.title + ': ' + x.go + '/' + x.cmt + '/' + x.stay + (x.shut ? ' (' + x.shut + ')' : '')); });
@@ -373,6 +481,40 @@ $('go').onclick = function () {
     .catch(function (e) { say(e.message || '세다가 멈췄습니다.', true); })
     .then(function () { btn.disabled = false; btn.textContent = '다시 세어 보기'; });
 };
+/* 내보내기 */
+var plan = null;
+function say2(t, bad) { $('msg2').textContent = t; $('msg2').className = bad ? 'err' : ''; }
+var nameOf = function (n) { return n ? 'charum-files-' + (n < 10 ? '0' : '') + n + '.zip' : 'charum-posts.zip'; };
+function getOne(n) {
+  var td = $('g' + n); td.textContent = '받는 중';
+  return fetch('?a=get&after=' + n, { headers: { 'X-Charum': '1' }, credentials: 'same-origin' }).then(function (r) {
+    if ((r.headers.get('Content-Type') || '').indexOf('zip') < 0) return r.text().then(function (t) { var j = {}; try { j = JSON.parse(t); } catch (e) {} throw new Error(j.error === 'login' ? '로그인이 풀렸습니다. 새로 고침한 뒤 다시 로그인해 주세요.' : '서버가 묶음을 만들지 못했습니다(' + nameOf(n) + ' ' + (j.at || '') + ' ' + (j.code || '') + ').'); });
+    return r.arrayBuffer();
+  }).then(function (b) {
+    var v = new Uint8Array(b), e = v.length - 22;   /* 끝 표시(PK 5 6)가 있어야 끝까지 온 것 */
+    if (e < 0 || v[e] !== 80 || v[e + 1] !== 75 || v[e + 2] !== 5 || v[e + 3] !== 6) throw new Error(nameOf(n) + ' 묶음이 끝까지 오지 않았습니다. 다시 받아 주세요.');
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([b], { type: 'application/zip' })); a.download = nameOf(n); document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
+    td.innerHTML = '<span class="v">받았습니다</span> <button data-g="' + n + '">다시</button>';
+  }).catch(function (e) { td.innerHTML = '<button data-g="' + n + '">다시 받기</button>'; throw e; });
+}
+$('plan').onclick = function () {
+  var btn = $('plan'); btn.disabled = true; $('every').hidden = true; $('out2').innerHTML = ''; say2('묶음을 나누고 있습니다. 잠깐 걸립니다.');
+  call('plan').then(function (p) {
+    plan = p; var R = [['글과 댓글<small>' + nameOf(0) + '</small>', num(p.posts) + '개, 댓글 ' + num(p.cmts) + '개', '', 0]].concat(p.parts.map(function (x) { return ['파일 ' + x.n + '<small>' + nameOf(x.n) + '</small>', num(x.count) + '개', mb(x.size), x.n]; }));
+    var h = table(['묶음', '들어 있는 것', '크기', ''], R.map(function (x) { return [x[0], x[1], x[2], '<span id="g' + x[3] + '"><button data-g="' + x[3] + '">받기</button></span>']; }));
+    if (p.check.length) h += '<h2>한 번 보실 글 ' + num(p.check.length) + '개</h2><p class="sub">누구나 볼 수 있는 글에 전화번호나 이메일처럼 보이는 것이 있습니다. 새 홈에 올리기 전에 지울지 보시면 됩니다.</p>' + table(['글', '있는 것'], p.check.map(function (x) { return ['<a href="/' + encodeURIComponent(x[0]) + '/' + x[1] + '" target="_blank" rel="noopener">' + esc(x[0]) + '/' + x[1] + '</a>', esc(x[2])]; }));
+    $('out2').innerHTML = h; $('every').hidden = false; say2('묶음은 모두 ' + (p.parts.length + 1) + '개입니다. "모두 받기"를 누르면 차례로 받습니다. 여러 파일을 받겠냐고 물으면 허용해 주세요.');
+  }).catch(function (e) { say2(e.message || '멈췄습니다.', true); }).then(function () { btn.disabled = false; });
+};
+$('every').onclick = function () {
+  var L = [0].concat(plan.parts.map(function (x) { return x.n; })), i = 0, btn = $('every'); btn.disabled = true;
+  (function next() {
+    if (i >= L.length) { say2('다 받았습니다. 내려받기 폴더에 zip이 ' + L.length + '개 있는지 보시고 클로드에게 알려 주세요.'); btn.disabled = false; return; }
+    say2((i + 1) + ' / ' + L.length + ' 받고 있습니다. 창을 닫지 마세요.');
+    getOne(L[i++]).then(function () { setTimeout(next, 600); }, function (e) { say2(e.message, true); btn.disabled = false; });
+  })();
+};
+$('out2').onclick = function (e) { var n = e.target.getAttribute && e.target.getAttribute('data-g'); if (n === null) return; say2(''); getOne(+n).catch(function (x) { say2(x.message, true); }); };
 $('cp').onclick = function () {
   var ok = function () { $('cp').textContent = '복사했습니다'; setTimeout(function () { $('cp').textContent = '결과 복사'; }, 2000); };
   var old = function () { var t = document.createElement('textarea'); t.value = report; document.body.appendChild(t); t.select(); var r = document.execCommand('copy'); t.remove(); r ? ok() : say('복사하지 못했습니다. 화면을 캡처해 주세요.', true); };
