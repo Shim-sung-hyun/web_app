@@ -1,23 +1,26 @@
 #!/usr/bin/env node
 /* 식단표에는 있는데 그림이 없는 음식 찾기 (016 오늘 뭐먹?, 2026-12-25 선생님: 오늘에서 가까운 날 메뉴부터, 다 찰 때까지)
-   node tools/meal-missing.js              그림이 있는 정도와, 그림 없는 음식 — 다가오는 가까운 날부터, 그다음 가까운 지난날(같은 날이면 많이 나온 차례). 이미 부탁한 것(next.json)은 뺌
+   node tools/meal-missing.js              그림이 있는 정도와, 그림 없는 음식 — 오늘에서 가까운 날(지난날·다가오는 날)부터 차례로, 같은 날이면 그날 많이 나온 차례. 이미 부탁한 것(next.json)은 뺌
    node tools/meal-missing.js --top 150    몇 가지까지 보일지 · --many  날에 상관없이 많이 나온 차례로
    node tools/meal-missing.js --try '정규식' [--try …]   그 규칙을 맨 위에 넣으면 어떤 이름이 걸리는지
    node tools/meal-missing.js --changed [커밋]   규칙(match.json)·그림(index.json·next.json)·앱을 고친 뒤 꼭: 앞 판(기본 HEAD)과 견주어 그림이 달라진 음식을 모두 보임 → 이름과 그림이 맞는지 한 줄씩 눈으로 봄(2026-12-25 선생님: 부추연겨자생채에 무생채가 붙어 있었음)
    node tools/meal-missing.js --read '발아현미밥 | 미역국 | …'   그 급식표를 앱이 어떻게 읽어 식판에 놓는지 · --blocked  규칙에는 걸렸지만 끝말 표(match.json ends)에 막혀 글씨로 나오는 음식
    node tools/meal-missing.js --who new [커밋]   --fetch로 새 급식을 받은 뒤 꼭: 앞 판(기본 HEAD)에 없던 음식 이름만 그림마다 모아 보임 → 이름과 그림이 맞는지, 글씨로 나온 것 가운데 오타(match.json spell에 넣을 것)는 없는지 읽음 · --who 그림id[,id]|all  그 그림에 붙는 이름 모두
-   node tools/meal-missing.js --old [--top 44]   아직 가지런하고 꽉 찬 옛 그림(반찬·밥) — 자주 나오는 차례. 날마다 부탁하는 것의 절반은 여기서(2026-12-25 선생님). 새 말로 받아 넣은 것은 index.json "nat": 1
-   node tools/meal-missing.js --wait   부탁해 두고 아직 안 받은 장 — 앞으로의 급식에 많이 나오는 차례(번호, 바꾸기/없는 음식, 모두 몇 번, 다가오는 날 몇 번). 하루에 그릴 수 있는 장수가 정해져 있어 새로 쓰기 전에 여기서 먼저 채움 → meal-prompt.py --day
+   node tools/meal-missing.js --old [--top 44]   아직 가지런하고 꽉 찬 옛 그림(반찬·밥) — 오늘에서 가까운 날 메뉴부터. 날마다 부탁하는 것의 절반은 여기서(2026-12-25 선생님). 새 말로 받아 넣은 것은 index.json "nat": 1
+   node tools/meal-missing.js --plan 13   다음 묶음 고르기: 없는 음식 13장(52가지)·바꾸기 13장(52가지)을 오늘에서 가까운 날부터(2026-12-26 선생님: 자주 나오는 것보다도). 안 받은 것과 새로 쓸 것(✎)을 섞어 보임 → 안 받은 것은 meal-prompt.py --list로 글을 다시 꺼냄
+   node tools/meal-missing.js --wait   부탁해 두고 아직 안 받은 음식 — 오늘에서 가까운 날부터
    node tools/meal-missing.js --schools    학교 번호 목록 만들기(media/meal/schools.json, 이름은 안 적음). 나이스는 키가 없으면 한 번에 다섯 곳까지, 쪽 번호는 안 먹힘 → 이름 글자를 바꿔 가며 찾음
    node tools/meal-missing.js --fetch 60 20261228 [20261221 …]   갈래마다 학교 60곳씩 새로 골라 그 주(월요일) 점심을 받아 모음(같은 학교·같은 주는 한 번만)
-   모은 것 media/meal/menu-names.json {날: {날짜: {음식: 몇 번}}, 이름: 한 주 지난 것을 합친 것} — 학교 이름은 적지 않음. NODE_USE_ENV_PROXY=1이 있어야 나이스에 닿음 */
+   모은 것 media/meal/menu-names.json {날: {날짜: {음식: 몇 번}}, 이름: 두 달 지난 것을 합친 것} — 학교 이름은 적지 않음. NODE_USE_ENV_PROXY=1이 있어야 나이스에 닿음 */
 const fs = require('fs'), path = require('path'), R = path.join(__dirname, '..'), P = f => path.join(R, f), J = f => JSON.parse(fs.readFileSync(P(f), 'utf8'));
 const H = fs.readFileSync(P('016/today-meal.html'), 'utf8'), a = H.indexOf('const Meal = (() =>'), Meal = new Function(H.slice(a, H.indexOf('</script>', a)) + ';return Meal')();
 const NF = 'media/meal/menu-names.json', N = fs.existsSync(P(NF)) ? J(NF) : { 끼: {}, 받은것: [], 날: {}, 이름: {} }, A = process.argv.slice(2), X = J('media/meal/index.json'), M = J('media/meal/match.json'), RU = M.rules;
 const tidy = r => r.replace(/<[^>]*>/g, '').replace(/\(([\d\s.,·]+)\)?/g, '').replace(/\s+/g, ' ').trim().replace(/[,"]+$/, ''), day = n => new Date(Date.now() + 9 * 36e5 + n * 864e5).toISOString().slice(0, 10).replace(/-/g, ''), TODAY = day(0);
+/* 오늘에서 며칠 떨어졌나 — 가까운 과거와 미래를 번갈아, 같은 날수면 다가오는 날 먼저(2026-12-26 선생님: 자주 나오는 것보다 오늘에서 가까운 날부터) */
+const utc = d => Date.UTC(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6)), NEAR = {}, near = d => d ? NEAR[d] ??= Math.abs(utc(d) - utc(TODAY)) / 432e5 + (d < TODAY ? 1 : 0) : 9e9;
 const add = (kind, ymd, dishes) => { N.끼[kind] = (N.끼[kind] || 0) + 1; const o = N.날[ymd] = N.날[ymd] || {}; new Set(dishes.map(tidy).filter(Boolean)).forEach(n => { o[n] = (o[n] || 0) + 1; }); };
 const sorted = o => Object.fromEntries(Object.entries(o).sort((x, y) => y[1] - x[1] || (x[0] < y[0] ? -1 : 1)));
-const save = () => { for (const d of Object.keys(N.날)) { if (d < day(-7)) { for (const [n, c] of Object.entries(N.날[d])) N.이름[n] = (N.이름[n] || 0) + c; delete N.날[d]; } else N.날[d] = sorted(N.날[d]); } N.이름 = sorted(N.이름); fs.writeFileSync(P(NF), JSON.stringify(N).replace(/(?<=["\d\]}]),"/g, ',\n"')); };
+const save = () => { for (const d of Object.keys(N.날)) { if (d < day(-60)) { for (const [n, c] of Object.entries(N.날[d])) N.이름[n] = (N.이름[n] || 0) + c; delete N.날[d]; } else N.날[d] = sorted(N.날[d]); } N.이름 = sorted(N.이름); fs.writeFileSync(P(NF), JSON.stringify(N).replace(/(?<=["\d\]}]),"/g, ',\n"')); };
 const U = 'https://open.neis.go.kr/hub/', get = async q => { for (let i = 0; i < 3; i++) try { return await (await fetch(U + q, { signal: AbortSignal.timeout(15000) })).json(); } catch (e) {} return {}; };
 const REG = 'B10 C10 D10 E10 F10 G10 H10 I10 J10 K10 M10 N10 P10 Q10 R10 S10 T10'.split(' '), many = async (L, f) => { let i = 0; await Promise.all(Array.from({ length: 8 }, async () => { while (i < L.length) await f(L[i++]); })); };
 const SF = 'media/meal/schools.json', KIND = ['특수학교', '초등학교', '중학교', '고등학교'];
@@ -58,22 +61,30 @@ function blocked() {
   const c = counts(), nx = J('media/meal/next.json'), ids = nx.sheets.flatMap(s => s.pieces.map(p => p.id)).concat(Object.keys(X)), run = free => { const x = { ...X }, m = free ? { ...M, ends: M.ends.map(e => [e[0], e[1], e[2], [e[3] || '', ...ids].join(' ')]) } : M, L = mealOf(H, m, x, nx), by = {}; for (const [raw, n] of Object.entries(c)) for (const d of L.parse([raw]).flatMap(d => [d, ...(d.or || [])])) if (d.pic) (by[d.pic] = by[d.pic] || {})[d.name] = ((by[d.pic] || {})[d.name] || 0) + n; return by; };
   const f = run(true), has = new Set(Object.values(run(false)).flatMap(o => Object.keys(o))), top = +(A[A.indexOf('--top') + 1] || 0) || 2; for (const id of Object.keys(f)) { const q = Object.entries(f[id]).filter(([k, n]) => n >= top && !has.has(k)).sort((x, y) => y[1] - x[1]); if (q.length) console.log(`${id}: ` + q.map(x => x.join(' ')).join(', ')); }
 }
-function old() {   // 자연스러운 그림으로 바꿀 차례: 새 말로 받지 않은 반찬·밥 그림(index.json "nat" 없음), 자주 나오는 것부터
-  const wait = new Set(J('media/meal/next.json').sheets.flatMap(s => s.pieces.map(p => p.id))), by = report(RU).by, sum = o => Object.values(o || {}).reduce((x, y) => x + y, 0), L = Object.entries(X).filter(([k, e]) => ['side', 'rice'].includes(e.slot)), left = L.filter(([k, e]) => !e.nat && !wait.has(k)).map(([k, e]) => [k, e.name, sum(by[k])]).sort((x, y) => y[2] - x[2]);
-  console.log(`반찬·밥 그림 ${L.length}가지 가운데 새로 받은 것 ${L.filter(([k, e]) => e.nat).length} · 부탁해 둔 것 ${L.filter(([k, e]) => !e.nat && wait.has(k)).length} · 바꿀 것 ${left.length}`); console.log(left.slice(0, +(A[A.indexOf('--top') + 1] || 0) || 44).map(x => x.join(' ')).join('\n'));
+const byDay = (x, y) => near(x.d) - near(y.d) || (y.m || 0) - (x.m || 0) || y.n - x.n, line = x => `${x.d || '날짜 없음'} ${x.m || 0} ${x.n} ${x.id} ${x.name}`, topN = d => +(A[A.indexOf('--top') + 1] || 0) || d;
+function olds() {   // 자연스러운 그림으로 바꿀 차례: 새 말로 받지 않은 반찬·밥 그림(index.json "nat" 없음), 오늘에서 가까운 날 메뉴부터
+  const wait = new Set(J('media/meal/next.json').sheets.flatMap(s => s.pieces.map(p => p.id))), at = report(RU).at, L = Object.entries(X).filter(([k, e]) => ['side', 'rice'].includes(e.slot));
+  return { L, wait, left: L.filter(([k, e]) => !e.nat && !wait.has(k)).map(([k, e]) => ({ id: k, name: e.name, n: 0, d: '', ...at[k] })).sort(byDay) };
 }
-function waiting() {
-  const nx = J('media/meal/next.json'), L = mealOf(H, M, { ...X }, nx), c = {}, f = {}, go = (o, w) => { for (const raw in o) for (const d of L.parse([raw]).flatMap(d => [d, ...(d.or || [])])) if (d.pic) { c[d.pic] = (c[d.pic] || 0) + o[raw]; if (w) f[d.pic] = (f[d.pic] || 0) + o[raw]; } };
-  for (const d in N.날) go(N.날[d], d >= TODAY); go(N.이름); const S = (s, o) => s.pieces.reduce((q, p) => q + (o[p.id] || 0), 0);
-  console.log(nx.sheets.map(s => [s, S(s, c), S(s, f)]).sort((x, y) => y[2] - x[2] || y[1] - x[1]).map(([s, n, m]) => `${s.n} ${s.pieces.some(p => p.again) ? '바꾸기' : '없는 음식'} ${n} ${m} ${s.pieces.map(p => p.name).join('·')} (${s.note})`).join('\n'));
+function old() {
+  const { L, wait, left } = olds(); console.log(`반찬·밥 그림 ${L.length}가지 가운데 새로 받은 것 ${L.filter(([k, e]) => e.nat).length} · 부탁해 둔 것 ${L.filter(([k, e]) => !e.nat && wait.has(k)).length} · 바꿀 것 ${left.length}\n(가장 가까운 날 · 그날 몇 번 · 모두 몇 번)`); console.log(left.slice(0, topN(44)).map(line).join('\n'));
+}
+function waits() {
+  const nx = J('media/meal/next.json'), P1 = nx.sheets.flatMap(s => s.pieces.map(p => ({ ...p, s: s.n }))); P1.forEach(p => { X[p.id] = X[p.id] || { slot: p.kind, name: p.name, ends: p.ends }; });
+  const at = report([...P1.filter(p => p.rule).map(p => [p.id, p.rule]), ...RU]).at; return P1.map(p => ({ id: p.id, name: p.name, again: p.again, s: p.s, n: 0, d: '', ...at[p.id] })).sort(byDay);
+}
+function waiting() { console.log('(가장 가까운 날 · 그날 몇 번 · 모두 몇 번)\n' + waits().map(x => `${x.again ? '바꾸기' : '없는 음식'} ${line(x)} (${x.s}번)`).join('\n')); }
+function plan(n) {   // 다음 묶음: 없는 음식 n장·바꾸기 n장, 오늘에서 가까운 날부터. ✎ = 글을 새로 써야 하는 것
+  const w = waits(), P1 = J('media/meal/next.json').sheets.flatMap(s => s.pieces.filter(p => p.rule).map(p => [p.id, p.rule])), no = report([...P1, ...RU]).none.map(([k, v]) => ({ id: '✎', name: k + (v.k ? `[${v.k}]` : ''), n: v.n, d: v.d, m: v.m })), o = olds().left.map(x => ({ ...x, name: '✎ ' + x.name }));
+  const a = [...w.filter(x => !x.again), ...no].sort(byDay), b = [...w.filter(x => x.again), ...o].sort(byDay), many = Math.max(n * 4, topN(0));
+  console.log(`[없는 음식 — ${n}장 = ${n * 4}가지. ✎는 이름이 비슷한 것끼리 한 그림으로, 행사 이름은 건너뜀]\n` + a.slice(0, many * 2).map(line).join('\n') + `\n\n[바꾸기 — ${n}장 = ${n * 4}가지]\n` + b.slice(0, many).map(line).join('\n'));
 }
 function report(rules) {
-  const T = rules.filter(r => r[0].startsWith('try')).map(r => ' ' + r[0]).join(''); Meal.set({ ...M, rules, ends: M.ends.map(e => [e[0], e[1], e[2], (e[3] || '') + T]) }, X); let t = 0, ok = 0, ask = 0; const c = {}, by = {}, K = {}, wait = new Set(J('media/meal/next.json').sheets.flatMap(s => s.pieces.filter(p => !p.again).map(p => p.id)));
-  const near = d => d >= TODAY ? +d - +TODAY : 1e6 + (+TODAY - +d);   // 다가오는 날 먼저, 그다음 가까운 지난날
-  const one = (raw, n, ymd) => { for (const d of Meal.parse([raw]).flatMap(x => [x, ...(x.or || [])])) { if (!d.slot) continue; const k = d.name.replace(/\s/g, ''); t += n; K[k] = d.pic ? (wait.has(d.pic) ? 'ask' : 'ok') : 'no'; if (d.pic) { if (wait.has(d.pic)) ask += n; else ok += n; (by[d.pic] = by[d.pic] || {})[d.name] = (by[d.pic][d.name] || 0) + n; } else { const o = c[k] = c[k] || { n: 0, k: d.kind, d: '' }; o.n += n; if (ymd && (!o.d || near(ymd) < near(o.d))) o.d = ymd; } } };
+  const T = rules.filter(r => r[0].startsWith('try')).map(r => ' ' + r[0]).join(''); Meal.set({ ...M, rules, ends: M.ends.map(e => [e[0], e[1], e[2], (e[3] || '') + T]) }, X); let t = 0, ok = 0, ask = 0; const c = {}, by = {}, at = {}, K = {}, wait = new Set(J('media/meal/next.json').sheets.flatMap(s => s.pieces.filter(p => !p.again).map(p => p.id)));
+  const S = {}, one = (raw, n, ymd) => { for (const d of S[raw] ??= Meal.parse([raw]).flatMap(x => [x, ...(x.or || [])]).map(x => ({ slot: x.slot, name: x.name, pic: x.pic, kind: x.kind }))) { if (!d.slot) continue; const k = d.name.replace(/\s/g, ''); t += n; K[k] = d.pic ? (wait.has(d.pic) ? 'ask' : 'ok') : 'no'; if (d.pic) { if (wait.has(d.pic)) ask += n; else ok += n; (by[d.pic] = by[d.pic] || {})[d.name] = (by[d.pic][d.name] || 0) + n; const a = at[d.pic] = at[d.pic] || { n: 0, d: '', m: 0 }; a.n += n; if (ymd && near(ymd) < near(a.d)) { a.d = ymd; a.m = 0; } if (ymd && ymd === a.d) a.m += n; } else { const o = c[k] = c[k] || { n: 0, k: d.kind, d: '' }; o.n += n; if (ymd && near(ymd) < near(o.d)) { o.d = ymd; o.m = 0; } if (ymd && ymd === o.d) o.m = (o.m || 0) + n; } } };
   for (const [d, o] of Object.entries(N.날)) for (const [raw, n] of Object.entries(o)) one(raw, n, d); for (const [raw, n] of Object.entries(N.이름)) one(raw, n, '');
-  const V = Object.values(K), q = v => v.d ? near(v.d) : 9e9, m = A.includes('--many');
-  return { t, ok, ask, by, all: V.length, has: V.filter(x => x === 'ok').length, asked: V.filter(x => x === 'ask').length, none: Object.entries(c).sort((x, y) => (m ? 0 : q(x[1]) - q(y[1])) || y[1].n - x[1].n || (x[0] < y[0] ? -1 : 1)) };
+  const V = Object.values(K), q = v => near(v.d), m = A.includes('--many');
+  return { t, ok, ask, by, at, all: V.length, has: V.filter(x => x === 'ok').length, asked: V.filter(x => x === 'ask').length, none: Object.entries(c).sort((x, y) => (m ? 0 : q(x[1]) - q(y[1]) || (y[1].m || 0) - (x[1].m || 0)) || y[1].n - x[1].n || (x[0] < y[0] ? -1 : 1)) };
 }
 if (require.main === module) (async () => {
   if (A[0] === '--schools') return schools();
@@ -84,6 +95,7 @@ if (require.main === module) (async () => {
   if (A[0] === '--blocked') return blocked();
   if (A[0] === '--old') return old();
   if (A[0] === '--wait') return waiting();
+  if (A[0] === '--plan') return plan(+A[1] || 13);
   const tr = A.flatMap((x, i) => x === '--try' ? [A[i + 1]] : []), pend = J('media/meal/next.json').sheets.flatMap(s => s.pieces.filter(p => p.rule).map(p => { X[p.id] = X[p.id] || { slot: p.kind || s.kind, name: p.name, ends: p.ends }; return [p.id, p.rule]; }));
   if (tr.length) { const q = report([...tr.map((r, i) => ['try' + i, r]), ...pend, ...RU].map(r => (r[0].startsWith('try') && (X[r[0]] = { slot: 'side', name: '' }), r))); tr.forEach((r, i) => console.log(r, '→', Object.entries(q.by['try' + i] || {}).sort((x, y) => y[1] - x[1]).map(x => x.join(' ')).join(', '))); return; }
   const r = report([...pend, ...RU]), top = +(A[A.indexOf('--top') + 1] || 0) || 100, p = x => (x / r.t * 100).toFixed(2) + '%';
