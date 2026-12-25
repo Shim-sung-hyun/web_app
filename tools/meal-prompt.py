@@ -2,7 +2,8 @@
 """급식 그림 프롬프트 만들기 (016, 2026-12-25 선생님: 날마다 50가지쯤, 식단표가 다 찰 때까지) — 제미나이용
   python3 tools/meal-prompt.py 목록.txt [--cand 폴더/cand.json …]
 목록.txt 한 줄에 한 가지, 네 줄이 그림 한 장(빈 줄·# 줄은 건너뜀):
-  id ¦ 이름 ¦ 갈래(side·rice·soup·snack·drink) ¦ 참고(찾은 이름:번호, 없으면 -) ¦ 규칙(정규식) ¦ 생김새 ¦ 모양(없으면 갈래 기본)
+  id ¦ 이름 ¦ 갈래(side·rice·soup·snack·drink) ¦ 참고(찾은 이름:번호, 없으면 -) ¦ 규칙(정규식, 제 이름과 다른 끝말에도 쓰려면 뒤에 ' @끝말 이름 …' — match.json ends의 이름) ¦ 생김새 ¦ 모양(없으면 갈래 기본)
+먼저 node tools/meal-missing.js --try '정규식'으로 무엇이 걸리는지 보고, 만든 뒤 --blocked로 끝말에 막힌 것이 없는지 봄.
 하는 일: media/prompts/PROMPTS-016-food-N.txt, copy.html FILES 한 줄, media/meal/next.json의 sheets(받을 그림, 규칙까지).
 받으면: 하나하나 보고 tools/meal-food.py로 넣기 → next.json의 rule을 match.json 맨 위에 → say.json 한 줄 → next.json에서 그 장을 지움."""
 import datetime, glob, json, os, re, sys, urllib.parse as U
@@ -15,7 +16,8 @@ RO = lambda w: w + ('으로' if w[-1] == ')' or (ord(w[-1]) - 0xAC00) % 28 not i
 F = [[x.strip() for x in l.split(' ¦ ')] for l in open(A[0], encoding='utf-8') if l.strip() and l[0] != '#']; assert len(F) % 4 == 0, len(F)
 X = json.load(open(P('media/meal/index.json'), encoding='utf-8')); N = json.load(open(P('media/meal/next.json'), encoding='utf-8'))
 have = set(X) | {p['id'] for s in N['sheets'] for p in s['pieces']}; dup = [f[0] for f in F if f[0] in have]; assert not dup, dup
-for f in F: re.compile(f[4]); assert f[2] in SH, f
+ED = {}
+for f in F: f[4], _, e = f[4].partition(' @'); ED[f[0]] = {'ends': e.strip()} if e else {}; re.compile(f[4]); assert f[2] in SH, f
 no = max([int(x) for q in glob.glob(P('media/prompts/PROMPTS-016-food-*.txt')) for x in re.findall(r'^━+ (\d+) ·', open(q, encoding='utf-8').read(), re.M)]) + 1
 fn = max(int(m[1]) for q in glob.glob(P('media/prompts/PROMPTS-016-food-*.txt')) if (m := re.search(r'food-(\d+)', q))) + 1; name = f'PROMPTS-016-food-{fn}.txt'; day = str((datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=9)).date())
 KO = {'side': '반찬', 'rice': '밥', 'soup': '국·찌개', 'snack': '간식', 'drink': '음료'}
@@ -33,7 +35,7 @@ for n in range(0, len(F), 4):
     for f in L:
         r = '' if f[3] == '-' else C[f[3].rsplit(':', 1)[0]][int(f[3].rsplit(':', 1)[1])]; s = 'https://search.naver.com/search.naver?where=image&query=' + U.quote(f[1])
         o += [f'■ {f[1]} — 이것만 다시'] + (['그림 붙이기: ' + r, '사진이 마음에 안 들면 ' + s] if r else ['맞는 사진을 못 찾았습니다. 필요하면 ' + s]) + ['▼', f"{J(f[1], '을', '를')} 그려 줘. {f[5]} " + ('올린 사진은 어떤 음식인지 알려 주는 것이니 생김새와 색만 참고하고, 똑같이 베끼지는 마. ' if r else '') + f'{RO(shape(f))} 그려 줘.' + bowl([f]) + tail([f]), '▲', '']
-    N['sheets'].append({'n': k, 'cells': '2x2', 'kind': 'side', 'note': name, 'pieces': [{'id': f[0], 'name': f[1], 'kind': f[2], 'rule': f[4]} for f in L]})
+    N['sheets'].append({'n': k, 'cells': '2x2', 'kind': 'side', 'note': name, 'pieces': [{'id': f[0], 'name': f[1], 'kind': f[2], 'rule': f[4], **ED[f[0]]} for f in L]})
 open(P('media/prompts', name), 'w', encoding='utf-8').write('\n'.join(o)); json.dump(N, open(P('media/meal/next.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 c = P('media/prompts/copy.html'); t = open(c, encoding='utf-8').read(); k = 'const FILES=[\n'; assert t.count(k) == 1; last = no + len(F) // 4 - 1
 open(c, 'w', encoding='utf-8').write(t.replace(k, k + f" ['{name}','016 — 오늘 뭐먹?, 없던 음식 {len(F)}가지, {no}~{last}번 {len(F) // 4}장(제미나이, {day})'],\n")); print(f'{name}: {no}~{last}번, {len(F)}가지\nhttps://shim-sung-hyun.github.io/web_app/media/prompts/copy.html?f={name}')

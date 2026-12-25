@@ -3,6 +3,8 @@
    node tools/meal-missing.js              그림이 있는 정도와, 그림 없는 음식 — 다가오는 가까운 날부터, 그다음 가까운 지난날(같은 날이면 많이 나온 차례). 이미 부탁한 것(next.json)은 뺌
    node tools/meal-missing.js --top 150    몇 가지까지 보일지 · --many  날에 상관없이 많이 나온 차례로
    node tools/meal-missing.js --try '정규식' [--try …]   그 규칙을 맨 위에 넣으면 어떤 이름이 걸리는지
+   node tools/meal-missing.js --changed [커밋]   규칙(match.json)·그림(index.json·next.json)·앱을 고친 뒤 꼭: 앞 판(기본 HEAD)과 견주어 그림이 달라진 음식을 모두 보임 → 이름과 그림이 맞는지 한 줄씩 눈으로 봄(2026-12-25 선생님: 부추연겨자생채에 무생채가 붙어 있었음)
+   node tools/meal-missing.js --read '발아현미밥 | 미역국 | …'   그 급식표를 앱이 어떻게 읽어 식판에 놓는지 · --blocked  규칙에는 걸렸지만 끝말 표(match.json ends)에 막혀 글씨로 나오는 음식
    node tools/meal-missing.js --schools    학교 번호 목록 만들기(media/meal/schools.json, 이름은 안 적음). 나이스는 키가 없으면 한 번에 다섯 곳까지, 쪽 번호는 안 먹힘 → 이름 글자를 바꿔 가며 찾음
    node tools/meal-missing.js --fetch 60 20261228 [20261221 …]   갈래마다 학교 60곳씩 새로 골라 그 주(월요일) 점심을 받아 모음(같은 학교·같은 주는 한 번만)
    모은 것 media/meal/menu-names.json {날: {날짜: {음식: 몇 번}}, 이름: 한 주 지난 것을 합친 것} — 학교 이름은 적지 않음. NODE_USE_ENV_PROXY=1이 있어야 나이스에 닿음 */
@@ -30,6 +32,23 @@ async function fetchIn(count, mons) {
         if (!d.mealServiceDietInfo) continue; had.add(x + mon.slice(2)); N.받은것.push(x + mon.slice(2)); s++; d.mealServiceDietInfo[1].row.forEach(r => { n++; add(k, r.MLSV_YMD, r.DDISH_NM.split(/<br\s*\/?>/)); }); } }));
       save(); console.log(`${k} ${mon}: 학교 ${s}곳, ${n}끼 (물어본 학교 ${i})`); } }
 }
+/* 부탁해 둔 그림(next.json)까지 다 왔다고 치고 읽는 앱: 규칙은 부탁한 것 → match.json 차례 */
+const mealOf = (html, m, x, nx) => { const i = html.indexOf('const Meal = (() =>'), L = new Function(html.slice(i, html.indexOf('</script>', i)) + ';return Meal')(), q = nx.sheets.flatMap(s => s.pieces.filter(p => p.rule).map(p => { x[p.id] = x[p.id] || { slot: p.kind || s.kind, name: p.name, ends: p.ends }; return [p.id, p.rule]; })); L.set({ ...m, rules: [...q, ...m.rules] }, x); return L; };
+const FILES = ['016/today-meal.html', 'media/meal/match.json', 'media/meal/index.json', 'media/meal/next.json'], picOf = d => d.pic || '글씨' + (d.kind || '');
+const counts = () => { const c = {}; for (const o of [...Object.values(N.날), N.이름]) for (const k in o) c[k] = (c[k] || 0) + o[k]; return c; };
+function changed(ref) {
+  const old = f => require('child_process').execFileSync('git', ['show', ref + ':' + f], { cwd: R, encoding: 'utf8', maxBuffer: 1 << 28 }), [a1, b1] = [old, f => fs.readFileSync(P(f), 'utf8')].map(g => { const [h, ...j] = FILES.map(g); return mealOf(h, ...j.map(t => JSON.parse(t))); });
+  const by = {}; let n = 0; for (const [raw, c] of Object.entries(counts())) { const q = m => m.parse([raw]).flatMap(d => [d, ...(d.or || [])]).map(d => [d.name, picOf(d)]), o = Object.fromEntries(q(a1)); for (const [k, p] of q(b1)) { const was = o[k] || '(이름 달라짐: ' + Object.keys(o).join('+') + ')'; if (was === p) continue; const g = by[was.startsWith('(') ? '이름 읽기' : was + ' → ' + p] = by[was.startsWith('(') ? '이름 읽기' : was + ' → ' + p] || {}, w = was.startsWith('(') ? k + '{' + p + '}' + was : k; g[w] = (g[w] || 0) + c; n++; } }
+  console.log(`${ref}과 견주어 달라진 줄 ${n}`); for (const [k, g] of Object.entries(by).sort((x, y) => Object.keys(y[1]).length - Object.keys(x[1]).length)) console.log(`■ ${k}: ` + Object.entries(g).sort((x, y) => y[1] - x[1]).map(x => x.join(' ')).join(', '));
+}
+function read(line) {
+  Meal.set(M, X); const L = Meal.parse(line.split(/\s*[|\n]\s*/).filter(Boolean)), P0 = Meal.plan(L), t = d => !d ? '(빔)' : `${d.name}{${picOf(d)}}` + (d.dip || []).map(q => ' + ' + (q.name || q)).join('') + (d.or || []).map(q => ' 또는 ' + t(q)).join('');
+  console.log(`밥 ${t(P0.rice)}\n국 ${t(P0.soup)}\n반찬 ${P0.side.map(t).join(' · ')}\n식판 밖 ${P0.extra.map(t).join(' · ')}\n자율 ${P0.free.map(t).join(' · ')}\n대체식 ${P0.sub.map(t).join(' · ')}`);
+}
+function blocked() {
+  const c = counts(), nx = J('media/meal/next.json'), ids = nx.sheets.flatMap(s => s.pieces.map(p => p.id)).concat(Object.keys(X)), run = free => { const x = { ...X }, m = free ? { ...M, ends: M.ends.map(e => [e[0], e[1], e[2], [e[3] || '', ...ids].join(' ')]) } : M, L = mealOf(H, m, x, nx), by = {}; for (const [raw, n] of Object.entries(c)) for (const d of L.parse([raw]).flatMap(d => [d, ...(d.or || [])])) if (d.pic) (by[d.pic] = by[d.pic] || {})[d.name] = ((by[d.pic] || {})[d.name] || 0) + n; return by; };
+  const f = run(true), has = new Set(Object.values(run(false)).flatMap(o => Object.keys(o))), top = +(A[A.indexOf('--top') + 1] || 0) || 2; for (const id of Object.keys(f)) { const q = Object.entries(f[id]).filter(([k, n]) => n >= top && !has.has(k)).sort((x, y) => y[1] - x[1]); if (q.length) console.log(`${id}: ` + q.map(x => x.join(' ')).join(', ')); }
+}
 function report(rules) {
   const T = rules.filter(r => r[0].startsWith('try')).map(r => ' ' + r[0]).join(''); Meal.set({ ...M, rules, ends: M.ends.map(e => [e[0], e[1], e[2], (e[3] || '') + T]) }, X); let t = 0, ok = 0, ask = 0; const c = {}, by = {}, K = {}, wait = new Set(J('media/meal/next.json').sheets.flatMap(s => s.pieces.map(p => p.id)));
   const near = d => d >= TODAY ? +d - +TODAY : 1e6 + (+TODAY - +d);   // 다가오는 날 먼저, 그다음 가까운 지난날
@@ -41,6 +60,9 @@ function report(rules) {
 if (require.main === module) (async () => {
   if (A[0] === '--schools') return schools();
   if (A[0] === '--fetch') return fetchIn(+A[1], A.slice(2));
+  if (A[0] === '--changed') return changed(A[1] || 'HEAD');
+  if (A[0] === '--read') return A.slice(1).forEach(read);
+  if (A[0] === '--blocked') return blocked();
   const tr = A.flatMap((x, i) => x === '--try' ? [A[i + 1]] : []), pend = J('media/meal/next.json').sheets.flatMap(s => s.pieces.filter(p => p.rule).map(p => { X[p.id] = X[p.id] || { slot: p.kind || s.kind, name: p.name, ends: p.ends }; return [p.id, p.rule]; }));
   if (tr.length) { const q = report([...tr.map((r, i) => ['try' + i, r]), ...pend, ...RU].map(r => (r[0].startsWith('try') && (X[r[0]] = { slot: 'side', name: '' }), r))); tr.forEach((r, i) => console.log(r, '→', Object.entries(q.by['try' + i] || {}).sort((x, y) => y[1] - x[1]).map(x => x.join(' ')).join(', '))); return; }
   const r = report([...pend, ...RU]), top = +(A[A.indexOf('--top') + 1] || 0) || 100, p = x => (x / r.t * 100).toFixed(2) + '%';
