@@ -188,4 +188,4 @@ def main():
     save(); print(f'{n}가지 그림')
 
 
-main()
+if __name__ == '__main__': main()
