@@ -144,6 +144,23 @@ def cut_soup(s):
     p, k = (a[0], .97) if a and a[1] < 4 and a[0][2] > b[0][2] * .93 else (b[0], .955)
     R = p[2] * k; k = int(R) + 2; v, u = np.mgrid[-k:k + 1, -k:k + 1].astype(np.float32)
     c = np.dstack([N.map_coordinates(s[..., j], [v + p[1], u + p[0]], order=1, mode='nearest') for j in range(3)])
+    return broth(Image.fromarray(np.dstack([c, np.clip(R - np.hypot(u, v) + .5, 0, 1) * 255]).clip(0, 255).astype(np.uint8), 'RGBA'))
+
+def broth(im, seen=None):
+    """하얀 그릇째 온 국(2026-12-25부터 '둥근 하얀 그릇에 담은 모양'으로 부탁함)은 그릇 안 국물만 다시 동그랗게 오림. 그릇이 안 보이면 그대로"""
+    s = im.width; a = np.asarray(im.convert('RGBA')).astype(np.float32); w = G(a[..., :3].min(2), 1.5); w[a[..., 3] < 200] = 0; th = np.linspace(0, 2 * np.pi, 240, endpoint=False); C, S_ = np.cos(th), np.sin(th)
+    at = lambda x, y, r: N.map_coordinates(w, [(y + r * S_) * s, (x + r * C) * s], order=1, mode='constant'); best = (-9., 0, 0, 0)
+    for st, rg in ((.02, None), (.006, .02), (.002, .006)):
+        A = [np.arange(.38, .62, st), np.arange(.36, .62, st), np.arange(.30, .47, st)] if rg is None else [np.arange(b - rg, b + rg + 1e-6, st) for b in best[1:]]
+        for x in A[0]:
+            for y in A[1]:
+                for r in A[2]:
+                    d = at(x, y, r + .012) - at(x, y, r - .012); q = np.percentile(d, 30) + .5 * d.clip(-20, 60).mean()
+                    if q > best[0]: best = (q, x, y, r)
+    q, x, y, r = best; o = at(x, y, r + .025) if r else np.zeros(1); o = o[o > 5] if (o > 5).mean() > .55 else np.zeros(1); wh = (o > 185).mean(); ok = q > 60 and wh > .45 and r > .33
+    if seen is not None: seen.append((round(float(q)), round(float(wh), 2), ok, round(float(r), 3)))
+    if not ok: return im
+    R = r * s * .985; k = int(R) + 2; v, u = np.mgrid[-k:k + 1, -k:k + 1].astype(np.float32); c = np.dstack([N.map_coordinates(a[..., j], [v + y * s, u + x * s], order=1, mode='nearest') for j in range(3)])
     return Image.fromarray(np.dstack([c, np.clip(R - np.hypot(u, v) + .5, 0, 1) * 255]).clip(0, 255).astype(np.uint8), 'RGBA')
 
 def rrad(th,w,h,r):   # 둥근 네모의 각도별 반지름

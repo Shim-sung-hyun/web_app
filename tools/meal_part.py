@@ -2,7 +2,7 @@
 """꽉 차고 가지런한 급식 그림을 한 사람 몫만 자연스럽게 덜어 담기 (016, 2026-12-25 선생님: 너무 꽉 차고 너무 가지런함) — tools/meal-food.py가 불러 씀
   python3 tools/meal_part.py --seg a 'b@0,0,.3,1;.3,0,.6,1'   조각 알아보기(SAM 2.1 hiera small ONNX, Apache-2.0, ~/.cache/charum/sam) → ~/.cache/charum/part/이름.png
   python3 tools/meal_part.py --set a=pile b=pick:4   덜어 담는 법을 index.json "dam"에 적고 part/·on/·dish/를 다시 만듦
-담는 법(dam): as 덜지 않고 그대로(칸 벽에 닿지 않게만) · pile[:남길 너비:씨앗] 가운데 덩이만 남김(조각째 남기거나 빼고, 나머지는 조각 사이 틈을 따라 자름) · pick:몇 조각[:씨앗[:돌리는 폭]] 온전한 조각만 골라 겹쳐 흩어 놓음(달걀말이·두부조림처럼 줄 맞춰 놓인 것)
+담는 법(dam): as 덜지 않고 그대로(칸 벽에 닿지 않게만) · bap[:덮는 것 너비:비율] 흰밥 한 주걱 위에 덮는 것을 얹음(덮밥·비빔밥) · pile[:남길 너비:씨앗] 가운데 덩이만 남김(조각째 남기거나 빼고, 나머지는 조각 사이 틈을 따라 자름) · pick:몇 조각[:씨앗[:돌리는 폭]] 온전한 조각만 골라 겹쳐 흩어 놓음(달걀말이·두부조림처럼 줄 맞춰 놓인 것)
      pile:.72::x = 조각 번호를 안 쓰고 자름(밥은 늘 이렇게)
      뒤에 '/.8' 을 붙이면 칸을 채우는 정도(기본 .86). food/의 원래 그림은 그대로 두므로 언제든 되돌릴 수 있음(dam을 as로)."""
 import json, os, sys
@@ -91,6 +91,10 @@ def part(key, e):
     """담는 법대로 덜어 낸 그림(없으면 None → food/를 그대로)"""
     m = dam_of(e).split('/')[0].split(':'); im = Image.open(os.path.join(M, e['file'])).convert('RGBA'); sd = sum(map(ord, key)); f = lambda i, d: type(d)(m[i]) if len(m) > i and m[i] else d; rc = e.get('slot') == 'rice'
     if m[0] == 'pile': o = pile(im, None if rc or 'x' in m else labels(key), f(1, .92 if rc else .72), f(2, sd), **(dict(band=(.12, .16), lam=40, work=700, need=.75, wide=1.) if rc else {})); return o if rc else trim(o.rotate(sd * 37 % 13 - 6, Image.BICUBIC, expand=True))
+    if m[0] == 'bap':   # 흰밥 한 주걱 위에 얹음: 덮는 것만 덜어 내어 밥보다 조금 작게, 한쪽으로 치우치게
+        b = pile(Image.open(os.path.join(M, 'food/rice-white.webp')).convert('RGBA'), None, .92, sd, band=(.12, .16), lam=40, work=700, need=.75, wide=1.); o = pile(im, None, f(1, .8), sd, band=(.12, .16), lam=40, work=700, need=.75, wide=1.)
+        z = f(2, .84); k = min(b.width * z / o.width, b.height * z / o.height); o = o.resize((round(o.width * k), round(o.height * k)), Image.LANCZOS); x, y = round((b.width - o.width) * .78), round((b.height - o.height) * .3)
+        g = Image.new('L', b.size); g.paste(o.getchannel('A'), (x + 3, y + 5)); g = np.asarray(g.filter(ImageFilter.GaussianBlur(6))).astype(float) / 255; c = np.asarray(b).astype(float); c[..., :3] *= (1 - .38 * g)[..., None]; b = Image.fromarray(c.clip(0, 255).astype(np.uint8), 'RGBA'); b.alpha_composite(o, (x, y)); return b
     if m[0] == 'pick': return pick(im, labels(key), f(1, 4), f(2, sd), f(3, 40.), set(map(int, m[4].split('+'))) if len(m) > 4 else None)
 
 def on_slot(key, e, w, h, base=None):

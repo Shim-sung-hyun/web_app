@@ -147,6 +147,11 @@ for d in sorted(os.listdir(vroot)):
     if VERBOSE:
         print(f'voice/{d}: 파일 {seen - n0}개 봄')
 
+# 4-1. 급식 그림(016, 2026-12-25): 목록에 있는 음식마다 앱이 쓰는 그림(on/, 반찬은 dish/)이 다 있는지 — 오리기만 하고 담지 않으면 식판이 이름도 없이 빔
+for k, e in json.load(open(os.path.join(ROOT, 'media/meal/index.json'), encoding='utf-8')).items():
+    if e.get('slot'):
+        for d in ['file', 'on'] + ['dish'] * (e['slot'] == 'side') + ['part'] * bool(e.get('part')): need('media/meal/' + (e.get(d) or f'{d}/{k}.webp (안 담음: tools/meal-food.py --refit new)'), 'meal/index.json')
+
 # 5. 자료 전체 목록이 최신인지(tools/media-index.py --check)
 import subprocess
 cat_ok = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'media-index.py'), '--check'], capture_output=True, text=True)
