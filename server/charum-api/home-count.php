@@ -1,12 +1,14 @@
 <?php
 /* =====================================================================
-   차름 홈 세어 보기·내보내기 — 관리자 화면 (home-count.php) — 2026-12-25 둘째 판
+   차름 홈 세어 보기·내보내기 — 관리자 화면 (home-count.php) — 2026-12-26 셋째 판
    charum.org에 "관리자"로 로그인한 사람만 열린다.
    새 홈(저장소 home/)으로 옮길 글·댓글·파일이 몇 개이고 얼마나 큰지 센다.
    - 읽기만 한다. DB와 파일을 바꾸거나 지우지 않고, 관리자의 브라우저로만 내려보낸다.
    - 세어 보기: 숫자와 게시판·사이트 이름만. 닫힌 게시판은 이름에 학생 이름이 있을 수 있어 이름을 내보내지 않는다.
    - 내보내기: 누구나 볼 수 있는 글·댓글과 거기 붙은 파일만 zip 묶음으로. 비밀글·닫힌 게시판·상담 글과
      이메일·IP·비밀번호·아이디·회원 이름(user_name)·확장 변수(주소만 빼고)는 넣지 않는다.
+   - 모양 받기(셋째 판): 누구나 보는 게시판·페이지의 꾸밈 설정(위쪽 제목·설명·그림, 갤러리·목록, 칸 수, 메뉴)만 작은 zip 하나로.
+     정해 둔 칸만 넣고, 닫힌 게시판은 이름도 넣지 않는다.
    - 주소: https://www.charum.org/charum-api/home-count.php
    - 다 세었으면 서버에서 지워도 된다.
    ===================================================================== */
@@ -323,6 +325,55 @@ function stepGet($n) {
   zipOut('charum-posts.zip', $E);
 }
 
+/* ---------- 모양: 누구나 보는 게시판·페이지의 꾸밈 설정만 ---------- */
+function un($v) {   /* 라이믹스는 설정을 json이나 serialize로 담는다 */
+  $v = (string)$v; if ($v === '') return [];
+  $a = json_decode($v, true); if (!is_array($a)) { $a = @unserialize($v, ['allowed_classes' => ['stdClass', 'ArrayObject']]); $a = json_decode(js($a), true); }
+  return is_array($a) ? $a : [];
+}
+function keep($a, $re) {   /* 이름이 정한 꼴인 칸만, 너무 긴 글은 자른다 */
+  $o = [];
+  foreach ($a as $k => $v) {
+    if (!preg_match($re, (string)$k) || preg_match('/pass|secret|token|api_?key|mail|phone/i', (string)$k)) continue;
+    if (is_string($v) && strlen($v) > 6000) $v = mb_strcut($v, 0, 6000, 'UTF-8');
+    if ($v !== '' && $v !== null) $o[$k] = $v;
+  }
+  return $o;
+}
+function stepLook() {
+  global $ROOT;
+  $m = mods(); $B = []; $lay = []; $pics = []; $size = 0; $mid = [];
+  $pic = function ($u) use (&$pics, &$size, $ROOT) {
+    $rel = is_string($u) ? relPath($u) : ''; if (strncmp($rel, 'files/attach/', 13) !== 0 || isset($pics[$rel]) || !preg_match('/\.(jpe?g|png|gif|webp|svg)$/i', $rel) || !is_file($ROOT . $rel)) return;
+    $n = (int)filesize($ROOT . $rel); if (count($pics) < 80 && $size + $n < 18000000) { $pics[$rel] = [$rel, $ROOT . $rel]; $size += $n; }
+  };
+  $look = []; if (has('module_skins')) foreach (rows('SELECT module_srl AS m, name AS k, value AS v FROM ' . t('module_skins')) as $r) if (isOpen((int)$r['m'])) $look[(int)$r['m']][$r['k']] = $r['v'];
+  $var = []; if (has('module_extra_vars')) foreach (rows('SELECT module_srl AS m, name AS k, value AS v FROM ' . t('module_extra_vars')) as $r) if (isOpen((int)$r['m'])) $var[(int)$r['m']][$r['k']] = $r['v'];
+  $list = []; if (has('module_part_config')) foreach (rows('SELECT module_srl AS m, config AS v FROM ' . t('module_part_config') . " WHERE module = 'board'") as $r) if (isOpen((int)$r['m'])) $list[(int)$r['m']] = un($r['v']);
+  foreach (rows('SELECT m.module_srl AS id, ' . pick('modules', 'm', ['layout_srl' => 'layout', 'mlayout_srl' => 'mlayout', 'skin' => 'skin', 'mskin' => 'mskin', 'is_skin_fix' => 'fix', 'use_mobile' => 'mobile', 'header_text' => 'head', 'footer_text' => 'foot']) . ' FROM ' . t('modules') . ' m') as $r) {
+    $id = (int)$r['id']; if (!isOpen($id) || !in_array($m[$id]['type'], ['board', 'page'], true)) continue;
+    $mid[strtolower($m[$id]['mid'])] = 1; $lay[(int)$r['layout']] = 1; $lay[(int)$r['mlayout']] = 1; $sk = keep(isset($look[$id]) ? $look[$id] : [], '/./'); foreach ($sk as $v) $pic($v);
+    unset($r['id']); $B[] = ['mid' => $m[$id]['mid'], 'type' => $m[$id]['type'], 'title' => $m[$id]['title']] + keep($r, '/./') + ['set' => keep(isset($var[$id]) ? $var[$id] : [], '/^(list_count|search_list_count|page_count|order_target|order_type|use_category|hide_category|except_notice|mobile_.*count|.*bottom_list.*)$/'), 'look' => $sk, 'list' => isset($list[$id]) ? $list[$id] : []];
+  }
+  $f = $ROOT . 'files/site_design/design_0.php'; $def = [];   /* 따로 정하지 않은 게시판이 따르는 기본 레이아웃과 스킨 */
+  if (is_file($f) && filesize($f) < 50000 && preg_match_all('/designInfo->([\w>-]+)\s*=\s*[\'"]?([^\'";]*)[\'"]?;/', (string)file_get_contents($f), $x, PREG_SET_ORDER)) foreach ($x as $y) $def[$y[1]] = $y[2];
+  if (isset($def['layout_srl'])) $lay[(int)$def['layout_srl']] = 1;
+  $L = []; $menus = [];
+  if (has('layouts')) foreach (rows('SELECT layout_srl AS id, layout, title, extra_vars AS v FROM ' . t('layouts')) as $r) {
+    if (!isset($lay[(int)$r['id']])) continue;
+    $v = keep(un($r['v']), '/^(site_|logo_|paper_|hero_|use_|title_|link_|code_|footer_|copyright_|gnb|main_menu|colorset)/'); foreach ($v as $k => $u) { $pic($u); if (preg_match('/gnb|menu/', $k) && is_numeric($u)) $menus[(int)$u] = $k; }
+    $L[] = ['id' => (int)$r['id'], 'layout' => $r['layout'], 'title' => $r['title'], 'vars' => $v];
+  }
+  $M = []; $word = []; if (has('lang', 'lang_code')) foreach (rows('SELECT name AS k, value AS v FROM ' . t('lang') . " WHERE lang_code = 'ko'") as $r) $word[$r['k']] = $r['v'];
+  if ($menus && has('menu_item')) foreach (rows('SELECT i.menu_item_srl AS id, i.menu_srl AS menu, ' . pick('menu_item', 'i', ['parent_srl' => 'up', 'name' => 'name', 'url' => 'url', 'open_window' => 'win', 'group_srls' => 'who', 'listorder' => 'ord']) . ' FROM ' . t('menu_item') . ' i') as $r) {
+    $u = trim((string)$r['url']); $key = strtolower(trim($u, '/')); if (!isset($menus[(int)$r['menu']]) || trim((string)$r['who']) !== '' || !(isset($mid[$key]) || $u === '' || $u[0] === '#' || preg_match('~^https?://~i', $u))) continue;
+    if (preg_match('/^\$user_lang->(\w+)$/', (string)$r['name'], $x)) $r['name'] = isset($word[$x[1]]) ? $word[$x[1]] : $r['name'];
+    unset($r['who']); $M[] = $r;
+  }
+  $str = js(['made' => date('c'), 'default' => $def, 'boards' => $B, 'layouts' => $L, 'menu' => $M, 'pics' => array_keys($pics)]);
+  zipOut('charum-look.zip', array_merge([['look.json', null, gzdeflate($str, 6), strlen($str), hexdec(hash('crc32b', $str))]], array_values($pics)));
+}
+
 if (isset($_GET['a'])) {
   if (!$isAdmin) jout(['error' => 'login']);
   if (!isset($_SERVER['HTTP_X_CHARUM'])) jout(['error' => 'bad']);   /* 다른 사이트에서 몰래 부르지 못하게 */
@@ -337,6 +388,7 @@ if (isset($_GET['a'])) {
       case 'disk': stepDisk($after); break;
       case 'plan': stepPlan(); break;
       case 'get': stepGet($after); break;
+      case 'look': stepLook(); break;
     }
     jout(['error' => 'bad']);
   } catch (Throwable $e) {   /* DB 주소·비밀번호가 섞일 수 있어 오류 글은 그대로 내보내지 않는다 */
@@ -377,7 +429,7 @@ td small{color:var(--sub);display:block;font-size:12.5px}
 .sum b{font:600 25px/1.3 'Noto Serif KR',serif;display:block}
 .sum span{font-size:13.5px;color:var(--sub)}
 .v{font-weight:600;white-space:nowrap;color:var(--pri)}.v.no{color:var(--red)}
-#msg,#msg2{margin:14px 0;color:var(--pri)}#msg.err,#msg2.err{color:var(--red)}
+#msg,#msg2,#msg3{margin:14px 0;color:var(--pri)}#msg.err,#msg2.err,#msg3.err{color:var(--red)}
 td button{font-size:13.5px;padding:4px 12px}td a{color:var(--pri)}
 .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
 </style>
@@ -400,6 +452,11 @@ td button{font-size:13.5px;padding:4px 12px}td a{color:var(--pri)}
 <div class="acts"><button id="plan">묶음 만들기</button><button class="main" id="every" hidden>모두 받기</button></div>
 <p id="msg2" role="status"></p>
 <div id="out2"></div>
+<h2 style="margin-top:52px">게시판 모양 받기</h2>
+<p>게시판마다 정해 두신 위쪽 제목과 그림, 갤러리와 목록 모양, 메뉴를 새 홈에 그대로 옮기는 데 씁니다. 작은 파일 하나(charum-look.zip)를 받습니다.</p>
+<p class="sub">누구나 볼 수 있는 게시판의 꾸밈 설정만 들어갑니다. 글과 댓글은 들어가지 않습니다.</p>
+<div class="acts"><button class="main" id="look">모양 받기</button></div>
+<p id="msg3" role="status"></p>
 <script>
 (function () {
 'use strict';
@@ -485,15 +542,19 @@ $('go').onclick = function () {
 var plan = null;
 function say2(t, bad) { $('msg2').textContent = t; $('msg2').className = bad ? 'err' : ''; }
 var nameOf = function (n) { return n ? 'charum-files-' + (n < 10 ? '0' : '') + n + '.zip' : 'charum-posts.zip'; };
-function getOne(n) {
-  var td = $('g' + n); td.textContent = '받는 중';
-  return fetch('?a=get&after=' + n, { headers: { 'X-Charum': '1' }, credentials: 'same-origin' }).then(function (r) {
-    if ((r.headers.get('Content-Type') || '').indexOf('zip') < 0) return r.text().then(function (t) { var j = {}; try { j = JSON.parse(t); } catch (e) {} throw new Error(j.error === 'login' ? '로그인이 풀렸습니다. 새로 고침한 뒤 다시 로그인해 주세요.' : '서버가 묶음을 만들지 못했습니다(' + nameOf(n) + ' ' + (j.at || '') + ' ' + (j.code || '') + ').'); });
+function grab(q, name) {
+  return fetch('?a=' + q, { headers: { 'X-Charum': '1' }, credentials: 'same-origin' }).then(function (r) {
+    if ((r.headers.get('Content-Type') || '').indexOf('zip') < 0) return r.text().then(function (t) { var j = {}; try { j = JSON.parse(t); } catch (e) {} throw new Error(j.error === 'login' ? '로그인이 풀렸습니다. 새로 고침한 뒤 다시 로그인해 주세요.' : '서버가 묶음을 만들지 못했습니다(' + name + ' ' + (j.at || '') + ' ' + (j.code || '') + ').'); });
     return r.arrayBuffer();
   }).then(function (b) {
     var v = new Uint8Array(b), e = v.length - 22;   /* 끝 표시(PK 5 6)가 있어야 끝까지 온 것 */
-    if (e < 0 || v[e] !== 80 || v[e + 1] !== 75 || v[e + 2] !== 5 || v[e + 3] !== 6) throw new Error(nameOf(n) + ' 묶음이 끝까지 오지 않았습니다. 다시 받아 주세요.');
-    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([b], { type: 'application/zip' })); a.download = nameOf(n); document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
+    if (e < 0 || v[e] !== 80 || v[e + 1] !== 75 || v[e + 2] !== 5 || v[e + 3] !== 6) throw new Error(name + ' 묶음이 끝까지 오지 않았습니다. 다시 받아 주세요.');
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([b], { type: 'application/zip' })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
+  });
+}
+function getOne(n) {
+  var td = $('g' + n); td.textContent = '받는 중';
+  return grab('get&after=' + n, nameOf(n)).then(function () {
     td.innerHTML = '<span class="v">받았습니다</span> <button data-g="' + n + '">다시</button>';
   }).catch(function (e) { td.innerHTML = '<button data-g="' + n + '">다시 받기</button>'; throw e; });
 }
@@ -515,6 +576,10 @@ $('every').onclick = function () {
   })();
 };
 $('out2').onclick = function (e) { var n = e.target.getAttribute && e.target.getAttribute('data-g'); if (n === null) return; say2(''); getOne(+n).catch(function (x) { say2(x.message, true); }); };
+$('look').onclick = function () {
+  var btn = $('look'), m = $('msg3'); btn.disabled = true; m.className = ''; m.textContent = '모으고 있습니다.';
+  grab('look', 'charum-look.zip').then(function () { m.textContent = '받았습니다. 내려받기 폴더의 charum-look.zip을 클로드에게 붙여 주세요.'; }, function (e) { m.className = 'err'; m.textContent = e.message; }).then(function () { btn.disabled = false; });
+};
 $('cp').onclick = function () {
   var ok = function () { $('cp').textContent = '복사했습니다'; setTimeout(function () { $('cp').textContent = '결과 복사'; }, 2000); };
   var old = function () { var t = document.createElement('textarea'); t.value = report; document.body.appendChild(t); t.select(); var r = document.execCommand('copy'); t.remove(); r ? ok() : say('복사하지 못했습니다. 화면을 캡처해 주세요.', true); };
