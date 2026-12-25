@@ -1168,6 +1168,9 @@ const Meal = (() => {
     return out;
   }
   function parse(raw) {   /* raw: '<br/>'로 나뉜 글 조각들 */
+    /* '경양식 돈가스 | 돈가스 소스'의 '돈가스 소스'는 돈가스가 한 접시 더 있는 것이 아니라 소스 */
+    const bare0 = s => s.replace(/<[^>]*>|\([^()]*\)/g, '').replace(/까스/g, '가스').replace(/\s+/g, ' ').trim();
+    raw = raw.map((s, i) => { const m = bare0(s).match(/^([가-힣]{2,})\s소스$/); return m && raw.some((x, j) => j !== i && bare0(x).replace(/\s/g, '').endsWith(m[1])) ? s.replace(/\s+소스/, '소스') : s; });
     let out = raw.flatMap(line);
     /* 줄마다 (선택)이라 적힌 같은 갈래 두 가지는 하나로 묶어 고르기 */
     out.forEach((d, i) => { if (!d.pick || d.gone) return; const L = out.filter((x, j) => j > i && x.pick && !x.gone && (x.pick === 2 && d.pick === 2 || group(x) === group(d)) && x.name !== d.name); if (L.length) { d.or = (d.or || []).concat(L); L.forEach(x => { x.gone = true; delete x.opt; }); delete d.opt; } });

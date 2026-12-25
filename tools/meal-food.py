@@ -283,7 +283,8 @@ if __name__ == '__main__':
             if fl: e['film'] = fl
             else: e.pop('film', None)
             e.pop('part', None); e.pop('dam', None)
-            if kd in ('side', 'rice'): e['dam'] = 'as'   # 새 그림은 이미 한 사람 몫이라 늘이지 않고 그대로(너무 꽉 차 있으면 tools/meal_part.py --set 이름=pile 또는 pick:4)
+            for x in ('on', 'dish') * q.later: e.pop(x, None)   # 있던 그림을 바꿀 때도 --refit new가 다시 담게
+            if kd in ('side', 'rice'): e['dam'], e['nat'] = 'as', 1   # nat = 새 말(한 사람 몫, 제각각)로 받은 그림. 새 그림은 이미 한 사람 몫이라 늘이지 않고 그대로(너무 꽉 차 있으면 tools/meal_part.py --set 이름=pile 또는 pick:4)
             if kp: e['keep'] = int(kp)
             idx[key] = e; used.append(ko); new.append(key); print(key, ko, o.size)
         if not q.later: all_on(new, idx)

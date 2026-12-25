@@ -2,9 +2,11 @@
 """꽉 차고 가지런한 급식 그림을 한 사람 몫만 자연스럽게 덜어 담기 (016, 2026-12-25 선생님: 너무 꽉 차고 너무 가지런함) — tools/meal-food.py가 불러 씀
   python3 tools/meal_part.py --seg a 'b@0,0,.3,1;.3,0,.6,1'   조각 알아보기(SAM 2.1 hiera small ONNX, Apache-2.0, ~/.cache/charum/sam) → ~/.cache/charum/part/이름.png
   python3 tools/meal_part.py --set a=pile b=pick:4   덜어 담는 법을 index.json "dam"에 적고 part/·on/·dish/를 다시 만듦
+  python3 tools/meal_part.py --look a b c              오린 그림을 파란 바탕에 크게(점 자리 눈금) → /tmp/charum-cut.jpg. 새로 오린 것은 모두 이렇게 보고 흰 자국을 찾음
+  python3 tools/meal_part.py --wipe 'a=250,10,290,56;18,222,40,230,30,280'   그 자리(네모 또는 여러 모서리)의 흰 자국만 지움 → 뒤에 tools/meal-food.py --refit a
 담는 법(dam): as 덜지 않고 그대로(칸 벽에 닿지 않게만) · bap[:덮는 것 너비:비율] 흰밥 한 주걱 위에 덮는 것을 얹음(덮밥·비빔밥) · pile[:남길 너비:씨앗] 가운데 덩이만 남김(조각째 남기거나 빼고, 나머지는 조각 사이 틈을 따라 자름) · pick:몇 조각[:씨앗[:돌리는 폭]] 온전한 조각만 골라 겹쳐 흩어 놓음(달걀말이·두부조림처럼 줄 맞춰 놓인 것)
      pile:.72::x = 조각 번호를 안 쓰고 자름(밥은 늘 이렇게)
-     뒤에 '/.8' 을 붙이면 칸을 채우는 정도(기본 .86). food/의 원래 그림은 그대로 두므로 언제든 되돌릴 수 있음(dam을 as로)."""
+     뒤에 '/.8' 을 붙이면 칸을 채우는 정도(기본 .86, 새 말로 받은 그림은 .82, 밥 .80). food/의 원래 그림은 그대로 두므로 언제든 되돌릴 수 있음(dam을 as로)."""
 import json, os, sys
 import numpy as np
 from PIL import Image, ImageFilter
@@ -97,12 +99,19 @@ def part(key, e):
         g = Image.new('L', b.size); g.paste(o.getchannel('A'), (x + 3, y + 5)); g = np.asarray(g.filter(ImageFilter.GaussianBlur(6))).astype(float) / 255; c = np.asarray(b).astype(float); c[..., :3] *= (1 - .38 * g)[..., None]; b = Image.fromarray(c.clip(0, 255).astype(np.uint8), 'RGBA'); b.alpha_composite(o, (x, y)); return b
     if m[0] == 'pick': return pick(im, labels(key), f(1, 4), f(2, sd), f(3, 40.), set(map(int, m[4].split('+'))) if len(m) > 4 else None)
 
+def wipe(im, P, lo=150):
+    """오릴 때 조각 사이에 남은 흰 바탕을 지움. P = 모서리 점 목록들(그림 점 자리). 그 안의 희끄무레한 곳(가장 어두운 색이 lo 위, 색기 60 아래)만 지우고, 떨어져 남은 부스러기도 뺌"""
+    from PIL import ImageDraw
+    a = np.asarray(im).astype(np.float32); m = Image.new('L', (im.width * 4, im.height * 4)); d = ImageDraw.Draw(m); [d.polygon([(x * 4, y * 4) for x, y in p], fill=255) for p in P]; c = a[..., :3]
+    w = (np.asarray(m.resize(im.size, Image.LANCZOS)) > 127) & (c.min(2) > lo) & (c.max(2) - c.min(2) < 60); w = N.binary_opening(w); s = np.clip(G(N.binary_dilation(w, iterations=2).astype(np.float32), .7) * 1.15, 0, 1) * (w | (N.binary_dilation(w, iterations=2) & (c.min(2) > 105)) | (a[..., 3] < 250)); a[..., 3] *= 1 - s
+    A = a[..., 3] > 70; l, n = N.label(A); z = N.sum(A, l, range(1, n + 1)); k = np.isin(l, 1 + np.nonzero(z > 110)[0]); a[..., 3] *= N.binary_dilation(k, iterations=2); return Image.fromarray(a.clip(0, 255).astype(np.uint8), 'RGBA')
+
 def on_slot(key, e, w, h, base=None):
     """담는 법대로 칸(w,h)에 담은 그림. part/에 덜어 낸 그림을 남겨 앱의 카드에도 씀"""
     p = part(key, e); f = e.get('part', f'part/{key}.webp'); rc = e.get('slot') == 'rice'; pk = dam_of(e).startswith('pick')
     if p: os.makedirs(os.path.join(M, 'part'), exist_ok=True); p.save(os.path.join(M, f), quality=90, method=6); e['part'] = f
     else: e.pop('part', None); p = Image.open(os.path.join(M, e['file'])).convert('RGBA')
-    return p, put(p, w, h, fill_of(e, .80 if rc else .86), film=0 if pk else e.get('film', 0), seed=sum(map(ord, key)), most=1.5 * w * S * .92 / e['size'][0] if pk else 0)
+    return p, put(p, w, h, fill_of(e, .80 if rc else .82 if e.get('nat') else .86), film=0 if pk else e.get('film', 0), seed=sum(map(ord, key)), most=1.5 * w * S * .92 / e['size'][0] if pk else 0)
 
 def put(im, w, h, fill=.86, rot=0, film=0, seed=1, base=None, most=0):
     """칸(w,h)에 벽에 닿지 않게 놓음: 소복한 그늘과 닿은 그늘, 국물(film). most = 이보다 크게 늘이지 않음. 돌려줌: 칸 크기 두 배 그림"""
@@ -170,4 +179,14 @@ if __name__ == '__main__':
             for n, (k, e) in enumerate(q.imap(mf.tray1, [(k, X[k]) for k, _ in K]), 1):
                 X[k] = e; print(n, k, e['dam'], flush=True)
                 if n % 10 == 0 or n == len(K): json.dump(X, open(ip, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    elif A[:1] == ['--look']:   # 오린 그림을 파란 바탕에 크게, 점 자리 눈금과 함께(여섯 가지까지) → /tmp/charum-cut.jpg
+        from PIL import ImageDraw
+        W = Image.new('RGB', (1920, 640 * -(-len(A[1:]) // 3)), '#3060a0'); d = ImageDraw.Draw(W)
+        for i, k in enumerate(A[1:]):
+            q = im(k); z = 610 / max(q.size); X0, Y0 = i % 3 * 640 + 20, i // 3 * 640 + 20; b = q.resize((round(q.width * z), round(q.height * z)), Image.LANCZOS); W.paste(b, (X0, Y0), b)
+            for v in range(0, max(q.size), 20): d.line((X0 + v * z, Y0 - 6, X0 + v * z, Y0), fill='yellow'); d.line((X0 - 6, Y0 + v * z, X0, Y0 + v * z), fill='yellow'); v % 60 or (d.text((X0 + v * z, Y0 - 18), str(v), fill='yellow'), d.text((X0 - 19, Y0 + v * z), str(v), fill='yellow'))
+        W.save('/tmp/charum-cut.jpg', quality=90)
+    elif A[:1] == ['--wipe']:   # 이름=x,y,x,y,x,y[;둘째 자리…] (점이 둘이면 네모)[@110 = 그늘진 흰 바탕까지]
+        for z in A[1:]:
+            k, b = z.split('='); b, _, lo = b.partition('@'); P = [list(map(int, p.split(','))) for p in b.split(';')]; P = [[(p[0], p[1]), (p[2], p[1]), (p[2], p[3]), (p[0], p[3])] if len(p) == 4 else list(zip(p[::2], p[1::2])) for p in P]; wipe(im(k), P, int(lo or 150)).save(os.path.join(M, X[k]['file']), quality=92, method=6); print(k, len(P))
     else: print(__doc__)
