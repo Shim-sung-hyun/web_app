@@ -5,6 +5,7 @@
    node tools/meal-missing.js --try '정규식' [--try …]   그 규칙을 맨 위에 넣으면 어떤 이름이 걸리는지
    node tools/meal-missing.js --changed [커밋]   규칙(match.json)·그림(index.json·next.json)·앱을 고친 뒤 꼭: 앞 판(기본 HEAD)과 견주어 그림이 달라진 음식을 모두 보임 → 이름과 그림이 맞는지 한 줄씩 눈으로 봄(2026-12-25 선생님: 부추연겨자생채에 무생채가 붙어 있었음)
    node tools/meal-missing.js --read '발아현미밥 | 미역국 | …'   그 급식표를 앱이 어떻게 읽어 식판에 놓는지 · --blocked  규칙에는 걸렸지만 끝말 표(match.json ends)에 막혀 글씨로 나오는 음식
+   node tools/meal-missing.js --who new [커밋]   --fetch로 새 급식을 받은 뒤 꼭: 앞 판(기본 HEAD)에 없던 음식 이름만 그림마다 모아 보임 → 이름과 그림이 맞는지, 글씨로 나온 것 가운데 오타(match.json spell에 넣을 것)는 없는지 읽음 · --who 그림id[,id]|all  그 그림에 붙는 이름 모두
    node tools/meal-missing.js --schools    학교 번호 목록 만들기(media/meal/schools.json, 이름은 안 적음). 나이스는 키가 없으면 한 번에 다섯 곳까지, 쪽 번호는 안 먹힘 → 이름 글자를 바꿔 가며 찾음
    node tools/meal-missing.js --fetch 60 20261228 [20261221 …]   갈래마다 학교 60곳씩 새로 골라 그 주(월요일) 점심을 받아 모음(같은 학교·같은 주는 한 번만)
    모은 것 media/meal/menu-names.json {날: {날짜: {음식: 몇 번}}, 이름: 한 주 지난 것을 합친 것} — 학교 이름은 적지 않음. NODE_USE_ENV_PROXY=1이 있어야 나이스에 닿음 */
@@ -41,6 +42,12 @@ function changed(ref) {
   const by = {}; let n = 0; for (const [raw, c] of Object.entries(counts())) { const q = m => m.parse([raw]).flatMap(d => [d, ...(d.or || [])]).map(d => [d.name, picOf(d)]), o = Object.fromEntries(q(a1)); for (const [k, p] of q(b1)) { const was = o[k] || '(이름 달라짐: ' + Object.keys(o).join('+') + ')'; if (was === p) continue; const g = by[was.startsWith('(') ? '이름 읽기' : was + ' → ' + p] = by[was.startsWith('(') ? '이름 읽기' : was + ' → ' + p] || {}, w = was.startsWith('(') ? k + '{' + p + '}' + was : k; g[w] = (g[w] || 0) + c; n++; } }
   console.log(`${ref}과 견주어 달라진 줄 ${n}`); for (const [k, g] of Object.entries(by).sort((x, y) => Object.keys(y[1]).length - Object.keys(x[1]).length)) console.log(`■ ${k}: ` + Object.entries(g).sort((x, y) => y[1] - x[1]).map(x => x.join(' ')).join(', '));
 }
+function who(ids, ref) {
+  const L = mealOf(H, M, X, J('media/meal/next.json')), all = raw => L.parse([raw]).flatMap(d => [d, ...(d.or || [])]), by = {};
+  const old = ref && JSON.parse(require('child_process').execFileSync('git', ['show', ref + ':' + NF], { cwd: R, encoding: 'utf8', maxBuffer: 1 << 28 })), raws = old && new Set([...Object.values(old.날 || {}), old.이름 || {}].flatMap(o => Object.keys(o))), seen = old && new Set([...raws].flatMap(all).map(d => d.name));
+  for (const [raw, c] of Object.entries(counts())) if (!old || !raws.has(raw)) for (const d of all(raw)) { const k = picOf(d); if (old ? seen.has(d.name) : ids && !ids.includes(k)) continue; const g = by[k] = by[k] || {}; g[d.name] = (g[d.name] || 0) + c; }
+  for (const [k, g] of Object.entries(by).sort()) console.log(`■ ${X[k] ? X[k].name + '(' + k + ')' : k}: ` + Object.entries(g).sort((x, y) => y[1] - x[1]).map(x => x[1] > 1 ? x.join(' ') : x[0]).join(', '));
+}
 function read(line) {
   Meal.set(M, X); const L = Meal.parse(line.split(/\s*[|\n]\s*/).filter(Boolean)), P0 = Meal.plan(L), t = d => !d ? '(빔)' : `${d.name}{${picOf(d)}}` + (d.dip || []).map(q => ' + ' + (q.name || q)).join('') + (d.or || []).map(q => ' 또는 ' + t(q)).join('');
   console.log(`밥 ${t(P0.rice)}\n국 ${t(P0.soup)}\n반찬 ${P0.side.map(t).join(' · ')}\n식판 밖 ${P0.extra.map(t).join(' · ')}\n자율 ${P0.free.map(t).join(' · ')}\n대체식 ${P0.sub.map(t).join(' · ')}`);
@@ -61,6 +68,7 @@ if (require.main === module) (async () => {
   if (A[0] === '--schools') return schools();
   if (A[0] === '--fetch') return fetchIn(+A[1], A.slice(2));
   if (A[0] === '--changed') return changed(A[1] || 'HEAD');
+  if (A[0] === '--who') return A[1] === 'new' ? who(null, A[2] || 'HEAD') : who(!A[1] || A[1] === 'all' ? null : A[1].split(','));
   if (A[0] === '--read') return A.slice(1).forEach(read);
   if (A[0] === '--blocked') return blocked();
   const tr = A.flatMap((x, i) => x === '--try' ? [A[i + 1]] : []), pend = J('media/meal/next.json').sheets.flatMap(s => s.pieces.filter(p => p.rule).map(p => { X[p.id] = X[p.id] || { slot: p.kind || s.kind, name: p.name, ends: p.ends }; return [p.id, p.rule]; }));
