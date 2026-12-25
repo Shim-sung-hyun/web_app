@@ -153,7 +153,8 @@ def fit(im,w,h,r,inset,rough=.55,film=0.,wall=1.,touch=1.,trim=.965,hold=False,f
     """w,h,r = 칸 크기(1배). inset = 칸 테두리에서 음식이 닿는 선까지. 돌려줌: 칸 크기 그림(두 배, 닿은 그늘 포함). hold = 칸에 맞춰 늘이지 않고 모양 그대로. fill = 조각 사이 틈을 메우는 정도(고사리·감자튀김처럼 사이로 바닥이 보여야 하면 2)"""
     a=np.asarray(im.convert('RGBA')).astype(np.float32); al=a[...,3]/255; H0,W0=al.shape; cy,cx=(H0-1)/2,(W0-1)/2
     n=720; th=np.arange(n)*2*np.pi/n; R=np.arange(0,int(np.hypot(H0,W0)/2)+2,.5)
-    P=N.map_coordinates(al,[cy+np.sin(th)[:,None]*R,cx+np.cos(th)[:,None]*R],order=1); rf=np.array([R[np.nonzero(p>.5)[0][-1]] for p in P])
+    ol=al if al[int(cy)-3:int(cy)+4,int(cx)-3:int(cx)+4].min()>.5 else np.maximum(al,N.binary_fill_holes(np.pad(N.binary_closing(np.pad(al>.5,40),N.generate_binary_structure(2,1),iterations=14),0))[40:-40,40:-40])   # 가운데가 빈 것(빵 네 조각·생선 두 마리)은 틈을 메운 바깥 모양으로 잼
+    P=N.map_coordinates(ol,[cy+np.sin(th)[:,None]*R,cx+np.cos(th)[:,None]*R],order=1); rf=np.array([R[np.nonzero(p>.5)[0][-1]] for p in P])
     rf=N.gaussian_filter1d(rf,2,mode='wrap')*trim; base=N.gaussian_filter1d(rf,10,mode='wrap')
     tw,thh,tr=(w-2*inset)*S,(h-2*inset)*S,max(8,(r-inset*.55))*S; rt=rrad(th,tw,thh,tr)
     rn=rt*np.clip(1+rough*(rf/base-1),.90,1.035)                     # 큰 모양은 칸을 따르고, 들쭉날쭉한 결은 남김
