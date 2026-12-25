@@ -23,6 +23,8 @@ charum.org 서버에 올리는 파일의 원본입니다. GitHub Pages에서는 
                     기록: charum-api/usage-data/ (달마다 YYYY-MM.json, 날짜×앱 합계). 점검: ?ping → "ok": true, "version": "2026-11-23", "writable": true
   usage-admin.php   사용 횟수 보기(관리자 로그인). 앱별 열림·다 함(오늘·7일·이번 달·지난 달·모두)과 최근 30일 막대.
                     주소: https://www.charum.org/charum-api/usage-admin.php  — 새 앱은 이 파일의 APPS에 한 줄.
+  home-count.php    홈 세어 보기(관리자 로그인, 2026-12-25). 새 홈(home/)으로 옮길 글·댓글·파일의 개수와 크기를 셈. 읽기만 하고 기록 폴더 없음.
+                    주소: https://www.charum.org/charum-api/home-count.php — '결과 복사' → Claude에게. 다 세면 서버에서 지워도 됨.
   meal.php          오늘 뭐먹?(016)의 급식표(2026-12-22). 나이스에서 대신 받아 잠깐 보관(급식 4시간, 학교 이름 14일). 기록: charum-api/meal-data/ (사람 정보 없음).
                     점검: /charum-api/meal.php?ping → "ok": true, "key": true, "writable": true. 키가 없어도 앱은 나이스에서 바로 받아 돌아감(학교 찾기 다섯 곳까지).
   neis-config.php (저장소에는 neis-config.sample.php만) 나이스 인증키. 채팅·저장소에 넣지 않음.
