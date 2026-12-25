@@ -42,13 +42,14 @@ if '--day' in A:
     print(f'{name}: {len(W)}장 {g}가지\nhttps://shim-sung-hyun.github.io/web_app/media/prompts/copy.html?f={name}'); sys.exit()
 if '--cand' in A:
     i = A.index('--cand'); [C.update(json.load(open(f, encoding='utf-8'))) for f in A[i + 1:]]; A = A[:i]
-SH = {'side': '학교 급식에서 집게나 국자로 한 번 떠 담은 한 사람 몫', 'rice': '학교 급식에서 주걱으로 떠 담은 한 사람 몫', 'soup': '둥근 하얀 그릇에 담은 모양', 'snack': '접시 없이 음식만 자연스럽게 놓은 모양', 'drink': '탁자 위에 세워 놓은 것을 바로 앞에서 본 모양'}
+SH = {'side': '학교 급식에서 집게나 국자로 한 번 떠 담은 한 사람 몫', 'rice': '학교 급식에서 주걱으로 떠 담은 한 사람 몫', 'soup': '둥근 하얀 그릇에 담은 모양', 'snack': '접시 없이 음식만 자연스럽게 놓은 모양', 'drink': '탁자 위에 세워 놓은 것을 바로 앞에서 본 모양', 'myeon': '학교 급식에서 집게로 한 번 집어 담은 한 사람 몫'}
 if '--list' in A:
     D = asked(); W = A[A.index('--list') + 1:] or list(D); bad = [k for k in W if k not in D]; assert not bad, ('안 받은 음식이 아님', bad); print('\n'.join(' ¦ '.join(D[k]) for k in W)); sys.exit()
-NAT = {'side': '양은 많지 않게, 가운데가 조금 소복하고 가장자리는 들쭉날쭉하게. 조각은 크기와 놓인 방향이 제각각이고 서로 기대거나 겹쳐 있어. 줄을 맞추거나 같은 간격으로 늘어놓지 말고, 전체를 네모나 동그라미로 다듬지 마.', 'rice': '밥은 많지 않게, 가로로 조금 퍼진 소복한 덩어리이고 가장자리에 밥알이 들쭉날쭉해. 위를 고르게 펴거나 전체를 네모나 동그라미로 다듬지 마.', 'soup': '건더기는 많지 않게, 국물에 반쯤 잠겨 제멋대로 흩어져 있어. 줄을 맞추거나 같은 간격으로 놓지 마.', 'snack': '크기와 구운 색, 놓인 방향이 조금씩 달라.'}
+NAT = {'side': '양은 많지 않게, 가운데가 조금 소복하고 가장자리는 들쭉날쭉하게. 조각은 크기와 놓인 방향이 제각각이고 서로 기대거나 겹쳐 있어. 줄을 맞추거나 같은 간격으로 늘어놓지 말고, 전체를 네모나 동그라미로 다듬지 마.', 'rice': '밥은 많지 않게, 가로로 조금 퍼진 소복한 덩어리이고 가장자리에 밥알이 들쭉날쭉해. 위를 고르게 펴거나 전체를 네모나 동그라미로 다듬지 마.', 'soup': '건더기는 많지 않게, 국물에 반쯤 잠겨 제멋대로 흩어져 있어. 줄을 맞추거나 같은 간격으로 놓지 마.', 'snack': '크기와 구운 색, 놓인 방향이 조금씩 달라.', 'myeon': '면은 많지 않게, 집게로 한 번 집어 놓은 타래가 느슨하게 풀려 있고 면 끝이 여기저기 보여. 전체를 네모나 동그라미로 다듬지 마.'}
+MY = lambda f: 'myeon' if f[2] == 'rice' and re.search('(국수|면|우동|스파게티|파스타)$', f[1]) else f[2]   # 밥 칸에 놓는 면은 밥알 이야기 대신 면 이야기
 THIN = re.compile('채 ?[썬썰]|[가-힣]채[가-힣 ]|나물|줄기|가닥'); STIFF = re.compile('가지런|나란|가득|수북|넉넉|줄줄|길게|[왼오][^ ]*쪽 반|줄로 놓')
 def nat(L):   # 자연스럽게 담는 말: 갈래마다 한 번씩
-    k = list(dict.fromkeys(f[2] for f in L if NAT.get(f[2]))); W = {'side': '반찬', 'rice': '밥', 'soup': '국', 'snack': '간식'}
+    k = list(dict.fromkeys(MY(f) for f in L if NAT.get(MY(f)))); W = {'side': '반찬', 'rice': '밥', 'soup': '국', 'snack': '간식', 'myeon': '면'}
     s = ''.join(' ' + (f'{W[x]}: ' if len(k) > 1 else '') + NAT[x] for x in k)
     return s + (' 채 썬 재료와 나물 줄기는 모두 새끼손가락보다 짧게 잘려 있어서 잘린 끝이 여기저기 보여.' if any(THIN.search(f[5]) for f in L if f[2] in ('side', 'rice')) else '')
 J = lambda w, a, b: w + (a if (ord(w[-1]) - 0xAC00) % 28 else b) if '가' <= w[-1] <= '힣' else w + b
@@ -89,7 +90,7 @@ def tail(L):
     return t + no_ + ('실제 사진처럼.' if len(d) == len(L) else f"{J('·'.join(d), '은', '는')} 앞에서 보고, 나머지는 위에서 똑바로 내려다본 실제 사진처럼.")
 o = [f'016 오늘 뭐먹? — 급식 음식 {len(F)}가지, {len(F) // 4}장, 제미나이용 ({day})', '오늘에서 가까운 날의 급식 메뉴부터 놓았습니다. 위에서부터 그리시고, 못 그린 장은 다음 묶음에 다시 넣어 드립니다.', '① 번호마다 맨 위 카드의 글만 붙여 한꺼번에 그립니다.', '② 이상하게 나온 것만 그 아래 카드로 다시 그립니다. "① 그림 복사"를 눌러 제미나이에 붙이고, 같은 단추를 다시 눌러("② 글 복사") 글을 붙이면 됩니다.', '받을 때는 그림 위의 내려받기 단추로 받아 주세요.', '사진은 다른 분들이 찍은 요리 사진이라 참고로만 씁니다.', '']
 for n in range(0, len(F), 4):
-    L = F[n:n + 4]; q = [f[1] for f in L]; k = no + n // 4; shape = lambda f: f[6] if len(f) > 6 and f[6] else SH[f[2]]; com = max({shape(f) for f in L}, key=lambda s: sum(shape(f) == s for f in L)); many = sum(shape(f) == com for f in L) > 1
+    L = F[n:n + 4]; q = [f[1] for f in L]; k = no + n // 4; shape = lambda f: f[6] if len(f) > 6 and f[6] else SH[MY(f)]; com = max({shape(f) for f in L}, key=lambda s: sum(shape(f) == s for f in L)); many = sum(shape(f) == com for f in L) > 1
     o += [f"━━━━━━━━ {k} · {'·'.join(dict.fromkeys(KO[f[2]] for f in L))} · {'옛 그림 바꾸기' if any(f[0] in X for f in L) else '없는 음식'}", '■ ' + ' · '.join(q) + ' (네 칸)', '▼', f"정사각형 그림 한 장을 4등분하여 {J(', '.join(q), '을', '를')} 그려 줘. 왼쪽 위, 오른쪽 위, 왼쪽 아래, 오른쪽 아래 차례야. 칸을 나누는 선은 그리지 말고, 음식끼리 닿지 않게. " + ' '.join(f"{J(f[1], '은', '는')} {f[5]}" + ('' if many and shape(f) == com else f' {RO(shape(f))} 그려 줘.') for f in L) + ('' if not many else f" {'모두' if all(shape(f) == com for f in L) else '따로 말하지 않은 것은'} {RO(com)} 그려 줘.") + nat(L) + bowl(L) + tail(L), '▲', '']
     for f in L:
         r = '' if f[3] == '-' else f[3] if f[3].startswith('http') else C[f[3].rsplit(':', 1)[0]][int(f[3].rsplit(':', 1)[1])]; s = 'https://search.naver.com/search.naver?where=image&query=' + U.quote(f[1])
