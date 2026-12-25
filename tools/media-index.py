@@ -160,7 +160,7 @@ for fn in sorted(os.listdir(os.path.join(M, 'materials/parts'))) if os.path.isdi
 # 급식 그림(016, meal/index.json — 2026-12-22)
 for k, e in (J('meal/index.json', {}) or {}).items():
     put('meal/' + e['file'], [e['name'], *e.get('names', [])], '그림', '사진풍 급식(위에서 본 모습, 바탕 투명)', 'meal', {'part': e.get('kind', '')})
-    for d, w in (('on', '식판에 담은 것'), ('dish', '특별반찬 그릇에 담은 것')):
+    for d, w in (('on', '식판에 담은 것'), ('part', '한 사람 몫만 덜어 담은 것'), ('dish', '특별반찬 그릇에 담은 것')):
         if e.get(d): put('meal/' + e[d], [e['name'], *e.get('names', [])], '그림', f'사진풍 급식({w})', 'meal', {'part': d})
 for k, e in (J('meal/line/list.json', {}) or {}).items():
     if e.get('try') and e.get('state') in ('new', 'ok'): put(f'meal/line/{k}.webp', [((J('meal/index.json', {}) or {}).get(k) or {}).get('name', k), '색칠 도안'], '그림', '색칠 도안(검은 선, 흰 바탕)', 'meal', {'part': 'line'})

@@ -23,6 +23,7 @@
 바탕이 투명하게 온 원본은 그 투명도를 그대로 쓰고, 아니면(흰 바탕, 빙처럼 그려진 바둑판, 접시에 담겨 온 것) 사진 바탕 지우개로 음식만 떼어 냄.
 바탕 지우개는 pip install onnxruntime 한 번이면 모델을 저절로 받음. 없으면 예전 방법(--pale, 바둑판 벗기기)으로 오림.
 칸 자리는 016/sketch/tray.json. on/ 그림은 칸 크기의 두 배라 앱에서는 칸 자리에 그대로 겹치면 됨(닿은 그늘까지 들어 있음).
+2026-12-25부터 반찬·밥은 칸에 맞춰 늘이지 않고 tools/meal_part.py로 담음(index.json "dam": as 그대로 · pile 가운데 덩이만 · pick 조각 몇 개) — 선생님: 너무 꽉 차고 네모나고 가지런해서 이상함. "dam"이 없는 옛 그림만 아래 옛 방법.
 떠 보이지 않게 하는 법(선생님 2026-12-22): 음식 모양을 칸에 맞춰 벽에 닿게 채우고, 비스듬한 그림자 없이 닿은 자리에만 그늘을 넣고,
 가장자리의 흰 테는 안쪽 색으로 바꿈.
 """
@@ -33,6 +34,7 @@ from scipy import ndimage as N
 from scipy.optimize import least_squares
 from multiprocessing import Pool
 G = N.gaussian_filter
+import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import meal_part as MP
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); M = os.path.join(ROOT, 'media/meal'); S = 2
 SLOT = {}
 for k, x, y, w, h, r in json.load(open(os.path.join(ROOT, '016/sketch/tray.json')))['comps']: SLOT.setdefault(k, []).append((x, y, w, h, r))
@@ -223,8 +225,11 @@ def place(im, size, box, base=None):
 
 def on_tray(key, e):
     im = Image.open(os.path.join(M, e['file'])).convert('RGBA'); k = e['slot']; kp = e.get('keep', 0); fg = e.get('fill', 12); T = lambda n: Image.open(os.path.join(M, 'tray', n + '.webp')).convert('RGBA'); film = e.get('film', 0); gv = 1. if kp == 3 else 1.12
-    def save(d, o): os.makedirs(os.path.join(M, d), exist_ok=True); o.save(os.path.join(M, d, key + '.webp'), quality=92, method=6); e[d] = f'{d}/{key}.webp'
-    if k == 'soup': save('on', in_bowl(im))
+    def save(d, o): os.makedirs(os.path.join(M, d), exist_ok=True); o.save(os.path.join(M, d, key + '.webp'), quality=90, method=4); e[d] = f'{d}/{key}.webp'
+    if e.get('dam') and k in ('side', 'rice'):   # 덜어 담기(2026-12-25, tools/meal_part.py)
+        x, y, w, h, r = SLOT[k][0]; p, o = MP.on_slot(key, e, w, h); save('on', o)
+        if k == 'side': b = T('plate' if kp or e['dam'].startswith('pick') else 'dish'); f = MP.put(p, *((198, 170) if kp or e['dam'].startswith('pick') else (172, 164)), .84, film=0 if e['dam'].startswith('pick') else film, most=1.5 * w * S * .9 / e['size'][0]); b.alpha_composite(f, ((b.width - f.width) // 2, (b.height - f.height) // 2)); save('dish', b)
+    elif k == 'soup': save('on', in_bowl(im))
     elif k == 'snack': b = T('plate'); save('on', place(im, (b.width / S, b.height / S), (166, 138), b))
     elif k == 'drink': z = e.get('small', 1); save('on', place(im, (172, 236), (128 * z, 192 * z)))
     elif k == 'rice': x, y, w, h, r = SLOT[k][0]; save('on', fit(im, w, h, r, 15, rough=.32, touch=.72, film=film, hold=kp > 1, fill=fg, give=gv))
@@ -232,6 +237,7 @@ def on_tray(key, e):
         x, y, w, h, r = SLOT[k][0]; save('on', fit(im, w, h, r, 14, film=film, hold=kp > 1, fill=fg, give=gv)); b = T('plate' if kp else 'dish'); f = fit(im, 198, 170, 40, 15, wall=.5, hold=True, give=gv) if kp else fit(im, 196, 196, 98, 17, film=film, fill=fg); b.alpha_composite(f, ((b.width - f.width) // 2, (b.height - f.height) // 2)); save('dish', b)
     return key, e
 
+def tray1(a): return on_tray(*a)
 def all_on(keys, idx):
     with Pool(min(4, os.cpu_count() or 1)) as p:
         for k, e in p.starmap(on_tray, [(k, idx[k]) for k in keys]): idx[k] = e
@@ -259,6 +265,8 @@ if __name__ == '__main__':
             e = idx.get(key, {}); e.update(file=f'food/{key}.webp', name=ko, slot=kd, size=list(o.size)); e.setdefault('names', [])
             if fl: e['film'] = fl
             else: e.pop('film', None)
+            e.pop('part', None); e.pop('dam', None)
+            if kd in ('side', 'rice'): e['dam'] = 'as'   # 새 그림은 이미 한 사람 몫이라 늘이지 않고 그대로(너무 꽉 차 있으면 tools/meal_part.py --set 이름=pile 또는 pick:4)
             if kp: e['keep'] = int(kp)
             idx[key] = e; used.append(ko); new.append(key); print(key, ko, o.size)
         if not q.later: all_on(new, idx)
