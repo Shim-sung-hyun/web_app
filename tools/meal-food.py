@@ -27,7 +27,7 @@
 떠 보이지 않게 하는 법(선생님 2026-12-22): 음식 모양을 칸에 맞춰 벽에 닿게 채우고, 비스듬한 그림자 없이 닿은 자리에만 그늘을 넣고,
 가장자리의 흰 테는 안쪽 색으로 바꿈.
 """
-import argparse, json, os, datetime
+import argparse, json, os, re, datetime
 import numpy as np
 from PIL import Image
 from scipy import ndimage as N
@@ -308,7 +308,9 @@ if __name__ == '__main__':
             idx[key] = e; used.append(ko); new.append(key); print(key, ko, o.size)
         if not q.later: all_on(new, idx)
         if not q.box:
-            d = datetime.date.today(); f = f"{next(x for x in names if '=' in x).split('=')[0]}-{d:%Y%m%d}.webp"; lp = os.path.join(M, 'sheets/list.json'); L = json.load(open(lp, encoding='utf-8'))
+            d = datetime.date.today(); f = f"{next(x for x in names if '=' in x).split('=')[0]}-{d:%Y%m%d}.webp"; lp = os.path.join(M, 'sheets/list.json'); L = json.load(open(lp, encoding='utf-8')); i = 1; why = '받은 원본: ' + ' · '.join(used)
+            while next((x for x in L if x['file'] == f and x['why'] != why), None): i += 1; f = re.sub(r'(-\d{8})(-\d+)?\.webp$', rf'\1-{i}.webp', f)   # 같은 날 같은 이름의 다른 원본을 덮어쓰지 않음(2026-12-26)
+            
             Image.open(q.src).convert('RGBA' if clear else 'RGB').save(os.path.join(M, 'sheets', f), quality=96, method=3); L = [x for x in L if x['file'] != f] + [{'file': f, 'why': '받은 원본: ' + ' · '.join(used), 'date': str(d), 'until': str(d + datetime.timedelta(days=183)), 'size': [W, H]}]
             json.dump(L, open(lp, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     if q.refit:
