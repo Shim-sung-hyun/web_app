@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>한 개일까, 여러 개일까</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#f4f3ee;color:#22282a;font:16px/1.6 "Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all}
+  main{max-width:1180px;margin:0 auto;padding:28px 20px 130px}
+  h1{font-size:24px;margin:0 0 4px}
+  h2{font-size:18px;margin:30px 0 10px}
+  p{margin:0;color:#4d5658;max-width:46em}
+  .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(236px,1fr));gap:14px}
+  .c{border:1px solid #d9d6cc;border-radius:6px;background:#fff;padding:12px;display:flex;flex-direction:column}
+  .c.new{border-color:#22404f;box-shadow:inset 0 0 0 1px #22404f}
+  .c .pic{height:150px;display:flex;align-items:center;justify-content:center}
+  .c img{max-width:100%;max-height:100%;object-fit:contain}
+  .c b{display:block;margin:8px 0;font-size:17px;line-height:1.3}
+  .row{display:flex;margin-top:auto;border:1px solid #b9bdb9;border-radius:6px;overflow:hidden}
+  .row button{flex:1;min-height:44px;border:0;border-left:1px solid #b9bdb9;background:#fff;font:inherit;font-size:15px;color:#22282a;cursor:pointer;padding:0 2px}
+  .row button:first-child{border-left:0}
+  .row button[aria-pressed=true]{background:#22404f;color:#fff;font-weight:700}
+  button:focus-visible{outline:3px solid #c9772b;outline-offset:-3px}
+  footer{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #cfccc2;padding:12px 20px}
+  footer div{max-width:1140px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+  #say{flex:1;min-width:180px}
+  #copy{border:0;border-radius:6px;background:#22404f;color:#fff;font:inherit;font-weight:700;padding:11px 20px;cursor:pointer}
+  #copy:disabled{background:#8d979b;cursor:default}
+  textarea{width:100%;height:90px;font:14px/1.5 monospace}
+</style>
+</head>
+<body>
+<main>
+<h1>한 개일까, 여러 개일까</h1>
+<p>급식에 나올 때 한 사람에게 몇 개쯤 주는지 골라 주세요. 짐작으로 미리 눌러 두었으니, <b>틀린 것만</b> 바꾸시면 됩니다. 다 보신 뒤 아래 단추로 복사해서 Claude에게 붙여 주세요.</p>
+<div id="list"></div>
+</main>
+<footer><div><span id="say" role="status">불러오는 중입니다.</span><button id="copy" disabled>고른 것 복사</button></div></footer>
+<script>
+const M='../media/meal/',KEY='charum.mealCount',$=s=>document.querySelector(s),W=['','한 개','두세 개','여러 개'];
+let X={},C={},pick={};
+try{pick=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+const FRUIT=/과일/,word=(g,n,z)=>FRUIT.test(g)&&z!==3&&n<3?['','한 쪽','두세 쪽'][n]:W[n];
+const base=i=>C.pick[i[1]]||i[2],now=i=>pick[i[1]]||base(i);
+// 한 개만 떼어 낸 그림(part)이 있으면 '한 개'일 때 그것을 보여 줌
+const pic=i=>{const e=X[i[1]];return M+(now(i)===1&&/^one/.test(e.dam||'')&&e.part?e.part:e.file)};
+const foot=()=>{const n=C.items.filter(i=>now(i)!==base(i)).length;$('#say').textContent=`${C.items.length}가지 · 바꾼 것 ${n}`;$('#copy').disabled=false;$('#copy').textContent='고른 것 복사'};
+const card=i=>`<div class="c${now(i)!==base(i)?' new':''}" data-k="${i[1]}"><span class="pic"><img loading="lazy" src="${pic(i)}" alt=""></span><b>${X[i[1]].name}</b><div class="row" role="group" aria-label="${X[i[1]].name}">${[1,2,3].map(n=>`<button data-n="${n}" aria-pressed="${n===now(i)}">${word(i[0],n,i[2])}</button>`).join('')}</div></div>`;
+function draw(){
+  C.items=C.items.filter(i=>X[i[1]]);
+  $('#list').innerHTML=[...new Set(C.items.map(i=>i[0]))].map(g=>`<h2>${g}</h2><div class="g">${C.items.filter(i=>i[0]===g).map(card).join('')}</div>`).join('');foot();
+}
+$('#list').onclick=e=>{const b=e.target.closest('button');if(!b)return;const c=b.closest('.c'),i=C.items.find(x=>x[1]===c.dataset.k),n=+b.dataset.n;
+  if(n===base(i))delete pick[i[1]];else pick[i[1]]=n;
+  try{localStorage.setItem(KEY,JSON.stringify(pick))}catch(e){}
+  c.classList.toggle('new',n!==base(i));c.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.n===n));c.querySelector('img').src=pic(i);foot()};
+$('#copy').onclick=async()=>{
+  const t=['간식과 반찬의 갯수를 골랐습니다. 이대로 적어 주세요.',...[1,2,3].map(n=>`${['','one','few','many'][n]}=`+C.items.filter(i=>now(i)===n).map(i=>i[1]).join(','))].join('\n');
+  try{await navigator.clipboard.writeText(t);$('#copy').textContent='복사했습니다';$('#say').textContent='Claude에게 붙여 넣어 주세요.'}
+  catch(e){$('#say').innerHTML='<textarea readonly></textarea>';const x=$('#say textarea');x.value=t;x.select()}
+};
+Promise.all(['index.json','count.json'].map(f=>fetch(M+f+'?'+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()}))).then(([a,b])=>{X=a;C=b;draw()}).catch(()=>{$('#say').textContent='불러오지 못했습니다. 잠시 뒤 새로고침해 주세요.'});
+</script>
+</body>
+</html>

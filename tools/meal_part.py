@@ -6,6 +6,7 @@
   python3 tools/meal_part.py --wipe 'a=250,10,290,56;18,222,40,230,30,280'   그 자리(네모 또는 여러 모서리)의 흰 자국만 지움 → 뒤에 tools/meal-food.py --refit a
 담는 법(dam): as 덜지 않고 그대로(칸 벽에 닿지 않게만) · bap[:덮는 것 너비:비율] 흰밥 한 주걱 위에 덮는 것을 얹음(덮밥·비빔밥) · pile[:남길 너비:씨앗] 가운데 덩이만 남김(조각째 남기거나 빼고, 나머지는 조각 사이 틈을 따라 자름) · pick:몇 조각[:씨앗[:돌리는 폭]] 온전한 조각만 골라 겹쳐 흩어 놓음(달걀말이·두부조림처럼 줄 맞춰 놓인 것)
      pile:.72::x = 조각 번호를 안 쓰고 자름(밥은 늘 이렇게)
+     one:번호 그 조각 하나만 남김(간식은 대부분 한 개, 2026-12-26 선생님) · less:번호+번호 그 조각만 뺌(X자·꽃잎처럼 놓인 것을 새로 받을 때까지 흐트러뜨림). 번호는 --seg 다음 --nums 이름… 으로 봄(/tmp/charum-nums.jpg)
      뒤에 '/.8' 을 붙이면 칸을 채우는 정도(기본 .86, 새 말로 받은 그림은 .82, 밥 .80). food/의 원래 그림은 그대로 두므로 언제든 되돌릴 수 있음(dam을 as로)."""
 import json, os, sys
 import numpy as np
@@ -86,6 +87,16 @@ def pick(im, lab, n=4, seed=1, turn=40, only=None):
         O.alpha_composite(t, p)
     return trim(O)
 
+def keep_labels(im, lab, on, off=False):
+    """고른 조각(on)만 남기거나(off=False) 뺀(off=True) 그림. 번호 없는 자리는 가장 가까운 조각에 붙이고, 조각끼리 맞닿은 데만 새로 자름"""
+    a = np.asarray(im); al = a[..., 3] > 60; on = list(on)
+    if lab.max() == 1 and not off: lab = (N.binary_fill_holes(N.binary_closing(np.pad(lab == 1, 12), ball(9)))[12:-12, 12:-12] & al).astype(np.uint8); m = lab == 1; m = al & (m | (N.binary_dilation(m, ball(5)) & (N.distance_transform_edt(al) < 7))); m &= (lab == 1) | N.binary_opening(m, ball(5))   # 네모로 하나만 찾은 것(--seg 이름@…): 바깥 테두리까지만 넓힘
+    else: _, (iy, ix) = N.distance_transform_edt(lab == 0, return_indices=True); m = np.isin(np.where(al, lab[iy, ix], 0), on); m = al & ~m if off else m
+    m = N.binary_opening(m, ball(2)); l, n = N.label(m); z = N.sum(m, l, range(1, n + 1))
+    m = np.isin(l, 1 + np.nonzero(z > z.max() * (.004 if off else .5))[0]); m = m if off else N.binary_fill_holes(m) & al; oth = N.binary_dilation(N.binary_opening(al & ~m, ball(4)), ball(4)) & al & ~m; m |= al & ~N.binary_dilation(oth, ball(7)) & N.binary_dilation(m, ball(6)); o = a.copy()
+    far = N.distance_transform_edt(~oth) < 4 if oth.any() else np.zeros_like(m)   # 다른 조각과 맞닿은 둘레만 부드럽게, 나머지는 원래 테두리 그대로
+    e = np.clip((G(N.binary_erosion(m, iterations=1).astype(np.float32), 1.1) - .3) / .4, 0, 1); k = np.where(far, e, m | (N.binary_dilation(m, iterations=2) & ~al)); o[..., 3] = (a[..., 3] * k).astype(np.uint8); return trim(Image.fromarray(o, 'RGBA'))
+
 def dam_of(e): return e.get('dam', '')
 def fill_of(e, d=.86): m = dam_of(e).split('/'); return float(m[1]) if len(m) > 1 else d
 
@@ -97,6 +108,9 @@ def part(key, e):
         b = pile(Image.open(os.path.join(M, 'food/rice-white.webp')).convert('RGBA'), None, .92, sd, band=(.12, .16), lam=40, work=700, need=.75, wide=1.); o = pile(im, None, f(1, .8), sd, band=(.12, .16), lam=40, work=700, need=.75, wide=1.)
         z = f(2, .84); k = min(b.width * z / o.width, b.height * z / o.height); o = o.resize((round(o.width * k), round(o.height * k)), Image.LANCZOS); x, y = round((b.width - o.width) * .78), round((b.height - o.height) * .3)
         g = Image.new('L', b.size); g.paste(o.getchannel('A'), (x + 3, y + 5)); g = np.asarray(g.filter(ImageFilter.GaussianBlur(6))).astype(float) / 255; c = np.asarray(b).astype(float); c[..., :3] *= (1 - .38 * g)[..., None]; b = Image.fromarray(c.clip(0, 255).astype(np.uint8), 'RGBA'); b.alpha_composite(o, (x, y)); return b
+    if m[0] in ('one', 'less'):
+        lab = labels(key); f = os.path.join(M, e.get('part') or f'part/{key}.webp')
+        return keep_labels(im, lab, map(int, m[1].split('+')), m[0] == 'less') if lab is not None else Image.open(f).convert('RGBA')   # 조각 번호가 없는 새 컴퓨터에서는 만들어 둔 것을 그대로
     if m[0] == 'pick': return pick(im, labels(key), f(1, 4), f(2, sd), f(3, 40.), set(map(int, m[4].split('+'))) if len(m) > 4 else None)
 
 def wipe(im, P, lo=150):
@@ -111,7 +125,7 @@ def on_slot(key, e, w, h, base=None):
     p = part(key, e); f = e.get('part', f'part/{key}.webp'); rc = e.get('slot') == 'rice'; pk = dam_of(e).startswith('pick')
     if p: os.makedirs(os.path.join(M, 'part'), exist_ok=True); p.save(os.path.join(M, f), quality=90, method=6); e['part'] = f
     else: e.pop('part', None); p = Image.open(os.path.join(M, e['file'])).convert('RGBA')
-    return p, put(p, w, h, fill_of(e, .80 if rc else .82 if e.get('nat') else .86), film=0 if pk else e.get('film', 0), seed=sum(map(ord, key)), most=1.5 * w * S * .92 / e['size'][0] if pk else 0)
+    return p, put(p, w, h, fill_of(e, .80 if rc else .82 if e.get('nat') else .86) * e.get('z', 1), film=0 if pk else e.get('film', 0), seed=sum(map(ord, key)), most=1.5 * w * S * .92 / e['size'][0] if pk else 0)
 
 def put(im, w, h, fill=.86, rot=0, film=0, seed=1, base=None, most=0):
     """칸(w,h)에 벽에 닿지 않게 놓음: 소복한 그늘과 닿은 그늘, 국물(film). most = 이보다 크게 늘이지 않음. 돌려줌: 칸 크기 두 배 그림"""
@@ -172,6 +186,7 @@ if __name__ == '__main__':
         import importlib.util as iu
         sp = iu.spec_from_file_location('mf', os.path.join(ROOT, 'tools/meal-food.py')); mf = iu.module_from_spec(sp); sys.modules['mf'] = mf; sp.loader.exec_module(mf); K = [z.split('=') for z in A[1:]]
         for k, d in K:
+            if (d[:3] == 'one' or d[:4] == 'less') and not os.path.exists(os.path.join(CA, k + '.png')): raise SystemExit(k + ': --seg 먼저')
             if d.startswith('pi') and (d[:4] == 'pick' or X[k].get('slot') != 'rice' and '::x' not in d) and not os.path.exists(os.path.join(CA, k + '.png')): Image.fromarray(seg(im(k))[0]).save(os.path.join(CA, k + '.png'))
             X[k]['dam'] = d
         from multiprocessing import Pool
@@ -179,6 +194,15 @@ if __name__ == '__main__':
             for n, (k, e) in enumerate(q.imap(mf.tray1, [(k, X[k]) for k, _ in K]), 1):
                 X[k] = e; print(n, k, e['dam'], flush=True)
                 if n % 10 == 0 or n == len(K): json.dump(X, open(ip, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    elif A[:1] == ['--nums']:   # 조각마다 번호와 테두리 → /tmp/charum-nums.jpg
+        from PIL import ImageDraw, ImageFont
+        fo = ImageFont.load_default(26); c = min(7, max(3, round(len(A[1:]) ** .5 + .4))); w = 1890 // c; W = Image.new('RGB', (c * w, w * -(-len(A[1:]) // c)), '#3060a0'); d = ImageDraw.Draw(W)
+        for i, k in enumerate(A[1:]):
+            q = im(k); lab = labels(k); b = np.asarray(q).copy(); ed = (N.grey_dilation(lab, 5) != N.grey_erosion(lab, 5)); b[ed] = (255, 0, 200, 255); z = (w - 10) / max(q.size); b = Image.fromarray(b).resize((round(q.width * z), round(q.height * z)), Image.LANCZOS); X0, Y0 = i % c * w + 5, i // c * w + 5; W.paste(b, (X0, Y0), b)
+            for n in np.unique(lab)[1:]:
+                y, x = np.nonzero(N.binary_erosion(lab == n, iterations=int(max(1, N.distance_transform_edt(lab == n).max() * .8))) if (lab == n).sum() > 40 else lab == n); len(x) and d.text((X0 + x.mean() * z, Y0 + y.mean() * z), str(n), fill='white', font=fo, stroke_width=3, stroke_fill='black', anchor='mm')
+            d.text((X0, Y0), k, fill='yellow')
+        W.save('/tmp/charum-nums.jpg', quality=88)
     elif A[:1] == ['--look']:   # 오린 그림을 파란 바탕에 크게, 점 자리 눈금과 함께(여섯 가지까지) → /tmp/charum-cut.jpg
         from PIL import ImageDraw
         W = Image.new('RGB', (1920, 640 * -(-len(A[1:]) // 3)), '#3060a0'); d = ImageDraw.Draw(W)
