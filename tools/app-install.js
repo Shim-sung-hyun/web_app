@@ -48,6 +48,7 @@ const APPS = [
   { id: '015', hide: '서버에 올리기 전', file: '015/from-where', name: '어디에서 났을까', color: '#C2662D', bg: '#FBF3EA', art: () => img('words/baechu.webp', 320) },
   { id: '016', hide: '서버에 올리기 전', file: '016/today-meal', name: '오늘 뭐먹?', short: '뭐먹', color: '#17766F', bg: '#CFDAD3', back: '#8FAE9F', art: () => img('meal/tray/tray.webp', 370) },
   { id: '017', hide: '서버에 올리기 전', file: '017/day-by-day', name: '날짜 알기', color: '#17766F', bg: '#C4D1D2', back: '#5E8285', art: () => `<svg width="290" height="300" viewBox="0 0 290 300"><rect x="8" y="26" width="274" height="266" rx="22" fill="#fff" stroke="#3E5558" stroke-width="12"/><path d="M8 92 V48 a22 22 0 0 1 22-22 H260 a22 22 0 0 1 22 22 V92 Z" fill="#C8453B" stroke="#3E5558" stroke-width="12"/><path d="M82 6 V48 M208 6 V48" stroke="#3E5558" stroke-width="16" stroke-linecap="round"/><text x="145" y="250" text-anchor="middle" font-family="Jua" font-size="150" fill="#2B3236">1</text></svg>` },
+  { id: '018', hide: '서버에 올리기 전', file: '018/today-wear', name: '오늘 뭐입?', short: '뭐입', color: '#4D5924', bg: '#C2CCD5', back: '#8496A8', art: () => fs.readFileSync(ROOT + '/media/wear/icon.svg', 'utf8') },
 ];
 function word(f, t) { return `<div style="position:relative;width:340px;height:350px;text-align:center">${img(f, 270)}<b style="position:absolute;left:0;right:0;bottom:0;font:400 74px/1 Jua;color:#2F5D8A">${t}</b></div>`; }
 /* 010은 앱 표시(나무·쇠 결)를 앱의 texSVG로 그림 — 페이지 안에서 앱 표시를 그대로 옮겨 옴 */
@@ -62,7 +63,7 @@ async function mark010(br, p) {
 /* QR — 앱의 사진 받기 부품(common/photoRelay.js)에 있는 QR 코드를 그대로 꺼내 씀 */
 const QR = new Function(fs.readFileSync(path.join(ROOT, 'common/photoRelay.js'), 'utf8').match(/const QR=\(function\(\)\{[\s\S]*?\n\}\)\(\);/)[0] + 'return QR')();
 const qrUrl = a => WEB + a.file + '.html?install';
-const LEVEL = { '001': '수학', '002': '놀이', '003': '미술', '004': '국어', '005': '수학', '006': '수학', '007': '국어', '008': '과학', '009': '과학', '010': '과학', '011': '음악', '012': '도구', '013': '음악', '014': '국어', '015': '사회', '016': '수학', '017': '수학' };
+const LEVEL = { '001': '수학', '002': '놀이', '003': '미술', '004': '국어', '005': '수학', '006': '수학', '007': '국어', '008': '과학', '009': '과학', '010': '과학', '011': '음악', '012': '도구', '013': '음악', '014': '국어', '015': '사회', '016': '수학', '017': '수학', '018': '실과' };
 const qrPage = () => `<!doctype html>
 <html lang="ko">
 <head>
