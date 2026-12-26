@@ -9,6 +9,8 @@
 먼저 node tools/meal-missing.js --try '정규식'으로 무엇이 걸리는지 보고, 만든 뒤 --blocked로 끝말에 막힌 것이 없는지 봄.
 설명 쓰는 법(2026-12-25 선생님: 채가 우동사리처럼 길고, 너무 네모나고, 꽉 차고, 가지런함): 조각 수를 한 사람 몫으로 적고(전 3장·두부 2~4쪽·김치 5~6쪽), '가지런히·나란히·가득·수북·길게·왼쪽 반은'을 쓰지 않음(걸리면 알려 줌).
   '네모지게·네모나게·반달 모양으로·고리 모양 여섯 조각'처럼 한 가지 모양만 적으면 똑같은 조각이 타일처럼 깔림(2026-12-26 선생님, 양배추피클·곱창전골) → 큰 것·작은 것·부스러기, 접힌 것·옆으로 누운 것을 함께 적음. 국 건더기는 갯수를 줄이고 '대부분 잠겨, 둘은 붙어 있고 하나는 끝만 보이는'처럼 저마다 다르게 적음.
+  고기·튀김·전은 다섯 조각이면 X자, 여섯·일곱 조각이면 꽃잎처럼 둥글게 놓이기 쉬움(2026-12-26 선생님, 돼지갈비후라이드·파닭) → 세 조각이나 '큰 것 둘에 작은 것 하나'로 적고, 어느 것이 위에 얹히고 어느 것이 밑에 깔리는지 다르게 적음.
+  간식(snack)은 대부분 한 개만(2026-12-26 선생님, 국화빵·망고바). 팝콘·젤리처럼 한 개로는 안 되는 것만 7째 칸에 모양을 적음(예: 작게 한 줌 쥐었다 놓은 모양). 몇 개일지 모르면 media/meal/count.json(선생님이 tools/meal-count.html에서 고르신 것)을 봄.
   채·나물·줄기는 '손가락 마디 두 개 길이'나 '새끼손가락 길이로 짧게 자른'이라고 적음(길어도 가운뎃손가락). 덮밥은 '밥 위에 한 국자 얹은, 한쪽으로 치우쳐 하얀 밥이 보이는'.
 하는 일: media/prompts/PROMPTS-016-food-N.txt, copy.html FILES 한 줄, media/meal/next.json의 sheets(받을 그림, 규칙까지).
 받으면: 하나하나 보고 tools/meal-food.py로 넣기 → next.json의 rule을 match.json 맨 위에 → say.json 한 줄 → next.json에서 그 장을 지움."""
@@ -43,15 +45,17 @@ if '--day' in A:
     print(f'{name}: {len(W)}장 {g}가지\nhttps://shim-sung-hyun.github.io/web_app/media/prompts/copy.html?f={name}'); sys.exit()
 if '--cand' in A:
     i = A.index('--cand'); [C.update(json.load(open(f, encoding='utf-8'))) for f in A[i + 1:]]; A = A[:i]
-SH = {'side': '학교 급식에서 집게나 국자로 한 번 떠 담은 한 사람 몫', 'rice': '학교 급식에서 주걱으로 떠 담은 한 사람 몫', 'soup': '둥근 하얀 그릇에 담은 모양', 'snack': '접시 없이 음식만 자연스럽게 놓은 모양', 'drink': '탁자 위에 세워 놓은 것을 바로 앞에서 본 모양', 'myeon': '학교 급식에서 집게로 한 번 집어 담은 한 사람 몫'}
+SH = {'side': '학교 급식에서 집게나 국자로 한 번 떠 담은 한 사람 몫', 'rice': '학교 급식에서 주걱으로 떠 담은 한 사람 몫', 'soup': '둥근 하얀 그릇에 담은 모양', 'snack': '접시 없이 딱 한 개만 놓은 모양', 'drink': '탁자 위에 세워 놓은 것을 바로 앞에서 본 모양', 'myeon': '학교 급식에서 집게로 한 번 집어 담은 한 사람 몫'}
 if '--list' in A:
     D = asked(); W = A[A.index('--list') + 1:] or list(D); bad = [k for k in W if k not in D]; assert not bad, ('안 받은 음식이 아님', bad); print('\n'.join(' ¦ '.join(D[k]) for k in W)); sys.exit()
-NAT = {'side': '양은 많지 않게, 집게로 집어 툭 내려놓은 것처럼 가운데가 조금 소복하고 가장자리는 들쭉날쭉하게. 조각은 크기와 놓인 방향이 제각각이고, 서로 기대고 포개져서 밑에 깔린 조각은 일부만 보여. 줄을 맞추거나 같은 간격으로 늘어놓거나 타일처럼 한 겹으로 펼쳐 깔지 말고, 전체를 네모나 동그라미로 다듬지 마.', 'rice': '밥은 많지 않게, 가로로 조금 퍼진 소복한 덩어리이고 가장자리에 밥알이 들쭉날쭉해. 위를 고르게 펴거나 전체를 네모나 동그라미로 다듬지 마.', 'soup': '국자로 떠서 막 부은 것처럼, 건더기는 많지 않고 저마다 다른 깊이로 잠겨 있어. 거의 다 잠겨 국물 밑으로 비치는 것도 있고, 비스듬히 끝만 내민 것도 있어. 건더기는 한쪽에 몰려 서로 겹치고 다른 쪽은 국물만 보여. 같은 재료라도 크기와 모양, 보이는 면이 모두 달라. 같은 간격으로 띄우거나 가운데를 중심으로 둥글게 돌려 놓지 마.', 'snack': '크기와 구운 색, 놓인 방향이 조금씩 달라.', 'myeon': '면은 많지 않게, 집게로 한 번 집어 놓은 타래가 느슨하게 풀려 있고 면 끝이 여기저기 보여. 전체를 네모나 동그라미로 다듬지 마.'}
+NAT = {'side': '양은 많지 않게, 집게로 집어 툭 떨어뜨린 모양이야. 조각들은 한쪽으로 몰려 두세 겹으로 포개지고, 한두 조각만 옆으로 굴러 나와 있어서 왼쪽과 오른쪽, 위와 아래의 모양이 서로 달라. 조각은 크기와 놓인 방향이 제각각이고, 밑에 깔린 조각은 일부만 보여. 가운데 하나를 두고 둘레에 꽃잎처럼 돌려 놓거나, X자로 벌려 놓거나, 줄을 맞추거나, 같은 간격으로 늘어놓지 마. 전체를 네모나 동그라미로 다듬지 마.', 'rice': '밥은 많지 않게, 가로로 조금 퍼진 소복한 덩어리이고 가장자리에 밥알이 들쭉날쭉해. 위를 고르게 펴거나 전체를 네모나 동그라미로 다듬지 마.', 'soup': '국자로 떠서 막 부은 것처럼, 건더기는 많지 않고 저마다 다른 깊이로 잠겨 있어. 거의 다 잠겨 국물 밑으로 비치는 것도 있고, 비스듬히 끝만 내민 것도 있어. 건더기는 한쪽에 몰려 서로 겹치고 다른 쪽은 국물만 보여. 같은 재료라도 크기와 모양, 보이는 면이 모두 달라. 같은 간격으로 띄우거나 가운데를 중심으로 둥글게 돌려 놓지 마.', 'snack': '저마다 딱 한 개씩만 그려 줘. 같은 것을 두 개 이상 그리지 말고, 옆에 반쪽이나 조각을 덧붙이지 마.', 'myeon': '면은 많지 않게, 집게로 한 번 집어 놓은 타래가 느슨하게 풀려 있고 면 끝이 여기저기 보여. 전체를 네모나 동그라미로 다듬지 마.'}
 MY = lambda f: 'myeon' if f[2] == 'rice' and re.search('(국수|면|우동|스파게티|파스타)$', f[1]) else f[2]   # 밥 칸에 놓는 면은 밥알 이야기 대신 면 이야기
-THIN = re.compile('채 ?[썬썰]|[가-힣]채[가-힣 ]|나물|줄기|가닥'); STIFF = re.compile('가지런|나란|가득|수북|넉넉|줄줄|길게|[왼오][^ ]*쪽 반|줄로 놓')
+THIN = re.compile('채 ?[썬썰]|[가-힣]채[가-힣 ]|나물|줄기|가닥'); STIFF = re.compile('(?:다섯|여섯|일곱|여덟) ?(?:개|조각|쪽|장|토막)|가지런|나란|가득|수북|넉넉|줄줄|길게|[왼오][^ ]*쪽 반|줄로 놓')
 def nat(L):   # 자연스럽게 담는 말: 갈래마다 한 번씩
-    k = list(dict.fromkeys(MY(f) for f in L if NAT.get(MY(f)))); W = {'side': '반찬', 'rice': '밥', 'soup': '국', 'snack': '간식', 'myeon': '면'}
-    s = ''.join(' ' + (f'{W[x]}: ' if len(k) > 1 else '') + NAT[x] for x in k)
+    k = list(dict.fromkeys(MY(f) for f in L if NAT.get(MY(f)) and not (len(f) > 6 and f[6] and (f[2] == 'snack' or '한 개' in f[6]))))   # 모양을 따로 적은 간식(팝콘 한 줌처럼)에는 '한 개만'을 쓰지 않음
+    W = {'side': '반찬', 'rice': '밥', 'soup': '국', 'snack': '간식', 'myeon': '면'}
+    one = [f[1] for f in L if f[2] == 'snack' and not (len(f) > 6 and f[6])]; who = '·'.join(one) + ': ' if one and len(one) < sum(f[2] == 'snack' for f in L) else ''
+    s = ''.join(' ' + (who if x == 'snack' and who else f'{W[x]}: ' if len(k) > 1 else '') + NAT[x] for x in k)
     return s + (' 채 썬 재료와 나물 줄기는 모두 새끼손가락보다 짧게 잘려 있어서 잘린 끝이 여기저기 보여.' if any(THIN.search(f[5]) for f in L if f[2] in ('side', 'rice')) else '')
 J = lambda w, a, b: w + (a if (ord(w[-1]) - 0xAC00) % 28 else b) if '가' <= w[-1] <= '힣' else w + b
 RO = lambda w: w + ('으로' if w[-1] == ')' or (ord(w[-1]) - 0xAC00) % 28 not in (0, 8) else '로')
@@ -79,7 +83,7 @@ def drop(gone):   # 새 묶음으로 옮긴 음식의 장을 옛 글에서 뺌(�
     open(c, 'w', encoding='utf-8').write(T)
 ED = {}
 for f in F: f[4], _, e = f[4].partition(' @'); ED[f[0]] = {'ends': e.strip()} if e else {}; re.compile(f[4]); assert f[2] in SH, f
-no = max([int(x) for q in glob.glob(P('media/prompts/PROMPTS-016-food-*.txt')) for x in re.findall(r'^━+ (\d+) ·', open(q, encoding='utf-8').read(), re.M)]) + 1
+no = max([int(x) for q in glob.glob(P('media/prompts/PROMPTS-016-food-*.txt')) for x in re.findall(r'^━+ (\d+) ·', open(q, encoding='utf-8').read(), re.M)] + [N.get('last', 0)]) + 1   # last: 받은 장이 글에서 빠져도 번호를 다시 쓰지 않게
 fn = max(int(m[1]) for q in glob.glob(P('media/prompts/PROMPTS-016-food-*.txt')) if (m := re.search(r'food-(\d+)', q))) + 1; name = f'PROMPTS-016-food-{fn}.txt'; day = str((datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=9)).date())
 KO = {'side': '반찬', 'rice': '밥', 'soup': '국·찌개', 'snack': '간식', 'drink': '음료'}
 def bowl(L):
@@ -97,6 +101,6 @@ for n in range(0, len(F), 4):
         r = '' if f[3] == '-' else f[3] if f[3].startswith('http') else C[f[3].rsplit(':', 1)[0]][int(f[3].rsplit(':', 1)[1])]; s = 'https://search.naver.com/search.naver?where=image&query=' + U.quote(f[1])
         o += [f'■ {f[1]} — 이것만 다시'] + (['그림 붙이기: ' + r, '사진이 마음에 안 들면 ' + s] if r else ['맞는 사진을 못 찾았습니다. 필요하면 ' + s]) + ['▼', f"{J(f[1], '을', '를')} 그려 줘. {f[5]} " + ('올린 사진은 어떤 음식인지 알려 주는 것이니 생김새와 색만 참고하고, 똑같이 베끼지는 마. ' if r else '') + f'{RO(shape(f))} 그려 줘.' + nat([f]) + bowl([f]) + tail([f]), '▲', '']
     N['sheets'].append({'n': k, 'cells': '2x2', 'kind': 'side', 'note': name, 'pieces': [{'id': f[0], 'name': f[1], 'kind': f[2], 'rule': f[4], **ED[f[0]], **({'again': 1} if f[0] in X else {})} for f in L]})
-GONE and drop(GONE); open(P('media/prompts', name), 'w', encoding='utf-8').write('\n'.join(o)); json.dump(N, open(P('media/meal/next.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+GONE and drop(GONE); open(P('media/prompts', name), 'w', encoding='utf-8').write('\n'.join(o)); N['last'] = max(x['n'] for x in N['sheets']); json.dump(N, open(P('media/meal/next.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 c = P('media/prompts/copy.html'); t = open(c, encoding='utf-8').read(); k = 'const FILES=[\n'; assert t.count(k) == 1; last = no + len(F) // 4 - 1
 open(c, 'w', encoding='utf-8').write(t.replace(k, k + f" ['{name}','016 — 오늘 뭐먹?, 급식 음식 {len(F)}가지, {no}~{last}번 {len(F) // 4}장(제미나이, {day})'],\n")); print(f'{name}: {no}~{last}번, {len(F)}가지\nhttps://shim-sung-hyun.github.io/web_app/media/prompts/copy.html?f={name}')

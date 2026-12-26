@@ -54,8 +54,13 @@ def J(p, d=None):
     return json.load(open(p, encoding='utf-8')) if os.path.exists(p) else d
 
 
+def shot(e):
+    """도안의 본이 되는 사진. 한 개만 남긴 간식(index.json dam "one:번호")은 그 한 개"""
+    return os.path.join(M, e['part'] if e.get('dam', '').startswith('one') and e.get('part') else e['file'])
+
+
 def src(e):
-    return hashlib.sha1(open(os.path.join(M, e['file']), 'rb').read()).hexdigest()[:10]
+    return hashlib.sha1(open(shot(e), 'rb').read()).hexdigest()[:10]
 
 
 def wait(e):
@@ -112,7 +117,7 @@ def put(im, f):
 
 def one(acc, tok, k, e, again=False):
     from PIL import Image, ImageFilter
-    m = Image.open(os.path.join(M, e['file'])).convert('RGBA')
+    m = Image.open(shot(e)).convert('RGBA')
     z = min(650 / m.width, 650 / m.height); m = m.resize((round(m.width * z), round(m.height * z)), Image.LANCZOS)
     s = Image.new('RGB', (768, 768), 'white'); s.paste(m, (384 - m.width // 2, 384 - m.height // 2), m)
     r = Image.open(REF).convert('RGB'); w, h = r.width // 3, r.height // 2

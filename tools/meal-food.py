@@ -248,10 +248,17 @@ def on_tray(key, e):
     def save(d, o): os.makedirs(os.path.join(M, d), exist_ok=True); o.save(os.path.join(M, d, key + '.webp'), quality=90, method=4); e[d] = f'{d}/{key}.webp'
     if e.get('dam') and k in ('side', 'rice'):   # 덜어 담기(2026-12-25, tools/meal_part.py)
         x, y, w, h, r = SLOT[k][0]; p, o = MP.on_slot(key, e, w, h); save('on', o)
-        if k == 'side': b = T('plate' if kp or e['dam'].startswith('pick') else 'dish'); f = MP.put(p, *((198, 170) if kp or e['dam'].startswith('pick') else (172, 164)), .84, film=0 if e['dam'].startswith('pick') else film, most=1.5 * w * S * .9 / e['size'][0]); b.alpha_composite(f, ((b.width - f.width) // 2, (b.height - f.height) // 2)); save('dish', b)
+        if k == 'side': b = T('plate' if kp or e['dam'].startswith(('pick', 'one')) else 'dish'); f = MP.put(p, *((198, 170) if kp or e['dam'].startswith('pick') else (172, 164)), .84 * e.get('z', 1), film=0 if e['dam'].startswith('pick') else film, most=1.5 * w * S * .9 / e['size'][0]); b.alpha_composite(f, ((b.width - f.width) // 2, (b.height - f.height) // 2)); save('dish', b)
     elif k == 'soup': save('on', in_bowl(im))
-    elif k == 'snack': b = T('plate'); save('on', place(im, (b.width / S, b.height / S), (166, 138), b))
-    elif k == 'drink': z = e.get('small', 1); save('on', place(im, (172, 236), (128 * z, 192 * z)))
+    elif k == 'snack':   # 간식은 대부분 한 개(dam one:번호). z = 접시에서 차지하는 크기(딸기 .4 · 귤 .6 …, 없으면 1)
+        p = MP.part(key, e); z = e.get('z', 1)
+        if p: os.makedirs(os.path.join(M, 'part'), exist_ok=True); p.save(os.path.join(M, 'part', key + '.webp'), quality=90, method=6); e['part'] = f'part/{key}.webp'; im = p
+        else: e.pop('part', None)
+        b = T('plate'); save('on', place(im, (b.width / S, b.height / S), (166 * z, 138 * z), b))
+    elif k == 'drink':
+        p = MP.part(key, e); z = e.get('small', 1)
+        if p: p.save(os.path.join(M, 'part', key + '.webp'), quality=90, method=6); e['part'] = f'part/{key}.webp'; im = p
+        save('on', place(im, (172, 236), (128 * z, 192 * z)))
     elif k == 'rice': x, y, w, h, r = SLOT[k][0]; save('on', fit(im, w, h, r, 15, rough=.32, touch=.72, film=film, hold=kp > 1, fill=fg, give=gv))
     else:
         x, y, w, h, r = SLOT[k][0]; save('on', fit(im, w, h, r, 14, film=film, hold=kp > 1, fill=fg, give=gv)); b = T('plate' if kp else 'dish'); f = fit(im, 198, 170, 40, 15, wall=.5, hold=True, give=gv) if kp else fit(im, 196, 196, 98, 17, film=film, fill=fg); b.alpha_composite(f, ((b.width - f.width) // 2, (b.height - f.height) // 2)); save('dish', b)

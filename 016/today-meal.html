@@ -65,7 +65,7 @@ button{background:none;border:0;cursor:pointer;text-align:left;touch-action:mani
 .beside .no{font-size:calc(var(--eu)*36*var(--z,1));width:70%;overflow-wrap:anywhere}
 .beside.n5 .no{font-size:calc(var(--eu)*39*var(--z,1));width:76%}
 .beside .fd .over{position:absolute;left:50%;top:49%;width:66%;transform:translate(-50%,-50%)}
-.fd .sn{position:absolute;left:50%;top:50%;width:74%;height:76%;object-fit:contain;transform:translate(-50%,-50%);filter:drop-shadow(0 1px 1px rgba(25,28,32,.45)) drop-shadow(0 4px 5px rgba(25,28,32,.32))}
+.fd .sn{position:absolute;left:50%;top:50%;width:74%;height:76%;object-fit:contain;transform:translate(-50%,-50%) scale(var(--k,1));filter:drop-shadow(0 1px 1px rgba(25,28,32,.45)) drop-shadow(0 4px 5px rgba(25,28,32,.32))}
 .fd.r .sn{width:66%;height:80%}.fd .sn.cup{width:88%;height:96%;filter:drop-shadow(0 2px 2px rgba(25,28,32,.4)) drop-shadow(0 5px 7px rgba(25,28,32,.24))}.fd.r .sn.cup{width:100%;height:99%}
 .beside.n0{display:none}.beside.n0+.menu{grid-column:2/-1;padding-left:clamp(24px,3.4vw,70px)}
 .menu{align-self:center;padding-left:clamp(4px,1vw,20px);min-width:0}
@@ -1362,7 +1362,7 @@ const Meal = (() => {
       const cup = d.slot === 'soup' && where !== 'soup', box = () => { b.style.aspectRatio = where === 'rice' ? '448/352' : where === 'soup' ? '1' : '260/218'; };      /* cup: 밥 칸이나 반찬 칸에 놓인 국그릇(국수·팥죽·동치미) */
       if (cup) { const o = img(p ? p.on : 'tray/bowl.webp'); o.className = 'sn cup'; box(); b.append(o); if (!p) text(); }
       else if (where === 'soup' && d.slot !== 'soup' && (p ? p.dish && !p.keep : d.slot === 'side')) { const o = img(p ? p.dish : 'tray/dish.webp'); o.className = 'sn cup'; box(); b.append(o); if (!p) text(); }      /* 국이 없는 날 국 칸에 놓인 반찬: 둥근 접시째 */
-      else if (p && (where === 'side' ? /snack|drink|rice/ : where === 'rice' ? /snack|drink|side/ : /snack|drink|side|rice/).test(p.slot)) { const o = img(p.file); o.className = 'sn'; box(); b.append(o); }          /* 제자리가 아닌 칸에 놓인 간식·햄버거 */
+      else if (p && (where === 'side' ? /snack|drink|rice/ : where === 'rice' ? /snack|drink|side/ : /snack|drink|side|rice/).test(p.slot)) { const o = img(p.file); o.className = 'sn'; if (p.z) o.style.setProperty('--k', p.z); box(); b.append(o); }          /* 제자리가 아닌 칸에 놓인 간식·햄버거. z: 딸기 한 알처럼 작은 것 */
       else if (p) b.append(img(p.on)); else { if (where === 'soup' && d.slot === 'soup') b.append(img('tray/bowl.webp')); else box(); text(); }
       if (where === 'side') b.dataset.i = i.i;
     }
