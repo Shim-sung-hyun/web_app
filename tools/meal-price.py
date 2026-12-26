@@ -2,6 +2,7 @@
 """급식 식재료 가격 당번 (016 오늘 뭐먹? 영양사용, 2026-12-26 선생님)
 한국농수산식품유통공사 "최근일자 도·소매가격"(공공데이터포털 15156063, 무료·이용허락 제한 없음)에서 모든 품목의
 조사일·1주 전·1달 전·1년 전 값(1kg으로 바꾼 값)을 받아 media/meal/price.json에 적음. GitHub Actions meal-price.yml이 날마다 부름.
+이 자료에는 돼지고기·닭고기·달걀이 없어 축산물품질평가원 "축산물유통정보"의 일자별 소비자가격(공공데이터포털 15000577, 무료)을 함께 받아 media/meal/price-meat.json에 적음.
   DATA_GO_KR_KEY=… python3 tools/meal-price.py            가격 받기
 인증키는 저장소 Settings > Secrets and variables > Actions의 DATA_GO_KR_KEY에만(코드·대화에 적지 않음). 오류가 나도 키는 찍지 않음."""
 import json, os, re, sys, time, urllib.parse, urllib.request, urllib.error
@@ -42,4 +43,36 @@ def price():
     print('받은 줄', len(L), '적은 줄', len(out), '날짜', sorted({x['d'] for x in out if x['d']})[-3:], '크기', os.path.getsize(f))
     for x in out[:3]: print(x)
 
-price()
+# 고기·달걀: 하루 한 품목씩 물어야 함. 주말·쉬는 날은 값이 없어 며칠 앞까지 찾음
+MEAT = [('4304', '25'), ('4304', '27'), ('4304', '28'), ('4304', '68'), ('4402', '27'), ('4301', '36'), ('4301', '40'), ('4301', '50'), ('4301', '22'), ('4401', '31'), ('4401', '37'), ('9901', ''), ('9903', ''), ('9908', '01')]
+def meat():
+    import xml.etree.ElementTree as E, datetime as D
+    def ask(day, k, i, base):
+        q = {'standYmd': day, 'judgeKind': k, **({'itemCd': i} if i else {})}
+        u = f'{base}/openapi-data/service/user/grade/consumerPriceDaily?serviceKey={SK}&' + urllib.parse.urlencode(q)
+        with urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'charum-meal'}), timeout=25) as r: t = r.read().decode('utf-8', 'replace')
+        x = E.fromstring(t); c = x.findtext('.//resultCode') or x.findtext('.//returnReasonCode') or '?'
+        if c not in ('00', '0'): raise RuntimeError(f"{c} {x.findtext('.//resultMsg') or x.findtext('.//returnAuthMsg') or ''} {x.findtext('.//errMsg') or ''}")
+        return [{e.tag: (e.text or '').strip() for e in it} for it in x.iter('item')]
+    today = D.datetime.utcnow() + D.timedelta(hours=9); base = None; e = ''
+    for b in ('https://data.ekape.or.kr', 'http://data.ekape.or.kr'):          # 설명서의 주소는 http. https가 되면 그쪽으로
+        try: ask((today - D.timedelta(days=1)).strftime('%Y%m%d'), '4304', '27', b); base = b; break
+        except Exception as x: e += f' [{b.split(":")[0]}] {type(x).__name__} {x}'
+    if not base: return print('고기·달걀은 받지 못함(활용신청을 했는지 볼 것, 앞의 것을 그대로 둠):', hide(re.sub(r'\s+', ' ', e))[:500])
+    O = {}
+    for tag, ago in (('kg', 0), ('w', 7), ('m', 30), ('y', 364)):
+        for k, i in MEAT:
+            for back in range(6):
+                day = (today - D.timedelta(days=ago + back)).strftime('%Y%m%d')
+                try: L = [x for x in ask(day, k, i, base) if num(x.get('ntslPrc')) and re.match(r'20\d{6}$', x.get('standYmd', ''))]
+                except Exception as x: print(k, i, day, hide(str(x))[:120]); L = []
+                if L: break
+            for x in L:
+                o = O.setdefault('|'.join((k, x.get('itemCd') or i, x.get('grdNm', ''))), {'n': x.get('judgeKindNm', ''), 'v': x.get('itemNm', ''), 'g': x.get('grdNm', ''), 'u': x.get('unit', '')})
+                o[tag] = num(x['ntslPrc'])
+                if tag == 'kg': o['d'] = x['standYmd']
+    out = [{'c': a, **b} for a, b in O.items()]
+    for x in out: print(x)
+    if len(out) < 5: return print('고기 품목이 너무 적음 — 앞의 것을 그대로 둠')
+    json.dump({'출처': '축산물품질평가원 축산유통정보(공공데이터포털)', '받은날': today.strftime('%Y%m%d'), '값': out}, open(os.path.join(M, 'price-meat.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+price(); meat()
