@@ -107,6 +107,8 @@ tr.txt td b{color:var(--red);font-weight:700}
 .al19.w button[aria-pressed=true]{background:var(--red);border-color:var(--red)}
 .ds{display:flex;gap:5px;margin-top:5px}.ds button{width:38px;height:34px;text-align:center;border:1px solid #c6d1ca;border-radius:4px}.ds button[aria-pressed=true]{background:var(--deep);color:#fff;border-color:var(--deep)}
 #pop .do{display:flex;gap:20px;margin-top:14px}#pop .do button{border-bottom:1px solid #9fb0a7;padding:3px 0}#pop .do .rm{color:var(--red);border-color:var(--red);margin-left:auto}
+#pop.wide{width:468px}#pop .bill{width:100%;min-width:0;table-layout:auto;border:0;background:none;margin-top:8px;font-size:14px}#pop .bill th,#pop .bill td{border:0;border-top:1px solid #e3eae5;padding:4px 0 4px 8px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;height:auto;background:none;vertical-align:middle;line-height:1.35;width:auto;position:static}#pop .bill thead th{border-top:0;font-size:12.5px;font-weight:500;color:var(--sub);padding-top:0}#pop .bill th:first-child,#pop .bill td:first-child{text-align:left;padding-left:0;white-space:normal;word-break:keep-all}#pop .bill small{font-size:12.5px;color:var(--faint);margin-left:5px}#pop .bill input{width:74px;height:30px;border:1px solid #b9c6be;border-radius:3px;padding:0 6px;text-align:right;font:inherit;font-variant-numeric:tabular-nums;background:#fff;color:var(--ink)}#pop .bill input.mine{border-color:var(--deep);font-weight:700}#pop .bill .up{color:var(--red)}#pop .bill .dn{color:#1f5f7a}#pop .bill .sum td{border-top:1px solid var(--rule);font-weight:700}#pop .scr{max-height:min(56vh,470px);overflow:auto;margin-right:-8px;padding-right:8px}#pop .bud{display:flex;align-items:center;gap:8px;margin-top:8px}#pop .bud input{width:96px;height:38px;border:1px solid var(--rule);border-radius:3px;padding:0 8px;font:inherit;text-align:right}
+.won{border-bottom:1px solid #9fb0a7;font:inherit;color:inherit;font-variant-numeric:tabular-nums}tr.q.cost td,tr.q.cost th{border-top:1px solid var(--rule)}tr.txt .up{color:var(--red)}tr.txt .dn{color:#1f5f7a}
 #pop .rich{list-style:none;margin-top:6px}#pop .rich li{display:flex;align-items:center;gap:8px;border-top:1px solid #e3eae5;padding:4px 0}#pop .rich span{flex:1;word-break:keep-all;line-height:1.3}#pop .rich small{color:var(--faint)}#pop .rich .ds{margin:0;gap:2px}#pop .rich .ds button{width:27px;height:30px;font-size:13.5px}
 
 dialog{border:0;margin:auto;padding:22px 24px 20px;width:min(720px,calc(100vw - 28px));max-height:calc(100vh - 40px);background:#fff;color:var(--ink);box-shadow:0 18px 60px rgba(20,35,29,.35)}
@@ -125,8 +127,8 @@ dialog h2{font-size:20px;margin-bottom:12px}
 
 @media (max-width:1180px){.sheet{margin:0;overflow-x:auto;-webkit-overflow-scrolling:touch}table{width:1120px}col.h{width:88px}
  tbody th,thead th:first-child{position:sticky;left:0;z-index:4;background:#fff;border-right:1px solid var(--line)}thead th{top:auto}thead th:first-child{z-index:5}header{padding-right:14px}.tools{padding:4px 14px 12px}.foot{padding-left:14px;padding-right:14px}}
-@media (max-width:640px){header{padding:12px 14px 6px 112px;min-height:52px}h1{font-size:20px;flex:1 0 100%}#mine{font-size:16px}#toApp{margin:0}header{gap:2px 14px}#mine,#toApp{font-size:15px!important}.acts{margin-left:0;gap:6px 16px}.wk{font-size:18px}
- #pop{position:fixed;left:0!important;right:0;bottom:0;top:auto!important;width:auto;max-height:78vh;overflow:auto;border:0;border-top:2px solid var(--deep);padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+@media (max-width:640px){#pop .bill.b6 th:nth-child(5),#pop .bill.b6 td:nth-child(5){display:none}#pop .bill{font-size:13.5px}#pop .bill input{width:66px;height:34px}header{padding:12px 14px 6px 112px;min-height:52px}h1{font-size:20px;flex:1 0 100%}#mine{font-size:16px}#toApp{margin:0}header{gap:2px 14px}#mine,#toApp{font-size:15px!important}.acts{margin-left:0;gap:6px 16px}.wk{font-size:18px}
+ #pop,#pop.wide{position:fixed;left:0!important;right:0;bottom:0;top:auto!important;width:auto;max-height:78vh;overflow:auto;border:0;border-top:2px solid var(--deep);padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
  .pvd{grid-template-columns:1fr}.pvd div{border-left:0;border-top:1px solid var(--line);padding:6px 2px}.row{flex-wrap:wrap}}
 @media print{
  body{background:#fff!important}body>*:not(#paper){display:none!important}#paper{display:block!important;color:#000;font-size:10.5pt;line-height:1.42}
@@ -455,6 +457,20 @@ const Meal = (() => {
   const base = d => N.음식[d.p] || N.갈래[d.k] || N.갈래[{ rice: '-밥', soup: '-국', snack: '-간식', drink: '-음료' }[d.s] || '-무침'];
   const one = (d, lv) => { if (d.s === 'drink') return vec(d).slice(0, 10).map(v => v * (d.q || 1)); const k = KEY[lv] || '초등학교', f = N.배율[k][Math.max(0, d.k === '-소스' ? 2 : SL.indexOf(d.s || 'side'))] * (KC[lv] || 1) * (d.q || 1), m = N.맞춤[k]; return vec(d).slice(0, 10).map((v, j) => v * f * m[j]); };
   const est = (L, lv) => { const t = Array(10).fill(0); L.forEach(d => { if (d.o === 'sub') return; const w = d.o === 'free' ? .4 : 1; one(d, lv).forEach((v, j) => { t[j] += v * w; }); }); return t; };
+  /* ── 재료비 ── cost.json(가격 당번이 날마다): 재료마다 1kg 값과 음식마다 1인분 재료. 학교가 적은 단가(cfg.price)가 있으면 그것으로 */
+  let C = null, CI = {};
+  const kg = n => (cfg.price || {})[n] || C.재료[CI[n]][1], SWAP = /^(돼지앞다리|소고기|소양지|닭고기|오리고기)$/;
+  function mats(d) {                                                          /* [재료, g] … 이름에 적힌 고기가 재료표와 다르면 바꿈(tools/meal-cost.js의 swap과 같게) */
+    const a = C.음식[d.p] || C.갈래[d.k] || C.갈래[{ rice: '-밥', soup: '-국', snack: '-간식', drink: '-음료' }[d.s] || '-무침'], s = Math.max(0, SL.indexOf(d.s || 'side')), k = KEY[cfg.lv] || '초등학교', f = (d.s === 'drink' ? 1 : N.배율[k][s] / N.배율['중학교'][s] * (KC[cfg.lv] || 1)) * (d.q || 1) * (d.o === 'free' ? .4 : 1), L = [];
+    for (let i = 0; i < a.length; i += 2) L.push([C.재료[a[i]][0], a[i + 1] * f]); if (/국밥$/.test(d.n || '') && d.s === 'soup') L.push(['쌀', 80 * f]);
+    const n = d.n || '', to = /돼지|돈육|돈불|제육|한돈/.test(n) ? '돼지앞다리' : /쇠고기|소고기|한우|소불고기|차돌|우육/.test(n) ? '소고기' : /닭|치킨/.test(n) ? '닭고기' : /오리/.test(n) ? '오리고기' : '';
+    return to && CI[to] != null && !L.some(x => x[0] === to || (to === '돼지앞다리' && /^돼지/.test(x[0])) || (to === '소고기' && /^소(양지|갈비)/.test(x[0]))) ? L.map(x => SWAP.test(x[0]) ? [to, x[1]] : x) : L;
+  }
+  const won = L => L.reduce((t, [n, g]) => t + kg(n) * g / 1000, 0), W10 = v => (Math.round(v / 10) * 10).toLocaleString('ko-KR');
+  function bill(i) { const M = {}; wk.d[i].forEach(d => { if (d.o !== 'sub') mats(d).forEach(([n, g]) => { M[n] = (M[n] || 0) + g; }); }); return Object.entries(M).sort((a, b) => kg(b[0]) * b[1] - kg(a[0]) * a[1]); }
+  const chg = (n, w) => { const c = C.재료[CI[n]]; return c[5] === 1 && c[w] ? Math.round((c[1] / c[w] - 1) * 100) : null; };      /* w 2 지난주 · 4 지난해 */
+  const chgCell = v => el('td', v > 4 ? 'up' : v < -4 ? 'dn' : '', v == null ? '' : v ? (v > 0 ? '+' : '−') + Math.abs(v) + '%' : '같음'), exDay = () => { const d = C.재료.filter(c => c[5] === 1).map(c => c[6]).sort().pop() || C.받은날; return md(d); };
+
   /* 하루 값: 불러온 급식표는 학교가 적은 값에 바꾼 음식만큼만 어림으로 더하고 뺌. 다른 학교급 기준을 고르면 한 몫 크기도 그만큼 */
   function dayVal(i) {
     const L = wk.d[i], o = wk.o[i]; if (!L.length) return null; const now = est(L, cfg.lv); if (!o) return { v: now, how: '어림' };
@@ -533,6 +549,7 @@ const Meal = (() => {
       }
       tr.append(a, n); tb.append(tr);
     });
+    if (C) costRows(tb);
     /* 알레르기 */
     const ra = el('tr', 'txt'), ta = el('th', '', '알레르기'); ta.append(btn('살필 것 고르기', e => openWatch(e.currentTarget), 'lk')); ra.append(ta);
     WD.forEach(i => { const td = el('td', 'd nos'), L = wk.d[i], S = [...new Set(L.flatMap(d => d.a))].sort((a, b) => a - b); S.forEach(n => td.append(alNo(n, L.filter(d => d.a.includes(n)).every(d => d.u)))); ra.append(td); });
@@ -544,10 +561,48 @@ const Meal = (() => {
     t.append(cg, hd, tb); if (focus != null) { const x = t.querySelectorAll('.add input')[focus]; if (x) x.focus(); }
     foot(V);
   }
+  /* 재료비 줄과 시세 줄 */
+  function costRows(tb) {
+    const tr = el('tr', 'q num cost'), th = el('th', '', '재료비'); th.append(el('small', '', '원, 어림')); tr.append(th); const S = WD.map(i => wk.d[i].length ? won(bill(i)) : 0), on = S.filter(Boolean), avg = on.length ? on.reduce((a, b) => a + b, 0) / on.length : 0;
+    WD.forEach(i => { const td = el('td', 'd'); if (S[i]) { const b = btn(W10(S[i]), () => openBill(i, b), 'won'); b.setAttribute('aria-label', `${W[i + 1]}요일 재료비 ${W10(S[i])}원, 재료 보기`); td.append(b); } tr.append(td); });
+    const a = el('td', 'a'), n = el('td', 'n'); if (avg) { a.append(W10(avg)); if (cfg.budget) { const g = cfg.budget - avg; a.append(el('span', 'st' + (g < 0 ? ' hi' : ''), Math.abs(g) < 5 ? '딱 맞음' : W10(Math.abs(g)) + (g < 0 ? '원 넘음' : '원 남음'))); } }
+    const bb = btn(cfg.budget ? cfg.budget.toLocaleString('ko-KR') + '원' : '한 끼 식품비 적기', () => openBudget(bb), 'lk'); bb.style.margin = 0; n.append(bb); tr.append(a, n); tb.append(tr);
+    const t2 = el('tr', 'txt'), h2 = el('th', '', '재료 시세'); h2.append(btn('모두 보기', e => openMarket(e.currentTarget), 'lk')); t2.append(h2);
+    WD.forEach(i => { const td = el('td', 'd'), L = bill(i).filter(([n, g]) => g >= 5).map(([n]) => [n, chg(n, 2)]).filter(x => x[1] != null && Math.abs(x[1]) >= 10).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 4); L.forEach(([n, v], y) => { if (y) td.append(el('br')); td.append(n + ' ', el('span', v > 0 ? 'up' : 'dn', Math.abs(v) + '% ' + (v > 0 ? '오름' : '내림'))); }); t2.append(td); });
+    t2.append(el('td', 'a', '지난주와 견줌'), el('td', 'n')); tb.append(t2);
+  }
+  function openBill(i, b) {
+    if (anchor === b) return closePop(); closePop(); pop(b, p => {
+      const L = bill(i), sum = won(L), big = L.filter(([n, g]) => kg(n) * g / 1000 >= 10), rest = sum - won(big);
+      p.append(el('h2', '', `${W[i + 1]}요일 재료비 ${W10(sum)}원`), el('p', '', '한 사람 몫입니다. 학교에 들어오는 단가를 아시면 1kg 값을 고쳐 적어 주세요. 고친 값은 이 기기에 남습니다.'));
+      const w = el('div', 'scr'), t = el('table', 'bill b6'), h = el('tr'); ['재료', '양', '1kg 값', '지난주보다', '지난해보다', '원'].forEach(x => h.append(el('th', '', x))); const hd = el('thead'), bd = el('tbody'); hd.append(h);
+      big.forEach(([n, g]) => {
+        const c = C.재료[CI[n]], mine = (cfg.price || {})[n], r = el('tr'), nm = el('td', '', n), inp = el('input', mine ? 'mine' : ''); inp.type = 'text'; inp.inputMode = 'numeric'; inp.value = kg(n).toLocaleString('ko-KR'); inp.setAttribute('aria-label', n + ' 1kg 값');
+        if (mine) { const u = btn(c[5] ? '시세로' : '처음 값', () => { delete cfg.price[n]; redo(); }, 'lk'); u.style.marginLeft = '6px'; nm.append(u); } else if (c[5] !== 1 || /^도매/.test(c[7])) nm.append(el('small', '', c[5] === 1 ? '도매' : c[5] === 2 ? '제철 때 값' : '어림값'));
+        const redo = () => { saveCfg(); draw(); const y = $('#tb').querySelectorAll('tr.cost td.d')[i].querySelector('.won'); if (y) openBill(i, y); }; inp.onfocus = () => inp.select(); inp.onchange = () => { const v = Math.round(+inp.value.replace(/[^\d.]/g, '')); if (!v || v === c[1]) { if (cfg.price) delete cfg.price[n]; } else (cfg.price = cfg.price || {})[n] = Math.min(v, 999999); redo(); }; inp.onkeydown = e => { if (e.key === 'Enter') inp.blur(); };
+        const pc = el('td'); pc.append(inp); r.append(nm, el('td', '', Math.round(g) + 'g'), pc, mine ? el('td') : chgCell(chg(n, 2)), mine ? el('td') : chgCell(chg(n, 4)), el('td', '', Math.round(kg(n) * g / 1000).toLocaleString('ko-KR'))); bd.append(r);
+      });
+      if (rest >= 1) { const r = el('tr'); r.append(el('td', '', '그 밖에 조금씩'), el('td'), el('td'), el('td'), el('td'), el('td', '', Math.round(rest).toLocaleString('ko-KR'))); bd.append(r); } t.append(hd, bd); w.append(t); p.append(w);
+    }, 'wide');
+  }
+  function openMarket(b) {
+    if (anchor === b) return closePop(); closePop(); pop(b, p => {
+      p.append(el('h2', '', '재료 시세'), el('p', '', `${exDay()} 조사한 전국 소비자가격의 평균입니다. 지난주보다 많이 오른 것부터 적었습니다.`));
+      const w = el('div', 'scr'), t = el('table', 'bill'), h = el('tr'), hd = el('thead'), bd = el('tbody'); ['재료', '1kg 값', '지난주보다', '지난해보다'].forEach(x => h.append(el('th', '', x))); hd.append(h);
+      C.재료.filter(c => c[5] === 1).map(c => [c, chg(c[0], 2)]).sort((a, c) => (c[1] ?? -999) - (a[1] ?? -999)).forEach(([c, v]) => { const r = el('tr'); const nm = el('td', '', c[0]); if (/^도매/.test(c[7])) nm.append(el('small', '', '도매')); r.append(nm, el('td', '', c[1].toLocaleString('ko-KR') + '원'), chgCell(v), chgCell(chg(c[0], 4))); bd.append(r); }); t.append(hd, bd); w.append(t); p.append(w);
+    }, 'wide');
+  }
+  function openBudget(b) {
+    if (anchor === b) return closePop(); closePop(); pop(b, p => {
+      p.append(el('h2', '', '한 끼 식품비'), el('p', '', '학교가 한 사람 한 끼에 쓰는 식품비를 적으면 평균과 견주어 봅니다.')); const f = el('form', 'bud'), i = el('input'), ok = el('button', 'lk', '적기'); i.type = 'text'; i.inputMode = 'numeric'; i.value = cfg.budget || ''; i.setAttribute('aria-label', '한 끼 식품비(원)'); ok.type = 'submit';
+      f.append(i, el('span', '', '원'), ok); if (cfg.budget) f.append(btn('지우기', () => { delete cfg.budget; saveCfg(); draw(); }, 'lk')); f.onsubmit = e => { e.preventDefault(); const v = Math.round(+i.value.replace(/[^\d.]/g, '')); if (v) cfg.budget = Math.min(v, 99999); else delete cfg.budget; saveCfg(); draw(); }; p.append(f); setTimeout(() => i.focus(), 0);
+    });
+  }
   function foot(V) {
     const f = $('#foot'); f.textContent = ''; const p = (...a) => { const x = el('p'); x.append(...a); f.append(x); };
     if (V.some(Boolean)) p('‘급식표 값’은 학교가 급식표에 적은 값입니다. 음식을 바꾸면 바꾼 만큼만 어림으로 더하고 뺍니다. 어림은 식약처 급식 영양 자료로 셈한 것이라 다섯 날 평균이 10%쯤 다를 수 있습니다. 실제 재료와 양으로 셈한 값은 나이스에서 확인해 주세요.');
     if (V.some(v => v && v.odd)) p('학교가 적은 열량이 음식으로 어림한 것과 크게 다른 날은 옆에 어림한 값을 함께 적었습니다. 급식표 값이 잘못 적혔을 수 있습니다.');
+    if (C && V.some(Boolean)) p(`재료비는 ${exDay()} 조사한 소비자가격(농산물·수산물은 한국농수산식품유통공사${C.고기 ? ', 고기·달걀은 축산물품질평가원' : ''})에 흔히 쓰는 한 사람 몫의 재료 양을 곱한 어림입니다. ${C.고기 ? '' : '고기와 달걀, '}두부·어묵·김치·양념처럼 시세 자료가 없는 것은 어림값으로 넣었습니다. 학교 납품 단가와 다르니, 금액을 누르고 단가를 고쳐 쓰시면 더 맞습니다.`);
     if (wk.d.flat().some(d => d.u && d.a.length)) p('알레르기 번호 뒤의 ?는 다른 학교 급식에서 흔히 적는 번호라는 뜻입니다. 쓰시는 재료에 맞는지 음식을 눌러 확인해 주세요.');
     p('알레르기 ' + AL.slice(1).map((n, i) => (i + 1) + ' ' + n).join(' · '));
     p(`기준은 학교급식법 시행규칙 별표 3(${mon >= '20270301' ? '2026년 6월 25일 고침, 2027년 3월 1일부터' : '2027년 2월까지 쓰는 것. 3월 1일부터는 새 기준으로 바뀝니다'})의 한 끼 양입니다. 하루하루가 아니라 이어진 다섯 날의 평균으로 봅니다.` + (cfg.lv === 'm' && cfg.school && /특수/.test(cfg.school.k || '') ? ' 특수학교 기준은 따로 없으니 학생에 맞는 학교급을 골라 주세요.' : ''));
@@ -589,8 +644,8 @@ const Meal = (() => {
   /* ── 작은 창: 음식 하나 ── */
   let anchor = null;
   function closePop() { $('#pop').hidden = true; if (anchor && anchor.isConnected) anchor.setAttribute('aria-expanded', 'false'); anchor = null; }
-  function pop(a, fill) {
-    const p = $('#pop'); p.textContent = ''; const x = btn('×', () => { const b = anchor; closePop(); if (b) b.focus(); }, 'x'); x.setAttribute('aria-label', '닫기'); p.append(x); fill(p); p.hidden = false; anchor = a; a.setAttribute('aria-expanded', 'true');
+  function pop(a, fill, cls) {
+    const p = $('#pop'); p.className = cls || ''; p.textContent = ''; const x = btn('×', () => { const b = anchor; closePop(); if (b) b.focus(); }, 'x'); x.setAttribute('aria-label', '닫기'); p.append(x); fill(p); p.hidden = false; anchor = a; a.setAttribute('aria-expanded', 'true');
     const r = a.getBoundingClientRect(), w = p.offsetWidth, h = p.offsetHeight, vw = document.documentElement.clientWidth; let l = r.right + 6; if (l + w > vw - 8) l = r.left - w - 6; if (l < 8) l = Math.max(8, Math.min(vw - w - 8, r.left)); p.style.left = l + scrollX + 'px'; p.style.top = Math.max(scrollY + 8, Math.min(r.top + scrollY - 8, scrollY + innerHeight - h - 10)) + 'px';
   }
   const again = (i, d) => { const k = wk.d[i].indexOf(d), b = $('#tb').querySelectorAll('tbody tr:first-child td.d')[i].querySelectorAll('.it')[k]; if (b) openDish(i, k, b); };
@@ -598,6 +653,7 @@ const Meal = (() => {
     if (anchor === b) return closePop(); closePop();
     const d = wk.d[i][k]; pop(b, p => {
       p.setAttribute('aria-label', d.n); p.append(el('h2', '', d.n)); const v = one(d, cfg.lv), dl = el('dl'); [['열량', 0, ''], ['단백질', 2, 'g'], ['지방', 3, 'g'], ['탄수화물', 1, 'g'], ['칼슘', 8, ''], ['철', 9, '']].forEach(([n, j, u]) => { const w = el('div'); w.append(el('dt', '', n), el('dd', '', fm(v[j], j === 3 || j === 1 ? 2 : j) + u)); dl.append(w); }); p.append(dl);
+      if (C && d.o !== 'sub') { const M = mats(d).filter(x => x[0] !== '양념' && x[1] >= 1); p.append(el('h3', '', `재료비 어림 ${W10(won(mats(d)))}원`)); if (M.length) p.append(el('p', '', M.map(([n, g]) => `${n} ${Math.round(g)}g`).join(', '))); }
       p.append(el('h3', '', '양')); const am = el('div', 'amt'), step = s => () => { edit(() => { d.q = Math.min(2, Math.max(.1, Math.round((d.q + s) * 10) / 10)); }); again(i, d); }; const m = btn('−', step(-.1)), n = btn('+', step(.1)); m.setAttribute('aria-label', '덜 담기'); n.setAttribute('aria-label', '더 담기'); am.append(m, el('span', 'num', d.q === 1 ? '보통 양' : Math.round(d.q * 100) + '%'), n); p.append(am);
       p.append(el('h3', '', '알레르기')); const may = ((N.알레르기[d.p] || [])[1] || []).filter(x => !d.a.includes(x)); if (d.u) { const q = el('p', '', '다른 학교 급식에서 흔히 적는 번호입니다. 쓰시는 재료에 맞게 고치거나, 맞으면 '); q.append(btn('이대로 맞음', () => { edit(() => { delete d.u; }); again(i, d); }, 'lk'), '을 눌러 주세요.'); p.append(q); }
       const g = el('div', 'al19'); AL.forEach((nm, x) => { if (!x) return; const c = btn(x + ' ' + nm, () => { edit(() => { d.a = d.a.includes(x) ? d.a.filter(z => z !== x) : [...d.a, x].sort((a, b) => a - b); delete d.u; }); again(i, d); }, d.u && may.includes(x) ? 'may' : ''); c.setAttribute('aria-pressed', d.a.includes(x)); g.append(c); }); p.append(g); if (d.u && may.length) p.append(el('p', '', '점선은 재료에 따라 적기도 하는 번호입니다.'));
@@ -656,14 +712,14 @@ const Meal = (() => {
   };
   $('#csv').onclick = () => {
     const V = WD.map(dayVal), on = V.filter(Boolean), avg = on.length ? on[0].v.map((_, j) => on.reduce((s, x) => s + x.v[j], 0) / on.length) : null, R = [[title(), span(mon)], ['', ...WD.map(i => `${W[i + 1]} (${md(add(mon, i))})`), '평균']], m = Math.max(0, ...wk.d.map(L => L.length)); for (let k = 0; k < m; k++) R.push([k ? '' : '식단', ...WD.map(i => wk.d[i][k] ? wk.d[i][k].n + codes(wk.d[i][k]) : '')]);
-    [['열량(㎉)', 0], ['탄수화물(g)', 1], ['단백질(g)', 2], ['지방(g)', 3], ['비타민A(㎍ RAE)', 4], ['티아민(㎎)', 5], ['리보플라빈(㎎)', 6], ['비타민C(㎎)', 7], ['칼슘(㎎)', 8], ['철(㎎)', 9]].forEach(([n, j]) => R.push([n, ...V.map(v => v ? fm(v.v[j], j === 1 || j === 3 ? 2 : j) : ''), avg ? fm(avg[j], j === 1 || j === 3 ? 2 : j) : ''])); R.push(['값의 바탕', ...V.map(v => v ? v.how : '')]);
+    [['열량(㎉)', 0], ['탄수화물(g)', 1], ['단백질(g)', 2], ['지방(g)', 3], ['비타민A(㎍ RAE)', 4], ['티아민(㎎)', 5], ['리보플라빈(㎎)', 6], ['비타민C(㎎)', 7], ['칼슘(㎎)', 8], ['철(㎎)', 9]].forEach(([n, j]) => R.push([n, ...V.map(v => v ? fm(v.v[j], j === 1 || j === 3 ? 2 : j) : ''), avg ? fm(avg[j], j === 1 || j === 3 ? 2 : j) : ''])); if (C) { const S = WD.map(i => wk.d[i].length ? won(bill(i)) : 0), o = S.filter(Boolean); R.push(['재료비 어림(원)', ...S.map(v => v ? Math.round(v) : ''), o.length ? Math.round(o.reduce((x, y) => x + y, 0) / o.length) : '']); } R.push(['값의 바탕', ...V.map(v => v ? v.how : '')]);
     const s = '\ufeff' + R.map(r => r.map(x => { x = String(x == null ? '' : x); if (/^[=+\-@]/.test(x)) x = ' ' + x; return /[",\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; }).join(',')).join('\r\n'), a = el('a'); document.body.append(a); a.href = URL.createObjectURL(new Blob([s], { type: 'text/csv' })); a.download = `식단표-${mon}.csv`; a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   };
 
   /* ── 시작 ── 첫 화면에서 넘어온 학교(#o=…&s=…&n=…&k=…)를 우리 학교로 */
   (async () => {
     const h = new URLSearchParams(location.hash.slice(1)); if (h.get('s') && (!cfg.school || cfg.school.s !== h.get('s'))) { cfg.school = { o: h.get('o'), s: h.get('s'), n: h.get('n') || '', k: h.get('k') || '' }; cfg.lv = lvOf(cfg.school); saveCfg(); } if (h.get('back')) { try { const u = new URL(h.get('back')); if (/^(www\.charum\.org|shim-sung-hyun\.github\.io)$/.test(u.hostname) && u.protocol === 'https:') $('#toApp').href = u.href; } catch (e) {} }
-    say('불러오고 있습니다…'); try { const j = await Promise.all(['match.json', 'index.json', 'nutri.json', 'names.json'].map(f => getJ(MEAL + f, 20000))); Meal.set(j[0], j[1]); X = j[1]; N = j[2]; NAMES = j[3]; } catch (e) { say('자료를 받지 못했습니다. 인터넷 연결을 확인하고 새로 고침해 주세요.'); return; }
+    say('불러오고 있습니다…'); try { const j = await Promise.all([...['match.json', 'index.json', 'nutri.json', 'names.json'].map(f => getJ(MEAL + f, 20000)), getJ(MEAL + 'cost.json', 20000).catch(() => null)]); Meal.set(j[0], j[1]); X = j[1]; N = j[2]; NAMES = j[3]; C = j[4]; if (C) C.재료.forEach((c, i) => { CI[c[0]] = i; }); } catch (e) { say('자료를 받지 못했습니다. 인터넷 연결을 확인하고 새로 고침해 주세요.'); return; }
     const t = new Date(); if (t.getDay() === 6 || !t.getDay()) t.setDate(t.getDate() + 2); go(monOf(Y(t)));
   })();
 })();

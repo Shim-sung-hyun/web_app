@@ -390,8 +390,8 @@ for (const l of LIVE.split('\n')) {
   let L = P.값.filter(x => x.s === s && (nm ? x.n === nm : x.i === cd || (code.includes('|') && x.n === n)) && x.kg && x.d && /상품|大|L과|M과|^$/.test(x.g));
   if (!L.length) L = P.값.filter(x => x.s === s && (nm || n) === x.n && x.kg && x.d);
   /* 요즘(20일 안) 조사한 품종 가운데 앞에 적은 것부터, 없으면 가장 나중에 조사한 것(제철이 아닌 과일) */
-  const rank = x => { const k = V.findIndex(w => x.v.startsWith(w)); return k < 0 ? 99 : k; }, F = L.filter(x => now - day(x.d) <= 20);
-  const b = (F.length ? F.sort((a, c) => rank(a) - rank(c)) : L.sort((a, c) => day(c.d) - day(a.d)))[0];
+  const rank = x => { const k = V.findIndex(w => x.v.startsWith(w)); return k < 0 ? 99 : k; }, own = V[0] && L.some(x => rank(x) < 99), F = L.filter(x => now - day(x.d) <= 20 && (!own || rank(x) < 99));
+  const b = (F.length ? F.sort((a, c) => rank(a) - rank(c)) : L.filter(x => !own || rank(x) < 99).sort((a, c) => day(c.d) - day(a.d)))[0];
   if (!b) { warn.push('시세 없음 ' + n); continue; }
   I[n] = [b.kg / u, b.w / u || null, b.m / u || null, b.y / u || null].map(r0); I[n].push(now - day(b.d) <= 20 ? 1 : 2, b.d, (s === '02' ? '도매 ' : '') + b.v);
 }
