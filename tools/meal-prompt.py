@@ -78,7 +78,7 @@ def drop(gone):   # 새 묶음으로 옮긴 음식의 장을 옛 글에서 뺌(�
             k = int(re.match(r'━+ (\d+)', b)[1]);
             if k not in nm: continue
             h = re.split(r'(?m)^(?=■ )', b); one = [x for x in h[1:] if ' — 이것만 다시' in x.split('\n')[0]]; keep = [x for x in one if x[2:].split(' — ')[0] in nm[k]]
-            out.append(h[0] + ''.join(([h[1]] if len(keep) == len(one) else []) + keep))
+            out.append(h[0] + ''.join(([h[1]] if h[1] not in one and len(keep) == len(one) else []) + keep))   # 네 칸 글이 이미 빠진 장은 카드만
         g = sum(b.count(' — 이것만 다시') for b in out); z = f'급식 음식 {g}가지'; q[0] = re.sub(r'급식 음식 \d+가지, (?:남은 )?\d+장', f'{z}, 남은 {len(out)}장', q[0], count=1)
         open(P('media/prompts', f), 'w', encoding='utf-8').write(''.join([q[0].split('※')[0].rstrip('\n') + ('\n\n' if out else '\n※ 모두 받았거나 새 묶음으로 옮겼습니다.\n')] + out))
         T = re.sub(rf"(?m)^( \['{re.escape(f)}','[^']*?)급식 음식 \d+가지, [^']*?\d+장", lambda m: m[1] + f'{z}, 남은 {len(out)}장', T) if out else re.sub(rf"(?m)^ \['{re.escape(f)}'.*\n", '', T)
