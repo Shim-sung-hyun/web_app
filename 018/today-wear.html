@@ -1,0 +1,1305 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>오늘 뭐입?</title>
+<!-- 설치(tools/app-install.js) -->
+<link rel="manifest" href="https://shim-sung-hyun.github.io/web_app/018/today-wear.webmanifest">
+<link rel="apple-touch-icon" href="https://shim-sung-hyun.github.io/web_app/media/brand/icons/018-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="뭐입">
+<!-- /설치 -->
+<meta name="application-name" content="뭐입">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#C2CCD5">
+<meta name="description" content="사는 곳의 오늘 날씨에 맞춰 입을 옷을 골라 줍니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--floor:#C2CCD5;--ink:#1b222c;--sub:#45505d;--line:rgba(27,34,44,.24);--olive:#4d5924;--vh:100vh}
+@supports (height:100dvh){:root{--vh:100dvh}}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%;background:var(--floor)}
+body{background:var(--floor);color:var(--ink);font-family:"Noto Sans KR","Apple SD Gothic Neo",sans-serif;font-size:16px;line-height:1.6;min-height:var(--vh);word-break:keep-all;overflow-wrap:break-word;-webkit-tap-highlight-color:transparent;transition:background-color .5s}
+button,select{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--olive);outline-offset:2px;border-radius:4px}
+[hidden]{display:none!important}
+h1,h2,h3{font-weight:400;font-family:Jua,"Noto Sans KR",sans-serif;line-height:1.25}
+ul{list-style:none}
+a{color:inherit}
+
+/* 오늘 화면 */
+#main{max-width:1680px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top,0px)) clamp(18px,3.2vw,60px) 48px}
+#top{display:flex;align-items:baseline;gap:6px 22px;flex-wrap:wrap}
+#top h1{font-size:27px}
+#place{min-height:44px;padding:0 2px;font-weight:500;border-bottom:2px solid var(--line)}
+#days{display:flex;margin-left:auto}
+#days button{min-height:44px;min-width:56px;padding:0 10px;color:var(--sub)}
+#days [aria-pressed=true]{color:var(--ink);font-weight:700;box-shadow:inset 0 -3px var(--olive)}
+#wx{display:grid;grid-template-columns:minmax(300px,5fr) 7fr;gap:4px 56px;margin-top:10px;align-items:end}
+.now{display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap}
+.now>b{font:400 68px/1 Jua,sans-serif;letter-spacing:-.01em}
+.hrs{display:flex;gap:18px;margin-left:12px}
+.hrs i{font-style:normal;color:var(--sub);white-space:nowrap}.hrs b{color:var(--ink);font-weight:700}
+.tell{margin-top:6px;font-size:17px}
+#care li{padding-left:15px;position:relative}
+#care li::before{content:"";position:absolute;left:0;top:.72em;width:7px;height:2px;background:var(--ink)}
+#who{display:flex;flex-wrap:wrap;gap:4px 10px;margin:22px 0 0;padding-top:12px;border-top:1px solid var(--line)}
+.sel{position:relative;display:inline-block}
+.sel select{appearance:none;-webkit-appearance:none;background:transparent;border:0;border-bottom:2px solid var(--ink);border-radius:0;min-height:44px;padding:0 26px 0 2px;font-size:18px;font-weight:500;cursor:pointer;max-width:100%}
+.sel::after{content:"";position:absolute;right:7px;top:50%;width:8px;height:8px;margin-top:-6px;border:solid var(--ink);border-width:0 2px 2px 0;transform:rotate(45deg);pointer-events:none}
+.sel option{color:#1b222c;background:#fff}
+
+#tabs{display:none}
+#looks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 clamp(24px,3.4vw,64px);margin-top:26px}
+.look{display:flex;flex-direction:column;min-width:0}
+.look h2{font-size:23px}
+.stage{height:clamp(270px,calc(var(--vh) - 430px),540px);margin:10px 0 14px}
+.lay{width:100%;height:100%;display:block;overflow:visible}
+.wp{cursor:pointer;filter:drop-shadow(1px 2.5px 2.2px rgba(22,28,40,.3))}
+.why{font-size:17px;min-height:3.2em}
+.look dl{margin-top:8px;border-top:1px solid var(--line)}
+.look dl div{display:flex;gap:12px;border-bottom:1px solid var(--line);align-items:baseline}
+.look dt{flex:0 0 62px;color:var(--sub);font-size:15px}
+.look dd{display:flex;flex-wrap:wrap;gap:0 16px;min-width:0}
+.nm{min-height:40px;text-align:left;font-weight:500}
+.nm:hover{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+.pt{background:linear-gradient(transparent 62%,rgba(236,206,72,.85) 62%,rgba(236,206,72,.85) 88%,transparent 88%) no-repeat 0 0/100% 100%}
+.again,.tx{min-height:44px;text-decoration:underline;text-underline-offset:4px;color:var(--ink);text-align:left}
+.again{align-self:flex-start;margin-top:4px}
+
+#trend{margin-top:44px;padding-top:20px;border-top:1px solid var(--line)}
+#trend h2{font-size:23px}#trend h3{font-size:18px;margin:12px 0 4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 56px}
+.two li{margin:3px 0}
+.cs{margin-top:8px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.sw{display:inline-block;width:17px;height:17px;border-radius:50%;border:1px solid rgba(20,26,36,.35);vertical-align:-3px;flex:none}
+.cs .sw:not(:first-child){margin-left:8px}
+.src,#foot{font-size:14px;color:var(--sub);margin-top:14px}
+#foot{display:flex;flex-wrap:wrap;gap:0 22px;align-items:center;margin-top:22px}
+#foot a{min-height:44px;display:inline-flex;align-items:center}
+
+/* 옷 하나 바꾸기 */
+#sheet{position:fixed;inset:0;z-index:50;background:rgba(20,26,36,.38);display:flex;align-items:flex-end;justify-content:center}
+#sheet .in{background:#F4F2EC;width:min(760px,100%);max-height:86vh;overflow:auto;padding:18px 24px calc(20px + env(safe-area-inset-bottom,0px));border-radius:14px 14px 0 0}
+#sheet header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#sheet h2{font-size:22px}#sheet .x{min-height:44px;padding:0 6px;text-decoration:underline;text-underline-offset:4px}
+.cols{display:flex;flex-wrap:wrap;gap:2px 6px;margin:6px 0 4px -8px}
+.cols button{min-height:44px;padding:0 9px;display:flex;align-items:center;gap:6px}
+.cols [aria-pressed=true]{font-weight:700;box-shadow:inset 0 -3px var(--olive)}
+.q{margin-top:12px;color:var(--sub)}
+.alts{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:12px 10px;margin:8px 0 12px}
+.alts button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 2px;border-radius:8px;line-height:1.3}
+.alts button:hover{background:#e7e4da}
+.alts svg{width:100%;height:104px;filter:drop-shadow(1px 2px 1.6px rgba(22,28,40,.25))}
+
+/* 처음 화면 */
+#set{max-width:860px;margin:0 auto;padding:calc(26px + env(safe-area-inset-top,0px)) 20px 120px}
+#set h1{font-size:40px}#set .sub{margin:4px 0 52px;color:var(--sub);font-size:17px}
+#set section{border-top:2px solid var(--ink);padding:14px 0 26px}
+#set section h2{font-size:22px;margin-bottom:8px}
+.opts{display:flex;flex-wrap:wrap;gap:2px 4px;margin-left:-10px}
+.opts button{min-height:46px;padding:0 11px;border-radius:6px;font-size:17px}
+.opts button:hover{background:rgba(255,255,255,.35)}
+.opts [aria-pressed=true]{background:var(--olive);color:#fff}
+#gu{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+.big{min-height:52px;padding:0 24px;background:var(--olive);color:#fff;border-radius:6px;font-size:18px;font-weight:500}
+.big:disabled{background:#8b9198;cursor:default}
+#here{margin-bottom:12px}
+#msg{min-height:1.6em}#picked{font-weight:700;margin-top:8px;min-height:1.6em}
+#sSex{margin-top:6px}
+#start{position:sticky;bottom:calc(16px + env(safe-area-inset-bottom,0px));width:100%;min-height:58px;font-size:20px;box-shadow:0 4px 14px rgba(20,26,36,.25)}
+.priv{font-size:15px;color:var(--sub);margin-top:6px}
+
+#ask{max-width:760px;margin:0 auto;padding:48px 20px}
+#ask h2{font-size:27px}#ask>p{margin:8px 0 18px}
+#hands{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:0 28px;margin-bottom:18px}
+#hands button{display:flex;justify-content:space-between;align-items:baseline;gap:10px;min-height:54px;border-bottom:1px solid var(--line);font-size:18px}
+#hands b{font-weight:500}#hands span{color:var(--sub);font-size:15px}
+#ask .tx{margin-right:20px}
+#wait{position:fixed;left:50%;top:18px;transform:translateX(-50%);background:#1b222c;color:#fff;padding:8px 18px;border-radius:6px;z-index:60}
+
+@media (max-width:860px){
+ #wx{grid-template-columns:1fr;gap:12px}
+ #top h1{flex-basis:100%}
+ .now>b{font-size:58px}
+ .hrs{margin-left:0;gap:14px;flex-basis:100%}
+ #who{margin-top:16px}.sel select{font-size:17px}
+ #tabs{display:flex;gap:2px;margin:20px -8px 0}
+ #tabs button{min-height:46px;padding:0 9px;font-family:Jua,sans-serif;font-size:18px;color:var(--sub);white-space:nowrap}
+ #tabs [aria-pressed=true]{color:var(--ink);box-shadow:inset 0 -3px var(--olive)}
+ #looks{display:flex;gap:28px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -18px;padding:0 18px;scrollbar-width:none;scroll-padding:0 18px}
+ #looks::-webkit-scrollbar{display:none}
+ .look{flex:0 0 100%;scroll-snap-align:start;position:relative}
+ .look h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .stage{height:min(86vw,440px)}
+ .why{min-height:0}
+ .two{grid-template-columns:1fr}
+}
+@media (max-width:400px){#tabs button{font-size:16.5px;padding:0 7px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<main id="main" hidden>
+  <header id="top"><h1>오늘 뭐입?</h1><button id="place" aria-label="지역 바꾸기"></button><div id="days" role="group" aria-label="날"><button data-d="0">오늘</button><button data-d="1">내일</button></div></header>
+  <div id="wx"><div id="sky"></div><ul id="care"></ul></div>
+  <div id="who" role="group" aria-label="누가 어디에 갈 때"></div>
+  <div id="tabs" role="group" aria-label="차림"></div>
+  <div id="looks"></div>
+  <section id="trend"></section>
+  <footer id="foot"><button class="tx" id="noList" hidden></button><a href="https://open-meteo.com/" target="_blank" rel="noopener">날씨: Open-Meteo.com</a></footer>
+</main>
+
+<section id="set" hidden>
+  <h1>오늘 뭐입?</h1><p class="sub">사는 곳의 날씨에 맞춰 입을 옷을 골라 줍니다.</p>
+  <section id="k1"><h2>어디에 있나요?</h2>
+    <button class="big" id="here">내 위치로 찾기</button><p id="msg" role="status"></p>
+    <div class="opts" id="sido" role="group" aria-label="시도"></div><div class="opts" id="gu" role="group" aria-label="시군구" hidden></div><p id="picked"></p>
+    <p class="priv">위치는 이 기기에만 저장합니다. 날씨를 받을 때 1km쯤으로 어림한 자리만 날씨 서비스(Open-Meteo)에 보냅니다.</p></section>
+  <section id="k2"><h2>누가 입나요?</h2><div class="opts" id="sAge" role="group" aria-label="나이대"></div><div class="opts" id="sSex" role="group" aria-label="남녀"></div></section>
+  <button class="big" id="start">오늘 입을 옷 보기</button>
+</section>
+
+<section id="ask" hidden><h2>날씨를 받지 못했습니다</h2><p>창밖을 보고 오늘 날씨를 골라 주세요. 그 날씨에 맞는 옷을 골라 드립니다.</p><div id="hands"></div><button class="tx" id="retry">날씨 다시 받기</button><button class="tx" id="toSet">지역 바꾸기</button></section>
+<div id="sheet" role="dialog" aria-modal="true" aria-label="옷 바꾸기" hidden></div>
+<div id="wait" role="status" hidden>날씨를 받고 있습니다</div>
+
+<script>
+/* 옷본 그림: 사진이 아직 없는 옷을 색을 입혀 그림. 단위 1 = 약 0.5cm, 가운데 x=0, 어깨 y=0 */
+const Draw = (() => {
+  const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const mix = (a, b, t) => { const p = hex(a), q = hex(b); return '#' + p.map((v, i) => Math.round(v + (q[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
+  const lum = c => { const [r, g, b] = hex(c); return (.3 * r + .59 * g + .11 * b) / 255; };
+  let uid = 0, C;
+  function ink(c) {
+    const l = lum(c), id = 'w' + (++uid);
+    C = { c, id, l, dark: l < .28, out: mix(c, '#15161a', l < .28 ? .55 : .62), seam: l < .28 ? mix(c, '#ffffff', .26) : mix(c, '#1b1c20', .42),
+      shade: mix(c, '#101218', l < .28 ? .38 : .15), lite: mix(c, '#ffffff', l < .28 ? .1 : .22), inn: mix(c, '#101218', l < .28 ? .5 : .32) };
+    return `<linearGradient id="${id}" x1="0" x2="1" y1="0" y2=".25"><stop offset="0" stop-color="${C.lite}"/><stop offset=".45" stop-color="${c}"/><stop offset="1" stop-color="${C.shade}"/></linearGradient>`;
+  }
+  const P = (d, o = {}) => `<path d="${d}" fill="${o.f || `url(#${C.id})`}" stroke="${o.s || C.out}" stroke-width="${o.w || 1.3}" stroke-linejoin="round" stroke-linecap="round"${o.a ? ` opacity="${o.a}"` : ''}${o.x || ''}/>`;
+  const L = (d, o = {}) => P(d, { f: 'none', s: C.seam, w: 1, ...o });
+  const both = f => f(1) + f(-1);
+  const stitch = ' stroke-dasharray="2.2 1.8"';
+  const clip = (d, inner) => { const k = 'k' + (++uid); return `<clipPath id="${k}"><path d="${d}"/></clipPath><g clip-path="url(#${k})">${inner}</g>`; };
+
+  /* 무늬 */
+  function tex(kind, d, box) {
+    const [x0, y0, x1, y1] = box; let s = '';
+    if (kind === 'knit') for (let x = x0; x < x1; x += 7) for (let y = y0; y < y1; y += 6) s += `M${x} ${y}l3 3.4l3-3.4`;
+    if (kind === 'cable') for (let x = x0; x < x1; x += 15) for (let y = y0; y < y1; y += 13) s += `M${x} ${y}q9 3 0 13M${x + 8} ${y}q-9 3 0 13M${x + 12} ${y}v13`;
+    if (kind === 'cord') for (let x = x0; x < x1; x += 3.6) s += `M${x} ${y0}V${y1}`;
+    if (kind === 'check') { let t = ''; for (let x = x0; x < x1; x += 13) t += `<path d="M${x} ${y0}V${y1}" stroke="${C.dark ? mix(C.c, '#ffffff', .3) : C.shade}" stroke-width="5" opacity=".5"/><path d="M${x + 6.5} ${y0}V${y1}" stroke="${C.seam}" stroke-width=".8" opacity=".6"/>`; for (let y = y0; y < y1; y += 13) t += `<path d="M${x0} ${y}H${x1}" stroke="${C.dark ? mix(C.c, '#ffffff', .3) : C.shade}" stroke-width="5" opacity=".5"/><path d="M${x0} ${y + 6.5}H${x1}" stroke="${C.seam}" stroke-width=".8" opacity=".6"/>`; return clip(d, t); }
+    if (kind === 'stripe') { let t = ''; for (let y = y0 + 22; y < y1; y += 11) t += `<path d="M${x0} ${y}H${x1}" stroke="${C.dark ? '#EDEAE2' : '#2B3A55'}" stroke-width="3.2" opacity=".85"/>`; return clip(d, t); }
+    if (kind === 'fur' || kind === 'fleece') { let r = 7; const n = kind === 'fur' ? 9 : 7; for (let y = y0; y < y1; y += n) for (let x = x0; x < x1; x += n) { r = (r * 73 + 41) % 101; const a = r / 101, b = (r * 7 % 101) / 101; s += kind === 'fur' ? `M${(x + a * 6).toFixed(1)} ${(y + b * 5).toFixed(1)}q${(a * 3 - 1).toFixed(1)} 4 ${(b * 5 - 2).toFixed(1)} 9` : `M${(x + a * 5).toFixed(1)} ${(y + b * 5).toFixed(1)}q2.4-2.6 3.6 0t-1.6 2.6`; } }
+    if (kind === 'linen') for (let y = y0; y < y1; y += 5) s += `M${x0} ${y}H${x1}`;
+    return clip(d, `<path d="${s}" fill="none" stroke="${C.seam}" stroke-width="${kind === 'cord' || kind === 'linen' ? .7 : 1}" opacity="${{ knit: .42, cable: .6, cord: .4, fur: .55, fleece: .26, linen: .14 }[kind]}" stroke-linecap="round"/>`);
+  }
+
+  /* 윗옷·겉옷 */
+  function top(c, o) {
+    o = { len: 126, w: 49, sleeve: 'long', neck: 'round', hem: 'plain', ...o };
+    let g = `<defs>${ink(c)}</defs>`; const nw = o.neck === 'turtle' ? 14 : 17, W = o.w, sh = W - 3, H = o.len, fl = o.flare || 0, puff = o.puff;
+    const nd = { round: 11, crew: 7, v: 30, wide: 14, collar: 10, turtle: 2, hood: 8, lapel: 44, stand: 5, peter: 9, shawl: 40 }[o.neck];
+    /* 목 안쪽(뒤판) */
+    if (o.neck !== 'turtle' && o.neck !== 'hood') g += P(`M${-nw} 0Q0 ${-5} ${nw} 0L${nw} 3Q0 ${nd + 10} ${-nw} 3Z`, { f: C.inn });
+    /* 소매 */
+    const sl = s => {
+      let d;
+      if (o.sleeve === 'none') return '';
+      if (o.sleeve === 'short') d = `M${s * sh} 9Q${s * (sh + 17)} 19 ${s * (sh + 28)} 47L${s * (sh + 9)} 58Q${s * (W - 2)} 54 ${s * (W - 4)} 50Z`;
+      else if (o.sleeve === 'puffS') d = `M${s * sh} 9Q${s * (sh + 27)} 8 ${s * (sh + 25)} 47Q${s * (sh + 15)} 55 ${s * (sh + 5)} 52L${s * (W - 4)} 48Z`;
+      else { const e = o.sl || 128, x = sh + 25, ww = puff ? 3.5 : 0;
+        d = `M${s * sh} 9Q${s * (sh + 17 + ww)} 20 ${s * (x + 5 + ww)} ${e * .62}Q${s * (x + 10 + ww)} ${e * .85} ${s * (x + 9)} ${e}L${s * (x - 9)} ${e + 3}Q${s * (x - 13 - ww)} ${e * .75} ${s * (W - 1)} 58Z`;
+        let q = P(d); if (o.tex) q += tex(o.tex, d, [Math.min(s * 30, s * 110), 0, Math.max(s * 30, s * 110), e + 6]);
+        if (puff) { let z = ''; for (let y = 24; y < e; y += puff) z += L(`M${s * (sh - 6)} ${y + 17}Q${s * (sh + 18)} ${y + 12} ${s * (sh + 50)} ${y - 7}`, { w: 1.2 }); q += clip(d, z); }
+        else q += L(`M${s * (sh + 15)} ${e * .5}q${s * 5} 9 ${s * 13} 12M${s * (sh + 12)} ${e * .58}q${s * 4} 6 ${s * 8} 8`, { a: .45 });
+        if (o.cuff || o.hem === 'rib') { q += P(`M${s * (x + 9.4)} ${e - 9}L${s * (x + 7.5)} ${e + 4}L${s * (x - 7.5)} ${e + 6}L${s * (x - 9.4)} ${e - 6}Z`, { f: C.shade }); for (let i = -6; i < 8; i += 3) q += L(`M${s * (x + i)} ${e - 6}v9`, { w: .7, a: .6 }); }
+        else if (o.furCuff) q += furry(s * x, e, 14, 7); else q += L(`M${s * (x + 9)} ${e - 5}L${s * (x - 9.5)} ${e - 2}`, { x: stitch, w: .9 });
+        return q; }
+      return P(d) + (o.tex ? tex(o.tex, d, [Math.min(s * 30, s * 90), 0, Math.max(s * 30, s * 90), 62]) : '') + L(o.sleeve === 'short' ? `M${s * (sh + 26.5)} 43L${s * (sh + 7)} 54.5` : `M${s * (sh + 24)} 43Q${s * (sh + 14)} 50 ${s * (sh + 4)} 47.5`, { x: stitch, w: .8 });
+    };
+    if (o.neck === 'hood') { const f = `M${-nw - 5} 5Q${-27} -32 0 -39Q27 -32 ${nw + 5} 5Q0 22 ${-nw - 5} 5Z`; g += P(f) + (o.tex ? tex(o.tex, f, [-30, -40, 30, 20]) : ''); g += P(`M${-nw + 1} 3Q-17 -25 0 -28Q17 -25 ${nw - 1} 3Q0 17 ${-nw + 1} 3Z`, { f: C.inn }); if (o.furHood) { for (let a = -200; a <= 20; a += 14) { const r = a * Math.PI / 180; g += furry(Math.cos(r) * 22, -8 + Math.sin(r) * 27, 6, 6); } } }
+    g += both(sl);
+    /* 몸판 */
+    const hb = W + fl + (o.boxy || 0), bot = o.hem === 'rib' ? H - 8 : H, sag = o.hem === 'round' ? 7 : 2.5;
+    const neckD = o.neck === 'v' ? `L0 ${nd}L${-nw} 0` : o.neck === 'lapel' || o.neck === 'shawl' ? `L2 ${nd}L${-nw} 0` : `Q${nw - 2} ${nd} 0 ${nd}Q${-nw + 2} ${nd} ${-nw} 0`;
+    const arm = o.sleeve === 'none' ? `Q${sh - 14} 24 ${W - 2} 48` : `Q${W - 5} 28 ${W - 2} 50`;
+    const sho = o.sleeve === 'none' && !o.vest ? sh - 12 : sh, armN = o.sleeve === 'none' && !o.vest ? `Q${sh - 14} 32 ${W - 2} 46` : arm;
+    const armR = s => s.replace(/([QL ])(-?[\d.]+) (-?[\d.]+)/g, (m, a, x, y) => a + (-x) + ' ' + y);
+    const waist = o.waist ? `C${W - 5} 70 ${W - 6} 82 ${hb} ${bot}` : puff ? `Q${W + 4} ${bot * .7} ${hb} ${bot}` : `L${hb} ${bot}`;
+    const body = `M${nw} 0L${sho} 9${armN}${waist}Q0 ${bot + sag * 2} ${-hb} ${bot}` + (o.waist ? `C${-W + 6} 82 ${-W + 5} 70 ${-W + 2} ${o.sleeve === 'none' && !o.vest ? 46 : 50}` : puff ? `Q${-W - 4} ${bot * .7} ${-W + 2} 50` : `L${-W + 2} ${o.sleeve === 'none' && !o.vest ? 46 : 50}`) + (o.sleeve === 'none' && !o.vest ? `Q${-sh + 14} 32 ${-sho} 9` : `Q${-W + 5} 28 ${-sho} 9`) + `L${-nw} 0` + (neckD.startsWith('Q') ? `Q${-nw + 2} ${nd} 0 ${nd}Q${nw - 2} ${nd} ${nw} 0Z` : `L${neckD[1] === '2' ? 2 : 0} ${nd}Z`);
+    g += P(body); if (o.tex) g += tex(o.tex, body, [-hb - 4, 0, hb + 4, bot + 6]);
+    if (puff) for (let y = 22; y < bot - 6; y += puff) g += clip(body, L(`M${-hb - 6} ${y}Q0 ${y + 9} ${hb + 6} ${y}`, { w: 1.3 }) + P(`M${-hb - 6} ${y + 1}Q0 ${y + 10} ${hb + 6} ${y + 1}L${hb + 6} ${y + 5}Q0 ${y + 15} ${-hb - 6} ${y + 5}Z`, { f: C.lite, s: 'none', a: .35 }));
+    if (o.quilt) { let q = ''; for (let i = -120; i < 200; i += 13) q += `M${i} 0l${H} ${H}M${i} 0l${-H} ${H}`; g += clip(body, L(q, { a: .5, w: .8 })); }
+    if (!puff && !o.quilt) g += L(`M${W - 8} ${bot * .55}q-9 9-7 24M${-W + 9} ${bot * .62}q8 7 7 20`, { a: .38 });
+    /* 밑단 */
+    if (o.hem === 'rib') { g += P(`M${-hb + 1} ${bot - 1}Q0 ${bot + 4} ${hb - 1} ${bot - 1}L${hb - 3} ${H + 2}Q0 ${H + 7} ${-hb + 3} ${H + 2}Z`, { f: C.shade }); for (let x = -hb + 6; x < hb - 3; x += 3.6) g += L(`M${x} ${bot + 2}v7`, { w: .7, a: .55 }); }
+    else if (!puff && o.hem !== 'raw') g += L(`M${-hb + .5} ${bot - 5}Q0 ${bot} ${hb - .5} ${bot - 5}`, { x: stitch, w: .8 });
+    /* 앞 */
+    const fy = o.neck === 'lapel' ? 44 : o.neck === 'shawl' ? 40 : o.neck === 'v' ? 30 : nd, dbl = o.dbl ? 9 : 0;
+    if (o.front === 'zip') g += L(`M0 ${fy}V${H + 2}`, { w: 2.6, s: C.out }) + L(`M0 ${fy}V${H + 2}`, { w: 1.1, s: C.dark ? '#8c8f96' : '#f4f2ec', x: ' stroke-dasharray="1.2 1.4"' });
+    if (o.front === 'button') { g += L(`M4 ${fy - 1}V${H + 2}`); const n = o.btn || 5; for (let i = 0; i < n; i++) { const y = fy + 8 + i * (H - fy - 20) / (n - .4); for (const x of dbl ? [-dbl, dbl] : [0]) g += `<circle cx="${x}" cy="${y}" r="${o.br || 1.9}" fill="${o.bc || (C.dark ? '#8f8a80' : '#fffdf6')}" stroke="${C.out}" stroke-width=".7"/>`; } }
+    if (o.front === 'toggle') { g += L(`M4 ${fy}V${H + 2}`); for (let i = 0; i < 4; i++) { const y = 26 + i * 24; g += L(`M-13 ${y}h26`, { w: 2, s: '#caa777' }) + `<rect x="-8" y="${y - 2.4}" width="16" height="4.8" rx="2.4" fill="#A9793F" stroke="#5d3f1c" stroke-width=".7"/>`; } }
+    /* 주머니 */
+    if (o.pocket === 'patch') g += both(s => P(`M${s * 13} ${H - 48}h${s * 24}v24q${-s * 12} 5 ${-s * 24} 0Z`, { f: C.dark ? C.lite : C.c, w: 1 }) + (o.flap ? L(`M${s * 13} ${H - 40}h${s * 24}`) : ''));
+    if (o.pocket === 'welt') g += both(s => L(`M${s * 20} ${H * .55}l${s * 15} 20`, { w: 2 }));
+    if (o.pocket === 'flap') g += both(s => P(`M${s * 14} ${H * .62}h${s * 22}l${s} 8h${-s * 24}Z`, { w: 1 }));
+    if (o.pocket === 'kanga') g += L(`M-25 ${bot - 4}L-21 ${bot - 30}L-13 ${bot - 40}H13L21 ${bot - 30}L25 ${bot - 4}`);
+    if (o.pocket === 'chest') g += both(s => P(`M${s * 13} 42h${s * 19}v17l${-s * 9.5} 5l${-s * 9.5}-5Z`, { w: 1 }) + L(`M${s * 13} 47h${s * 19}`));
+    if (o.pocket === 'one') g += L(`M12 38h17v16q-8 5-17 0Z`);
+    /* 목 */
+    if (o.neck === 'round' || o.neck === 'crew' || o.neck === 'wide') { g += P(`M${nw} 0Q${nw - 2} ${nd} 0 ${nd}Q${-nw + 2} ${nd} ${-nw} 0L${-nw - 4} 1.5Q${-nw} ${nd + 5} 0 ${nd + 5}Q${nw} ${nd + 5} ${nw + 4} 1.5Z`, { f: o.hem === 'rib' ? C.shade : C.c, w: 1 }); }
+    if (o.neck === 'v') g += P(`M${nw} 0L0 30L${-nw} 0L${-nw - 4} 1.5L0 37L${nw + 4} 1.5Z`, { f: C.shade, w: 1 });
+    if (o.neck === 'turtle') { g += P(`M-15 3Q-17 -8 -14.5 -19Q0 -24 14.5 -19Q17 -8 15 3Q0 9 -15 3Z`); g += L(`M-15.5 -9Q0 -4 15.5 -9`); }
+    if (o.neck === 'collar') { g += both(s => P(`M${s * 15} -4Q${s * 20} 0 ${s * 22} 6L${s * 13} 23L0 ${10}Q${s * 9} 5 ${s * 15} -4Z`, { f: C.lite, w: 1.1 })); if (o.front !== 'zip' && !o.placket) {} if (o.placket) g += L(`M-4 11V38H4V11`) + [18, 29].map(y => `<circle cx="0" cy="${y}" r="1.6" fill="#fffdf6" stroke="${C.out}" stroke-width=".6"/>`).join(''); }
+    if (o.neck === 'peter') g += both(s => P(`M${s * 17} -1Q${s * 27} 6 ${s * 20} 17Q${s * 8} 21 0 10Q${s * 12} 9 ${s * 17} -1Z`, { f: '#FBF8F0', w: 1 }));
+    if (o.neck === 'lapel') g += both(s => P(`M${s * 16} -4L${s * 25} 10L${s * 29} 26L${s * 2} 47L${s * 1} 42Q${s * 9} 18 ${s * 16} -4Z`, { w: 1.1 }) + L(`M${s * 25} 10L${s * 15} 17L${s * 11} 12`));
+    if (o.neck === 'shawl') g += both(s => o.furCollar ? [0, 1, 2, 3, 4, 5].map(i => furry(s * (19 - i * 2.8 + (i < 2 ? 2 : 0)), -1 + i * 8.5, 9, 6)).join('') : P(`M${s * 17} -3Q${s * 26} 14 ${s * 3} 44L0 41Q${s * 15} 14 ${s * 17} -3Z`, { f: C.shade, w: 1 }));
+    if (o.neck === 'stand') g += P(`M-17 2Q-18 -6 -15 -13Q0 -17 15 -13Q18 -6 17 2Q0 12 -17 2Z`) + (o.front === 'zip' ? L(`M0 -14V8`, { w: 2, s: C.out }) : '') + (puff ? L(`M-17 -5Q0 1 17 -5`) : '');
+    if (o.neck === 'hood') { g += P(`M${-nw - 4} 4Q0 24 ${nw + 4} 4Q0 16 ${-nw - 4} 4Z`, { w: 1 }); if (o.cord !== false && !o.furHood) g += both(s => L(`M${s * 8} 13q${s * 2} 12 ${s * 1} 24`, { w: 1.7, s: C.dark ? '#d9d6cd' : mix(c, '#ffffff', .6) })); }
+    if (o.belt) g += P(`M${-W + 1} ${H * .47}Q0 ${H * .47 + 6} ${W - 1} ${H * .47}L${W - 1} ${H * .47 + 8}Q0 ${H * .47 + 14} ${-W + 1} ${H * .47 + 8}Z`, { w: 1 }) + `<rect x="-6" y="${H * .47 + 2}" width="12" height="11" rx="1.5" fill="none" stroke="#7a5a33" stroke-width="2"/>`;
+    if (o.yoke) g += both(s => L(`M${s * 3} ${o.yoke}H${s * (W - 4)}`, { x: o.jean ? stitch : '' }));
+    return g;
+  }
+  function furry(x, y, r, n) { let d = ''; const m = Math.max(9, Math.round(r * 1.1)); for (let i = 0; i <= m; i++) { const a = i / m * 6.283, k = r * (.86 + .1 * ((i * 7) % 3)), X = (x + Math.cos(a) * k).toFixed(1), Y = (y + Math.sin(a) * k).toFixed(1); d += i ? `A${(r * .34).toFixed(1)} ${(r * .34).toFixed(1)} 0 0 1 ${X} ${Y}` : `M${X} ${Y}`; } const f = mix(C.c, '#EFE6D6', .75); return `<path d="${d}Z" fill="${f}" stroke="${mix(f, '#5d5140', .45)}" stroke-width=".7" stroke-linejoin="round"/>`; }
+
+  /* 바지: 허리 y=0 */
+  function pants(c, o) {
+    o = { len: 196, knee: 21, hem: 17, waist: 34, hip: 45, ...o }; let g = `<defs>${ink(c)}</defs>`;
+    const W = o.waist, H = o.hip, N = o.len, k = o.knee, h = o.hem, cx = o.cx || 25, cr = 60;
+    const leg = s => `M0 2L${s * W} 0Q${s * (H + 1)} 34 ${s * H} ${cr}` + (N < 110 ? `L${s * (cx + h)} ${N}L${s * (cx - h)} ${N + 2}` : o.balloon ? `C${s * (H + 9)} ${N * .6} ${s * (cx + h + 9)} ${N * .88} ${s * (cx + h)} ${N}L${s * (cx - h)} ${N + 1}C${s * (cx - k - 2)} ${N * .85} ${s * 1} ${N * .6} 0 ${cr + 8}` : `Q${s * (cx + k)} ${N * .62} ${s * (cx + h)} ${N}L${s * (cx - h)} ${N + 2}Q${s * (cx - k)} ${N * .62} 0 ${cr + 6}`) + `Z`;
+    g += both(s => P(leg(s)) + (o.tex ? tex(o.tex, leg(s), [Math.min(0, s * 60), 0, Math.max(0, s * 60), N + 4]) : ''));
+    g += P(`M${-W} -1Q0 5 ${W} -1L${W - 1} -10Q0 -5 ${-W + 1} -10Z`, { f: o.jogger ? C.shade : `url(#${C.id})` });
+    if (o.jogger) { for (let x = -W + 5; x < W - 3; x += 4) g += L(`M${x} -7v7`, { w: .7, a: .55 }); g += both(s => L(`M${s * 3} 1q${s * 3} 12 ${s * 1} 22`, { w: 1.6, s: C.dark ? '#d9d6cd' : '#fffdf6' })); if (N > 110) g += both(s => P(`M${s * (cx + h)} ${N - 3}L${s * (cx + h - 3)} ${N + 9}L${s * (cx - h + 3)} ${N + 10}L${s * (cx - h)} ${N - 1}Z`, { f: C.shade })); }
+    else { g += L(`M0 1V${o.fly || 34}`) + L(`M7 1V24Q6 32 0 35`, { x: o.jean ? stitch : '', s: o.jean ? '#C79A5B' : C.seam, w: .9 }) + `<circle cx="0" cy="-3.4" r="1.9" fill="${o.jean ? '#B98B4E' : C.lite}" stroke="${C.out}" stroke-width=".7"/>`; g += both(s => L(`M${s * 22} -7v8`, { w: 2.4 })); }
+    if (o.jean) g += both(s => L(`M${s * 14} 2Q${s * 17} 17 ${s * (W + 5)} 18`, { s: '#C79A5B', x: stitch }) + L(`M${s * (cx + h - .5)} ${N - 5}L${s * (cx - h + .5)} ${N - 3}`, { s: '#C79A5B', x: stitch }) + (N > 110 ? `<ellipse cx="${s * 25}" cy="${N * .42}" rx="9" ry="26" fill="#fff" opacity="${C.dark ? .06 : .16}"/>` : ''));
+    else g += both(s => L(`M${s * 25} 1L${s * (W + 4)} 24`));
+    if (o.press) g += both(s => L(`M${s * 24} 8Q${s * 26} ${N * .5} ${s * cx} ${N - 1}`, { a: .8 }));
+    else if (N > 110) g += both(s => L(`M${s * (cx - 8)} ${N * .55}q${s * 8} 4 ${s * 15} 1M${s * (cx - 7)} ${N * .6}q${s * 6} 3 ${s * 11} 1`, { a: .4 }));
+    return g;
+  }
+  function skirt(c, o) {
+    o = { len: 80, hem: 62, ...o }; let g = `<defs>${ink(c)}</defs>`; const N = o.len, h = o.hem;
+    const d = `M-33 0Q0 5 33 0Q44 ${N * .3} ${h} ${N}Q${h * .5} ${N + 7} 0 ${N + 7}Q${-h * .5} ${N + 7} ${-h} ${N}Q-44 ${N * .3} -33 0Z`;
+    g += P(d); if (o.tex) g += tex(o.tex, d, [-h - 3, 0, h + 3, N + 10]);
+    if (o.pleat) for (let i = -4; i <= 4; i++) g += L(`M${i * 7} 2Q${i * h * .17} ${N * .4} ${i * h * .225} ${N + 6 - Math.abs(i)}`, { w: 1.1 }); else g += L(`M-14 12Q-22 ${N * .6} -26 ${N}M12 10Q16 ${N * .5} 19 ${N}M26 14Q36 ${N * .6} 40 ${N - 8}`, { a: .5 });
+    if (o.jean) g += L(`M7 1V24Q6 31 0 34M0 1V34`, { s: '#C79A5B', x: stitch });
+    return g + P(`M-33 1Q0 6 33 1L32 -9Q0 -4 -32 -9Z`);
+  }
+  function dress(c, o) {
+    const H = o.len || 178; return top(c, { len: H, w: 43, flare: o.flare || 17, waist: !o.straight, neck: o.neck || 'round', sleeve: o.sleeve || 'short', tex: o.tex, hem: o.hem || 'plain', front: o.front, btn: 7, sl: o.sl }) + (o.straight ? '' : L(`M-37 78Q0 84 37 78M-16 92Q-24 ${H * .7} -28 ${H - 6}M15 92Q22 ${H * .7} 25 ${H - 6}`, { a: .55 }));
+  }
+  function romper(c, o) {   /* 유아 우주복 */
+    let g = pants(c, { len: 104, waist: 40, hip: 44, hem: 16, cx: 23, jogger: false }).replace(/<circle[^>]*>/g, ''); g = `<g transform="translate(0 62)">${g}</g>`;
+    return g + top(c, { len: 84, w: 43, hem: 'raw', neck: o.pad ? 'hood' : 'crew', front: o.pad ? 'zip' : 'button', puff: o.pad ? 15 : 0, sl: 104, cord: false, cuff: true, furHood: o.pad });
+  }
+  /* 신발: 한 켤레를 위에서 비스듬히 */
+  const pair = f => `<g transform="translate(-24 0) rotate(-5)">${f}</g><g transform="translate(25 5) rotate(4)">${f}</g>`;
+  function shoe(c, o) {
+    let d = `<defs>${ink(c)}</defs>`, k = o.kind, s = '';
+    const sole = o.sole || '#F6F3EA', S = `M-19 8Q-20 -30 -15 -42Q0 -50 15 -42Q20 -30 20 8Q21 34 0 36Q-20 34 -19 8Z`;
+    if (k === 'sandal') { s = P(S, { f: '#C9A77B' }) + P('M-18 12Q0 0 19 12L19 22Q0 10 -18 22Z') + P('M-17 -10Q0 -18 18 -10L18 -2Q0 -10 -17 -2Z') + P('M-15 -34Q0 -44 15 -34L15 -28Q0 -37 -15 -28Z'); }
+    else if (k === 'loafer' || k === 'dress') { s = P(S.replace('36Q-20 34', k === 'dress' ? '42Q-17 38' : '37Q-20 34')) + P('M-12 -6Q-13 -36 0 -41Q13 -36 12 -6Q0 2 -12 -6Z', { f: C.inn }); s += k === 'loafer' ? P('M-17 -2Q0 8 17 -2L18 7Q0 18 -18 7Z') + L('M-13 14Q0 28 13 14') + L('M-5 5h10', { w: 2 }) : L('M-15 6Q0 14 15 6') + [-2, 3, 8].map(y => L(`M-6 ${y - 6}Q0 ${y - 3} 6 ${y - 6}`, { w: 1.6 })).join(''); }
+    else if (k === 'boot' || k === 'rain' || k === 'ugg' || k === 'snow') {   /* 옆에서 본 목 긴 신 */
+      const H = k === 'rain' ? 78 : k === 'boot' ? 62 : 54, b = `M-16 ${36 - H}Q0 ${40 - H} 14 ${36 - H}L15 14Q34 16 37 30L37 36H-17Q-19 20 -16 ${36 - H}Z`;
+      s = P(b) + (k === 'ugg' ? furry(-1, 38 - H, 17, 11).replace(/(<path )/, '$1transform="translate(0 0)" ') : '') + P('M-18 36H38L37 43H-18Z', { f: k === 'boot' ? '#2a2724' : k === 'ugg' ? '#D8C6A5' : mix(c, '#15161a', .35) });
+      if (k === 'rain') s += L(`M-16 ${46 - H}Q0 ${50 - H} 14 ${46 - H}`) + `<path d="M-9 ${52 - H}V20" stroke="#fff" stroke-width="3" opacity=".4" stroke-linecap="round"/>`;
+      if (k === 'boot') s += L('M4 -4Q12 -2 15 4', {}) + P('M-4 -25L6 -25L7 0L-5 0Z', { f: C.inn, w: .8 });
+      if (k === 'snow') s += furry(-1, 38 - H, 15, 10) + [-4, 4, 12].map(y => L(`M4 ${y}L15 ${y - 2}`, { w: 2, s: '#e8e2d2' })).join('') + L('M-17 14H15');
+      if (k === 'ugg') s += L(`M-3 ${44 - H}V18`, { a: .7 });
+      return `<g transform="translate(-20 0)">${d}${s}</g><g transform="translate(27 7)">${s}</g>`;
+    }
+    else { s = P(S.replace(/-19 8/g, '-21 8').replace('20 8Q21 34 0 36', '21 8Q22 37 0 39'), { f: sole }) + P(S) + P('M-10 -10Q-11 -36 0 -40Q11 -36 10 -10L8 8Q0 12 -8 8Z', { f: C.inn }) + P('M-7 -14Q0 -18 7 -14L7 9Q0 13 -7 9Z', { f: C.lite }) + [-8, -2, 4].map(y => L(`M-9 ${y}L9 ${y + 1}`, { w: 2, s: C.dark ? '#EDEAE2' : '#fff' }) + L(`M-9 ${y + 1.6}L9 ${y + 2.6}`, { w: .6, a: .6 })).join('') + (k === 'canvas' ? P('M-18 18Q0 12 19 18Q17 35 0 37Q-17 35 -18 18Z', { f: sole }) : L('M-17 14Q0 24 17 14') + both(z => L(`M${z * 11} -12Q${z * 17} 0 ${z * 15} 12`, { w: 2.4, s: C.dark ? '#c9c6bd' : C.shade }))); }
+    return d + pair(s);
+  }
+  function hat(c, o) {
+    let g = `<defs>${ink(c)}</defs>`; const k = o.kind;
+    if (k === 'cap') return g + P('M-34 12Q-34 -26 0 -28Q32 -26 33 10Q0 2 -34 12Z') + L('M0 -28V6M-18 -23Q-22 -8 -20 7M18 -23Q21 -8 19 6') + P('M-28 9Q8 0 34 9Q54 18 57 27Q22 17 -10 22Q-26 20 -28 9Z', { f: C.shade }) + `<circle cx="0" cy="-28" r="2.6" fill="${C.c}" stroke="${C.out}"/>`;
+    if (k === 'bucket') return g + P('M-28 8L-22 -22Q0 -30 22 -22L28 8Z') + P('M-28 6Q0 0 28 6L46 27Q0 40 -46 27Z') + L('M-36 18Q0 28 36 18M-40 22Q0 33 40 22', { x: stitch, w: .8 }) + L('M-23 -20Q0 -13 23 -20', { a: .6 });
+    const d = 'M-32 14Q-36 -34 0 -36Q36 -34 32 14Z'; g += P(d) + tex(o.ear ? 'cord' : 'cable', d, [-34, -36, 34, 14]);
+    if (o.ear) g += both(s => P(`M${s * 14} 6Q${s * 40} 4 ${s * 35} 42Q${s * 24} 52 ${s * 17} 38Z`) + furry(s * 26, 26, 12, 9)) + [-20, -10, 0, 10, 20].map(x => furry(x, 4, 9, 7)).join('');
+    else g += P('M-35 8Q0 0 35 8L34 26Q0 18 -34 26Z', { f: C.shade }) + [...Array(16)].map((_, i) => L(`M${-31 + i * 4.1} ${11 - 4 * Math.sin(i / 15 * 3.14)}v13`, { w: .7, a: .5 })).join('') + (o.pom ? furry(0, -40, 12, 11) : '');
+    return g;
+  }
+  function small(c, o) {
+    let g = `<defs>${ink(c)}</defs>`; const k = o.kind;
+    if (k === 'muffler') { const a = 'M-14 14L-6 92L20 90L12 12Z', b = 'M-36 0Q-34 -22 0 -24Q34 -22 36 0Q30 26 0 26Q-30 26 -36 0Z', e = 'M6 16L22 78L44 72L26 8Z'; const fr = (x, y, n, s) => [...Array(n)].map((_, i) => L(`M${x + i * 4} ${y + i * s}v8`, { w: 1.4, s: C.c }) + L(`M${x + i * 4} ${y + i * s}v8`, { w: .5 })).join(''); return g + fr(23, 77, 6, -1.1) + P(e) + tex(o.tex || 'knit', e, [0, 0, 50, 80]) + fr(-5, 92, 7, -.3) + P(a) + tex(o.tex || 'knit', a, [-20, 0, 24, 94]) + P(b) + tex(o.tex || 'knit', b, [-38, -26, 38, 28]) + P('M-20 -6Q0 -14 20 -6Q12 6 0 6Q-12 6 -20 -6Z', { f: C.inn }) + L('M-32 8Q-6 26 28 12', { a: .8 }); }
+    if (k === 'scarf') { const b = 'M-34 -4Q-30 -20 0 -20Q30 -20 34 -4Q22 18 4 20L22 50Q6 56 -4 50L-6 22Q-26 16 -34 -4Z'; return g + P(b) + P('M-20 -6Q0 -14 20 -6Q12 5 0 5Q-12 5 -20 -6Z', { f: C.inn }) + L('M-26 2Q-8 16 2 18M8 22Q12 36 14 50M24 2Q14 12 4 16'); }
+    if (k === 'warmer') { const b = 'M-26 -18Q0 -26 26 -18Q31 8 28 26Q0 36 -28 26Q-31 8 -26 -18Z'; return g + P(b) + tex('fleece', b, [-30, -24, 30, 34]) + P('M-24 -17Q0 -8 24 -17Q0 -26 -24 -17Z', { f: C.inn }); }
+    if (k === 'gloves' || k === 'mitten') { const f = k === 'mitten' ? 'M-13 28L-14 -8Q-13 -30 1 -30Q14 -29 14 -8L13 28ZM13 4Q24 -10 28 -2Q28 10 13 20' : 'M-13 28L-15 -4L-17 -22Q-15 -28 -11 -23L-8 -8L-8 -31Q-4 -37 -1 -31L0 -9L2 -30Q6 -35 9 -29L8 -7L12 -22Q16 -25 18 -20L14 2L14 6L22 -4Q28 -6 27 1L15 20L13 28Z'; const s = P(f) + P('M-14 26Q0 31 14 26L13 40Q0 44 -13 40Z', { f: C.shade }) + [-9, -4, 1, 6, 10].map(x => L(`M${x} 30v9`, { w: .7, a: .6 })).join(''); return g + `<g transform="translate(-22 0) scale(-1 1) rotate(8)">${s}</g><g transform="translate(24 2) rotate(8)">${s}</g>`; }
+    if (k === 'umbrella') return g + L('M0 -34V76Q0 88 -11 88Q-20 87 -20 78', { w: 4, s: '#6b5038' }) + P('M0 -40Q58 -38 66 14Q55 5 44 14Q34 4 22 14Q12 4 0 13Q-12 4 -22 14Q-34 4 -44 14Q-55 5 -66 14Q-58 -38 0 -40Z') + L('M0 -40Q-20 -16 -22 14M0 -40Q20 -16 22 14M0 -40Q-40 -20 -44 14M0 -40Q40 -20 44 14') + L('M0 -40V-48', { w: 3, s: '#6b5038' });
+    if (k === 'mask') return g + L('M-34 -8Q-54 -10 -50 6Q-48 16 -34 14M34 -8Q54 -10 50 6Q48 16 34 14', { w: 1.8, s: '#b9b9b6' }) + P('M-35 -12Q-14 -24 0 -26Q14 -24 35 -12L33 16Q14 30 0 32Q-14 30 -33 16Z') + L('M0 -26Q7 2 0 32M-33 3Q-14 -4 0 3Q14 10 33 3', { a: .7 });
+    if (k === 'glasses') return g + L('M-7 0Q0 -5 7 0', { w: 3, s: '#22242a' }) + both(s => P(`M${s * 7} -7Q${s * 24} -13 ${s * 42} -8Q${s * 43} 16 ${s * 25} 18Q${s * 8} 17 ${s * 7} -7Z`, { f: '#3a3f49', s: '#22242a', w: 2.6 }) + L(`M${s * 14} -4l${s * 7} 0`, { s: '#fff', a: .4, w: 2 }));
+    if (k === 'socks') { const s = P('M-11 -34Q0 -31 11 -34L12 6Q14 14 27 20Q34 28 24 33Q8 34 -8 24Q-14 18 -11 -34Z') + L('M-11 -25Q0 -22 11 -25M-11 -21Q0 -18 11 -21'); return g + `<g transform="translate(-16 0)">${s}</g><g transform="translate(20 6)">${s}</g>`; }
+    return g;
+  }
+  const F = { top, pants, skirt, dress, romper, shoe, hat, small };
+  const BOX = { top: o => [-88, o.neck === 'hood' ? -44 : -26, 176, (o.sleeve === 'none' || /S$|short/.test(o.sleeve || '') ? o.len || 126 : Math.max(o.len || 126, (o.sl || 128) + 8)) + (o.neck === 'hood' ? 52 : 34)], pants: o => [-66, -14, 132, (o.len || 196) + 28], skirt: o => [-(o.hem || 62) - 4, -13, ((o.hem || 62) + 4) * 2, (o.len || 80) + 24], dress: o => [-84, -26, 168, (o.len || 178) + 36], romper: () => [-80, -44, 160, 218], shoe: o => /boot|rain|ugg|snow/.test(o.kind) ? [-42, -44, 110, 98] : [-52, -52, 104, 104], hat: o => o.kind === 'cap' ? [-38, -34, 98, 64] : o.kind === 'bucket' ? [-48, -32, 96, 70] : [-42, -54, 84, o.ear ? 108 : 84], small: o => ({ muffler: [-40, -28, 90, 130], scarf: [-38, -24, 76, 82], warmer: [-32, -28, 64, 64], gloves: [-52, -40, 106, 88], mitten: [-52, -40, 106, 88], umbrella: [-68, -52, 136, 144], mask: [-54, -30, 108, 66], glasses: [-46, -15, 92, 36], socks: [-32, -38, 86, 80] })[o.kind] };
+  return { svg(shape, color) { const [k, o] = shape; let h = F[k](color, o); if (o.tex === 'fur') { const f = 'f' + (++uid); h = `<filter id="${f}" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="7" xChannelSelector="R" yChannelSelector="G"/></filter><g filter="url(#${f})">${h}</g>`; } return { box: BOX[k](o), html: h }; }, mix, lum };
+})();
+</script>
+<script>
+/* 옷 목록 — slot: in 안에 · top 윗옷 · out 겉옷 · bot 아래옷 · one 한 벌 · shoe · hat · neck · hand · etc
+   lv: 어울리는 따뜻함 단계(1 아주 더움 … 9 몹시 추움) · who: a 유아·취학 전 b 초등 c 중·고 d 대학·20·30대 e 40·50대 f 60대 이상 · sex f/m/'' · occ: e 평소 w 학교·일터 a 나들이·운동 f 갖춘 자리 */
+const NEUT = ['검정', '흰색', '아이보리', '회색', '네이비', '베이지'];
+const ITEMS = [
+  // 윗옷
+  ['nasi', '민소매 티', 'top', [1, 1], 'bcd', '', 'ea', ['흰색', '아이보리', '하늘색', '검정', '분홍', '버터색', '민트'], ['top', { sleeve: 'none', len: 116, w: 45, neck: 'wide' }]],
+  ['banpal', '반팔 티', 'top', [1, 2], 'abcdef', '', 'ewa', ['흰색', '회색', '네이비', '하늘색', '검정', '분홍', '버터색', '민트', '초록', '주황', '연보라', '파랑'], ['top', { sleeve: 'short', len: 122 }]],
+  ['stripe-tee', '줄무늬 티', 'top', [2, 4], 'abcde', '', 'ea', ['흰색', '아이보리', '네이비'], ['top', { sleeve: 'long', len: 120, tex: 'stripe', sl: 122 }]],
+  ['polo', '반팔 카라티', 'top', [1, 2], 'bcdef', '', 'ewa', ['네이비', '흰색', '하늘색', '초록', '검정', '베이지', '버터색', '보라'], ['top', { sleeve: 'short', len: 124, neck: 'collar', placket: true }]],
+  ['linen-shirt', '마 셔츠', 'top', [1, 3], 'def', '', 'ewaf', ['흰색', '하늘색', '베이지', '아이보리', '민트', '카키'], ['top', { len: 130, neck: 'collar', front: 'button', hem: 'round', tex: 'linen' }]],
+  ['half-shirt', '반팔 셔츠', 'top', [1, 2], 'bcdef', '', 'ewaf', ['흰색', '하늘색', '아이보리', '네이비', '연보라'], ['top', { sleeve: 'short', len: 124, neck: 'collar', front: 'button', pocket: 'one' }]],
+  ['blouse', '블라우스', 'top', [2, 5], 'bcdef', 'f', 'ewf', ['아이보리', '흰색', '하늘색', '분홍', '연보라', '버터색'], ['top', { len: 118, neck: 'peter', front: 'button', waist: true, sl: 122, cuff: true, w: 45 }]],
+  ['ginpal', '긴팔 티', 'top', [3, 5], 'abcdef', '', 'ewa', ['흰색', '회색', '네이비', '검정', '베이지', '하늘색', '버터색', '분홍', '초록', '연보라'], ['top', { len: 122 }]],
+  ['shirt', '셔츠', 'top', [3, 6], 'bcdef', '', 'ewf', ['흰색', '하늘색', '아이보리', '네이비', '분홍', '연보라'], ['top', { len: 130, neck: 'collar', front: 'button', hem: 'round', pocket: 'one', btn: 6 }]],
+  ['mantoman', '맨투맨', 'top', [4, 7], 'abcde', '', 'ewa', ['회색', '네이비', '아이보리', '검정', '초록', '버건디', '하늘색', '분홍', '보라', '버터색', '빨강'], ['top', { hem: 'rib', len: 118, w: 52, neck: 'crew' }]],
+  ['hood', '후드티', 'top', [4, 7], 'abcd', '', 'ea', ['회색', '검정', '네이비', '아이보리', '초록', '하늘색', '보라', '분홍', '코발트'], ['top', { hem: 'rib', len: 120, w: 52, neck: 'hood', pocket: 'kanga' }]],
+  ['thin-knit', '얇은 니트', 'top', [3, 5], 'cdef', '', 'ewf', ['아이보리', '베이지', '네이비', '회색', '하늘색', '버터색', '연보라', '보라', '초록'], ['top', { hem: 'rib', len: 114, w: 47 }]],
+  ['knit', '니트', 'top', [6, 9], 'abcdef', '', 'ewaf', ['아이보리', '회색', '네이비', '베이지', '버건디', '초록', '빨강', '보라', '버터색', '하늘색', '카멜'], ['top', { hem: 'rib', len: 118, w: 51, tex: 'cable', neck: 'crew' }]],
+  ['vneck', '브이넥 니트', 'top', [5, 7], 'def', '', 'ewf', ['네이비', '회색', '버건디', '보라', '빨강', '카멜', '병초록'], ['top', { hem: 'rib', len: 118, w: 49, tex: 'knit', neck: 'v' }]],
+  ['turtle', '목폴라 니트', 'top', [6, 9], 'bcdef', '', 'ewf', ['검정', '아이보리', '회색', '베이지', '네이비', '버건디', '카멜', '병초록'], ['top', { hem: 'rib', len: 116, w: 48, neck: 'turtle', tex: 'knit' }]],
+  ['gimo', '기모 맨투맨', 'top', [7, 9], 'abcde', '', 'ewa', ['회색', '네이비', '검정', '버건디', '초록', '아이보리', '보라', '빨강'], ['top', { hem: 'rib', len: 120, w: 54, neck: 'crew', tex: 'fleece' }]],
+  // 안에
+  ['naebok', '내복', 'in', [7, 9], 'abef', '', 'ewaf', ['회색', '아이보리', '하늘색'], ['top', { len: 118, w: 42, sl: 122, cuff: true, neck: 'crew' }]],
+  ['heat', '얇은 발열 내의', 'in', [7, 9], 'cde', '', 'ewaf', ['검정', '회색', '아이보리'], ['top', { len: 118, w: 41, sl: 124, neck: 'round' }]],
+  // 겉옷
+  ['cardigan', '가디건', 'out', [3, 6], 'abcdef', '', 'ewf', ['네이비', '회색', '아이보리', '베이지', '버건디', '초록', '하늘색', '버터색', '연보라', '보라'], ['top', { hem: 'rib', len: 116, w: 49, neck: 'v', front: 'button', tex: 'knit', pocket: '' }]],
+  ['wind', '바람막이', 'out', [3, 6], 'abcdef', '', 'ea', ['검정', '네이비', '회색', '카키', '하늘색', '코발트', '초록', '버터색'], ['top', { len: 124, w: 53, neck: 'hood', front: 'zip', pocket: 'welt', cuff: true }]],
+  ['denim', '청재킷', 'out', [4, 5], 'bcd', '', 'ea', ['연청', '진청', '검정'], ['top', { len: 108, w: 51, neck: 'collar', front: 'button', yoke: 38, jean: true, pocket: 'chest', bc: '#B98B4E' }]],
+  ['blazer', '재킷', 'out', [4, 6], 'cdef', '', 'wf', ['네이비', '검정', '회색', '베이지', '갈색'], ['top', { len: 128, w: 50, neck: 'lapel', front: 'button', btn: 2, pocket: 'flap', br: 2.6, bc: '#4b3a2a' }]],
+  ['jumper', '점퍼', 'out', [5, 6], 'bcdef', '', 'ewa', ['네이비', '검정', '카키', '베이지', '회색', '버건디'], ['top', { len: 114, w: 53, neck: 'stand', front: 'zip', hem: 'rib', pocket: 'welt' }]],
+  ['quilt', '누빔 재킷', 'out', [5, 7], 'abdef', '', 'ewa', ['카키', '네이비', '베이지', '검정', '아이보리'], ['top', { len: 124, w: 52, neck: 'round', front: 'button', quilt: true, pocket: 'patch' }]],
+  ['suede', '스웨이드 재킷', 'out', [5, 6], 'de', '', 'ew', ['갈색', '카멜', '베이지', '카키'], ['top', { len: 116, w: 52, neck: 'collar', front: 'zip', pocket: 'chest' }]],
+  ['fleece', '플리스', 'out', [6, 7], 'abcdef', '', 'ea', ['아이보리', '베이지', '네이비', '회색', '갈색', '초록'], ['top', { len: 118, w: 54, neck: 'stand', front: 'zip', tex: 'fleece', pocket: 'welt', cuff: true }]],
+  ['trench', '트렌치코트', 'out', [5, 6], 'def', '', 'ewf', ['베이지', '카키', '네이비', '검정'], ['top', { len: 196, w: 51, flare: 9, neck: 'lapel', front: 'button', dbl: true, belt: true, btn: 4, br: 2.6, bc: '#6d4d2e' }]],
+  ['light-pad', '경량패딩', 'out', [6, 8], 'abcdef', '', 'ewa', ['검정', '네이비', '카키', '베이지', '아이보리', '버건디', '하늘색', '초록'], ['top', { len: 118, w: 51, neck: 'stand', front: 'zip', puff: 11, cuff: true }]],
+  ['pad-vest', '패딩 조끼', 'out', [6, 7], 'abdef', '', 'ea', ['네이비', '검정', '카키', '아이보리', '빨강'], ['top', { len: 114, w: 50, sleeve: 'none', vest: true, neck: 'stand', front: 'zip', puff: 14 }]],
+  ['coat', '울 코트', 'out', [7, 8], 'cdef', '', 'ewf', ['카멜', '검정', '회색', '네이비', '베이지', '아이보리', '갈색', '병초록'], ['top', { len: 206, w: 52, flare: 8, neck: 'lapel', front: 'button', btn: 3, pocket: 'flap', br: 3, bc: '#3d2f24' }]],
+  ['half-coat', '짧은 코트', 'out', [7, 8], 'bcde', '', 'ewf', ['네이비', '카멜', '회색', '검정', '아이보리', '버건디'], ['top', { len: 146, w: 53, neck: 'hood', front: 'toggle', pocket: 'patch', flap: true, cord: false }]],
+  ['fur', '인조털 재킷', 'out', [7, 8], 'cde', 'f', 'ef', ['아이보리', '갈색', '베이지', '회색', '검정'], ['top', { len: 118, w: 55, neck: 'round', front: 'button', btn: 3, tex: 'fur', hem: 'raw' }]],
+  ['pad', '짧은 패딩', 'out', [8, 9], 'abcde', '', 'ewa', ['검정', '네이비', '아이보리', '카키', '회색', '빨강', '코발트', '하늘색', '버터색', '보라'], ['top', { len: 118, w: 56, neck: 'hood', front: 'zip', puff: 19, cuff: true, cord: false }]],
+  ['mid-pad', '엉덩이 덮는 패딩', 'out', [8, 9], 'bcdef', '', 'ewa', ['검정', '카키', '네이비', '베이지', '회색', '아이보리'], ['top', { len: 158, w: 55, neck: 'hood', front: 'zip', puff: 20, cuff: true, cord: false, furHood: true }]],
+  ['long-pad', '롱패딩', 'out', [9, 9], 'abcdef', '', 'ewa', ['검정', '네이비', '회색', '아이보리', '카키'], ['top', { len: 222, w: 55, flare: 3, neck: 'hood', front: 'zip', puff: 20, cuff: true, cord: false }]],
+  // 아래옷
+  ['shorts', '반바지', 'bot', [1, 2], 'abcdef', '', 'ea', ['베이지', '네이비', '카키', '검정', '회색', '흰색'], ['pants', { len: 88, hem: 24, cx: 27 }]],
+  ['jean-shorts', '청반바지', 'bot', [1, 1], 'bcd', '', 'ea', ['연청', '진청'], ['pants', { len: 76, hem: 24, cx: 27, jean: true }]],
+  ['cotton', '면바지', 'bot', [2, 6], 'abcdef', '', 'ewaf', ['베이지', '네이비', '검정', '카키', '회색', '아이보리', '갈색'], ['pants', { hem: 18 }]],
+  ['linen-pants', '얇은 바지', 'bot', [1, 3], 'abdef', '', 'ewaf', ['베이지', '아이보리', '네이비', '검정', '카키'], ['pants', { hem: 25, knee: 25, jogger: true, tex: 'linen', cx: 28 }]],
+  ['slacks', '슬랙스', 'bot', [2, 8], 'cdef', '', 'ewf', ['검정', '회색', '네이비', '베이지', '갈색'], ['pants', { hem: 19, press: true }]],
+  ['jeans', '청바지', 'bot', [3, 7], 'abcdef', '', 'ewa', ['진청', '연청', '검정'], ['pants', { hem: 17, jean: true }]],
+  ['wide-jeans', '통 넓은 청바지', 'bot', [3, 7], 'cde', '', 'ew', ['연청', '진청', '검정'], ['pants', { hem: 26, knee: 25, cx: 29, jean: true }]],
+  ['balloon', '벌룬 바지', 'bot', [3, 7], 'bcd', '', 'ea', ['연청', '진청', '카키', '베이지', '검정'], ['pants', { hem: 13, knee: 24, cx: 27, balloon: true, hip: 48 }]],
+  ['jogger', '조거 바지', 'bot', [3, 7], 'abcdef', '', 'ea', ['회색', '검정', '네이비', '베이지', '카키'], ['pants', { hem: 12, knee: 22, jogger: true, len: 186 }]],
+  ['cord', '골덴 바지', 'bot', [6, 9], 'abcdef', '', 'ew', ['베이지', '갈색', '네이비', '카키', '버건디', '검정'], ['pants', { hem: 20, tex: 'cord' }]],
+  ['gimo-pants', '기모 바지', 'bot', [7, 9], 'abcdef', '', 'ewa', ['검정', '회색', '네이비', '베이지', '카키'], ['pants', { hem: 15, knee: 23, jogger: true, len: 188, tex: 'fleece' }]],
+  ['wool-slacks', '두꺼운 슬랙스', 'bot', [7, 9], 'def', '', 'ewf', ['회색', '검정', '갈색', '네이비'], ['pants', { hem: 21, press: true, tex: 'linen' }]],
+  ['mini-skirt', '짧은 치마', 'bot', [1, 3], 'abcd', 'f', 'e', ['네이비', '검정', '연청', '흰색', '분홍', '카키'], ['skirt', { len: 72, hem: 58 }]],
+  ['midi-skirt', '긴 치마', 'bot', [1, 7], 'cdef', 'f', 'ewf', ['베이지', '검정', '네이비', '아이보리', '갈색', '연보라', '버터색', '보라'], ['skirt', { len: 142, hem: 66 }]],
+  ['check-skirt', '체크 주름치마', 'bot', [3, 7], 'bcde', 'f', 'ew', ['회색', '네이비', '갈색', '빨강', '병초록'], ['skirt', { len: 84, hem: 62, pleat: true, tex: 'check' }]],
+  // 한 벌
+  ['onepiece', '반팔 원피스', 'one', [1, 2], 'abcdef', 'f', 'ef', ['네이비', '하늘색', '아이보리', '분홍', '버터색', '초록', '연보라', '검정'], ['dress', { len: 172 }]],
+  ['long-onepiece', '긴팔 원피스', 'one', [3, 6], 'abcdef', 'f', 'ewf', ['네이비', '베이지', '버건디', '검정', '병초록', '연보라'], ['dress', { len: 182, sleeve: 'long', neck: 'peter', front: 'button' }]],
+  ['knit-dress', '니트 원피스', 'one', [6, 8], 'bcdef', 'f', 'ewf', ['회색', '검정', '아이보리', '버건디', '네이비', '카멜'], ['dress', { len: 190, sleeve: 'long', neck: 'turtle', tex: 'knit', straight: true, hem: 'rib', flare: 4 }]],
+  ['romper', '우주복', 'one', [3, 7], 'a', '', 'ea', ['아이보리', '하늘색', '버터색', '민트', '베이지'], ['romper', {}]],
+  // 신발
+  ['sneakers', '운동화', 'shoe', [1, 9], 'abcdef', '', 'ewa', ['흰색', '회색', '검정', '네이비', '베이지'], ['shoe', { kind: 'sneaker' }]],
+  ['canvas', '캔버스화', 'shoe', [1, 6], 'bcde', '', 'ew', ['흰색', '검정', '네이비', '빨강', '아이보리'], ['shoe', { kind: 'canvas' }]],
+  ['loafers', '로퍼', 'shoe', [2, 7], 'cdef', '', 'wf', ['검정', '갈색', '버건디'], ['shoe', { kind: 'loafer' }]],
+  ['dress-shoes', '구두', 'shoe', [1, 9], 'cdef', '', 'f', ['검정', '갈색'], ['shoe', { kind: 'dress' }]],
+  ['sandals', '샌들', 'shoe', [1, 1], 'abcdef', '', 'ea', ['갈색', '검정', '베이지'], ['shoe', { kind: 'sandal' }]],
+  ['boots', '부츠', 'shoe', [6, 9], 'cdef', '', 'ewf', ['검정', '갈색', '카멜'], ['shoe', { kind: 'boot' }]],
+  ['ugg', '털부츠', 'shoe', [8, 9], 'abcde', '', 'e', ['카멜', '회색', '검정', '베이지'], ['shoe', { kind: 'ugg' }]],
+  ['snow-boots', '방한화', 'shoe', [8, 9], 'abcdef', '', 'ewa', ['검정', '네이비', '갈색', '회색'], ['shoe', { kind: 'snow' }]],
+  ['rain-boots', '장화', 'shoe', [1, 6], 'abcdef', '', 'ewa', ['네이비', '노랑', '검정', '초록', '빨강'], ['shoe', { kind: 'rain' }]],
+  // 머리·목·손·챙길 것
+  ['cap', '야구모자', 'hat', [1, 6], 'abcdef', '', 'ea', ['네이비', '검정', '베이지', '흰색', '초록', '카키'], ['hat', { kind: 'cap' }]],
+  ['bucket', '챙모자', 'hat', [1, 3], 'abcdef', '', 'ea', ['베이지', '아이보리', '네이비', '카키', '하늘색'], ['hat', { kind: 'bucket' }]],
+  ['beanie', '털모자', 'hat', [8, 9], 'abcdef', '', 'ewa', ['회색', '네이비', '검정', '버건디', '아이보리', '베이지', '빨강', '보라', '버터색'], ['hat', { kind: 'beanie' }]],
+  ['earflap', '귀 덮는 모자', 'hat', [9, 9], 'abcdef', '', 'ea', ['갈색', '카키', '검정', '아이보리'], ['hat', { kind: 'beanie', ear: true }]],
+  ['muffler', '목도리', 'neck', [7, 9], 'bcdef', '', 'ewaf', ['회색', '베이지', '버건디', '네이비', '아이보리', '카멜', '빨강', '보라', '버터색', '코발트', '병초록'], ['small', { kind: 'muffler' }]],
+  ['check-muffler', '체크 목도리', 'neck', [7, 9], 'cdef', '', 'ewf', ['카멜', '빨강', '병초록', '회색', '네이비'], ['small', { kind: 'muffler', tex: 'check' }]],
+  ['warmer', '넥워머', 'neck', [7, 9], 'abf', '', 'ewa', ['회색', '네이비', '아이보리', '베이지'], ['small', { kind: 'warmer' }]],
+  ['scarf', '얇은 스카프', 'neck', [4, 6], 'def', 'f', 'ewf', ['베이지', '하늘색', '분홍', '버터색', '보라', '코발트'], ['small', { kind: 'scarf' }]],
+  ['gloves', '장갑', 'hand', [8, 9], 'cdef', '', 'ewaf', ['검정', '회색', '갈색', '네이비', '베이지'], ['small', { kind: 'gloves' }]],
+  ['mitten', '벙어리장갑', 'hand', [8, 9], 'ab', '', 'ewa', ['빨강', '네이비', '아이보리', '하늘색', '버터색'], ['small', { kind: 'mitten' }]],
+  ['umbrella', '우산', 'etc', [1, 9], 'abcdef', '', 'ewaf', ['네이비', '검정', '노랑', '초록', '하늘색'], ['small', { kind: 'umbrella' }]],
+  ['mask', '마스크', 'etc', [1, 9], 'abcdef', '', 'ewaf', ['흰색'], ['small', { kind: 'mask' }]],
+  ['sunglasses', '선글라스', 'etc', [1, 4], 'cdef', '', 'ea', ['검정'], ['small', { kind: 'glasses' }]],
+  ['raincoat', '비옷', 'etc', [1, 6], 'ab', '', 'ewa', ['노랑', '하늘색', '초록', '빨강'], ['top', { len: 158, w: 54, flare: 8, neck: 'hood', front: 'button', btn: 5, cord: false, pocket: 'patch', flap: true }]],
+].map(([id, name, slot, lv, who, sex, occ, cols, shape]) => ({ id, name, slot, lv, who, sex, occ, cols, shape }));
+const COLOR = { 검정: '#2B2C30', 흰색: '#F7F6F2', 아이보리: '#EFE6D2', 회색: '#A9ABAE', 진회색: '#5C5F64', 네이비: '#2B3854', 베이지: '#D3BE9B', 카멜: '#B98851', 갈색: '#7A5236', 카키: '#6C7050', 하늘색: '#A9C8E0', 파랑: '#3F6FB0', 코발트: '#2A50C4', 진청: '#3B5273', 연청: '#8DABC8', 빨강: '#BE3A34', 버건디: '#6E2A38', 분홍: '#E5B3BC', 연보라: '#C1B2DB', 보라: '#5F3D92', 버터색: '#F1DF9C', 노랑: '#E9C043', 민트: '#AFD6C6', 초록: '#4C7D5B', 병초록: '#24493B', 주황: '#D97B3F' };
+</script>
+<script>
+/* 시·군·구 256곳(2026년 7월 개편 뒤 이름)의 시청·군청·구청 자리 */
+const REGION = {"서울":[["종로구",37.57,126.98],["중구",37.56,127.0],["용산구",37.53,126.99],["성동구",37.56,127.04],["광진구",37.54,127.08],["동대문구",37.57,127.04],["중랑구",37.61,127.09],["성북구",37.59,127.02],["강북구",37.64,127.03],["도봉구",37.67,127.05],["노원구",37.65,127.06],["은평구",37.6,126.93],["서대문구",37.58,126.94],["마포구",37.57,126.9],["양천구",37.52,126.87],["강서구",37.55,126.85],["구로구",37.5,126.89],["금천구",37.46,126.9],["영등포구",37.53,126.9],["동작구",37.51,126.94],["관악구",37.48,126.95],["서초구",37.48,127.03],["강남구",37.52,127.05],["송파구",37.51,127.11],["강동구",37.53,127.12]],"경기":[["수원시 장안구",37.3,127.01],["수원시 권선구",37.26,126.97],["수원시 팔달구",37.28,127.02],["수원시 영통구",37.26,127.05],["성남시 수정구",37.45,127.15],["성남시 중원구",37.43,127.14],["성남시 분당구",37.38,127.12],["의정부시",37.74,127.03],["안양시 만안구",37.39,126.93],["안양시 동안구",37.39,126.95],["부천시 원미구",37.5,126.78],["부천시 소사구",37.48,126.79],["부천시 오정구",37.53,126.79],["광명시",37.48,126.86],["평택시",36.99,127.11],["동두천시",37.9,127.06],["안산시 상록구",37.3,126.85],["안산시 단원구",37.32,126.81],["고양시 덕양구",37.64,126.83],["고양시 일산동구",37.66,126.77],["고양시 일산서구",37.68,126.75],["과천시",37.43,126.99],["구리시",37.59,127.13],["남양주시",37.64,127.22],["오산시",37.15,127.08],["시흥시",37.38,126.8],["군포시",37.36,126.94],["의왕시",37.34,126.97],["하남시",37.54,127.21],["용인시 처인구",37.23,127.2],["용인시 기흥구",37.28,127.11],["용인시 수지구",37.32,127.1],["파주시",37.76,126.78],["이천시",37.27,127.44],["안성시",37.01,127.28],["김포시",37.62,126.72],["화성시 만세구",37.2,126.83],["화성시 효행구",37.21,126.95],["화성시 병점구",37.21,127.03],["화성시 동탄구",37.2,127.1],["광주시",37.43,127.26],["양주시",37.79,127.05],["포천시",37.89,127.2],["여주시",37.3,127.64],["연천군",38.1,127.07],["가평군",37.83,127.51],["양평군",37.49,127.49]],"인천":[["제물포구",37.47,126.64],["영종구",37.49,126.54],["미추홀구",37.46,126.65],["연수구",37.41,126.68],["남동구",37.45,126.73],["부평구",37.51,126.72],["계양구",37.54,126.74],["서해구",37.55,126.68],["검단구",37.6,126.67],["강화군",37.75,126.49],["옹진군",37.27,126.46]],"강원":[["춘천시",37.88,127.73],["원주시",37.34,127.92],["강릉시",37.75,128.88],["동해시",37.52,129.11],["태백시",37.16,128.99],["속초시",38.21,128.59],["삼척시",37.45,129.17],["홍천군",37.7,127.89],["횡성군",37.49,127.98],["영월군",37.18,128.46],["평창군",37.37,128.39],["정선군",37.38,128.66],["철원군",38.15,127.31],["화천군",38.11,127.71],["양구군",38.11,127.99],["인제군",38.07,128.17],["고성군",38.38,128.47],["양양군",38.08,128.62]],"충북":[["청주시 상당구",36.63,127.5],["청주시 서원구",36.63,127.47],["청주시 흥덕구",36.64,127.43],["청주시 청원구",36.67,127.49],["충주시",36.99,127.93],["제천시",37.13,128.19],["보은군",36.49,127.73],["옥천군",36.31,127.57],["영동군",36.18,127.78],["증평군",36.79,127.58],["진천군",36.86,127.44],["괴산군",36.82,127.79],["음성군",36.94,127.69],["단양군",36.98,128.37]],"충남":[["천안시 동남구",36.81,127.15],["천안시 서북구",36.82,127.11],["공주시",36.45,127.12],["보령시",36.33,126.61],["아산시",36.79,127.0],["서산시",36.78,126.45],["논산시",36.19,127.1],["계룡시",36.27,127.25],["당진시",36.89,126.63],["금산군",36.11,127.49],["부여군",36.28,126.91],["서천군",36.08,126.69],["청양군",36.46,126.8],["홍성군",36.6,126.66],["예산군",36.68,126.85],["태안군",36.75,126.3]],"대전":[["동구",36.31,127.45],["중구",36.33,127.42],["서구",36.36,127.38],["유성구",36.36,127.36],["대덕구",36.35,127.42]],"세종":[["세종시",36.48,127.29]],"전북":[["전주시 완산구",35.81,127.12],["전주시 덕진구",35.84,127.13],["군산시",35.97,126.74],["익산시",35.95,126.96],["정읍시",35.57,126.86],["남원시",35.42,127.39],["김제시",35.8,126.88],["완주군",35.9,127.16],["진안군",35.79,127.42],["무주군",36.01,127.66],["장수군",35.65,127.52],["임실군",35.62,127.29],["순창군",35.37,127.14],["고창군",35.44,126.7],["부안군",35.73,126.73]],"전남광주":[["동구",35.15,126.92],["서구",35.15,126.89],["남구",35.13,126.9],["북구",35.17,126.91],["광산구",35.14,126.79],["목포시",34.81,126.39],["여수시",34.76,127.66],["순천시",34.95,127.49],["나주시",35.02,126.71],["광양시",34.94,127.7],["담양군",35.32,126.99],["곡성군",35.28,127.29],["구례군",35.2,127.46],["고흥군",34.61,127.28],["보성군",34.77,127.08],["화순군",35.06,126.99],["장흥군",34.68,126.91],["강진군",34.64,126.77],["해남군",34.57,126.6],["영암군",34.8,126.7],["무안군",34.99,126.48],["함평군",35.07,126.52],["영광군",35.28,126.51],["장성군",35.3,126.78],["완도군",34.31,126.76],["진도군",34.49,126.26],["신안군",34.83,126.35]],"대구":[["중구",35.87,128.61],["동구",35.89,128.64],["서구",35.87,128.56],["남구",35.85,128.6],["북구",35.89,128.58],["수성구",35.86,128.63],["달서구",35.83,128.53],["달성군",35.77,128.43],["군위군",36.24,128.57]],"경북":[["포항시 남구",36.01,129.36],["포항시 북구",36.04,129.37],["경주시",35.86,129.22],["김천시",36.14,128.11],["안동시",36.57,128.73],["구미시",36.12,128.34],["영주시",36.81,128.62],["영천시",35.97,128.94],["상주시",36.41,128.16],["문경시",36.59,128.19],["경산시",35.83,128.74],["의성군",36.35,128.7],["청송군",36.44,129.06],["영양군",36.67,129.11],["영덕군",36.42,129.37],["청도군",35.65,128.73],["고령군",35.73,128.26],["성주군",35.92,128.28],["칠곡군",35.99,128.4],["예천군",36.66,128.45],["봉화군",36.89,128.73],["울진군",36.99,129.4],["울릉군",37.48,130.91]],"부산":[["중구",35.11,129.03],["서구",35.1,129.02],["동구",35.13,129.05],["영도구",35.09,129.07],["부산진구",35.16,129.05],["동래구",35.2,129.08],["남구",35.14,129.08],["북구",35.2,128.99],["해운대구",35.16,129.16],["사하구",35.1,128.97],["금정구",35.24,129.09],["강서구",35.21,128.98],["연제구",35.18,129.08],["수영구",35.15,129.11],["사상구",35.15,128.99],["기장군",35.24,129.22]],"울산":[["중구",35.57,129.33],["남구",35.54,129.33],["동구",35.5,129.42],["북구",35.58,129.36],["울주군",35.55,129.24]],"경남":[["창원시 의창구",35.25,128.64],["창원시 성산구",35.2,128.7],["창원시 마산합포구",35.2,128.57],["창원시 마산회원구",35.22,128.58],["창원시 진해구",35.13,128.71],["진주시",35.18,128.11],["통영시",34.85,128.43],["사천시",35.0,128.06],["김해시",35.23,128.89],["밀양시",35.5,128.75],["거제시",34.88,128.62],["양산시",35.34,129.04],["의령군",35.32,128.26],["함안군",35.27,128.41],["창녕군",35.54,128.49],["고성군",34.97,128.32],["남해군",34.84,127.89],["하동군",35.07,127.75],["산청군",35.42,127.87],["함양군",35.52,127.73],["거창군",35.69,127.91],["합천군",35.57,128.17]],"제주":[["제주시",33.5,126.53],["서귀포시",33.25,126.56]]};
+/* 처음 열 때 쓸 유행 자료 — 새 것은 media/wear/trend.json에서 받음 */
+const TREND0 = {"about":"018 오늘 뭐입? 유행 자료. 철(season)마다 kr(우리나라)·world(세계). items = 옷 id(018 ITEMS)와 하는 말, who = 나이대 묶음(a~f), colors = 색 이름. 기사 문장·사진은 옮기지 않고 색·모양만 간추림. 고치는 법은 018/README.txt","updated":"2026-12-26","seasons":[{"name":"겨울","from":"2026-12-01","to":"2027-02-28","kr":{"items":[{"id":"mid-pad","who":"bcdef","say":"올겨울에는 짧은 패딩보다 엉덩이를 덮는 길이를 찾는 사람이 늘었습니다."},{"id":"coat","who":"cdef","say":"덜 추운 날이 많아 패딩 대신 코트를 입는 사람이 늘었습니다."},{"id":"light-pad","who":"abcdef","say":"가벼운 경량패딩을 겹쳐 입는 차림이 많습니다."},{"id":"fur","who":"cde","sex":"f","say":"짧은 인조털 재킷이 올겨울 많이 보입니다."},{"id":"ugg","who":"cd","say":"발목까지 오는 털부츠가 올겨울에도 많이 팔립니다."}],"colors":["버터색","보라","민트"],"colorSay":"검은 패딩 안에 레몬빛, 민트, 보라처럼 또렷한 색 하나를 넣는 차림이 늘었습니다."},"world":{"items":[{"id":"check-skirt","who":"cde","sex":"f","say":"체크무늬가 이번 겨울 여러 나라 패션쇼에 두루 나왔습니다."},{"id":"check-muffler","who":"cdef","say":"체크무늬가 이번 겨울 여러 나라 패션쇼에 두루 나왔습니다."},{"id":"earflap","who":"bcde","say":"귀를 덮는 모자가 이번 겨울 파리 패션쇼에 나왔습니다."}],"colors":["보라","버터색","코발트","병초록"],"colorSay":"이번 겨울 세계에서 꼽은 색은 짙은 보라, 버터색, 선명한 파랑, 짙은 초록입니다."},"from_":[["세계일보 2026-12-21","https://www.segye.com/newsView/20261221515396"],["뉴시스 2026-12-23","https://www.newsis.com/view/NISX20261223_0003921554"],["세계일보 2026-11-19","https://www.segye.com/newsView/20261119505838"],["세계일보 2026-10-22","https://www.segye.com/newsView/20261022518265"],["하퍼스 바자 2026-11","https://www.harpersbazaar.co.kr/article/1913587"],["헤럴드경제 2026-10-29","https://www.heraldk.com/article/2026102900002778654"],["보그 코리아 2026-12-15","https://www.vogue.co.kr/?p=906507"],["Who What Wear","https://www.whowhatwear.com/fashion/runway/fashion-week-trends-fall-winter-2026"]]},{"name":"봄","from":"2027-03-01","to":"2027-05-31","kr":{"items":[{"id":"midi-skirt","who":"cdef","sex":"f","say":"올봄에는 바지보다 종아리까지 오는 긴 치마가 눈에 띕니다."},{"id":"blouse","who":"bcde","sex":"f","say":"둥근 깃이 달린 옷이 올봄 다시 나옵니다."}],"colors":["버터색","하늘색","분홍"],"colorSay":"올봄에는 병아리색, 하늘색, 분홍처럼 부드러운 색이 많습니다."},"world":{"items":[{"id":"midi-skirt","who":"cdef","sex":"f","say":"무릎 아래로 내려오는 치마가 올봄 세계 패션쇼에 많이 나왔습니다."}],"colors":["보라","코발트","연보라","버터색"],"colorSay":"올봄 세계에서 꼽은 색은 보라와 선명한 파랑, 그리고 연보라와 버터색 짝입니다."},"from_":[["보그 코리아 2026-10-15","https://www.vogue.co.kr/?p=876706"],["하퍼스 바자","https://www.harpersbazaar.co.kr/article/1911021"],["The Impression","https://theimpression.com/spring-2027-womens-colour-forecast/"],["Who What Wear","https://www.whowhatwear.com/fashion/trends/spring-summer-2027-fashion-trends"]]}]};
+/* ── 날씨 ── */
+const $ = (q, e = document) => e.querySelector(q), GH = 'https://shim-sung-hyun.github.io/web_app/media/wear/';
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem('webapp.wear.' + k)) ?? d; } catch (e) { return d; } };
+const save = (k, v) => { try { localStorage.setItem('webapp.wear.' + k, JSON.stringify(v)); } catch (e) {} };
+const LEVEL = ['', '몹시 더운 날', '더운 날', '따뜻한 날', '선선한 날', '서늘한 날', '쌀쌀한 날', '추운 날', '많이 추운 날', '몹시 추운 날'];
+const RANGE = ['', '28° 넘음', '23~27°', '20~22°', '17~19°', '12~16°', '9~11°', '5~8°', '-4~4°', '-5° 아래'], MID = [0, 30, 25, 21, 18, 14, 10, 6, 0, -9];
+const level = f => { f = Math.round(f); return f >= 28 ? 1 : f >= 23 ? 2 : f >= 20 ? 3 : f >= 17 ? 4 : f >= 12 ? 5 : f >= 9 ? 6 : f >= 5 ? 7 : f >= -4 ? 8 : 9; };
+/* 체감온도: 기상청 계산식(겨울 = 바람, 여름 = 습도) */
+function feels(t, rh, v) {
+  if (t <= 10 && v >= 1.3) { const k = Math.pow(v * 3.6, .16); return Math.min(t, 13.12 + .6215 * t - 11.37 * k + .3965 * k * t); }
+  if (t >= 20) { const w = t * Math.atan(.151977 * Math.sqrt(rh + 8.313659)) + Math.atan(t + rh) - Math.atan(rh - 1.67633) + .00391838 * Math.pow(rh, 1.5) * Math.atan(.023101 * rh) - 4.686035; return -.2442 + .55399 * w + .45535 * t - .0022 * w * w + .00278 * w * t + 3; }
+  return t;
+}
+const kst = (add = 0) => new Date(Date.now() + 9 * 36e5 + add * 864e5).toISOString();
+async function getSky(me) {
+  const key = me.lat + ',' + me.lon, old = load('sky', null), age = old && old.key === key ? Date.now() - old.at : Infinity, sameDay = old && old.w.hourly && old.w.hourly.time[0].slice(0, 10) === kst().slice(0, 10);
+  if (age < 36e5 && sameDay) return old;
+  const q = `latitude=${me.lat}&longitude=${me.lon}&timezone=Asia%2FSeoul&forecast_days=2`, cut = u => { const c = new AbortController(), t = setTimeout(() => c.abort(), 12000); return fetch(u, { signal: c.signal }).then(r => { if (!r.ok) throw Error(r.status); return r.json(); }).finally(() => clearTimeout(t)); };
+  try {
+    const [w, a] = await Promise.all([cut(`https://api.open-meteo.com/v1/forecast?${q}&wind_speed_unit=ms&hourly=temperature_2m,relative_humidity_2m,wind_speed_10m,precipitation_probability,precipitation,snowfall,uv_index,weather_code`), cut(`https://air-quality-api.open-meteo.com/v1/air-quality?${q}&hourly=pm10,pm2_5`).catch(() => null)]);
+    const s = { key, at: Date.now(), w: { hourly: w.hourly }, a: a && { hourly: a.hourly } }; save('sky', s); return s;
+  } catch (e) { if (age < 432e5 && sameDay) return { ...old, late: true }; throw e; }
+}
+/* 그날 밖에 있을 시간(아침 8시~저녁 8시, 오늘은 지금부터)만 봄 */
+function read(s, day) {
+  const H = s.w.hourly, now = +kst().slice(11, 13), b = day * 24, from = day ? 8 : Math.min(Math.max(8, now), 20), h = [];
+  for (let i = 0; i < 24; i++) { const j = b + i, t = H.temperature_2m[j]; if (t == null) continue; h[i] = { t, f: feels(t, H.relative_humidity_2m[j], H.wind_speed_10m[j]), v: H.wind_speed_10m[j], pp: H.precipitation_probability[j] || 0, p: H.precipitation[j] || 0, sn: H.snowfall[j] || 0, uv: H.uv_index[j] || 0, c: H.weather_code[j], pm: s.a ? s.a.hourly.pm2_5[j] || 0 : 0, pmt: s.a ? s.a.hourly.pm10[j] || 0 : 0 }; }
+  const o = h.slice(from, 21).filter(Boolean), max = k => Math.max(...o.map(x => x[k])), sum = k => o.reduce((a, x) => a + x[k], 0), n = h[day ? 8 : now] || o[0], avg = k => sum(k) / o.length;
+  const wet = o.filter(x => x.pp >= 50 || x.p >= .3);
+  return { day, now: n, h, lo: Math.min(...o.map(x => x.f)), hi: max('f'), tlo: Math.min(...o.map(x => x.t)), thi: max('t'), rain: wet.length ? (sum('p') >= 8 ? 2 : 1) : 0, snow: sum('sn') >= .3 ? (sum('sn') >= 2 ? 2 : 1) : 0, uv: max('uv'), wind: max('v'), dust: avg('pm') > 75 || avg('pmt') > 150 ? 2 : avg('pm') > 35 || avg('pmt') > 80 ? 1 : 0, code: n.c, sky: true };
+}
+const byHand = l => ({ day: 0, lo: MID[l], hi: MID[l] + 2, rain: 0, snow: 0, uv: 0, wind: 0, dust: 0, sky: false });
+
+/* ── 사람 ── */
+const AGES = [['유아', 'a'], ['취학 전', 'a'], ['초등 저학년', 'b'], ['초등 고학년', 'b'], ['중학생', 'c'], ['고등학생', 'c'], ['대학생', 'd'], ['20대', 'd'], ['30대', 'd'], ['40대', 'e'], ['50대', 'e'], ['60대 이상', 'f']];
+const SEX = [['f', '여자'], ['m', '남자'], ['', '남녀 상관없이']];
+const OCC = { a: [['e', '집 가까이 갈 때'], ['w', '어린이집에 갈 때'], ['a', '나가서 뛰어놀 때'], ['f', '잔치나 행사에 갈 때']], b: [['e', '평소에'], ['w', '학교에 갈 때'], ['a', '밖에서 놀거나 운동할 때'], ['f', '잔치나 행사에 갈 때']], c: [['e', '친구를 만날 때'], ['w', '학교에 갈 때'], ['a', '밖에서 놀거나 운동할 때'], ['f', '갖춰 입는 자리에 갈 때']], d: [['e', '평소에'], ['w', '학교나 일터에 갈 때'], ['a', '나들이나 운동할 때'], ['f', '갖춰 입는 자리에 갈 때']] };
+const COLD = [['0', '추위는 보통으로 탑니다'], ['1', '추위를 많이 탑니다'], ['-1', '더위를 많이 탑니다']];
+const occOf = g => OCC[g] || OCC.d;
+
+/* ── 고르기 ── */
+const Pick = (() => {
+  const WARM = [ // 더울 때(겉옷 없음)
+    { top: '흰색', bot: '네이비', shoe: '흰색', acc: '베이지' }, { top: '하늘색', bot: '베이지', shoe: '흰색', acc: '네이비' }, { top: '네이비', bot: '아이보리', shoe: '갈색', acc: '베이지' }, { top: '회색', bot: '검정', shoe: '흰색', acc: '검정' }, { top: '아이보리', bot: '연청', shoe: '베이지', acc: '아이보리' }, { top: '검정', bot: '베이지', shoe: '검정', acc: '카키' }, { top: '흰색', bot: '연청', shoe: '네이비', acc: '네이비' }];
+  const COOL = [
+    { out: '네이비', top: '흰색', bot: '베이지', shoe: '갈색', acc: '회색' }, { out: '카키', top: '아이보리', bot: '진청', shoe: '흰색', acc: '베이지' }, { out: '베이지', top: '네이비', bot: '회색', shoe: '흰색', acc: '네이비' }, { out: '검정', top: '회색', bot: '진청', shoe: '검정', acc: '회색' }, { out: '회색', top: '하늘색', bot: '검정', shoe: '검정', acc: '네이비' }, { out: '카멜', top: '아이보리', bot: '갈색', shoe: '갈색', acc: '아이보리' }, { out: '검정', top: '아이보리', bot: '회색', shoe: '검정', acc: '버건디' }, { out: '아이보리', top: '회색', bot: '연청', shoe: '흰색', acc: '카멜' }];
+  const KID = [
+    { out: '네이비', top: '버터색', bot: '진청', shoe: '흰색', acc: '빨강' }, { out: '하늘색', top: '흰색', bot: '네이비', shoe: '회색', acc: '버터색' }, { out: '빨강', top: '회색', bot: '검정', shoe: '검정', acc: '네이비' }, { out: '초록', top: '아이보리', bot: '베이지', shoe: '네이비', acc: '아이보리' }, { out: '버터색', top: '하늘색', bot: '연청', shoe: '흰색', acc: '하늘색' }, { out: '카키', top: '분홍', bot: '회색', shoe: '흰색', acc: '아이보리' }];
+  const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const hash = s => [...s].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619), 2166136261);
+  const dist = (a, b) => { const p = COLOR[a], q = COLOR[b]; let d = 0; for (const i of [1, 3, 5]) d += (parseInt(p.slice(i, i + 2), 16) - parseInt(q.slice(i, i + 2), 16)) ** 2; return Math.sqrt(d); };
+  const near = (it, want, not = []) => { const ok = it.cols.filter(c => !not.includes(c)), l = ok.length ? ok : it.cols; if (l.includes(want)) return want; const calm = l.filter(c => CALM.includes(c)); return [...(calm.length ? calm : l)].sort((a, b) => dist(a, want) - dist(b, want))[0]; };
+  const CALM = ['검정', '흰색', '아이보리', '회색', '네이비', '베이지', '카멜', '갈색', '카키', '진청', '연청'];
+  const byId = id => ITEMS.find(x => x.id === id);
+
+  function fit(slot, lv, c, loose) {   /* 그 자리에 어울리는 옷 모두 */
+    const base = ITEMS.filter(x => x.slot === slot && x.lv[0] <= lv && lv <= x.lv[1] && x.who.includes(c.g) && (!x.sex || x.sex === c.sex) && !c.no.includes(x.id));
+    const l = base.filter(x => x.occ.includes(c.occ)); return l.length ? l : loose ? base : [];
+  }
+  function wear(sky, me, no) {
+    const g = AGES[me.age][1], cold = +me.cold || 0; let lo = sky.lo - cold * 3, hi = sky.hi - cold * 3;
+    if ((g === 'a' || g === 'f') && lo <= 16) { lo -= 2; hi -= 2; }
+    const f = lo + (hi - lo) * .25, L = level(f), Li = Math.min(L, Math.max(level(hi), L - 2));
+    return { g, sex: me.sex, occ: me.occ, no, L, Li, lo, hi, sky, swing: hi - lo };
+  }
+  function make(kind, c, seed, avoid = {}) {
+    const r = rng(hash(seed + kind)), any = l => l[Math.floor(r() * l.length)], one = (l, bad) => { const k = l.filter(x => !(bad || []).includes(x.id)); return any(k.length ? k : l); }, s = c.sky, kid = 'ab'.includes(c.g);
+    const o = {}, wet = s.rain || s.snow, active = c.occ === 'a';
+    const needOut = c.L >= 4 && !(c.L === 4 && s.sky && c.swing < 4 && c.Li >= 4 && r() < .5), carry = !needOut && c.L === 3 && c.Li <= 2;
+    if (c.sex === 'f' && !active && !(s.wind >= 9) && r() < (kind === 'base' ? .2 : .34)) o.one = one(fit('one', c.L >= 6 ? c.L : c.Li, c), avoid.one);
+    if (c.g === 'a' && active && r() < .4) o.one = one(fit('one', c.L, c), avoid.one) || o.one;
+    if (!o.one) { o.top = one(fit('top', c.L >= 8 ? c.L : Math.round((c.L + c.Li) / 2), c, true), avoid.top); o.bot = one(fit('bot', c.L, c, true).filter(x => !(s.wind >= 9 && x.id === 'mini-skirt')), avoid.bot); }
+    if (needOut || carry) o.out = one(fit('out', Math.max(c.L, 3), c, true).filter(x => !(s.rain && ['suede', 'fur'].includes(x.id))), avoid.out);
+    if (c.L >= 8 || c.L === 7 && (kid || c.g === 'f')) o.in = one(fit('in', c.L, c, true));
+    let sh = fit('shoe', c.L, c, true).filter(x => x.id !== 'rain-boots');
+    if (s.snow) sh = sh.filter(x => ['snow-boots', 'boots'].includes(x.id)).concat(sh.filter(x => x.id === 'snow-boots')); else if (s.rain) sh = sh.filter(x => !['canvas', 'ugg', 'snow-boots'].includes(x.id) && !(x.id === 'sandals' && c.L > 1));
+    if (s.rain === 2 && c.occ !== 'f' && c.L <= 6 && (kid || r() < .6)) sh = [byId('rain-boots')];
+    if (!sh.length) sh = fit('shoe', c.L, c, true);
+    if (kid && s.snow) sh = sh.filter(x => x.id === 'snow-boots').concat(sh).slice(0, 1);
+    o.shoe = one(sh, avoid.shoe);
+    if (c.L >= 9 || c.L === 8 && (kid || c.g === 'f' || active || r() < .3)) o.hat = c.occ === 'f' ? null : one(fit('hat', c.L, c).filter(x => x.id !== 'earflap' || kind === 'world'));
+    else if (s.uv >= 6 && c.occ !== 'w' && c.occ !== 'f' || s.uv >= 3 && kid && active) o.hat = one(fit('hat', c.L, c));
+    if (c.L >= 8 || c.L === 7 && r() < .6) o.neck = one(fit('neck', c.L, c, true).filter(x => kind !== 'base' || x.id !== 'check-muffler')); else if (c.L >= 4 && c.L <= 6 && c.sex === 'f' && r() < .25) o.neck = one(fit('neck', c.L, c));
+    if (c.L >= 9 || c.L === 8 && (c.lo <= 0 || kid || c.g === 'f')) o.hand = one(fit('hand', c.L, c, true));
+    if (s.rain || s.snow) { if (c.g === 'a' && s.rain) o.etc = byId('raincoat'); else o.etc = byId('umbrella'); }
+    if (s.dust) o[o.etc ? 'etc2' : 'etc'] = byId('mask'); else if (!o.etc && s.uv >= 6 && active && 'cdef'.includes(c.g)) o.etc = byId('sunglasses');
+    for (const k in o) if (!o[k]) delete o[k];
+    /* 색 */
+    const set = any(kid ? KID : o.out && !carry ? COOL : WARM), col = {}, w = { out: set.out || '네이비', top: set.top, one: set.top === '흰색' ? '아이보리' : set.top, bot: set.bot, shoe: set.shoe, neck: set.acc, hat: set.acc, hand: set.acc, in: '회색', etc: '네이비', etc2: '흰색' };
+    for (const k of ['out', 'top', 'one', 'bot', 'shoe', 'hat', 'neck', 'hand', 'in', 'etc', 'etc2']) if (o[k]) col[k] = near(o[k], w[k], k === 'top' || k === 'one' ? [col.out] : k === 'bot' ? [o.one ? '' : col.top] : k === 'neck' ? [col.out] : []);
+    return { kind, o, col, r };
+  }
+  /* 유행을 하나 얹음: 날씨에 맞는 옷 자리에만 */
+  function spice(a, tr, c, only) {
+    if (!tr) return a; const r = a.r, ok = tr.items.filter(t => { const x = byId(t.id); return x && t.who.includes(c.g) && (!t.sex || t.sex === c.sex) && fit(x.slot, Math.max(c.L, 1), c).includes(x) && !(c.sky.rain && ['ugg', 'fur'].includes(x.id)) && !(c.sky.snow && x.slot === 'shoe') && (x.slot !== 'hat' || a.o.hat || c.L >= 8); });
+    const useItem = ok.length && r() < (only ? .5 : .75);
+    if (useItem) { const t = ok[Math.floor(r() * ok.length)], x = byId(t.id); if (x.slot === 'bot' && a.o.one) { delete a.o.one; delete a.col.one; a.o.top = fit('top', c.L >= 8 ? c.L : c.Li, c, true)[0]; a.col.top = near(a.o.top, '아이보리', [a.col.out]); } const was = a.col[x.slot]; a.o[x.slot] = x; a.col[x.slot] = near(x, x.slot === 'neck' || x.slot === 'bot' ? x.cols[Math.floor(r() * x.cols.length)] : was || '네이비'); a.point = x.slot; a.say = t.say; }
+    if (!useItem || !only) {
+      const cs = [...tr.colors].sort(() => r() - .5), put = ['top', 'neck', 'one', 'hat', 'out', 'bot'].filter(k => a.o[k] && k !== a.point);
+      outer: for (const cl of cs) for (const k of put) if (a.o[k].cols.includes(cl) && !Object.values(a.col).includes(cl)) { a.col[k] = cl; if (!a.point) { a.point = k; a.tint = only ? '세계에서 이번 철의 색으로 꼽은' : '요즘 우리나라에서 많이 보이는'; } break outer; }
+    }
+    if (a.o.top && a.o.bot && a.col.top === a.col.bot) { const k = a.point === 'top' ? 'bot' : 'top'; a.col[k] = near(a.o[k], k === 'top' ? '아이보리' : '회색', [a.col.top, a.col.out]); }
+    return a;
+  }
+  return { wear, make, spice, fit, near, byId };
+})();
+
+/* ── 한 벌 펼쳐 놓기 ── */
+const Lay = (() => {
+  const shots = {}; let list = {};   /* 사진이 온 옷: media/wear/index.json */
+  function kidShape(x, g) {
+    const [k, o] = x.shape; if (!'ab'.includes(g) || !['top', 'pants', 'skirt', 'dress'].includes(k)) return x.shape;
+    const q = g === 'a' ? .74 : .87, t = g === 'a' ? .8 : .9, d = { top: 126, pants: 196, skirt: 80, dress: 178 }[k];
+    return [k, { ...o, len: Math.round((o.len || d) * (k === 'top' && (o.len || d) < 150 ? t : q)), ...(k === 'top' || k === 'dress' ? { sl: Math.round((o.sl || 128) * (g === 'a' ? .78 : .9)) } : {}), ...(k === 'skirt' ? { hem: Math.round((o.hem || 62) * .88) } : {}) }];
+  }
+  function tint(id, color, done) {   /* 옅은 회색 옷 사진에 색 입히기 */
+    const key = id + color; if (shots[key]) return shots[key].u ? done(shots[key].u) : shots[key].q.push(done); const s = shots[key] = { q: [done] }, im = new Image(); im.crossOrigin = 'anonymous';
+    im.onload = () => { const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, c.width, c.height), p = d.data, m = list[id].mid || 205, q = [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16)), l = (.3 * q[0] + .59 * q[1] + .11 * q[2]) / 255, k = l < .3 ? .42 : .2 + l * .8;
+      for (let i = 0; i < p.length; i += 4) if (p[i + 3]) { const g = .3 * p[i] + .59 * p[i + 1] + .11 * p[i + 2], e = g - m, sat = Math.max(p[i], p[i + 1], p[i + 2]) - Math.min(p[i], p[i + 1], p[i + 2]); if (list[id].keep && sat > 40) continue; for (let j = 0; j < 3; j++) p[i + j] = e < 0 ? q[j] * Math.pow(g / m, l < .3 ? .9 : 1) + (l < .3 ? 0 : 0) : q[j] + e * k; }
+      x.putImageData(d, 0, 0); s.u = c.toDataURL('image/webp', .9); s.q.forEach(f => f(s.u)); };
+    im.src = GH + 'photo/' + id + '.webp';
+  }
+  function one(x, col, g) {
+    const d = Draw.svg(kidShape(x, g), COLOR[col]), p = list[x.id];
+    if (p) { const [bx, by, w, h] = d.box, id = 'im' + Math.random().toString(36).slice(2, 9); tint(x.id, p.fix ? '#ffffff' : COLOR[col], u => { const e = document.getElementById(id); if (e) e.setAttribute('href', u); }); return { box: d.box, html: `<image id="${id}" x="${bx}" y="${by}" width="${w}" height="${h}" preserveAspectRatio="xMidYMin meet"/>` }; }
+    return d;
+  }
+  function board(a, g, i) {
+    const o = a.o, P = [], put = (k, x, y, r = 0, s = 1) => { if (!o[k]) return; const d = one(o[k], a.col[k], g); P.push({ k, x, y, r, s, d }); };
+    const outH = o.out ? Draw.svg(kidShape(o.out, g), '#ffffff').box : null, oy = outH ? -outH[1] : 0, oh = outH ? outH[3] : 0, tilt = i % 2 ? 2 : -3;
+    const botY = o.top ? { a: 88, b: 100 }[g] || 110 : 14;
+    if (o.out) {
+      const X = 268; if (o.one) put('one', X, 30, 2); else { put('bot', X + 4, botY + 14, 1.5); put('top', X, 26, 2.5); }
+      put('out', 96, oy + 4, tilt); put('shoe', 92, Math.max(oh + 52, 262), -4);
+    } else if (o.one) { put('one', 120, 30, tilt); put('shoe', 262, 226, 5); }
+    else { put('bot', 122, botY + 14, 1); put('top', 116, 26, tilt); put('shoe', 262, 250, 5); }
+    const side = o.out ? 398 : 262, col = ['hat', 'neck', 'hand', 'etc', 'etc2'].filter(k => o[k]); let y = 0;
+    col.forEach(k => { const d = Draw.svg(o[k].shape, '#ffffff').box, s = k === 'etc' && o.etc.id === 'raincoat' ? .62 : 1; put(k, side, y - d[1] * s, k === 'hand' ? -5 : k === 'etc' ? 7 : 3, s); y += d[3] * s + 13; });
+    let x0 = 1e3, y0 = 1e3, x1 = -1e3, y1 = -1e3; for (const p of P) { const [a1, b1, w, h] = p.d.box; x0 = Math.min(x0, p.x + a1 * p.s); y0 = Math.min(y0, p.y + b1 * p.s); x1 = Math.max(x1, p.x + (a1 + w) * p.s); y1 = Math.max(y1, p.y + (b1 + h) * p.s); }
+    return { w: x1 - x0 + 16, h: y1 - y0 + 16, html: `<svg class="lay" viewBox="${x0 - 8} ${y0 - 8} ${x1 - x0 + 16} ${y1 - y0 + 16}" role="group" aria-label="펼쳐 놓은 옷">${P.map(p => `<g class="wp" data-k="${p.k}" transform="translate(${p.x} ${p.y}) rotate(${p.r}) scale(${p.s})">${p.d.html}</g>`).join('')}</svg>` };
+  }
+  function thumb(x, col, g) { const d = one(x, col, g); return `<svg viewBox="${d.box.join(' ')}" aria-hidden="true">${d.html}</svg>`; }
+  return { board, thumb, photos: l => list = l || {}, has: id => !!list[id] };
+})();
+
+/* ── 화면 ── */
+let me = { age: 7, sex: 'f', occ: 'w', cold: '0', ...load('me', {}) }, sky = null, day = 0, turn = [0, 0, 0], hand = 0, trend = load('trend', TREND0), looks = [], swaps = {};
+const names = () => ({ base: '무난하게', kr: 'ab'.includes(AGES[me.age][1]) ? '활동하기 편하게' : season() ? '요즘 우리나라' : '조금 다르게', world: season() ? '세계 유행 하나만' : '또 다르게' });
+const season = () => { const d = kst(day).slice(0, 10); return trend.seasons.find(s => s.from <= d && d <= s.to); };
+const josa = (w, a, b) => ((w.charCodeAt(w.length - 1) - 44032) % 28 ? a : b);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const deg = n => Math.round(n).toString().replace(/^-0$/, '0').replace('-', '−') + '°';
+
+function build() {
+  const c = Pick.wear(sky, me, load('no', [])), tr = season(), base = kst(day).slice(0, 10) + [me.age, me.sex, me.occ, me.cold].join(), seen = {};
+  looks = ['base', 'kr', 'world'].map((k, i) => {
+    const cc = k === 'kr' && 'ab'.includes(c.g) && c.occ !== 'f' ? { ...c, occ: 'a' } : c;
+    let a = Pick.make(k, cc, base + turn[i], seen); if (k === 'kr' && tr) a = Pick.spice(a, tr.kr, cc); if (k === 'world' && tr) a = Pick.spice(a, tr.world, cc, true);
+    const s = swaps[k + turn[i]]; if (s) for (const q in s) { if (s[q].id) { a.o[q] = Pick.byId(s[q].id); a.col[q] = s[q].col; if (a.point === q) a.say = a.tint = a.point = null; } }
+    for (const q of ['top', 'out', 'bot', 'one']) if (a.o[q]) (seen[q] = seen[q] || []).push(a.o[q].id);
+    a.c = cc; return a;
+  });
+  return c;
+}
+function why(a, c) {
+  if (a.tint) { const k = a.point, x = a.o[k], cl = a.col[k]; return `${a.tint} ${cl}${josa(cl, '을', '를')} ${x.name}에만 넣었습니다.`; }
+  if (a.say) return a.say;
+  if (a.kind === 'kr' && 'ab'.includes(c.g)) return '허리와 무릎이 편해서 앉고 뛰기 좋습니다.';
+  const o = a.o, n = ['in', 'top', 'one', 'out'].filter(k => o[k]).length, nm = o.out && o.out.name;
+  if (c.L <= 2) return c.L === 1 ? '얇고 바람이 잘 통하는 옷 한 겹이면 됩니다.' : '한 겹으로 입고, 냉방이 센 곳에 갈 때만 얇은 겉옷을 챙기세요.';
+  if (o.out && c.L === 3) return `낮에는 덥습니다. ${nm}${josa(nm, '은', '는')} 들고 나갔다가 저녁에 걸치세요.`;
+  if (o.out && c.swing >= 7) return `아침저녁과 낮이 많이 다릅니다. ${n === 2 ? '두' : '세'} 겹으로 입고 낮에는 ${nm}${josa(nm, '을', '를')} 벗으세요.`;
+  if (n >= 3) return `세 겹으로 입고, 실내에서는 ${nm}${josa(nm, '을', '를')} 벗으면 됩니다.`;
+  if (n === 2 && o.out) return `두 겹이면 됩니다. 실내에서는 ${nm}${josa(nm, '을', '를')} 벗으세요.`;
+  return '한 겹이면 됩니다.';
+}
+const ROW = [['out', '겉에'], ['one', '한 벌'], ['top', '위에'], ['in', '속에'], ['bot', '아래'], ['shoe', '신발'], ['hat+neck+hand', '두르기'], ['etc+etc2', '챙기기']];
+function lookHTML(a, i) {
+  const g = a.c.g, b = Lay.board(a, g, i), nm = names()[a.kind];
+  const btn = k => `<button class="nm${a.point === k ? ' pt' : ''}" data-k="${k}">${k === 'in' || a.o[k].id === 'mask' || a.o[k].id === 'umbrella' || a.o[k].id === 'sunglasses' ? '' : a.col[k] + ' '}${a.o[k].name}</button>`;
+  return `<article class="look" data-i="${i}"><h2>${nm}</h2><div class="stage">${b.html}</div><p class="why">${why(a, a.c)}</p><dl>${ROW.map(([ks, t]) => { const l = ks.split('+').filter(k => a.o[k]); return l.length ? `<div><dt>${t}</dt><dd>${l.map(btn).join('')}</dd></div>` : ''; }).join('')}</dl><button class="again">다른 차림 보기</button></article>`;
+}
+const CODE = c => c >= 95 ? '천둥 번개가 칩니다' : c >= 85 && c <= 86 || c >= 71 && c <= 77 ? '눈이 옵니다' : c >= 80 && c <= 82 || c >= 61 && c <= 67 ? '비가 옵니다' : c >= 51 && c <= 57 ? '이슬비가 옵니다' : c >= 45 && c <= 48 ? '안개가 꼈습니다' : c === 3 ? '흐립니다' : c === 2 ? '구름이 조금 있습니다' : '맑습니다';
+function skyHTML() {
+  if (!sky.sky) return `<p class="now"><b>${LEVEL[hand]}</b></p><p class="tell">직접 고른 날씨입니다(${RANGE[hand]}). <button class="tx" data-do="retry">날씨 다시 받기</button></p>`;
+  const n = sky.now, t = [[8, '아침'], [14, '낮'], [19, '저녁']].filter(([h]) => sky.h[h] && (day || h > +kst().slice(11, 13))), gap = n.t - n.f;
+  let s = day ? `아침 8시에는 ${CODE(n.c).replace(/니다$/, '니다')}.` : `지금은 ${CODE(n.c)}.`;
+  if (gap >= 2) s += ` 바람 때문에 몸으로 느끼는 온도는 ${deg(n.f)}입니다.`; else if (gap <= -1.5) s += ` 습해서 몸으로 느끼는 온도는 ${deg(n.f)}입니다.`;
+  return `<p class="now"><b>${deg(n.t)}</b><span>${day ? '내일 아침' : '지금'}</span>${t.length ? `<span class="hrs">${t.filter(([h]) => !(day && h === 8)).map(([h, w]) => `<i>${w} <b>${deg(sky.h[h].t)}</b></i>`).join('')}</span>` : ''}</p><p class="tell">${s}${sky.late ? ' (조금 전에 받은 날씨입니다)' : ''}</p>`;
+}
+function careHTML(c) {
+  const s = sky, l = [], g = c.g, d = day ? '내일' : '오늘';
+  if (s.snow) l.push(`${d} 눈이 옵니다. 바닥이 미끄럽지 않은 신발을 신으세요.`); else if (s.rain === 2) l.push(`${d} 비가 많이 옵니다. 우산과 젖어도 되는 신발을 챙기세요.`); else if (s.rain) l.push(`${d} 비가 올 수 있습니다. 우산을 챙기세요.`);
+  if (s.dust === 2) l.push('초미세먼지가 매우 나쁩니다. 밖에 오래 있지 말고 마스크를 쓰세요.'); else if (s.dust) l.push('미세먼지가 나쁩니다. 마스크를 챙기세요.');
+  if (s.uv >= 6) l.push('햇볕이 강합니다. 모자를 쓰고 자외선 차단제를 바르세요.');
+  if (s.wind >= 9) l.push('바람이 셉니다. 겉옷은 잠글 수 있는 것이 좋습니다.');
+  if (s.hi >= 33) l.push('무더위입니다. 물을 자주 마시고 한낮에는 그늘에서 쉬세요.'); if (s.tlo <= -12) l.push('한파입니다. 밖에 오래 있지 마세요.'); else if (s.lo <= -12) l.push('바람이 차서 훨씬 춥습니다. 밖에 오래 있지 마세요.');
+  if (g === 'a' && c.L >= 7) l.push('끈이 긴 목도리보다 넥워머가 안전합니다.', '카시트에서는 두꺼운 겉옷을 벗기고 담요를 덮어 주세요.');
+  if (g === 'a' && c.L >= 5 && c.L < 7) l.push('뛰어놀다 등이 축축해지면 한 겹 벗겨 주세요.');
+  if (g === 'f' && c.L >= 7) l.push('얇은 옷을 여러 겹 입고, 목과 머리를 따뜻하게 하세요.');
+  if (g === 'c' && c.occ === 'w') l.push('교복을 입는 날에는 겉옷과 챙길 것만 보면 됩니다.');
+  return l.slice(0, 4).map(x => `<li>${x}</li>`).join('');
+}
+function trendHTML() {
+  const s = season(); if (!s) return ''; const g = AGES[me.age][1], li = (t, w) => t.items.filter(x => x.who.includes(g) && (!x.sex || !me.sex || x.sex === me.sex)).map(x => x.say).filter((x, i, a) => a.indexOf(x) === i).concat(t.colorSay).map(x => `<li>${x}</li>`).join('');
+  const dot = t => t.colors.map(c => `<span class="sw" style="background:${COLOR[c]}"></span>${c}`).join(' ');
+  return `<h2>${s.name} 유행</h2><div class="two"><div><h3>우리나라</h3><ul>${li(s.kr)}</ul><p class="cs">${dot(s.kr)}</p></div><div><h3>세계</h3><ul>${li(s.world)}</ul><p class="cs">${dot(s.world)}</p></div></div><p class="src">${+trend.updated.slice(5, 7)}월 ${+trend.updated.slice(8)}일에 기사에서 간추렸습니다. ${s.from_.map(([n, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a>`).join(', ')}</p>`;
+}
+const sel = (id, l, v) => `<label class="sel"><select id="${id}">${l.map(([k, t]) => `<option value="${k}"${String(k) === String(v) ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
+function paint() {
+  const g = AGES[me.age][1], occ = occOf(g); if (!occ.some(x => x[0] === me.occ)) me.occ = 'e';
+  document.body.className = 'on'; $('#set').hidden = true; $('#main').hidden = false; $('#ask').hidden = true;
+  const c = build(); document.documentElement.style.setProperty('--floor', FLOOR[c.L][sky.rain || sky.snow ? 1 : 0]); $('meta[name=theme-color]').content = FLOOR[c.L][sky.rain || sky.snow ? 1 : 0];
+  $('#place').textContent = me.name || '지역 고르기'; document.querySelectorAll('#days button').forEach((b, i) => b.setAttribute('aria-pressed', i === day)); $('#days').hidden = !sky.sky;
+  $('#sky').innerHTML = skyHTML(); const care = careHTML(c); $('#care').innerHTML = care; $('#care').hidden = !care;
+  $('#who').innerHTML = sel('age', AGES.map((a, i) => [i, a[0]]), me.age) + sel('sex', SEX, me.sex) + sel('occ', occ, me.occ) + sel('cold', COLD, me.cold);
+  drawLooks(); $('#trend').innerHTML = trendHTML(); const no = load('no', []); $('#noList').hidden = !no.length; $('#noList').textContent = `없다고 한 옷 ${no.length}가지 되돌리기`;
+}
+function drawLooks() { const x = $('#looks').scrollLeft; $('#looks').innerHTML = looks.map(lookHTML).join(''); $('#looks').scrollLeft = x; $('#tabs').innerHTML = looks.map((a, i) => `<button aria-pressed="${i === tab}">${names()[a.kind]}</button>`).join(''); }
+let tab = 0;
+const FLOOR = [0, ['#E8D7A6', '#D3CDB0'], ['#DFD7AF', '#CBCBB2'], ['#D6D8BC', '#C4CAB9'], ['#CCD6C3', '#BDC8C0'], ['#C8D3CC', '#BAC6C5'], ['#C6D0D3', '#B8C4C9'], ['#C2CCD5', '#B5C0CA'], ['#BCC7D4', '#B1BCC9'], ['#B6C1D2', '#ABB6C7']];
+
+/* 옷 하나를 누르면: 다른 옷 · 다른 색 · 없는 옷 */
+let sheetAt = null;
+function openSheet(i, k) {
+  const a = looks[i], x = a.o[k], c = a.c, lv = k === 'top' ? (c.L >= 8 ? c.L : Math.round((c.L + c.Li) / 2)) : k === 'one' ? (c.L >= 6 ? c.L : c.Li) : Math.max(c.L, k === 'out' ? 3 : 1); if (!x) return; sheetAt = { i, k };
+  const slot = x.slot, l = Pick.fit(slot, lv, c, true).filter(y => y.id !== x.id).slice(0, 10), fixed = ['mask', 'umbrella', 'sunglasses'].includes(x.id) || k === 'in';
+  $('#sheet').innerHTML = `<div class="in"><header><h2>${fixed ? '' : a.col[k] + ' '}${x.name}</h2><button class="x" data-do="close">닫기</button></header>${x.cols.length > 1 && !fixed ? `<div class="cols" role="group" aria-label="색 바꾸기">${x.cols.map(cl => `<button data-col="${cl}" aria-pressed="${cl === a.col[k]}"><span class="sw" style="background:${COLOR[cl]}"></span>${cl}</button>`).join('')}</div>` : ''}${l.length && slot !== 'etc' ? `<p class="q">이 날씨에 바꿔 입어도 되는 옷</p><div class="alts">${l.map(y => { const cl = Pick.near(y, a.col[k]); return `<button data-id="${y.id}" data-cl="${cl}">${Lay.thumb(y, cl, c.g)}<span>${y.name}</span></button>`; }).join('')}</div>` : ''}${slot === 'etc' ? '' : `<button class="tx" data-no="${x.id}">이 옷은 없습니다. 앞으로 빼 주세요</button>`}</div>`;
+  $('#sheet').hidden = false; $('#sheet .x').focus();
+}
+function closeSheet() { $('#sheet').hidden = true; sheetAt = null; }
+$('#sheet').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (e.target.id === 'sheet' || b && b.dataset.do === 'close') return closeSheet(); if (!b || !sheetAt) return;
+  const { i, k } = sheetAt, a = looks[i], key = a.kind + turn[i], s = swaps[key] = swaps[key] || {};
+  if (b.dataset.no) { const no = load('no', []); no.push(b.dataset.no); save('no', no); delete s[k]; closeSheet(); return paint(); }
+  if (b.dataset.col) { s[k] = { id: a.o[k].id, col: b.dataset.col }; const p = a.point, y = a.say; build(); drawLooks(); return openSheet(i, k); }
+  if (b.dataset.id) { s[k] = { id: b.dataset.id, col: b.dataset.cl }; build(); drawLooks(); closeSheet(); }
+});
+$('#looks').addEventListener('click', e => {
+  const l = e.target.closest('.look'); if (!l) return; const i = +l.dataset.i;
+  if (e.target.closest('.again')) { turn[i]++; build(); return drawLooks(); }
+  const p = e.target.closest('[data-k]'); if (p) openSheet(i, p.dataset.k);
+});
+addEventListener('keydown', e => { if (e.key === 'Escape' && sheetAt) closeSheet(); });
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const i = [...$('#tabs').children].indexOf(b), l = $('#looks'); l.scrollTo({ left: l.children[i].offsetLeft - l.children[0].offsetLeft, behavior: 'smooth' }); });
+$('#looks').addEventListener('scroll', () => { const l = $('#looks'), i = Math.round(l.scrollLeft / (l.children[1].offsetLeft - l.children[0].offsetLeft)); if (i !== tab && l.scrollWidth > l.clientWidth + 4) { tab = i; [...$('#tabs').children].forEach((b, j) => b.setAttribute('aria-pressed', j === i)); } }, { passive: true });
+$('#who').addEventListener('change', e => { const k = e.target.id; me[k] = k === 'age' ? +e.target.value : e.target.value; if (k === 'age') { const oc = occOf(AGES[me.age][1]); if (!oc.some(x => x[0] === me.occ)) me.occ = 'e'; } save('me', me); swaps = {}; turn = [0, 0, 0]; paint(); const f = $('#' + k); if (f) f.focus(); });
+$('#days').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; day = +b.dataset.d; swaps = {}; sky = read(raw, day); paint(); });
+$('#place').onclick = () => setup();
+$('#noList').onclick = () => { save('no', []); paint(); };
+$('#main').addEventListener('click', e => { if (e.target.dataset.do === 'retry') go(); });
+
+/* 처음 화면: 지역·사람 */
+let raw = null;
+function setup() {
+  document.body.className = 'setup'; $('#main').hidden = true; $('#ask').hidden = true; $('#set').hidden = false; scrollTo(0, 0);
+  $('#sido').innerHTML = Object.keys(REGION).map(s => `<button aria-pressed="${me.sido === s}">${s}</button>`).join(''); gu(me.sido);
+  $('#sAge').innerHTML = AGES.map((a, i) => `<button data-v="${i}" aria-pressed="${me.age === i}">${a[0]}</button>`).join(''); $('#sSex').innerHTML = SEX.map(([k, t]) => `<button data-v="${k}" aria-pressed="${me.sex === k}">${t}</button>`).join('');
+  $('#picked').textContent = me.name ? '고른 곳: ' + me.name : ''; $('#start').disabled = !me.lat; $('#msg').textContent = '';
+}
+function gu(s) { $('#gu').innerHTML = s ? REGION[s].map(([n], i) => `<button data-i="${i}" aria-pressed="${me.name === full(s, n)}">${n}</button>`).join('') : ''; $('#gu').hidden = !s; }
+const full = (s, n) => n === '세종시' ? n : s + ' ' + n;
+function setPlace(s, r, lat, lon) { me = { ...me, sido: s, name: full(s, r[0]), lat: +(lat ?? r[1]).toFixed(2), lon: +(lon ?? r[2]).toFixed(2) }; save('me', me); $('#picked').textContent = '고른 곳: ' + me.name; $('#start').disabled = false; }
+const press = (box, b) => [...box.children].forEach(x => x.setAttribute('aria-pressed', x === b));
+$('#sido').onclick = e => { const b = e.target.closest('button'); if (!b) return; press($('#sido'), b); const s = b.textContent; gu(s); if (REGION[s].length === 1) { setPlace(s, REGION[s][0]); press($('#gu'), $('#gu button')); } };
+$('#gu').onclick = e => { const b = e.target.closest('button'); if (!b) return; const s = $('#sido [aria-pressed=true]').textContent; press($('#gu'), b); setPlace(s, REGION[s][+b.dataset.i]); };
+$('#sAge').onclick = e => { const b = e.target.closest('button'); if (b) { press($('#sAge'), b); me.age = +b.dataset.v; } };
+$('#sSex').onclick = e => { const b = e.target.closest('button'); if (b) { press($('#sSex'), b); me.sex = b.dataset.v; } };
+$('#here').onclick = () => {
+  const m = $('#msg'); if (!navigator.geolocation) return m.textContent = '이 기기에서는 위치를 알 수 없습니다. 아래에서 지역을 골라 주세요.'; m.textContent = '위치를 찾고 있습니다…';
+  navigator.geolocation.getCurrentPosition(p => { const { latitude: a, longitude: o } = p.coords; let b = null; for (const s in REGION) for (const r of REGION[s]) { const d = Math.hypot(a - r[1], (o - r[2]) * .8); if (!b || d < b.d) b = { d, s, r }; }
+    if (b.d > 1) return m.textContent = '우리나라 밖으로 나옵니다. 아래에서 지역을 골라 주세요.'; setPlace(b.s, b.r, a, o); press($('#sido'), [...$('#sido').children].find(x => x.textContent === b.s)); gu(b.s); m.textContent = ''; },
+  e => m.textContent = e.code === 1 ? '위치 사용이 꺼져 있습니다. 아래에서 지역을 골라 주세요.' : '위치를 찾지 못했습니다. 아래에서 지역을 골라 주세요.', { timeout: 10000, maximumAge: 6e5 });
+};
+$('#start').onclick = () => { save('me', me); swaps = {}; turn = [0, 0, 0]; go(); };
+
+/* 날씨를 못 받으면 직접 고름 */
+function askHand() { document.body.className = 'on'; $('#main').hidden = $('#set').hidden = true; $('#ask').hidden = false; $('#hands').innerHTML = LEVEL.slice(1).map((t, i) => `<button data-l="${i + 1}"><b>${t}</b><span>${RANGE[i + 1]}</span></button>`).join(''); }
+$('#hands').onclick = e => { const b = e.target.closest('button'); if (!b) return; hand = +b.dataset.l; sky = byHand(hand); day = 0; paint(); };
+$('#retry').onclick = () => go(); $('#toSet').onclick = () => setup();
+
+let used = false;
+async function go() {
+  $('#wait').hidden = false;
+  try { raw = await getSky(me); day = +kst().slice(11, 13) >= 20 ? 1 : 0; sky = read(raw, day); paint(); } catch (e) { askHand(); }
+  $('#wait').hidden = true; if (!used) { used = true; window.Usage && Usage.done(); }
+}
+fetch(GH + 'trend.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : 0).then(t => { if (t && t.seasons) { const n = t.updated !== trend.updated; trend = t; save('trend', t); if (n && !$('#main').hidden) paint(); } }).catch(() => {});
+fetch(GH + 'index.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : 0).then(t => { if (t && t.photo) { Lay.photos(t.photo); if (!$('#main').hidden) paint(); } }).catch(() => {});
+me.lat ? go() : setup();
+document.addEventListener('visibilitychange', () => { if (!document.hidden && me.lat && raw && Date.now() - raw.at > 36e5 && !$('#main').hidden && !sheetAt) go(); });
+</script>
+<script id="reportLink">
+/* 차름 공통 모듈: 오류·의견 알리기(reportLink) — 원본은 common/reportLink.js. 앱 안의 <script id="reportLink">는 tools/sync-modules.py가 복사해 넣은 것이라 손으로 고치지 않는다.
+   선생님 화면(설정·관리 메뉴)에서만 왼쪽 아래에 작게 "💬 오류·의견 알리기". 누르면 차름 게시판 이 앱 글의 댓글 칸이 새 탭으로(로그인 없이 댓글 가능).
+   휴대폰처럼 좁으면 💬 동그라미만. 수업 끝내기(endLesson)와 같은 왼쪽 아래 묶음(#chCorner)에 들어가 서로 겹치지 않음(맨 아래가 이것).
+   앱이 넘겨 줌: ReportLink.set({ board: 'https://www.charum.org/webapp/59784', color: '#17766F', when: () => 참/거짓 })
+     board  이 앱 게시판 글 주소(없으면 게시판 목록)      color  앱 영역 색(글자·테두리)
+     when   언제 보일지(없으면 body에 setup 또는 admin이 붙었을 때)   2026-10-22 처음, 2026-11-25 모듈로 */
+window.ReportLink = (function () {
+  var o = { board: 'https://www.charum.org/webapp', color: '#4E6A80', when: null };
+  var css = document.createElement('style');
+  css.textContent = '#chCorner{position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:2147480001;display:flex;flex-direction:column-reverse;align-items:flex-start;gap:8px;pointer-events:none}'
+    + '#chCorner>*{pointer-events:auto}'
+    + '#reportBtn{display:none;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.92);border:1px solid var(--rb-c55);color:var(--rb-c);font:600 13px/1.2 "Noto Sans KR","Apple SD Gothic Neo",sans-serif;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.08);cursor:pointer}'
+    + '#reportBtn:hover{background:#fff;border-color:var(--rb-c)}#reportBtn.on{display:inline-flex}'
+    + '@media (max-width:600px){#reportBtn{width:40px;height:40px;padding:0;justify-content:center;font-size:18px}#reportBtn .rbTxt{display:none}}'
+    + '@media print{#chCorner{display:none!important}}';
+  document.head.appendChild(css);
+  function corner() {
+    var c = document.getElementById('chCorner');
+    if (!c) { c = document.createElement('div'); c.id = 'chCorner'; document.body.appendChild(c); }
+    return c;
+  }
+  function url() { return o.board + (/\/\d+$/.test(o.board) ? '#write' : ''); }
+  function make() {
+    var a = document.getElementById('reportBtn'); if (a) return a;
+    a = document.createElement('a'); a.id = 'reportBtn'; a.target = '_blank'; a.rel = 'noopener'; a.title = '이 앱의 오류나 의견을 게시판 댓글로 남겨요';
+    a.setAttribute('aria-label', '오류·의견 알리기'); a.innerHTML = '<span aria-hidden="true">💬</span><span class="rbTxt">오류·의견 알리기</span>';
+    var c = corner(); c.insertBefore(a, c.firstChild);   /* column-reverse: 첫 자식이 맨 아래 */
+    return a;
+  }
+  function show() {
+    try { if (o.when) return !!o.when(); var c = document.body.classList; return c.contains('setup') || c.contains('admin'); } catch (e) { return false; }
+  }
+  function tick() {
+    if (!document.body) return;
+    var a = make(); a.href = url();
+    a.style.setProperty('--rb-c', o.color); a.style.setProperty('--rb-c55', o.color + '55');
+    a.classList.toggle('on', show());
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tick); else tick();
+  setInterval(tick, 700);
+  return {
+    set: function (x) { for (var k in x) o[k] = x[k]; tick(); },
+    corner: corner
+  };
+})();
+</script>
+<script>ReportLink.set({ board: 'https://www.charum.org/webapp', color: '#4D5924' });</script>
+<script id="usage">
+/* 차름 공통 모듈: 사용 횟수(usage) — 원본은 common/usage.js. 앱 안에서 고치지 말고 고친 뒤 python3 tools/sync-modules.py (2026-11-23)
+   앱 번호와 '열림'·'다 함' 횟수만 charum.org/charum-api/usage.php로 보냄. 학생 이름·기록·기기 정보는 보내지 않음.
+   Usage.open('005')  앱을 열 때 한 번 — 같은 기기·같은 날(한국 시간)은 한 번만 셈(새로고침해도 늘지 않음)
+   Usage.done()       한 판을 마쳤을 때(앱마다 정한 순간, 앱 README) — 모아 두었다가 1분마다·창을 닫을 때 한꺼번에 보냄
+   내 컴퓨터 파일(file:)·localhost·자동 시험 브라우저에서는 보내지 않음. 보는 곳: charum.org/charum-api/usage-admin.php(관리자) */
+(function () {
+  var ON = true;   /* 서버 usage.php ?ping ok 확인 뒤 켬(2026-11-23). 서버 파일이 없어지면 false로 — 없는 주소로 보내면 라이믹스가 DB를 열어 연결 한도를 먹음 */
+  var URL = 'https://www.charum.org/charum-api/usage.php', app = '', n = 0, timer = 0;
+  function off() {
+    var h = location.hostname;
+    return location.protocol === 'file:' || !h || h === 'localhost' || /^127\./.test(h) || navigator.webdriver;
+  }
+  function today() { return new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); }
+  function send(o) {
+    if (!ON || !app || off()) return;
+    o.app = app;
+    var body = JSON.stringify(o);
+    try { if (navigator.sendBeacon && navigator.sendBeacon(URL, new Blob([body], { type: 'text/plain' }))) return; } catch (e) {}
+    try { fetch(URL, { method: 'POST', mode: 'no-cors', keepalive: true, headers: { 'Content-Type': 'text/plain' }, body: body }); } catch (e) {}
+  }
+  function later(fn) {   /* 앱이 다 뜬 뒤(load) 3초 있다가 — 앱 불러오기와 겹치지 않게 (2026-11-23) */
+    var go = function () { setTimeout(fn, 3000); };
+    if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true });
+  }
+  function flush() { clearTimeout(timer); timer = 0; if (n > 0) { var k = n; n = 0; send({ done: k }); } }
+  window.Usage = {
+    open: function (id) {
+      app = String(id || '');
+      var key = 'charum.usage.' + app, t = today(), seen = '';
+      try { seen = localStorage.getItem(key) || ''; } catch (e) {}
+      if (seen === t) return;
+      try { localStorage.setItem(key, t); } catch (e) {}
+      later(function () { send({ open: 1 }); });
+    },
+    done: function () {
+      if (!app) return;
+      n++;
+      if (!timer) timer = setTimeout(flush, 60000);
+    }
+  };
+  addEventListener('pagehide', flush);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flush(); });
+})();
+</script>
+<script>Usage.open('018');</script>
+<script id="homeLink">
+/* 차름 공통 모듈: 차름 홈페이지 링크(homeLink) — 원본은 common/homeLink.js. 앱 안의 <script id="homeLink">는 tools/sync-modules.py가 복사해 넣은 것이라 손으로 고치지 않는다.
+   선생님 화면(처음 설정 화면·학습 중 관리 메뉴)에서만 차름 로고를 두고, 누르면 charum.org가 새 탭으로 열림(수업 화면은 그대로).
+   - 처음 설정 화면: HomeLink.setup('첫 카드 선택자') — 첫 카드(①)의 왼쪽 위 모서리 바로 위에 붙음(제목 아래 줄과 같은 높이).
+     그 자리에 글자(설명 줄)가 겹치면(휴대폰처럼 좁을 때) 로고가 한 줄을 차지하고 카드가 그만큼 내려감.
+   - 학습 중 관리 메뉴: 화면 왼쪽 위에 고정. HomeLink.bar('위 메뉴 줄 선택자', …) — 그 줄이 로고와 겹치면(좁은 화면) 로고가 맨 위,
+     메뉴 줄은 로고 아래로 내려감(아래쪽에서 수업 끝내기·오류 알리기가 맨 아래, 메뉴가 그 위로 올라가는 것과 같은 짜임).
+   - 언제 보일지는 앱이 정함: HomeLink.when(() => 참/거짓). 정하지 않으면 body에 setup 또는 admin이 붙었을 때.
+     setup() 카드가 보이는 동안에는 고정 로고 대신 카드 위 로고가 나옴.
+   - 고정 로고 자리를 옮길 앱만 HomeLink.at(왼쪽px, 위px)(004·006: 왼쪽 끝까지 닿는 위 메뉴 줄 아래). 2026-11-21 */
+window.HomeLink = (function () {
+  var URL = 'https://www.charum.org/';
+  /* 로고(2026-11-22): 저장소 사본(media/brand/charum-logo.png)을 먼저, 없으면 charum.org 원본 — 서버 주소가 바뀌어도 깨지지 않게 */
+  var LOGO = 'https://shim-sung-hyun.github.io/web_app/media/brand/charum-logo.png';
+  var LOGO2 = 'https://www.charum.org/files/attach/images/59600/cdff757386e72b62ba5fb17ea83df99e.png';
+  var st = document.createElement('style');
+  st.textContent = '.chHomeA{display:inline-flex;align-items:center;line-height:0;padding:4px;border-radius:8px;text-decoration:none;opacity:.9;transition:opacity .15s}'
+    + '.chHomeA:hover,.chHomeA:focus-visible{opacity:1}.chHomeA:focus-visible{outline:2px solid currentColor;outline-offset:2px}'
+    + '.chHomeA img{height:30px;width:auto;display:block}'
+    + '.chHomeA .hlTxt{display:none;font:700 14px/1 "Noto Sans KR","Apple SD Gothic Neo",sans-serif;color:#555;letter-spacing:.02em}'
+    + '.chHomeA.noimg img{display:none}.chHomeA.noimg .hlTxt{display:inline;line-height:22px}'
+    + '#chHome{position:fixed;left:var(--hl-left,14px);top:var(--hl-top,12px);z-index:2147480000;display:none}#chHome.on{display:inline-flex}'
+    + '.chHomeSlot{position:relative;height:0;margin:0}.chHomeSlot .chHomeA{position:absolute;left:-4px;bottom:6px}'
+    + '.chHomeSlot.flow{height:auto;margin:0 0 6px}.chHomeSlot.flow .chHomeA{position:static;margin-left:-4px}'
+    + '@media (max-width:600px){.chHomeA img{height:24px}}@media print{#chHome,.chHomeSlot{display:none!important}}';
+  document.head.appendChild(st);
+  var show = function () { var c = document.body.classList; return c.contains('setup') || c.contains('admin'); };
+  var setupSel = null, bars = [];
+  function link(id) {
+    var a = document.createElement('a'); if (id) a.id = id; a.className = 'chHomeA'; a.href = URL; a.target = '_blank'; a.rel = 'noopener';
+    a.title = '차름 홈페이지(charum.org) — 새 탭으로 열려요'; a.setAttribute('aria-label', '차름 홈페이지 charum.org');
+    var img = new Image(); img.alt = ''; img.src = LOGO; img.onerror = function () { if (img.src !== LOGO2) { img.src = LOGO2; return; } a.classList.add('noimg'); };
+    img.onload = function () { tick(); };
+    var t = document.createElement('span'); t.className = 'hlTxt'; t.textContent = 'charum.org';
+    a.appendChild(img); a.appendChild(t); return a;
+  }
+  function make() { if (!document.getElementById('chHome')) document.body.appendChild(link('chHome')); }
+  function visible(el) { if (!el || !el.isConnected) return false; var r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden'; }
+  function hit(a, b) { return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; }
+  /* 처음 설정 화면: 첫 카드 바로 위에 로고 자리(높이 0)를 두고, 글자와 겹치면 한 줄을 차지하게 */
+  function placeSetup() {
+    var card = setupSel && document.querySelector(setupSel);
+    var on = false; try { on = !!show(); } catch (e) {}
+    var slot = document.querySelector('.chHomeSlot');
+    if (!card || !visible(card) || !on) { if (slot) slot.style.display = 'none'; return false; }
+    if (!slot || slot.nextElementSibling !== card) {
+      if (slot) slot.remove();
+      slot = document.createElement('div'); slot.className = 'chHomeSlot'; slot.appendChild(link());
+      card.parentNode.insertBefore(slot, card);
+    }
+    slot.style.display = '';
+    slot.classList.remove('flow');
+    var a = slot.firstChild, ar = a.getBoundingClientRect(), pad = { left: ar.left - 2, right: ar.right + 2, top: ar.top - 2, bottom: ar.bottom + 2 };
+    /* 카드 앞에 있는 글자·그림만 봄(글 상자 전체가 아니라 실제 글줄) */
+    var box = card.parentNode, over = false, rg = document.createRange(), n;
+    var before = function (x) { return !!(x.compareDocumentPosition(slot) & 4); };
+    var tw = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+    while (!over && (n = tw.nextNode())) {
+      if (!before(n)) break;
+      if (!n.nodeValue.trim()) continue;
+      rg.selectNodeContents(n); var rs = rg.getClientRects();
+      for (var i = 0; i < rs.length && !over; i++) if (rs[i].width > 1 && hit(pad, rs[i])) over = true;
+    }
+    if (!over) box.querySelectorAll('img,svg,canvas,button,input,select').forEach(function (x) { if (!over && before(x) && !x.closest('.chHomeSlot') && hit(pad, x.getBoundingClientRect())) over = true; });
+    if (!over && ar.top < 0) over = true;
+    slot.classList.toggle('flow', over);
+    return true;
+  }
+  /* 관리 메뉴: 위 메뉴 줄이 고정 로고와 겹치면 로고 아래로 내림 */
+  function pushBars(a, on) {
+    var lr = on ? a.getBoundingClientRect() : null;
+    bars.forEach(function (sel) {
+      document.querySelectorAll(sel).forEach(function (el) {
+        var cs = getComputedStyle(el), fixed = /fixed|absolute|sticky/.test(cs.position), was = +(el.dataset.hlPush || 0), need = 0;
+        /* 화면 흐름에 놓인 줄은 한 번 내리면 그대로 둠(창 크기가 바뀔 때만 다시 잼) — 내림 → 안 겹침 → 올림을 되풀이해 화면이 오르내리던 것(2026-12-22) */
+        var key = lr ? [innerWidth, innerHeight, Math.round(lr.bottom)].join() : '';
+        if (!fixed && was && lr && el.dataset.hlKey === key) return;
+        if (lr && visible(el)) {
+          var r = el.getBoundingClientRect(), top = r.top - was, bot = r.bottom - was;   /* 내리기 전 자리로 잼 */
+          if (r.left < lr.right + 6 && r.right > lr.left && top < lr.bottom + 4 && bot > lr.top) need = Math.ceil(lr.bottom + 6 - top);
+        }
+        if (need === was) return;
+        if (fixed) el.style.translate = need ? '0 ' + need + 'px' : '';
+        else {
+          if (!was) el.dataset.hlBase = parseFloat(cs.marginTop) || 0;
+          el.style.marginTop = need ? (+el.dataset.hlBase + need) + 'px' : ''; el.dataset.hlKey = key;
+        }
+        if (need) el.dataset.hlPush = need; else delete el.dataset.hlPush;
+      });
+    });
+  }
+  function tick() {
+    make(); var a = document.getElementById('chHome'); if (!a) return;
+    var on = false; try { on = !!show(); } catch (e) {}
+    var inSetup = placeSetup();
+    on = on && !inSetup;
+    a.classList.toggle('on', on);
+    pushBars(a, on);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tick); else tick();
+  setInterval(tick, 400);
+  addEventListener('resize', tick);
+  return {
+    when: function (fn) { show = fn; tick(); },
+    setup: function (sel) { setupSel = sel; tick(); },
+    bar: function () { bars = bars.concat([].slice.call(arguments)); tick(); },
+    keepTop: function () {},
+    at: function (left, top) { var r = document.documentElement.style; if (left != null) r.setProperty('--hl-left', left + 'px'); if (top != null) r.setProperty('--hl-top', top + 'px'); }
+  };
+})();
+</script>
+<script>HomeLink.setup('#k1');</script>
+<script id="installApp">
+/* 차름 공통 모듈: 앱으로 설치(installApp) — 원본은 common/installApp.js. 앱 안의 <script id="installApp">는 tools/sync-modules.py가 복사해 넣은 것이라 손으로 고치지 않는다.
+   선생님 화면(처음 설정 화면)의 차름 로고 줄 오른쪽에 "설치하기"를 두고, 수업을 마친 화면에서도 권함. 학생 화면·관리 메뉴에는 나오지 않음.
+   - 설치 창을 주는 브라우저(크롬·엣지)는 단추 한 번으로 설치 창. 안 주는 브라우저(아이폰·아이패드·맥 사파리·삼성 인터넷 등)는 그 브라우저에 맞는 순서를 보여 줌.
+   - 카카오톡·네이버 같은 앱 안의 화면에서는 설치가 안 되므로 다른 브라우저로 여는 단추.
+   - "나중에"를 누르면 14일 → 30일 쉬고, 세 번 누르면 권하는 말 없이 작은 단추만 남음. 설치했거나 설치한 앱으로 열었으면 아무것도 안 나옴.
+   - www.charum.org 주소에서만 나옴: 아이콘·기록이 주소에 묶이므로 GitHub 주소로 설치하면 나중에 옛 주소에 남음. 서버에 불러오기 파일을 올리면 저절로 나옴.
+   - homeLink 다음에 둠(로고 자리를 씀). 앱이 넘겨 줌: InstallApp.set({ id: '001', name: '도형 찾기', color: '#17766F' })
+   - QR(2026-12-23 선생님): 넓은 화면에는 "QR로 설치" 단추 → 이 앱 주소의 QR. 휴대폰·패드로 찍으면 앱이 주소 끝 ?install로 열려 설치 화면이 바로 뜸(설치한 앱에서도 QR 단추는 보임 — 다른 기기에 설치할 때).
+     QR 그림 media/brand/icons/<id>-qr.png, 모든 앱 QR 한 장은 install-qr_guide.html — 둘 다 tools/app-install.js가 만듦.
+   아이콘·webmanifest·앱 머리 줄은 tools/app-install.js가 만듦. 저장 칸: charum.inst.<id>. 2026-12-23 */
+window.InstallApp = (function () {
+  var HOW = 'https://www.charum.org/study/doc.html?install_guide', ALLQR = 'https://www.charum.org/study/doc.html?install-qr_guide';
+  var PIC = 'https://shim-sung-hyun.github.io/web_app/media/brand/icons/', DAY = 864e5, born = Date.now();
+  var o = { id: '', name: '이 앱', color: '#4E6A80' };
+  var ua = navigator.userAgent || '';
+  var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  var android = /Android/.test(ua), kakao = /KAKAOTALK/i.test(ua);
+  var inApp = kakao || /NAVER\(|DaumApps|Line\/|FBAN|FBAV|Instagram|; wv\)/.test(ua);
+  var samsung = /SamsungBrowser/.test(ua), whale = /Whale\//.test(ua), edge = /Edg(e|A|iOS)?\//.test(ua), firefox = /Firefox|FxiOS/.test(ua);
+  var macSafari = !ios && /Macintosh/.test(ua) && /Safari/.test(ua) && !/Chrome|Chromium|Edg|Whale|Firefox/.test(ua);
+  function mm(m) { try { return matchMedia('(display-mode: ' + m + ')').matches; } catch (e) { return false; } }
+  /* 열 때 한 번만 봄: 수업 중 전체 화면이 되면 display-mode가 바뀌므로 */
+  var isApp = mm('standalone') || mm('minimal-ui') || mm('window-controls-overlay') || navigator.standalone === true;
+  var top_ = true; try { top_ = window.top === window; } catch (e) { top_ = false; }
+  var here = location.hostname === 'www.charum.org' && top_, on = here && !isApp;
+  var byQr = on && /[?&]install\b/.test(location.search);   /* QR로 들어옴 → 설치 화면을 바로 */
+  if (/[?&]install\b/.test(location.search)) try { history.replaceState(history.state, '', location.pathname + location.hash); } catch (e) {}
+  var asks = !ios && 'onbeforeinstallprompt' in window;   /* 설치 창을 줄 수 있는 브라우저(크롬·엣지) */
+  var ev = null, thanks = 0, box = null, key = '';
+
+  function load() { try { return JSON.parse(localStorage.getItem('charum.inst.' + o.id)) || {}; } catch (e) { return {}; } }
+  function keep(x) { var s = load(); for (var k in x) s[k] = x[k]; try { localStorage.setItem('charum.inst.' + o.id, JSON.stringify(s)); } catch (e) {} }
+  function later() { var n = (load().no || 0) + 1; keep({ no: n, until: Date.now() + (n > 1 ? 30 : 14) * DAY }); tick(); }
+
+  addEventListener('beforeinstallprompt', function (e) { if (!on) return; e.preventDefault(); ev = e; keep({ done: 0 }); tick(); draw(); });
+  addEventListener('appinstalled', function () { ev = null; keep({ done: 1 }); if (on) { thanks = Date.now() + 9000; tick(); draw(); } });
+
+  var SHARE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M8 7l4-4 4 4M7.5 10.5H5.5v10h13v-10h-2"/></svg>';
+  var DOWN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10M8 10.5l4 4 4-4M4.5 15.5v4h15v-4"/></svg>';
+  var QRI = '<svg class="qi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2.5v2.5H14zM20 14v2.5M17 20h3v-1M14 20v-.5"/></svg>';
+  /* 브라우저마다 직접 설치하는 순서 */
+  function how() {
+    var apart = '설치한 앱은 설정과 기록을 따로 저장합니다. 지금 이 화면에 넣은 학생 이름과 기록은 옮겨지지 않으니, 먼저 설치하고 설치한 앱에서 시작해 주세요.';
+    var last = '다음부터는 새로 생긴 <b>' + o.name + '</b> 아이콘으로 엽니다.';
+    if (inApp) return { s: ['화면 위나 아래의 <b>⋯</b> 또는 <b>⋮</b> 메뉴를 누릅니다.', '<b>' + (ios ? 'Safari로 열기' : '다른 브라우저로 열기') + '</b>를 누릅니다.', '새로 열린 화면에서 <b>설치하기</b>를 누릅니다.'] };
+    if (firefox && !ios) return { s: ['이 주소를 <b>크롬</b>이나 <b>엣지</b>에서 엽니다.', '새로 열린 화면에서 <b>설치하기</b>를 누릅니다.'] };
+    if (ios) return { s: ['공유 단추 <i>' + SHARE + '</i>를 누릅니다. 보이지 않으면 <b>⋯</b>를 먼저 누릅니다.', '<b>홈 화면에 추가</b>를 누릅니다. 목록에 없으면 아래로 내리거나 <b>더 보기</b>를 누릅니다.', '<b>추가</b>를 누릅니다. ' + last], n: apart };
+    if (macSafari) return { s: ['화면 맨 위 메뉴의 <b>파일</b>을 누릅니다.', '<b>Dock에 추가</b> → <b>추가</b>를 누릅니다. ' + last], n: apart };
+    if (samsung) return { s: ['아래쪽 <b>≡</b>를 누릅니다.', '<b>현재 페이지 추가</b> → <b>홈 화면</b>을 누릅니다. ' + last] };
+    if (whale) return { s: ['주소창 오른쪽이나 메뉴에 <b>앱 설치</b>가 있으면 누릅니다.', '없으면 이 주소를 <b>크롬</b>이나 <b>엣지</b>에서 열어 설치합니다.'] };
+    if (android) return { s: ['오른쪽 위 <b>⋮</b>를 누릅니다.', '<b>홈 화면에 추가</b> → <b>설치</b>를 누릅니다. ' + last] };
+    if (edge) return { s: ['오른쪽 위 <b>⋯</b> → <b>앱</b>을 누릅니다. 없으면 <b>기타 도구</b> 안에 있습니다.', '<b>이 사이트를 앱으로 설치</b>를 누릅니다. ' + last], n: '주소창 오른쪽에 <b>앱에서 열기</b>가 보이면 이미 설치된 것입니다.' };
+    return { s: ['주소창 오른쪽의 설치 단추 <i>' + DOWN + '</i>를 누릅니다.', '단추가 없으면 오른쪽 위 <b>⋮</b> → <b>전송, 저장, 공유</b> → <b>페이지를 앱으로 설치</b>를 누릅니다. ' + last], n: '주소창 오른쪽에 <b>앱에서 열기</b>가 보이면 이미 설치된 것입니다.' };
+  }
+
+  var css = document.createElement('style');
+  css.textContent = '.chInst{--ic:#4E6A80;box-sizing:border-box;display:flex;align-items:center;gap:6px 10px;font:500 14px/1.45 "Noto Sans KR","Apple SD Gothic Neo",sans-serif;color:#33404A;text-align:left;letter-spacing:0;word-break:keep-all}'
+    + '.chInst.full{padding:5px 6px 5px 14px;background:rgba(255,255,255,.94);border:1px solid var(--ic);border-radius:10px}'
+    + '.chInst button{font:inherit;font-weight:700;margin:0;min-height:34px;padding:5px 14px;border-radius:7px;border:1px solid var(--ic);background:#fff;color:var(--ic);cursor:pointer;white-space:nowrap;box-shadow:none;letter-spacing:0}'
+    + '.chInst .go{background:var(--ic);color:#fff}.chInst .qr{display:none;align-items:center;gap:6px;font-weight:500;padding:5px 12px 5px 9px}.chInst .qi{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}@media (min-width:700px){.chInst .qr{display:inline-flex}}.chInst .no{border-color:transparent;background:none;color:#5E6A72;font-weight:500;padding:5px 8px}'
+    + '.chInst button:focus-visible,#chInstHow button:focus-visible{outline:2px solid var(--ic);outline-offset:2px}'
+    + '@media (pointer:coarse){.chInst button{min-height:42px}}'
+    + '.chInst .w{display:none}.chInst.small .w{display:inline}'
+    + '.chHomeSlot.inst,.chHomeSlot.inst.flow{height:auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;margin:6px 0 10px;box-sizing:border-box;max-width:100%}.chHomeSlot.inst .chHomeA{position:static;margin-left:-4px}.chHomeSlot.inst .chInst{margin-left:auto}'
+    + '#chInstFix{position:fixed;right:14px;z-index:60;max-width:calc(100vw - 120px)}'
+    + '@media (max-width:600px){.chInst.full{flex-wrap:wrap;justify-content:flex-end;padding:9px 10px}.chInst.full .tx{flex:1 1 100%}.chHomeSlot.inst .chInst.full{width:100%}}'
+    + '@media (max-width:1000px){#chInstFix.full{flex-wrap:nowrap;padding:0;border:0;background:none;gap:2px}#chInstFix.full .tx{display:none}#chInstFix.full .w{display:inline}}'
+    + '#endCover .chInst{border:0;background:none;padding:0;flex-direction:column;gap:12px;font-size:16px;text-align:center}'
+    + '#chInstHow{--ic:#4E6A80;position:fixed;inset:0;z-index:2147483640;background:rgba(30,36,40,.45);display:flex;align-items:center;justify-content:center;padding:18px;font:400 16px/1.65 "Noto Sans KR","Apple SD Gothic Neo",sans-serif;color:#2B3236;word-break:keep-all;letter-spacing:0}'
+    + '#chInstHow .p{box-sizing:border-box;width:100%;max-width:460px;max-height:100%;overflow:auto;background:#fff;border-radius:14px;padding:22px 24px 20px;text-align:left}'
+    + '#chInstHow h2{font:700 20px/1.4 "Noto Sans KR","Apple SD Gothic Neo",sans-serif;margin:0 0 10px;color:#2B3236}#chInstHow ol{margin:0;padding:0 0 0 1.4em}#chInstHow li{margin:0 0 8px}'
+    + '#chInstHow i{display:inline-block;vertical-align:-5px;width:22px;height:22px}#chInstHow svg{width:22px;height:22px;fill:none;stroke:var(--ic);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}'
+    + '#chInstHow .n{margin:12px 0 0;padding:10px 0 0;border-top:1px solid #DDE2E5;font-size:15px;color:#4A555B}'
+    + '#chInstHow .q{display:block;width:min(100%,250px);margin:0 auto 10px;image-rendering:pixelated}#chInstHow .hd{display:flex;align-items:center;gap:14px;margin:0 0 14px}#chInstHow .hd img{width:64px;height:64px;border-radius:14px}#chInstHow .hd h2{margin:0}#chInstHow p{margin:0 0 12px}'
+    + '#chInstHow .do{display:block;width:100%;min-height:56px;font-size:19px;margin:4px 0 20px}#chInstHow .p.in .r button,#chInstHow .p.ev .r button,#chInstHow .p.steps .r button,#chInstHow .p.wait .r button{background:none;color:#4A555B;border:1px solid #AEB8BD;font-weight:500;padding:0 14px}'
+    + '#chInstHow .r{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px}#chInstHow a{color:var(--ic);font-size:15px}'
+    + '#chInstHow button{font:700 16px/1 "Noto Sans KR","Apple SD Gothic Neo",sans-serif;min-height:44px;padding:0 22px;border-radius:8px;border:0;background:var(--ic);color:#fff;cursor:pointer}'
+    + '@media print{.chInst,#chInstHow{display:none!important}}';
+  document.head.appendChild(css);
+
+  function quiet(el) { ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'click', 'keydown', 'keyup'].forEach(function (t) { el.addEventListener(t, function (e) { e.stopPropagation(); }); }); }
+  var pane = null, paneKind = '', paneKey = '', busy = false, yes = false;
+  function open(kind) {
+    if (pane) return;
+    var d = document.createElement('div'), back = document.activeElement; d.id = 'chInstHow'; d.style.setProperty('--ic', o.color);
+    d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true');
+    d.shut = function () { d.remove(); pane = null; try { back && back.focus(); } catch (e) {} };
+    quiet(d);
+    d.addEventListener('click', function (e) { var b = e.target.closest ? e.target.closest('button') : null; if (b && b.className === 'do') { go(); return; } if (e.target === d || b) d.shut(); });
+    d.addEventListener('keydown', function (e) { if (e.key === 'Escape') d.shut(); });
+    pane = d; paneKind = kind; paneKey = ''; document.body.appendChild(d); draw(); var f = d.querySelector('button'); if (f) f.focus();
+  }
+  function openHow() { open('how'); }
+  function steps(h) { return '<ol>' + h.s.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol>' + (h.n ? '<p class="n">' + h.n + '</p>' : ''); }
+  function foot(link, word, close) { return '<div class="r"><a href="' + link + '" target="_blank" rel="noopener">' + word + '</a><button type="button">' + close + '</button></div>'; }
+  function draw() {
+    if (!pane || busy) return;
+    var k = paneKind, t = '', h = '';
+    if (k === 'qr') {
+      t = '휴대폰·패드에 설치하기';
+      h = '<h2>' + t + '</h2><img class="q" alt="' + o.name + ' 설치 QR" src="' + PIC + o.id + '-qr.png"><ol><li>휴대폰이나 패드의 <b>카메라</b>로 QR을 비춥니다.</li><li>화면에 뜬 주소를 누르면 <b>' + o.name + '</b> 설치 화면이 열립니다.</li></ol>'
+        + '<p class="n">학생 이름과 기록은 기기마다 따로 저장됩니다.</p>' + foot(ALLQR, '모든 앱 QR 보기 · 출력', '닫기');
+    } else if (k === 'how') {
+      t = inApp ? '다른 브라우저로 여는 법' : '이 기기에 설치하는 법';
+      h = '<h2>' + t + '</h2>' + steps(how()) + foot(HOW, '다른 기기에서 설치하는 법', '닫기');
+    } else {   /* QR로 들어옴 */
+      t = o.name + ' 설치하기'; var s = load(), m;
+      if (thanks || (s.done && !ev)) { m = '<p>' + (thanks ? '설치했습니다. ' : '이미 설치되어 있습니다. ') + '홈 화면의 <b>' + o.name + '</b> 아이콘으로 여세요.</p>' + (thanks ? '<p class="n">아이콘이 생기는 데 몇 초 걸릴 수 있습니다.</p>' : ''); k = 'done'; }
+      else if (yes) { m = '<p>설치하고 있습니다. 잠시 뒤 홈 화면에 <b>' + o.name + '</b> 아이콘이 생깁니다.</p>'; k = 'done'; }
+      else if (ev) { m = '<button type="button" class="do">설치하기</button>'; k = 'ev'; }
+      else if (inApp && (kakao || android)) { m = '<p>이 화면에서는 설치할 수 없습니다.</p><button type="button" class="do">다른 브라우저로 열기</button>'; k = 'in'; }
+      else if (asks && Date.now() - born < 5000) { m = '<p>설치 준비를 하고 있습니다. 잠시만 기다려 주세요.</p>'; k = 'wait'; }
+      else { m = steps(how()); k = 'steps'; }
+      h = '<div class="hd"><img alt="" src="' + PIC + o.id + '-180.png"><h2>' + t + '</h2></div>' + m + foot(HOW, '설치가 안 될 때', k === 'done' ? '닫기' : '설치하지 않고 열기');
+    }
+    if (paneKey === h) return; paneKey = h;
+    pane.setAttribute('aria-label', t); pane.innerHTML = '<div class="p ' + k + '">' + h + '</div>';
+  }
+  function go() {
+    if (ev) {
+      var e = ev; ev = null; busy = true;
+      try { e.prompt(); e.userChoice.then(function (r) { busy = false; if (r && r.outcome === 'dismissed') later(); else { yes = true; tick(); } paneKey = ''; draw(); }, function () { busy = false; tick(); draw(); }); } catch (x) { busy = false; openHow(); }
+      return;
+    }
+    if (kakao) { location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.origin + location.pathname + '?install'); return; }
+    if (inApp && android) { location.href = 'intent://' + location.host + location.pathname + '?install#Intent;scheme=https;package=com.android.chrome;end'; return; }
+    if (!pane) openHow();
+  }
+  /* full 권하는 말까지 · small 작은 단추만 · thanks 설치 뒤 한마디 · '' 없음 */
+  function state() {
+    if (!on || !o.id) return '';
+    if (thanks > Date.now()) return 'thanks';
+    var s = load(); if (s.done && !ev) return '';
+    var ask = ev || ios || macSafari || samsung || inApp;
+    return ask && !((s.no || 0) >= 3) && !(s.until > Date.now()) ? 'full' : 'small';
+  }
+  function text(st) {
+    if (st === 'thanks') return '설치했습니다. 다음부터는 아이콘으로 여세요.';
+    if (inApp) return '이 화면에서는 설치할 수 없습니다. 다른 브라우저로 열어 주세요.';
+    if (ios || macSafari) return '설치하면 아이콘으로 바로 열립니다. 먼저 설치한 뒤 시작해 주세요.';
+    return '설치하면 아이콘으로 바로 열 수 있습니다.';
+  }
+  function fill(el, st, end) {
+    var label = inApp ? (kakao || android ? '다른 브라우저로 열기' : '여는 법 보기') : '설치하기';
+    el.className = 'chInst ' + st; el.style.setProperty('--ic', o.color);
+    el.innerHTML = (st === 'small' || st === 'only' ? '' : '<span class="tx"></span>') + (st === 'thanks' || st === 'only' ? '' : '<button type="button" class="go">' + (inApp ? '' : '<span class="w">앱으로 </span>') + label + '</button>')
+      + (st === 'full' && !end ? '<button type="button" class="no">나중에</button>' : '') + (end ? '' : '<button type="button" class="qr">' + QRI + 'QR로 설치</button>');
+    var tx = el.querySelector('.tx'); if (tx) tx.textContent = end && st === 'full' && !inApp ? '설치해 두면 다음 수업은 아이콘으로 바로 시작할 수 있습니다.' : text(st);
+    var g = el.querySelector('.go'), n = el.querySelector('.no');
+    if (g) { if (st === 'small') g.classList.remove('go'); g.onclick = go; } if (n) n.onclick = later;
+    var q = el.querySelector('.qr'); if (q) q.onclick = function () { open('qr'); };
+  }
+  function wide() { try { return matchMedia('(min-width:700px)').matches; } catch (e) { return false; } }
+  function shown(el) { if (!el || !el.isConnected) return false; var r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; }
+  function tick() {
+    if (!document.body) return;
+    var st = state() || (here && o.id && wide() ? 'only' : ''), c = document.body.classList, slot = document.querySelector('.chHomeSlot'), logo = document.getElementById('chHome');
+    /* 수업을 마친 화면 */
+    var cover = document.querySelector('#endCover .c'), e = document.getElementById('chInstEnd');
+    if (cover && (st === 'full' || st === 'thanks')) { if (!e) { e = document.createElement('div'); e.id = 'chInstEnd'; quiet(e); cover.appendChild(e); } if (e.dataset.st !== st) { e.dataset.st = st; fill(e, st, true); } }
+    else if (e) e.remove();
+    /* 처음 설정 화면: 카드 위 로고 줄 / 카드가 없는 앱은 고정 로고와 같은 높이 오른쪽(좁으면 말을 빼고 단추만 — 제목을 가리지 않게) */
+    var inSlot = !!slot && shown(slot.querySelector('.chHomeA'))   /* 로고 줄은 높이가 0일 때가 있어 로고로 잼 */,
+      fix = !inSlot && logo && logo.classList.contains('on');
+    var show = st && !cover && !c.contains('admin') && !c.contains('tmode') && (inSlot || fix);
+    if (slot) {
+      slot.classList.toggle('inst', !!(show && inSlot));
+      var card = slot.nextElementSibling, w = show && inSlot && card ? card.offsetWidth : 0;   /* 로고 줄 폭을 카드에 맞춤(가운데로 모이는 화면 005) */
+      if (!w) slot.style.width = ''; else if (Math.abs(slot.offsetWidth - w) > 3) slot.style.width = w + 'px';
+    }
+    if (!show) { if (box) { box.remove(); box = null; key = ''; } return; }
+    if (!box) { box = document.createElement('div'); quiet(box); key = ''; }
+    var home = inSlot ? slot : document.body; if (box.parentNode !== home) { home.appendChild(box); key = ''; }
+    if (key !== st + inSlot) { key = st + inSlot; fill(box, st); box.id = inSlot ? 'chInstIn' : 'chInstFix'; if (inSlot) box.style.top = ''; }
+    if (!inSlot) { var t = Math.max(8, Math.round(logo.getBoundingClientRect().top - 2)) + 'px'; if (box.style.top !== t) box.style.top = t; }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tick); else tick();
+  setInterval(function () { tick(); if (paneKind === 'in') draw(); }, 500);
+  return { set: function (x) { for (var k in x) o[k] = x[k]; tick(); if (byQr && o.id) { byQr = false; open('in'); } }, how: openHow };
+})();
+</script>
+<script id="installApp">
+/* 차름 공통 모듈: 앱으로 설치(installApp) — 원본은 common/installApp.js. 앱 안의 <script id="installApp">는 tools/sync-modules.py가 복사해 넣은 것이라 손으로 고치지 않는다.
+   선생님 화면(처음 설정 화면)의 차름 로고 줄 오른쪽에 "설치하기"를 두고, 수업을 마친 화면에서도 권함. 학생 화면·관리 메뉴에는 나오지 않음.
+   - 설치 창을 주는 브라우저(크롬·엣지)는 단추 한 번으로 설치 창. 안 주는 브라우저(아이폰·아이패드·맥 사파리·삼성 인터넷 등)는 그 브라우저에 맞는 순서를 보여 줌.
+   - 카카오톡·네이버 같은 앱 안의 화면에서는 설치가 안 되므로 다른 브라우저로 여는 단추.
+   - "나중에"를 누르면 14일 → 30일 쉬고, 세 번 누르면 권하는 말 없이 작은 단추만 남음. 설치했거나 설치한 앱으로 열었으면 아무것도 안 나옴.
+   - www.charum.org 주소에서만 나옴: 아이콘·기록이 주소에 묶이므로 GitHub 주소로 설치하면 나중에 옛 주소에 남음. 서버에 불러오기 파일을 올리면 저절로 나옴.
+   - homeLink 다음에 둠(로고 자리를 씀). 앱이 넘겨 줌: InstallApp.set({ id: '001', name: '도형 찾기', color: '#17766F' })
+   - QR(2026-12-23 선생님): 넓은 화면에는 "QR로 설치" 단추 → 이 앱 주소의 QR. 휴대폰·패드로 찍으면 앱이 주소 끝 ?install로 열려 설치 화면이 바로 뜸(설치한 앱에서도 QR 단추는 보임 — 다른 기기에 설치할 때).
+     QR 그림 media/brand/icons/<id>-qr.png, 모든 앱 QR 한 장은 install-qr_guide.html — 둘 다 tools/app-install.js가 만듦.
+   아이콘·webmanifest·앱 머리 줄은 tools/app-install.js가 만듦. 저장 칸: charum.inst.<id>. 2026-12-23 */
+window.InstallApp = (function () {
+  var HOW = 'https://www.charum.org/study/doc.html?install_guide', ALLQR = 'https://www.charum.org/study/doc.html?install-qr_guide';
+  var PIC = 'https://shim-sung-hyun.github.io/web_app/media/brand/icons/', DAY = 864e5, born = Date.now();
+  var o = { id: '', name: '이 앱', color: '#4E6A80' };
+  var ua = navigator.userAgent || '';
+  var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  var android = /Android/.test(ua), kakao = /KAKAOTALK/i.test(ua);
+  var inApp = kakao || /NAVER\(|DaumApps|Line\/|FBAN|FBAV|Instagram|; wv\)/.test(ua);
+  var samsung = /SamsungBrowser/.test(ua), whale = /Whale\//.test(ua), edge = /Edg(e|A|iOS)?\//.test(ua), firefox = /Firefox|FxiOS/.test(ua);
+  var macSafari = !ios && /Macintosh/.test(ua) && /Safari/.test(ua) && !/Chrome|Chromium|Edg|Whale|Firefox/.test(ua);
+  function mm(m) { try { return matchMedia('(display-mode: ' + m + ')').matches; } catch (e) { return false; } }
+  /* 열 때 한 번만 봄: 수업 중 전체 화면이 되면 display-mode가 바뀌므로 */
+  var isApp = mm('standalone') || mm('minimal-ui') || mm('window-controls-overlay') || navigator.standalone === true;
+  var top_ = true; try { top_ = window.top === window; } catch (e) { top_ = false; }
+  var here = location.hostname === 'www.charum.org' && top_, on = here && !isApp;
+  var byQr = on && /[?&]install\b/.test(location.search);   /* QR로 들어옴 → 설치 화면을 바로 */
+  if (/[?&]install\b/.test(location.search)) try { history.replaceState(history.state, '', location.pathname + location.hash); } catch (e) {}
+  var asks = !ios && 'onbeforeinstallprompt' in window;   /* 설치 창을 줄 수 있는 브라우저(크롬·엣지) */
+  var ev = null, thanks = 0, box = null, key = '';
+
+  function load() { try { return JSON.parse(localStorage.getItem('charum.inst.' + o.id)) || {}; } catch (e) { return {}; } }
+  function keep(x) { var s = load(); for (var k in x) s[k] = x[k]; try { localStorage.setItem('charum.inst.' + o.id, JSON.stringify(s)); } catch (e) {} }
+  function later() { var n = (load().no || 0) + 1; keep({ no: n, until: Date.now() + (n > 1 ? 30 : 14) * DAY }); tick(); }
+
+  addEventListener('beforeinstallprompt', function (e) { if (!on) return; e.preventDefault(); ev = e; keep({ done: 0 }); tick(); draw(); });
+  addEventListener('appinstalled', function () { ev = null; keep({ done: 1 }); if (on) { thanks = Date.now() + 9000; tick(); draw(); } });
+
+  var SHARE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M8 7l4-4 4 4M7.5 10.5H5.5v10h13v-10h-2"/></svg>';
+  var DOWN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10M8 10.5l4 4 4-4M4.5 15.5v4h15v-4"/></svg>';
+  var QRI = '<svg class="qi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2.5v2.5H14zM20 14v2.5M17 20h3v-1M14 20v-.5"/></svg>';
+  /* 브라우저마다 직접 설치하는 순서 */
+  function how() {
+    var apart = '설치한 앱은 설정과 기록을 따로 저장합니다. 지금 이 화면에 넣은 학생 이름과 기록은 옮겨지지 않으니, 먼저 설치하고 설치한 앱에서 시작해 주세요.';
+    var last = '다음부터는 새로 생긴 <b>' + o.name + '</b> 아이콘으로 엽니다.';
+    if (inApp) return { s: ['화면 위나 아래의 <b>⋯</b> 또는 <b>⋮</b> 메뉴를 누릅니다.', '<b>' + (ios ? 'Safari로 열기' : '다른 브라우저로 열기') + '</b>를 누릅니다.', '새로 열린 화면에서 <b>설치하기</b>를 누릅니다.'] };
+    if (firefox && !ios) return { s: ['이 주소를 <b>크롬</b>이나 <b>엣지</b>에서 엽니다.', '새로 열린 화면에서 <b>설치하기</b>를 누릅니다.'] };
+    if (ios) return { s: ['공유 단추 <i>' + SHARE + '</i>를 누릅니다. 보이지 않으면 <b>⋯</b>를 먼저 누릅니다.', '<b>홈 화면에 추가</b>를 누릅니다. 목록에 없으면 아래로 내리거나 <b>더 보기</b>를 누릅니다.', '<b>추가</b>를 누릅니다. ' + last], n: apart };
+    if (macSafari) return { s: ['화면 맨 위 메뉴의 <b>파일</b>을 누릅니다.', '<b>Dock에 추가</b> → <b>추가</b>를 누릅니다. ' + last], n: apart };
+    if (samsung) return { s: ['아래쪽 <b>≡</b>를 누릅니다.', '<b>현재 페이지 추가</b> → <b>홈 화면</b>을 누릅니다. ' + last] };
+    if (whale) return { s: ['주소창 오른쪽이나 메뉴에 <b>앱 설치</b>가 있으면 누릅니다.', '없으면 이 주소를 <b>크롬</b>이나 <b>엣지</b>에서 열어 설치합니다.'] };
+    if (android) return { s: ['오른쪽 위 <b>⋮</b>를 누릅니다.', '<b>홈 화면에 추가</b> → <b>설치</b>를 누릅니다. ' + last] };
+    if (edge) return { s: ['오른쪽 위 <b>⋯</b> → <b>앱</b>을 누릅니다. 없으면 <b>기타 도구</b> 안에 있습니다.', '<b>이 사이트를 앱으로 설치</b>를 누릅니다. ' + last], n: '주소창 오른쪽에 <b>앱에서 열기</b>가 보이면 이미 설치된 것입니다.' };
+    return { s: ['주소창 오른쪽의 설치 단추 <i>' + DOWN + '</i>를 누릅니다.', '단추가 없으면 오른쪽 위 <b>⋮</b> → <b>전송, 저장, 공유</b> → <b>페이지를 앱으로 설치</b>를 누릅니다. ' + last], n: '주소창 오른쪽에 <b>앱에서 열기</b>가 보이면 이미 설치된 것입니다.' };
+  }
+
+  var css = document.createElement('style');
+  css.textContent = '.chInst{--ic:#4E6A80;box-sizing:border-box;display:flex;align-items:center;gap:6px 10px;font:500 14px/1.45 "Noto Sans KR","Apple SD Gothic Neo",sans-serif;color:#33404A;text-align:left;letter-spacing:0;word-break:keep-all}'
+    + '.chInst.full{padding:5px 6px 5px 14px;background:rgba(255,255,255,.94);border:1px solid var(--ic);border-radius:10px}'
+    + '.chInst button{font:inherit;font-weight:700;margin:0;min-height:34px;padding:5px 14px;border-radius:7px;border:1px solid var(--ic);background:#fff;color:var(--ic);cursor:pointer;white-space:nowrap;box-shadow:none;letter-spacing:0}'
+    + '.chInst .go{background:var(--ic);color:#fff}.chInst .qr{display:none;align-items:center;gap:6px;font-weight:500;padding:5px 12px 5px 9px}.chInst .qi{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}@media (min-width:700px){.chInst .qr{display:inline-flex}}.chInst .no{border-color:transparent;background:none;color:#5E6A72;font-weight:500;padding:5px 8px}'
+    + '.chInst button:focus-visible,#chInstHow button:focus-visible{outline:2px solid var(--ic);outline-offset:2px}'
+    + '@media (pointer:coarse){.chInst button{min-height:42px}}'
+    + '.chInst .w{display:none}.chInst.small .w{display:inline}'
+    + '.chHomeSlot.inst,.chHomeSlot.inst.flow{height:auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;margin:6px 0 10px;box-sizing:border-box;max-width:100%}.chHomeSlot.inst .chHomeA{position:static;margin-left:-4px}.chHomeSlot.inst .chInst{margin-left:auto}'
+    + '#chInstFix{position:fixed;right:14px;z-index:60;max-width:calc(100vw - 120px)}'
+    + '@media (max-width:600px){.chInst.full{flex-wrap:wrap;justify-content:flex-end;padding:9px 10px}.chInst.full .tx{flex:1 1 100%}.chHomeSlot.inst .chInst.full{width:100%}}'
+    + '@media (max-width:1000px){#chInstFix.full{flex-wrap:nowrap;padding:0;border:0;background:none;gap:2px}#chInstFix.full .tx{display:none}#chInstFix.full .w{display:inline}}'
+    + '#endCover .chInst{border:0;background:none;padding:0;flex-direction:column;gap:12px;font-size:16px;text-align:center}'
+    + '#chInstHow{--ic:#4E6A80;position:fixed;inset:0;z-index:2147483640;background:rgba(30,36,40,.45);display:flex;align-items:center;justify-content:center;padding:18px;font:400 16px/1.65 "Noto Sans KR","Apple SD Gothic Neo",sans-serif;color:#2B3236;word-break:keep-all;letter-spacing:0}'
+    + '#chInstHow .p{box-sizing:border-box;width:100%;max-width:460px;max-height:100%;overflow:auto;background:#fff;border-radius:14px;padding:22px 24px 20px;text-align:left}'
+    + '#chInstHow h2{font:700 20px/1.4 "Noto Sans KR","Apple SD Gothic Neo",sans-serif;margin:0 0 10px;color:#2B3236}#chInstHow ol{margin:0;padding:0 0 0 1.4em}#chInstHow li{margin:0 0 8px}'
+    + '#chInstHow i{display:inline-block;vertical-align:-5px;width:22px;height:22px}#chInstHow svg{width:22px;height:22px;fill:none;stroke:var(--ic);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}'
+    + '#chInstHow .n{margin:12px 0 0;padding:10px 0 0;border-top:1px solid #DDE2E5;font-size:15px;color:#4A555B}'
+    + '#chInstHow .q{display:block;width:min(100%,250px);margin:0 auto 10px;image-rendering:pixelated}#chInstHow .hd{display:flex;align-items:center;gap:14px;margin:0 0 14px}#chInstHow .hd img{width:64px;height:64px;border-radius:14px}#chInstHow .hd h2{margin:0}#chInstHow p{margin:0 0 12px}'
+    + '#chInstHow .do{display:block;width:100%;min-height:56px;font-size:19px;margin:4px 0 20px}#chInstHow .p.in .r button,#chInstHow .p.ev .r button,#chInstHow .p.steps .r button,#chInstHow .p.wait .r button{background:none;color:#4A555B;border:1px solid #AEB8BD;font-weight:500;padding:0 14px}'
+    + '#chInstHow .r{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px}#chInstHow a{color:var(--ic);font-size:15px}'
+    + '#chInstHow button{font:700 16px/1 "Noto Sans KR","Apple SD Gothic Neo",sans-serif;min-height:44px;padding:0 22px;border-radius:8px;border:0;background:var(--ic);color:#fff;cursor:pointer}'
+    + '@media print{.chInst,#chInstHow{display:none!important}}';
+  document.head.appendChild(css);
+
+  function quiet(el) { ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'click', 'keydown', 'keyup'].forEach(function (t) { el.addEventListener(t, function (e) { e.stopPropagation(); }); }); }
+  var pane = null, paneKind = '', paneKey = '', busy = false, yes = false;
+  function open(kind) {
+    if (pane) return;
+    var d = document.createElement('div'), back = document.activeElement; d.id = 'chInstHow'; d.style.setProperty('--ic', o.color);
+    d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true');
+    d.shut = function () { d.remove(); pane = null; try { back && back.focus(); } catch (e) {} };
+    quiet(d);
+    d.addEventListener('click', function (e) { var b = e.target.closest ? e.target.closest('button') : null; if (b && b.className === 'do') { go(); return; } if (e.target === d || b) d.shut(); });
+    d.addEventListener('keydown', function (e) { if (e.key === 'Escape') d.shut(); });
+    pane = d; paneKind = kind; paneKey = ''; document.body.appendChild(d); draw(); var f = d.querySelector('button'); if (f) f.focus();
+  }
+  function openHow() { open('how'); }
+  function steps(h) { return '<ol>' + h.s.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol>' + (h.n ? '<p class="n">' + h.n + '</p>' : ''); }
+  function foot(link, word, close) { return '<div class="r"><a href="' + link + '" target="_blank" rel="noopener">' + word + '</a><button type="button">' + close + '</button></div>'; }
+  function draw() {
+    if (!pane || busy) return;
+    var k = paneKind, t = '', h = '';
+    if (k === 'qr') {
+      t = '휴대폰·패드에 설치하기';
+      h = '<h2>' + t + '</h2><img class="q" alt="' + o.name + ' 설치 QR" src="' + PIC + o.id + '-qr.png"><ol><li>휴대폰이나 패드의 <b>카메라</b>로 QR을 비춥니다.</li><li>화면에 뜬 주소를 누르면 <b>' + o.name + '</b> 설치 화면이 열립니다.</li></ol>'
+        + '<p class="n">학생 이름과 기록은 기기마다 따로 저장됩니다.</p>' + foot(ALLQR, '모든 앱 QR 보기 · 출력', '닫기');
+    } else if (k === 'how') {
+      t = inApp ? '다른 브라우저로 여는 법' : '이 기기에 설치하는 법';
+      h = '<h2>' + t + '</h2>' + steps(how()) + foot(HOW, '다른 기기에서 설치하는 법', '닫기');
+    } else {   /* QR로 들어옴 */
+      t = o.name + ' 설치하기'; var s = load(), m;
+      if (thanks || (s.done && !ev)) { m = '<p>' + (thanks ? '설치했습니다. ' : '이미 설치되어 있습니다. ') + '홈 화면의 <b>' + o.name + '</b> 아이콘으로 여세요.</p>' + (thanks ? '<p class="n">아이콘이 생기는 데 몇 초 걸릴 수 있습니다.</p>' : ''); k = 'done'; }
+      else if (yes) { m = '<p>설치하고 있습니다. 잠시 뒤 홈 화면에 <b>' + o.name + '</b> 아이콘이 생깁니다.</p>'; k = 'done'; }
+      else if (ev) { m = '<button type="button" class="do">설치하기</button>'; k = 'ev'; }
+      else if (inApp && (kakao || android)) { m = '<p>이 화면에서는 설치할 수 없습니다.</p><button type="button" class="do">다른 브라우저로 열기</button>'; k = 'in'; }
+      else if (asks && Date.now() - born < 5000) { m = '<p>설치 준비를 하고 있습니다. 잠시만 기다려 주세요.</p>'; k = 'wait'; }
+      else { m = steps(how()); k = 'steps'; }
+      h = '<div class="hd"><img alt="" src="' + PIC + o.id + '-180.png"><h2>' + t + '</h2></div>' + m + foot(HOW, '설치가 안 될 때', k === 'done' ? '닫기' : '설치하지 않고 열기');
+    }
+    if (paneKey === h) return; paneKey = h;
+    pane.setAttribute('aria-label', t); pane.innerHTML = '<div class="p ' + k + '">' + h + '</div>';
+  }
+  function go() {
+    if (ev) {
+      var e = ev; ev = null; busy = true;
+      try { e.prompt(); e.userChoice.then(function (r) { busy = false; if (r && r.outcome === 'dismissed') later(); else { yes = true; tick(); } paneKey = ''; draw(); }, function () { busy = false; tick(); draw(); }); } catch (x) { busy = false; openHow(); }
+      return;
+    }
+    if (kakao) { location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.origin + location.pathname + '?install'); return; }
+    if (inApp && android) { location.href = 'intent://' + location.host + location.pathname + '?install#Intent;scheme=https;package=com.android.chrome;end'; return; }
+    if (!pane) openHow();
+  }
+  /* full 권하는 말까지 · small 작은 단추만 · thanks 설치 뒤 한마디 · '' 없음 */
+  function state() {
+    if (!on || !o.id) return '';
+    if (thanks > Date.now()) return 'thanks';
+    var s = load(); if (s.done && !ev) return '';
+    var ask = ev || ios || macSafari || samsung || inApp;
+    return ask && !((s.no || 0) >= 3) && !(s.until > Date.now()) ? 'full' : 'small';
+  }
+  function text(st) {
+    if (st === 'thanks') return '설치했습니다. 다음부터는 아이콘으로 여세요.';
+    if (inApp) return '이 화면에서는 설치할 수 없습니다. 다른 브라우저로 열어 주세요.';
+    if (ios || macSafari) return '설치하면 아이콘으로 바로 열립니다. 먼저 설치한 뒤 시작해 주세요.';
+    return '설치하면 아이콘으로 바로 열 수 있습니다.';
+  }
+  function fill(el, st, end) {
+    var label = inApp ? (kakao || android ? '다른 브라우저로 열기' : '여는 법 보기') : '설치하기';
+    el.className = 'chInst ' + st; el.style.setProperty('--ic', o.color);
+    el.innerHTML = (st === 'small' || st === 'only' ? '' : '<span class="tx"></span>') + (st === 'thanks' || st === 'only' ? '' : '<button type="button" class="go">' + (inApp ? '' : '<span class="w">앱으로 </span>') + label + '</button>')
+      + (st === 'full' && !end ? '<button type="button" class="no">나중에</button>' : '') + (end ? '' : '<button type="button" class="qr">' + QRI + 'QR로 설치</button>');
+    var tx = el.querySelector('.tx'); if (tx) tx.textContent = end && st === 'full' && !inApp ? '설치해 두면 다음 수업은 아이콘으로 바로 시작할 수 있습니다.' : text(st);
+    var g = el.querySelector('.go'), n = el.querySelector('.no');
+    if (g) { if (st === 'small') g.classList.remove('go'); g.onclick = go; } if (n) n.onclick = later;
+    var q = el.querySelector('.qr'); if (q) q.onclick = function () { open('qr'); };
+  }
+  function wide() { try { return matchMedia('(min-width:700px)').matches; } catch (e) { return false; } }
+  function shown(el) { if (!el || !el.isConnected) return false; var r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; }
+  function tick() {
+    if (!document.body) return;
+    var st = state() || (here && o.id && wide() ? 'only' : ''), c = document.body.classList, slot = document.querySelector('.chHomeSlot'), logo = document.getElementById('chHome');
+    /* 수업을 마친 화면 */
+    var cover = document.querySelector('#endCover .c'), e = document.getElementById('chInstEnd');
+    if (cover && (st === 'full' || st === 'thanks')) { if (!e) { e = document.createElement('div'); e.id = 'chInstEnd'; quiet(e); cover.appendChild(e); } if (e.dataset.st !== st) { e.dataset.st = st; fill(e, st, true); } }
+    else if (e) e.remove();
+    /* 처음 설정 화면: 카드 위 로고 줄 / 카드가 없는 앱은 고정 로고와 같은 높이 오른쪽(좁으면 말을 빼고 단추만 — 제목을 가리지 않게) */
+    var inSlot = !!slot && shown(slot.querySelector('.chHomeA'))   /* 로고 줄은 높이가 0일 때가 있어 로고로 잼 */,
+      fix = !inSlot && logo && logo.classList.contains('on');
+    var show = st && !cover && !c.contains('admin') && !c.contains('tmode') && (inSlot || fix);
+    if (slot) {
+      slot.classList.toggle('inst', !!(show && inSlot));
+      var card = slot.nextElementSibling, w = show && inSlot && card ? card.offsetWidth : 0;   /* 로고 줄 폭을 카드에 맞춤(가운데로 모이는 화면 005) */
+      if (!w) slot.style.width = ''; else if (Math.abs(slot.offsetWidth - w) > 3) slot.style.width = w + 'px';
+    }
+    if (!show) { if (box) { box.remove(); box = null; key = ''; } return; }
+    if (!box) { box = document.createElement('div'); quiet(box); key = ''; }
+    var home = inSlot ? slot : document.body; if (box.parentNode !== home) { home.appendChild(box); key = ''; }
+    if (key !== st + inSlot) { key = st + inSlot; fill(box, st); box.id = inSlot ? 'chInstIn' : 'chInstFix'; if (inSlot) box.style.top = ''; }
+    if (!inSlot) { var t = Math.max(8, Math.round(logo.getBoundingClientRect().top - 2)) + 'px'; if (box.style.top !== t) box.style.top = t; }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tick); else tick();
+  setInterval(function () { tick(); if (paneKind === 'in') draw(); }, 500);
+  return { set: function (x) { for (var k in x) o[k] = x[k]; tick(); if (byQr && o.id) { byQr = false; open('in'); } }, how: openHow };
+})();
+</script>
+<script>InstallApp.set({id:'018',name:'뭐입',color:'#4D5924'});</script>
+</body>
+</html>
