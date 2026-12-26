@@ -285,7 +285,7 @@ if __name__ == '__main__':
             e = idx.get(key, {}); e.update(file=f'food/{key}.webp', name=ko, slot=kd, size=list(o.size)); e.setdefault('names', [])
             if fl: e['film'] = fl
             else: e.pop('film', None)
-            e.pop('part', None); e.pop('dam', None)
+            e.pop('part', None); e.pop('dam', None); e.pop('stiff', None)   # stiff = 너무 규칙적이라 바꿀 그림(meal-missing.js --old)
             for x in ('on', 'dish') * q.later: e.pop(x, None)   # 있던 그림을 바꿀 때도 --refit new가 다시 담게
             if kd in ('side', 'rice'): e['dam'], e['nat'] = 'as', 1   # nat = 새 말(한 사람 몫, 제각각)로 받은 그림. 새 그림은 이미 한 사람 몫이라 늘이지 않고 그대로(너무 꽉 차 있으면 tools/meal_part.py --set 이름=pile 또는 pick:4)
             if kp: e['keep'] = int(kp)
