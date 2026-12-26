@@ -218,27 +218,27 @@ def fit(im,w,h,r,inset,rough=.55,film=0.,wall=1.,touch=1.,trim=.965,hold=False,f
     oa=m+A*(1-m); oc=(c*m[...,None]+col*(A*(1-m))[...,None])/np.maximum(oa,1e-4)[...,None]
     return Image.fromarray(np.dstack([oc,oa*255]).clip(0,255).astype(np.uint8),'RGBA')
 
-def join(bowl,soup,ratio=.70,plain=False):
-    b=np.asarray(bowl.convert('RGBA')).astype(np.float32); H,W=b.shape[:2]; R=W*ratio/2; D=int(round(2*R))
-    s=np.asarray(soup.convert('RGBA').resize((D,D),Image.LANCZOS)).astype(np.float32)
-    S=np.zeros_like(b); y0,x0=(H-D)//2,(W-D)//2; S[y0:y0+D,x0:x0+D]=s
-    y,x=np.mgrid[0:H,0:W].astype(np.float32); r=np.hypot(x-W/2+.5,y-H/2+.5); a=np.clip(R-1-r,0,1)*np.clip(S[...,3]/255,0,1)
-    c=S[...,:3].copy(); o=b[...,:3].copy(); u=W/720
-    if not plain:
-        in_=np.maximum(R-r,0)
-        c*=(1-.30*np.exp(-in_/(20*u)))[...,None]                                   # 가장자리는 깊이가 얕아지며 그늘짐
-        lit=(np.hypot(x-W/2-24*u,y-H/2-30*u)<R+6*u).astype(np.float32)              # 왼쪽 위 그릇 벽이 국물에 드리운 그늘
-        c*=(1-.42*(1-G(lit,15*u)))[...,None]
-        m=(s[...,3]>250); mean=s[...,:3][m].mean(0)
-        k=np.exp(-np.maximum(r-R,0)/(20*u))*(r>=R-2)*.50; o=o*(1-k[...,None])+(o/205*mean)*k[...,None]   # 국물 빛깔이 그릇 벽에 비침
-        o*=(1-.34*np.exp(-np.abs(r-R)/(2.2*u)))[...,None]                             # 닿은 줄
-        ang=((x-W/2)*.6+(y-H/2)*.8)/np.maximum(r,1); hl=np.exp(-((in_-3.2*u)/(1.6*u))**2)*np.clip(ang,0,1)**2*(r<R)
-        c+=(255-c)*(.42*hl)[...,None]                                              # 국물이 벽을 타고 오른 밝은 테
-    b[...,:3]=c*a[...,None]+o*(1-a[...,None]); return Image.fromarray(np.clip(b,0,255).astype(np.uint8),'RGBA')
+def join(bowl, soup, ratio=.89, shade=.35, sheen=.13):
+    """국물을 그릇에 담음(2026-12-26 선생님: 국이 그릇 바닥에 붙인 그림처럼 깊어 보임 → 다시). 물낯이 그릇 언저리 가까이 올라와 벽은 좁게만 보이고, 그늘은 언저리가 드리운 위쪽에만 얇게.
+    ratio 물낯 지름 ÷ 그릇 지름(.825면 깊어 보이고 .93이면 넘칠 듯함)"""
+    b = np.asarray(bowl.convert('RGBA')).astype(np.float32); H, W = b.shape[:2]; u = W / 720; R = W * ratio / 2; D = int(round(2 * R)) + 2; p = (W - D) // 2
+    s = np.asarray(soup.convert('RGBA').resize((D, D), Image.LANCZOS)).astype(np.float32); f = np.zeros_like(b); f[p:p + D, p:p + D] = s; c, o = f[..., :3].copy(), b[..., :3].copy()
+    v, x = np.mgrid[0:H, 0:W].astype(np.float32); x -= W / 2 - .5; v -= H / 2 - .5; r = np.hypot(x, v); a = np.clip(R - r + .5, 0, 1) * f[..., 3] / 255; dn, up = np.maximum(R - r, 0), np.maximum(r - R, 0); mean = s[..., :3][s[..., 3] > 250].mean(0)
+    nx, ny = x / np.maximum(r, 1), v / np.maximum(r, 1); lt, tl = nx * .5 + ny * .87, nx * .62 + ny * .78
+    c *= (1 - shade * np.clip(-lt, 0, 1) * np.exp(-dn / (15 * u)) - .10 * np.exp(-dn / (9 * u)))[..., None]                       # 언저리가 물낯에 드리운 그늘
+    q = G(np.exp(-((r - R * .80) / (R * .075)) ** 2) * np.clip((-tl - .62) / .38, 0, 1) ** .8, 5 * u) + .55 * G(np.exp(-((r - R * .86) / (R * .04)) ** 2) * np.clip((tl - .80) / .20, 0, 1), 4 * u); c += (255 - c) * (sheen * q)[..., None]   # 물낯에 비친 옅은 빛
+    c += (255 - c) * (np.exp(-((dn - 2.6 * u) / (1.5 * u)) ** 2) * (r < R) * (.16 + .34 * np.clip(lt, 0, 1)))[..., None]             # 벽을 타고 오른 물낯의 가는 밝은 줄
+    k = np.exp(-up / (9 * u)) * .42; o = (o * (1 - k[..., None]) + o / 215 * mean * k[..., None]) * (1 - .30 * np.exp(-up / (1.8 * u)))[..., None]   # 국 빛깔이 벽에 비침 · 닿은 줄
+    b[..., :3] = c * a[..., None] + o * (1 - a[..., None]); return Image.fromarray(np.clip(b, 0, 255).astype(np.uint8), 'RGBA')
+
+def rim(key, e, x, y, r):
+    """국 그림에 남은 하얀 그릇 테를 빼고 국물만 다시 동그랗게 오림(가운데 x·y와 반지름 r은 그림 너비에 견준 값)"""
+    f = os.path.join(M, e['file']); a = np.asarray(Image.open(f).convert('RGBA')).astype(np.float32); s = a.shape[1]; R = r * s; k = int(R) + 2; v, u = np.mgrid[-k:k + 1, -k:k + 1].astype(np.float32)
+    c = np.dstack([N.map_coordinates(a[..., j], [v + y * s, u + x * s], order=1, mode='nearest') for j in range(3)]); o = Image.fromarray(np.dstack([c, np.clip(R - np.hypot(u, v) + .5, 0, 1) * 255]).clip(0, 255).astype(np.uint8), 'RGBA'); o.save(f, quality=92, method=6); e['size'] = list(o.size)
 
 def in_bowl(soup):
     """국물을 국그릇에 담아 국 자리에 올림(닿은 그늘 포함)"""
-    x, y, w, h, r = SLOT['soup'][0]; b = join(Image.open(os.path.join(M, 'tray/bowl.webp')), soup, .825).resize((round(w * S * .955),) * 2, Image.LANCZOS)
+    x, y, w, h, r = SLOT['soup'][0]; b = join(Image.open(os.path.join(M, 'tray/bowl.webp')), soup).resize((round(w * S * .955),) * 2, Image.LANCZOS)
     W = round(w * S); R = b.width / 2; v, u = np.mgrid[0:W, 0:W] - W / 2 + .5; d = (np.hypot(u, v) - R) / S; d2 = (np.hypot(u - 7, v - 10) - R) / S
     sh = (.50 * np.exp(-np.maximum(d, 0) / 3) + .42 * np.exp(-np.maximum(d2, 0) / 9)).clip(0, .8)
     o = Image.fromarray(np.dstack([np.full((W, W), 20), np.full((W, W), 25), np.full((W, W), 28), sh * np.clip(W / 2 - np.hypot(u, v), 0, 1) * 255]).astype(np.uint8), 'RGBA')
@@ -290,7 +290,7 @@ def look(keys, idx, out='/tmp/charum-meal.jpg'):
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(); a = ap.add_argument
     a('src', nargs='?'); a('--cells', default='2x2'); a('--kind', default='side', choices=['side', 'rice', 'soup', 'snack', 'drink']); a('--names', default=''); a('--pale', type=float, default=44); a('--film', type=float, default=0); a('--box', default='')
-    a('--refit', nargs='?', const='all', default=''); a('--later', action='store_true'); a('--look', default=''); q = ap.parse_args(); ip = os.path.join(M, 'index.json'); idx = json.load(open(ip, encoding='utf-8'))
+    a('--refit', nargs='?', const='all', default=''); a('--later', action='store_true'); a('--rim', default=''); a('--look', default=''); q = ap.parse_args(); ip = os.path.join(M, 'index.json'); idx = json.load(open(ip, encoding='utf-8'))
     if q.src:
         im = np.asarray(Image.open(q.src).convert('RGBA')).astype(np.float32); A = im[..., 3] / 255; im = im[..., :3]; clear = A.min() < .1; im, A = unlogo(im, A) if clear else (unlogo_flat(im), A); chk = not clear and is_checker(im); print('투명 바탕' if clear else '바탕 지우개로 오림' if q.kind != 'soup' and ai(False) else '그려진 바둑판 → 벗겨 냄' if chk else '흰 바탕')
         if clear and q.kind == 'soup': im = im * A[..., None] + 255 * (1 - A[..., None])
@@ -315,6 +315,8 @@ if __name__ == '__main__':
             
             Image.open(q.src).convert('RGBA' if clear else 'RGB').save(os.path.join(M, 'sheets', f), quality=96, method=3); L = [x for x in L if x['file'] != f] + [{'file': f, 'why': '받은 원본: ' + ' · '.join(used), 'date': str(d), 'until': str(d + datetime.timedelta(days=183)), 'size': [W, H]}]
             json.dump(L, open(lp, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    for z in filter(None, q.rim.split(',')):   # --rim muguk=.5:.54:.45 — 국 둘레에 하얀 그릇 테가 남은 것
+        k, v = z.split('='); rim(k, idx[k], *map(float, v.split(':'))); all_on([k], idx); print('테 뺌', k, idx[k]['size'])
     if q.refit:
         k = [k for k, e in idx.items() if e.get('slot') and (q.refit == 'all' or not e.get('on') or not os.path.exists(os.path.join(M, 'on', k + '.webp')) or k in q.refit.split(','))]; all_on(k, idx); print('다시 담음', len(k))
     json.dump(idx, open(ip, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
