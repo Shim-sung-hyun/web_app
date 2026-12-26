@@ -5,7 +5,7 @@
   python3 tools/meal_part.py --look a b c              오린 그림을 파란 바탕에 크게(점 자리 눈금) → /tmp/charum-cut.jpg. 새로 오린 것은 모두 이렇게 보고 흰 자국을 찾음
   python3 tools/meal_part.py --trace 귤-1='x,y x,y …'   한 조각의 테두리를 손으로 짚어 떼기 → count/이름-1.webp → --set 이름=img:1. 뒤에 깔려 가려진 조각이 아니라 앞에 놓인 온전한 조각을 고름
   python3 tools/meal_part.py --wipe 'a=250,10,290,56;18,222,40,230,30,280'   그 자리(네모 또는 여러 모서리)의 흰 자국만 지움 → 뒤에 tools/meal-food.py --refit a
-담는 법(dam): as 덜지 않고 그대로(칸 벽에 닿지 않게만) · bap[:덮는 것 너비:비율] 흰밥 한 주걱 위에 덮는 것을 얹음(덮밥·비빔밥) · pile[:남길 너비:씨앗] 가운데 덩이만 남김(조각째 남기거나 빼고, 나머지는 조각 사이 틈을 따라 자름) · pick:몇 조각[:씨앗[:돌리는 폭]] 온전한 조각만 골라 겹쳐 흩어 놓음(달걀말이·두부조림처럼 줄 맞춰 놓인 것)
+담는 법(dam): as 덜지 않고 그대로(칸 벽에 닿지 않게만) · bap[:덮는 것 너비:비율] 흰밥 한 주걱 위에 덮는 것을 얹음(덮밥·비빔밥) · pile[:남길 너비:씨앗] 가운데 덩이만 남김(조각째 남기거나 빼고, 나머지는 조각 사이 틈을 따라 자름) · heap:몇 조각[:씨앗[:돌리는 폭[:번호+번호]]] pick처럼 떼어 두세 겹으로 포개 도톰한 한 무더기로(2026-12-26 선생님: 가지런하지 않되 빈약해 보이면 안 됨 — 여러 조각 반찬은 이것을 먼저 씀) · pick:몇 조각[:씨앗[:돌리는 폭]] 온전한 조각만 골라 겹쳐 흩어 놓음(달걀말이·두부조림처럼 줄 맞춰 놓인 것)
      pile:.72::x = 조각 번호를 안 쓰고 자름(밥은 늘 이렇게)
      one:번호 그 조각 하나만 남김(간식은 대부분 한 개, 2026-12-26 선생님) · less:번호+번호 그 조각만 뺌(X자·꽃잎처럼 놓인 것을 새로 받을 때까지 흐트러뜨림). 번호는 --seg 다음 --nums 이름… 으로 봄(/tmp/charum-nums.jpg) · img:1 / img:3 만들어 둔 하나·서넛 그림 count/이름-1.webp·-3.webp를 그대로(tools/meal-count.html에서 고르신 것)
      뒤에 '/.8' 을 붙이면 칸을 채우는 정도(기본 .86, 새 말로 받은 그림은 .82, 밥 .80). food/의 원래 그림은 그대로 두므로 언제든 되돌릴 수 있음(dam을 as로)."""
@@ -50,25 +50,27 @@ def solid(m):   # 볼록한 정도(다른 조각에 가려 파인 것은 낮음)
     import cv2
     c = max(cv2.findContours(m.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0], key=cv2.contourArea); return cv2.contourArea(c) / max(1, cv2.contourArea(cv2.convexHull(c)))
 
-def pick(im, lab, n=4, seed=1, turn=40, only=None):
-    """온전한 조각 n개를 골라 겹쳐 흩어 놓음"""
+def pick(im, lab, n=4, seed=1, turn=40, only=None, deep=False):
+    """온전한 조각 n개를 골라 겹쳐 흩어 놓음(deep: 두세 겹으로 포갬)"""
     a = np.asarray(im); H, W = lab.shape; P = []; n = int(n)
     for k in np.unique(lab)[1:]:
         m = lab == k; l, c = N.label(m); z = N.sum(m, l, range(1, c + 1)); m = N.binary_fill_holes(l == 1 + int(np.argmax(z)))
         if m.sum() > .012 * H * W: P.append((int(k), int(m.sum()), solid(m), m))
     if only: P = [p for p in P if p[0] in only]
-    big = np.percentile([p[1] for p in P], 75); Q = sorted([p for p in P if .5 * big < p[1] < 2.2 * big] or P, key=lambda p: -(p[2] * 2 + min(p[1] / big, 1.1))); Q = [p for p in Q if p[2] > Q[0][2] - .06][:round(n * 1.6)] if not only else Q
+    big = np.percentile([p[1] for p in P], 75); Q = sorted([p for p in P if only or .5 * big < p[1] < 2.2 * big] or P, key=lambda p: -(p[2] * 2 + min(p[1] / big, 1.1))); Q = [p for p in Q if p[2] > Q[0][2] - .06][:round(n * 1.6)] if not only else Q
     r = np.random.default_rng(seed); Q = [Q[i] for i in r.permutation(len(Q))]; C = []
     while len(C) < n: C += Q[:n - len(C)]   # 온전한 조각이 모자라면 한 번 더 쓰되 뒤집음
-    C = [(*p, i >= len(Q)) for i, p in enumerate(C)]; C.sort(key=lambda p: p[2] > .93)   # 가려져 파인 조각은 아래에
+    C = [(*p, i >= len(Q)) for i, p in enumerate(C)]; C.sort(key=lambda p: 2 * (deep and p[1] < .35 * big) + (p[2] > .93))   # 가려져 파인 조각은 아래에, 작은 조각(당근·고추)은 위에
     T = []
     for i, (_, A, _, m, flip) in enumerate(C):
         m = N.binary_erosion(N.binary_opening(m, ball(3)), iterations=1); al = np.clip((G(m.astype(np.float32), 1.2) - .35) / .3, 0, 1) * (a[..., 3] / 255); t = trim(Image.fromarray(np.dstack([a[..., :3], (al * 255).astype(np.uint8)]), 'RGBA')); t = t.transpose(Image.FLIP_LEFT_RIGHT) if flip else t; T.append(trim(t.rotate(float(r.uniform(-turn, turn)) + (180 if r.random() < .3 and turn > 20 else 0), Image.BICUBIC, expand=True)))
     s = np.sqrt(np.mean([p[1] for p in C])); best = None; q = 6
     small = [np.asarray(t.resize((max(1, t.width // q), max(1, t.height // q))))[..., 3] > 128 for t in T]
     for _ in range(500):   # 여러 자리 가운데 조금씩 겹치면서 흩어진 것을 고름
-        rx, ry = s * (.42 + .27 * n ** .62) * r.uniform(.8, 1.15), s * (.25 + .17 * n ** .62) * r.uniform(.8, 1.15); th = r.uniform(0, 6.28) + np.arange(n) * 6.283 / n + r.uniform(-.5, .5, n); rad = np.sqrt(r.uniform(.25, 1., n)) if n > 2 else np.full(n, .6)
+        z = .82 if deep else 1; rx, ry = s * z * (.42 + .27 * n ** .62) * r.uniform(.8, 1.15), s * z * (.25 + .17 * n ** .62) * r.uniform(.8, 1.15); th = r.uniform(0, 6.28) + np.arange(n) * 6.283 / n + r.uniform(-.5, .5, n); rad = np.sqrt(r.uniform(.25, 1., n)) if n > 2 else np.full(n, .6)
         if n > 4: rad[0] = .1
+        if deep and only: th = r.permutation(th)   # 여러 재료가 섞인 것은 같은 것끼리 몰리지 않게
+        if deep: rad[-(n // 3 + 1):] *= r.uniform(.3, .7)   # 위에 얹는 것은 안쪽에
         xy = np.c_[np.cos(th) * rad * rx, np.sin(th) * rad * ry]; Z = int(s * 8 // q); cnt = np.zeros((Z, Z), np.int8); see = []
         for (x, y), m in zip(xy, small):
             x0, y0 = int(Z / 2 + x / q - m.shape[1] / 2), int(Z / 2 + y / q - m.shape[0] / 2)
@@ -78,7 +80,7 @@ def pick(im, lab, n=4, seed=1, turn=40, only=None):
         top = np.zeros((Z, Z), np.int8)
         for i, ((y0, x0), m) in enumerate(zip(see, small)): v = top[y0:y0 + m.shape[0], x0:x0 + m.shape[1]]; v[m] = i + 1
         vis = [(top == i + 1).sum() / max(1, m.sum()) for i, m in enumerate(small)]; cov = cnt > 0; l, c = N.label(cov); yy, xx = np.nonzero(cov); asp = (np.ptp(xx) + 1) / (np.ptp(yy) + 1); over = 1 - np.mean(vis)
-        sc = abs(over - .13) * 5 + max(0, .62 - min(vis)) * 6 + (c - 1) * .5 + abs(asp - 1.3) * .9
+        sc = abs(over - (.3 if deep else .13)) * 5 + max(0, (.22 if deep else .62) - min(vis)) * 6 + (c - 1) * .5 + abs(asp - 1.3) * .9
         if best is None or sc < best[0]: best = (sc, xy)
     Z = int(s * 8); O = Image.new('RGBA', (Z, Z)); sh = max(2, s / 28)
     for (x, y), t in zip(best[1], T):
@@ -113,7 +115,7 @@ def part(key, e):
         lab = labels(key); f = os.path.join(M, e.get('part') or f'part/{key}.webp')
         return keep_labels(im, lab, map(int, m[1].split('+')), m[0] == 'less') if lab is not None else Image.open(f).convert('RGBA')   # 조각 번호가 없는 새 컴퓨터에서는 만들어 둔 것을 그대로
     if m[0] == 'img': return Image.open(os.path.join(M, f'count/{key}-{m[1]}.webp')).convert('RGBA')   # 선생님이 고르신 하나(1)·서넛(3)
-    if m[0] == 'pick': return pick(im, labels(key), f(1, 4), f(2, sd), f(3, 40.), set(map(int, m[4].split('+'))) if len(m) > 4 else None)
+    if m[0] in ('pick', 'heap'): return pick(im, labels(key), f(1, 4), f(2, sd), f(3, 40.), set(map(int, m[4].split('+'))) if len(m) > 4 else None, m[0] == 'heap')
 
 def wipe(im, P, lo=150):
     """오릴 때 조각 사이에 남은 흰 바탕을 지움. P = 모서리 점 목록들(그림 점 자리). 그 안의 희끄무레한 곳(가장 어두운 색이 lo 위, 색기 60 아래)만 지우고, 떨어져 남은 부스러기도 뺌"""
@@ -124,7 +126,7 @@ def wipe(im, P, lo=150):
 
 def on_slot(key, e, w, h, base=None):
     """담는 법대로 칸(w,h)에 담은 그림. part/에 덜어 낸 그림을 남겨 앱의 카드에도 씀"""
-    p = part(key, e); f = e.get('part', f'part/{key}.webp'); rc = e.get('slot') == 'rice'; pk = dam_of(e).startswith('pick')
+    p = part(key, e); f = e.get('part', f'part/{key}.webp'); rc = e.get('slot') == 'rice'; pk = dam_of(e).startswith(('pick', 'heap'))
     if p: os.makedirs(os.path.join(M, 'part'), exist_ok=True); p.save(os.path.join(M, f), quality=90, method=6); e['part'] = f
     else: e.pop('part', None); p = Image.open(os.path.join(M, e['file'])).convert('RGBA')
     return p, put(p, w, h, fill_of(e, .80 if rc else .82 if e.get('nat') else .86) * e.get('z', 1), film=0 if pk else e.get('film', 0), seed=sum(map(ord, key)), most=1.5 * w * S * .92 / e['size'][0] if pk else 0)

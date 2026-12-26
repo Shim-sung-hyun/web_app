@@ -78,7 +78,7 @@ function waits() {
 }
 function waiting() { console.log('(오늘에서 앞뒤로 몇째 급식날 · 그 앞뒤 날 급식 천 번에 몇 번 · 모두 몇 번)\n' + waits().map(x => `${x.again ? '바꾸기' : '없는 음식'} ${line(x)} (${x.s}번)`).join('\n')); }
 function plan(n) {   // 다음 묶음: 없는 음식 n장·바꾸기 n장, 오늘에서 가까운 날부터. ✎ = 글을 새로 써야 하는 것
-  const w = waits(), P1 = J('media/meal/next.json').sheets.flatMap(s => s.pieces.filter(p => p.rule).map(p => [p.id, p.rule])), no = report([...P1, ...RU]).none.map(([k, v]) => ({ id: '✎', name: k + (v.k ? `[${v.k}]` : ''), n: v.n, d: v.d, m: v.m })), o = olds().left.map(x => ({ ...x, name: '✎ ' + x.name }));
+  const bing = new Set(J('media/meal/next.json').sheets.filter(s => s.by).flatMap(s => s.pieces.map(p => p.id))), w = waits().filter(x => !bing.has(x.id)) /* 빙에 부탁한 것은 제미나이 묶음에 겹쳐 넣지 않음 */, P1 = J('media/meal/next.json').sheets.flatMap(s => s.pieces.filter(p => p.rule).map(p => [p.id, p.rule])), no = report([...P1, ...RU]).none.map(([k, v]) => ({ id: '✎', name: k + (v.k ? `[${v.k}]` : ''), n: v.n, d: v.d, m: v.m })), o = olds().left.map(x => ({ ...x, name: '✎ ' + x.name }));
   const a = [...w.filter(x => !x.again), ...no].sort(byDay), b = [...w.filter(x => x.again), ...o].sort(byDay), many = Math.max(n * 4, topN(0));
   console.log(`[없는 음식 — ${n}장 = ${n * 4}가지. ✎는 이름이 비슷한 것끼리 한 그림으로, 행사 이름은 건너뜀]\n` + a.slice(0, many * 2).map(line).join('\n') + `\n\n[바꾸기 — ${n}장 = ${n * 4}가지]\n` + b.slice(0, many).map(line).join('\n'));
 }

@@ -379,6 +379,17 @@ chocolate: = 초콜릿18
 juice apple-juice grape-juice mango-juice peach-juice plum-juice pear-juice jamong-juice greengrape-juice hallabong-juice yuja-juice maesil sikhye jamong-tea jamong-ade ade ion-drink: = 주스150
 jelly pudding water-jelly puree: = 젤리75
 icecream bead-ice chaltteok-ice mango-bar slush: = 아이스크림75
+yeondubu-salad: 두부60 양배추12 상추12 방울토마토10 드레싱12
+pork-chop: 돼지앞다리75 양파18 피망10 소스14
+chicory-yuja: 상추22 양파8 소스4
+pineapple-salad: = 양배추22 상추10 파인애플18 드레싱13
+omija-pickle: 무40
+fish-chips: 생선45 밀가루10 식용유9 냉동튀김30
+jamaica-chicken: 닭고기110 소스12
+gogi-dubujorim: 두부80 돼지앞다리20 양파5 대파3
+imreal mango-sago: = 주스150
+goguma-cake: = 케이크48
+taco: = 빵30 소고기25 양배추15 치즈5 소스8
 kimchi-deopbap: 쌀85 완제품김치50 돼지앞다리20 햄10 조미김1
 maje-deopbap: 쌀85 돼지앞다리50 달걀25 부추5 조미김1 소스8
 cream-udon: 우동면130 크림소스60 베이컨8 양송이버섯8
