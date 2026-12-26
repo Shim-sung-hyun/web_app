@@ -7,7 +7,7 @@ media/meal/food의 음식 그림을 Cloudflare Workers AI(FLUX.2 klein)로 검�
   src    그 도안을 그릴 때 쓴 음식 사진(food/)의 지문. 사진이 바뀌면 저절로 다시 그림(2026-12-25 선생님: 음식 그림을 바꾸는 대로 도안도 전부 다시)
   next   {try, ink, src, date} 새 사진으로 다시 그린 도안(line/next/<id>.webp). 선생님이 고르실 때까지 앱은 쓰던 도안(ok)을 임시로 씀.
          --mark ok=이면 새것이 그 자리로 가고 옛 도안은 보관함(media/archive), redo=면 새것만 다시 그림, no=면 둘 다 안 씀
-아직 가지런한 옛 사진(반찬·밥 가운데 index.json "nat" 없음)은 새 사진이 올 때까지 그리지 않음 — 곧 다시 그려야 하므로.
+아직 가지런한 옛 사진(반찬·밥 가운데 index.json "nat" 없음)과 "stiff"인 것, 새 그림을 부탁해 둔 것(next.json)은 새 사진이 올 때까지 그리지 않음 — 곧 다시 그려야 하므로.
 차례는 media/meal/line/order.json(자주 나오는 음식 먼저), 거기 없는 새 음식은 그 뒤.
 .github/workflows/meal-line.yml이 날마다 한 번, 그날 남은 무료 사용량만큼 돌린다(차면 멈추고 다음 날 이어서). 순서: 사진이 바뀐 것·다시 그릴 것 → 처음 그리는 것.
 선생님은 tools/meal-line.html에서 보고 고른 글을 Claude에게 주고, Claude가 --mark로 적는다.
@@ -41,6 +41,9 @@ MORE = {'side': "The food was photographed as a pile with a rounded square edge 
 SIMPLE = {'rice': "Draw it very simply for a small child to color: about ten big shapes in total, wide empty white areas between lines, no texture at all. "}
 SIMPLE2 = "Draw fewer, thicker and bigger pieces, each about twice as wide as in image 1, still covering the whole food evenly from edge to edge with no empty middle. "
 
+HINT = {'watermelon': "It is a triangular wedge of watermelon: draw two curved lines along the wide bottom edge for the thick rind, and about six large teardrop seeds in the flesh. ",
+        'tteokgalbi': "They are two flat round meat patties, not flowers: smooth, slightly bumpy oval outlines, with a few short curved grill lines on top of each. "}
+
 
 class Limit(Exception):
     pass
@@ -63,9 +66,12 @@ def src(e):
     return hashlib.sha1(open(shot(e), 'rb').read()).hexdigest()[:10]
 
 
-def wait(e):
-    """곧 새 사진으로 바뀔 음식인가"""
-    return e['slot'] in ('side', 'rice') and not e.get('nat')
+ASKED = {p['id'] for s in J(os.path.join(M, 'next.json'), {'sheets': []})['sheets'] for p in s['pieces']}
+
+
+def wait(k, e):
+    """곧 새 사진으로 바뀔 음식인가 — 아직 가지런한 옛 사진, 너무 규칙적이라 바꿀 것(stiff), 새 그림을 부탁해 둔 것(next.json)"""
+    return e['slot'] in ('side', 'rice') and not e.get('nat') or bool(e.get('stiff')) or k in ASKED
 
 
 def jpg(im):
@@ -124,7 +130,7 @@ def one(acc, tok, k, e, again=False):
     i = 3 if k == 'waffle' else 5                                   # 본보기 = 와플(와플 차례엔 브로콜리)
     ref = r.crop((i % 3 * w, i // 3 * h, (i % 3 + 1) * w, (i // 3 + 1) * h)).resize((512, 512), Image.LANCZOS)
     slot = e['slot'] if e['slot'] != 'rice' or e['name'].endswith('밥') else 'side'      # 밥 자리에 놓는 국수·덮밥 아닌 것에는 밥알 말을 쓰지 않음
-    more = NAT if slot == 'side' and e.get('nat') else MORE.get(slot, ''); ims = lambda x: [x] if again else [x, ref]                # 다시 그릴 때는 본보기를 뺌(본보기 와플이 섞여 나오기도 해서)
+    more = NAT if slot == 'side' and e.get('nat') else MORE.get(slot, ''); more = HINT.get(k, '') + more; again = again or slot == 'snack' and e.get('dam', '').startswith(('one', 'img')); ims = lambda x: [x] if again else [x, ref]                # 다시 그릴 때는 본보기를 뺌(본보기 와플이 섞여 나오기도 해서). 한 개짜리 간식은 처음부터 뺌(젤리·롤케이크가 와플로 나옴)
     Q = P.replace(LIKE, '') if again else P
     try: a = tidy(ask(acc, tok, Q.format(more=more), ims(s)))
     except Gray: a = tidy(ask(acc, tok, P.format(more=more).replace(LIKE, ''), [s]))   # 본보기 없이 한 번 더
@@ -191,7 +197,7 @@ def main():
     now = {k: src(X[k]) for k in order}
     def why(k):
         e = L.get(k); n = e and e.get('next')
-        if wait(X[k]): return '새 사진 기다림' if not e or e.get('state') == 'redo' else ''
+        if wait(k, X[k]): return '새 사진 기다림' if not e or e.get('state') == 'redo' else ''
         if not e or 'state' not in e: return '처음'
         if e['state'] == 'no' and not e.get('try'): return ''
         if (n or e).get('src') != now[k]: return '사진 바뀜'
@@ -199,7 +205,7 @@ def main():
     W = {k: why(k) for k in order}; todo = [k for k in order if W[k] in ('처음', '사진 바뀜', '다시')]
     todo.sort(key=lambda k: W[k] == '처음')                              # 다시 그릴 것 먼저
     if a.ids: todo = [k for k in a.ids.split(',') if k in X]
-    print(f'남은 음식 {len(todo)}가지 / 모두 {len(X)}가지 —', ', '.join(f'{w} {sum(v == w for v in W.values())}' for w in ('사진 바뀜', '다시', '처음', '새 사진 기다림')), f'· 도안은 있지만 사진이 곧 바뀔 것 {sum(wait(X[k]) and not W[k] for k in order)}')
+    print(f'남은 음식 {len(todo)}가지 / 모두 {len(X)}가지 —', ', '.join(f'{w} {sum(v == w for v in W.values())}' for w in ('사진 바뀜', '다시', '처음', '새 사진 기다림')), f'· 도안은 있지만 사진이 곧 바뀔 것 {sum(wait(k, X[k]) and not W[k] for k in order)}')
     if a.left: return
     acc, tok = os.environ.get('CF_ACCOUNT_ID', '').strip(), os.environ.get('CF_API_TOKEN', '').strip()
     if not acc or not tok: print('CF_ACCOUNT_ID·CF_API_TOKEN이 없음 — 쉬어 감'); return
