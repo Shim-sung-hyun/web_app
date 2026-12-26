@@ -51,6 +51,15 @@ def unlogo(c, A):
     a0 = np.clip((a - g) / (1 - g), 0, 1); q = (p * a[..., None] - 255 * g[..., None]) / np.maximum(a0 * (1 - g), 1e-3)[..., None]; c, A = c.copy(), A.copy()
     c[b] = np.where((a0 > .05)[..., None], q.clip(0, 255), p); A[b] = np.where(a0 > .05, a0, 0); return c, A
 
+def unlogo_flat(c):
+    """바탕이 하얗게 온 1024 그림의 로고(2026-12-26, 꿀떡·햄구이 귀퉁이에 걸침): 로고가 있으면 거꾸로 셈해 지움"""
+    if c.shape[:2] != (1024, 1024): return c
+    g = np.asarray(Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'gemini-logo-alpha48.png')).convert('L')).astype(np.float32)[..., None] / 255 * .82; b = slice(880, 928); p = c[b, b]; q = ((p - 255 * g) / (1 - g)).clip(0, 255)
+    w = 255 - G((p + q) / 2, (2, 2, 0)); n = d = 0   # 로고 테두리에서 밝기가 로고만큼 뛰는지(1쯤이면 로고, 0.3 아래면 없음 — 받은 원본 132장으로 확인)
+    for x in (0, 1): a = np.diff(g, axis=x); k = a * np.take(w, range(47), axis=x); m = np.abs(a[..., 0]) > .03; n += (np.diff(p, axis=x) * k)[m].sum(); d += (k * k)[m].sum()
+    if d < 3000 or n / d < .5: return c
+    print('반짝이 로고 지움'); c = c.copy(); c[b, b] = q; return c
+
 def cut_alpha(s, al):
     """바탕이 투명하게 온 조각 → 투명도를 그대로 씀. 옅게 딸려 온 그림자·반짝이 로고는 뺌. 여러 개로 떨어진 것(귤 두 개)은 모두 남김"""
     m = N.binary_opening(al > .75, iterations=1); l, n = N.label(N.binary_dilation(m, iterations=3))
@@ -281,7 +290,7 @@ if __name__ == '__main__':
     a('src', nargs='?'); a('--cells', default='2x2'); a('--kind', default='side', choices=['side', 'rice', 'soup', 'snack', 'drink']); a('--names', default=''); a('--pale', type=float, default=44); a('--film', type=float, default=0); a('--box', default='')
     a('--refit', nargs='?', const='all', default=''); a('--later', action='store_true'); a('--look', default=''); q = ap.parse_args(); ip = os.path.join(M, 'index.json'); idx = json.load(open(ip, encoding='utf-8'))
     if q.src:
-        im = np.asarray(Image.open(q.src).convert('RGBA')).astype(np.float32); A = im[..., 3] / 255; im = im[..., :3]; clear = A.min() < .1; im, A = unlogo(im, A) if clear else (im, A); chk = not clear and is_checker(im); print('투명 바탕' if clear else '바탕 지우개로 오림' if q.kind != 'soup' and ai(False) else '그려진 바둑판 → 벗겨 냄' if chk else '흰 바탕')
+        im = np.asarray(Image.open(q.src).convert('RGBA')).astype(np.float32); A = im[..., 3] / 255; im = im[..., :3]; clear = A.min() < .1; im, A = unlogo(im, A) if clear else (unlogo_flat(im), A); chk = not clear and is_checker(im); print('투명 바탕' if clear else '바탕 지우개로 오림' if q.kind != 'soup' and ai(False) else '그려진 바둑판 → 벗겨 냄' if chk else '흰 바탕')
         if clear and q.kind == 'soup': im = im * A[..., None] + 255 * (1 - A[..., None])
         if q.box: x0, y0, x1, y1 = map(int, q.box.split(',')); im, A = im[y0:y1, x0:x1], A[y0:y1, x0:x1]; q.cells = '1x1'
         cols, rows = map(int, q.cells.split('x')); H, W = im.shape[:2]; names = q.names.split(','); used = []; new = []
