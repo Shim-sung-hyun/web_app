@@ -56,7 +56,7 @@ def J(p, d=None):
 
 def shot(e):
     """도안의 본이 되는 사진. 한 개만 남긴 간식(index.json dam "one:번호")은 그 한 개"""
-    return os.path.join(M, e['part'] if e.get('dam', '').startswith('one') and e.get('part') else e['file'])
+    return os.path.join(M, e['part'] if e.get('dam', '').startswith(('one', 'img')) and e.get('part') else e['file'])
 
 
 def src(e):

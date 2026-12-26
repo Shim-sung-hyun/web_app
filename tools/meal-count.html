@@ -47,7 +47,7 @@ try{pick=JSON.parse(localStorage.getItem(KEY)||'null')||Object.fromEntries(Objec
 const some=i=>i.n===3||i.n===4,fit=(i,w)=>some(i)&&w==='keep'?'few':w;   // 기존이 서너 개면 서넛 = 기존
 const base=i=>fit(i,C.pick[i.id]||i.guess),now=i=>fit(i,pick[i.id]||base(i)),cnt=i=>NUM[i.n]+' '+i.u;
 // 지금 앱에 나오는 모습
-const app=i=>{const d=X[i.id].dam||'';return /^one|-1\.webp/.test(d)?'하나':/^(pick|less)|-3\.webp/.test(d)?'서넛':cnt(i)};
+const app=i=>{const d=X[i.id].dam||'';return /^(one|img:1)/.test(d)?'하나':/^(pick|less|img:3)/.test(d)?'서넛':cnt(i)};
 const opt=i=>[['one','하나',`count/${i.id}-1.webp`],some(i)?['few',`서넛 (기존 ${cnt(i)})`,X[i.id].file]:['few','서넛',`count/${i.id}-3.webp`],...some(i)?[]:[['keep',`기존 ${cnt(i)}`,X[i.id].file]]];
 const foot=()=>{const n=C.items.filter(i=>now(i)!==base(i)).length;$('#say').textContent=`${C.items.length}가지 · 바꾼 것 ${n}`;$('#copy').disabled=false;$('#copy').textContent='고른 것 복사'};
 const card=i=>`<div class="c${now(i)!==base(i)?' new':''}" data-k="${i.id}"><h3>${X[i.id].name}<small>지금 앱: ${app(i)}</small></h3><div class="row" role="group" aria-label="${X[i.id].name}">${opt(i).map(([w,t,f])=>`<button data-w="${w}" class="${w}" aria-pressed="${w===now(i)}"><span><img loading="lazy" src="${M+f}" alt=""></span>${t}</button>`).join('')}</div></div>`;

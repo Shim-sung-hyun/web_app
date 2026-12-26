@@ -248,7 +248,7 @@ def on_tray(key, e):
     def save(d, o): os.makedirs(os.path.join(M, d), exist_ok=True); o.save(os.path.join(M, d, key + '.webp'), quality=90, method=4); e[d] = f'{d}/{key}.webp'
     if e.get('dam') and k in ('side', 'rice'):   # 덜어 담기(2026-12-25, tools/meal_part.py)
         x, y, w, h, r = SLOT[k][0]; p, o = MP.on_slot(key, e, w, h); save('on', o)
-        if k == 'side': b = T('plate' if kp or e['dam'].startswith(('pick', 'one')) else 'dish'); f = MP.put(p, *((198, 170) if kp or e['dam'].startswith('pick') else (172, 164)), .84 * e.get('z', 1), film=0 if e['dam'].startswith('pick') else film, most=1.5 * w * S * .9 / e['size'][0]); b.alpha_composite(f, ((b.width - f.width) // 2, (b.height - f.height) // 2)); save('dish', b)
+        if k == 'side': b = T('plate' if kp or e['dam'].startswith(('pick', 'one', 'img:1')) else 'dish'); f = MP.put(p, *((198, 170) if kp or e['dam'].startswith('pick') else (172, 164)), .84 * e.get('z', 1), film=0 if e['dam'].startswith('pick') else film, most=1.5 * w * S * .9 / e['size'][0]); b.alpha_composite(f, ((b.width - f.width) // 2, (b.height - f.height) // 2)); save('dish', b)
     elif k == 'soup': save('on', in_bowl(im))
     elif k == 'snack':   # 간식은 대부분 한 개(dam one:번호). z = 접시에서 차지하는 크기(딸기 .4 · 귤 .6 …, 없으면 1)
         p = MP.part(key, e); z = e.get('z', 1)
