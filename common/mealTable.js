@@ -2,7 +2,7 @@
    쓰는 곳: 016/today-meal.html(오늘 뭐먹?), 016/meal-plan.html(영양사용). tools/meal-*.js도 today-meal.html 안의 이 칸을 읽음 */
 /* 급식표의 요리 이름 풀기 — 나이스가 주는 글("쇠고기미역국 (5.6.16)")을 이름·그림·자리로 */
 const Meal = (() => {
-  let RULES = [], PICS = {}, ENDS = [], PAIRS = [], SPELL = [];
+  let RULES = [], PICS = {}, ENDS = [], PAIRS = [], SPELL = [], SAME = new Map();
   const NEG = {'-죽':'soup','-국':'soup','-찌개':'soup','-덮밥':'rice','-밥':'rice','-면':'rice','-음료':'drink','-아이스크림':'snack','-간식':'snack','-과일':'snack','-떡':'snack','-소스':'','-그밖':''};
   const ONE = new Set(['gimbap','friedrice','bibimbap','curry','jajangmyeon','spaghetti','jumeokbap','kimchirice','omurice','mayo-deopbap','bulgogi-deopbap','bibimguksu','jjolmyeon','deulgireum-makguksu','udon-bokkeum','pasta-cream','pasta-oil','lasagna','yubu-chobap','chammayo','mapa-deopbap','jeyuk-deopbap','jangeo-deopbap','jjajang-bap','hayashi','paella','-면','-덮밥']);   /* 밥 대신 먹는 한 그릇 */
   const NOODLE = new Set(['spaghetti','jajangmyeon','bibimguksu','jjolmyeon','deulgireum-makguksu','udon-bokkeum','pasta-cream','pasta-oil','lasagna','-면']);   /* 국물 없는 국수: 이것이 주식인 날은 밥 칸에 */
@@ -34,8 +34,10 @@ const Meal = (() => {
     return e ? e.kind : null;
   }
   const RAW = /^(과일|감자|고구마|소시지|두부|달걀|채류|채소|어묵)$/, TASTE = /^(?:우리밀|미니|한입|통)*(녹차|초코|말차|커피|모카|카라멜|크림|팥|단팥|슈크림|커스터드|생크림|치즈)$/;           /* 앞말이 재료뿐이면('단호박&고구마튀김') 통째로 보고, 요리면('떡갈비&파채무침') 앞 음식만 봄 */
+  const twin = x => x.replace(/쇠고기/g, '소고기').replace(/계란/g, '달걀');
   function find(n) {
-    n = SPELL.reduce((x, [re, to]) => x.replace(re, to), n.replace(/[^가-힣a-zA-Z&/,]/g, '')); const p = n.split(/[&/,]/).filter(Boolean);   /* 급식표에 다르게 적힌 말(쁘링클·짬봉·모밀)은 그림을 찾을 때만 바로잡음 */
+    const n0 = n.replace(/[^가-힣a-zA-Z&/,]/g, ''); n = SPELL.reduce((x, [re, to]) => x.replace(re, to), n0); const same = SAME.get(twin(n0)) || SAME.get(twin(n)); if (same && has(same)) return same;   /* 같은 음식인데 이름만 다른 것(match.json의 same)은 규칙보다 먼저 */
+    const p = n.split(/[&/,]/).filter(Boolean);   /* 급식표에 다르게 적힌 말(쁘링클·짬봉·모밀)은 그림을 찾을 때만 바로잡음 */
     if (p.length < 2) {                                                      /* '간장닭갈비구이와상추쌈'은 앞 음식으로 */
       const w = /[가-힣]{2}[와과](?!플|사비|인|퍼|일|자|메기|즙)[가-힣]{2}/.test(n) && n.match(/^([가-힣]{2,}?)(?:와|과)([가-힣]{2,})$/), x = w && end(w[1]); if (x && !RAW.test(x.name) && end(w[2]) && !PAIRS.some(y => y[1].test(n))) return look(w[1]);
       const y = PAIRS.find(y => w && y[1].test(n)); return y && has(y[0]) ? y[0] : p.length ? look(n) : null;
@@ -234,7 +236,7 @@ const Meal = (() => {
   }
   const rx = p => { try { return new RegExp(p); } catch (e) { return /^$a/; } };   /* 옛 기기가 모르는 규칙은 건너뜀 */
   function set(M, pics) {
-    PICS = pics; RULES = M.rules.map(([k, p]) => [k, rx(p)]); PAIRS = (M.pairs || []).map(([k, p]) => [k, rx(p)]); SPELL = (M.spell || []).map(([p, to]) => [new RegExp(rx(p).source, 'g'), to]);
+    PICS = pics; SAME = new Map((M.same || []).flatMap(([k, v]) => v.split(' ').map(x => [twin(x), k]))); RULES = M.rules.map(([k, p]) => [k, rx(p)]); PAIRS = (M.pairs || []).map(([k, p]) => [k, rx(p)]); SPELL = (M.spell || []).map(([p, to]) => [new RegExp(rx(p).source, 'g'), to]);
     ENDS = (M.ends || []).map(([name, kind, re, ok]) => ({ name, kind, re: rx(re), ok: new Set((ok || '').split(' ')) }));
     for (const k in pics) { const e = end((pics[k].name || '').replace(/[^가-힣a-zA-Z]/g, '')); if (e) e.ok.add(k); (pics[k].ends || '').split(' ').forEach(n => ENDS.forEach(x => { if (x.name === n) x.ok.add(k); })); }      /* 그림은 제 이름의 끝말에 저절로 들어가고, 다른 끝말에도 쓰려면 ends에 적음 */
   }

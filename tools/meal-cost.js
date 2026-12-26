@@ -427,6 +427,58 @@ ueong-gangjeong: 우엉40 밀가루6 식용유6 소스10
 maneuljjong-ham: 산나물30 햄25
 saeu-mu-jorim: 무70 새우18 소스8
 dak-teriyaki: 닭고기90 양파15 소스14
+sogogi-baechu: 소고기22 배추45 된장4 대파4
+gyeongsang-muguk: 소고기22 무40 콩나물15 대파5 고춧가루1
+chamchi-juk: 쌀50 참치캔25 당근6 애호박6
+mul-miyeok: 해초35 마늘1
+miyeokguksu: 해초35 오이10 당근5 소스8
+spam-kimchi: 완제품김치45 햄28 대파3
+doraji-gui: 도라지40 고추장5 식용유3
+eohyang-gaji: 가지55 돼지앞다리18 대파4 소스10
+kkaennip-geotjeori: 깻잎18 양파8 고춧가루1
+eolgari-geotjeori: 얼갈이배추50 양파5 고춧가루1.5
+dolnamul: 산나물40 고춧가루1
+dolnamul-oi: 산나물30 오이15 고춧가루1
+dolnamul-sagwa: 산나물30 사과20 고춧가루1
+kkanpung-saeu: 새우튀김60 식용유7 소스12
+bunmoja-rose: 당면25 떡볶이떡25 소시지15 크림소스25 양파10
+meatball-gratin: 돼지앞다리40 소고기15 토마토소스20 치즈15
+ttalgi-salad: = 양배추20 상추12 딸기25 드레싱13
+jamong-salad orange-salad: = 양배추20 상추12 오렌지25 드레싱13
+guun-yachae-salad: 가지15 애호박20 파프리카12 새송이버섯12 상추8 드레싱10
+yeongeun-yuja: 연근40 소스8
+cookie-bun oksusu-ppang pizza-hoppang bushman: = 빵55
+shrimp-potato-pie: = 냉동튀김70 식용유7
+gyeongdan blueberry-tteok ttalgi-cream-tteok: = 떡50
+black-sapphire: = 포도80
+jjagyechi: 라면사리65 달걀50 치즈12 짜장가루12
+curry-udon: 우동면130 돼지앞다리25 감자20 양파20 당근8 카레가루15
+steak-deopbap steak-sotbap: 쌀85 소고기70 양파15 마늘3 소스10
+moksal-steak-deopbap: 쌀85 돼지목살75 양파18 피망6 소스14
+wandukong-bap: 쌀72 콩9
+rice-milssal: 쌀72 잡곡8
+satae-suyuk: 소고기80 부추6 대파4
+jambalaya-chicken: 닭고기90 토마토소스20 소시지10 양파10 피망5
+samsaek-naengchae: 오이20 어묵15 달걀12 당근8 소스8
+danhobak-gratin: 단호박70 치즈20 옥수수캔8
+tomato-hwangdo: = 방울토마토35 황도캔30
+kolrabi-stick: = 무50
+paprika: = 파프리카45
+sigeumchi-frittata: 달걀55 시금치12 치즈8 방울토마토8
+myeongran-sotbap: 쌀85 조개살20 조미김1 버터3
+ravioli: 파스타면60 치즈15 토마토소스45
+jangeo-gui: 장어60 소스8
+celery-jangajji: = 피클32
+dubu-salad: 두부45 상추12 양배추15 방울토마토10 드레싱12
+sogogi-dubu-jjigae: 두부50 소고기15 애호박12 양파10 고추장3 대파4
+paengi-jangguk: 팽이버섯22 두부12 유부5 대파3
+cupcake rainbow-cake crepe-cake chestnut-tart: = 케이크50
+gam-mallaengi: = 단감80
+string-cheese: = 치즈25
+goguma-latte: = 우유150 고구마40
+blueberry-ade zero-soda: = 주스200
+fruit-pudding: = 푸딩90
+meringue cotton-candy: = 과자13
 yeondubu-salad: 두부60 양배추12 상추12 방울토마토10 드레싱12
 pork-chop: 돼지앞다리75 양파18 피망10 소스14
 chicory-yuja: 상추22 양파8 소스4
