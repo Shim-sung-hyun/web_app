@@ -384,7 +384,7 @@ pork-chop: 돼지앞다리75 양파18 피망10 소스14
 chicory-yuja: 상추22 양파8 소스4
 pineapple-salad: = 양배추22 상추10 파인애플18 드레싱13
 omija-pickle: 무40
-fish-chips: 생선45 밀가루10 식용유9 냉동튀김30
+fish-chips: 흰살생선60 밀가루10 식용유9 냉동튀김30
 jamaica-chicken: 닭고기110 소스12
 gogi-dubujorim: 두부80 돼지앞다리20 양파5 대파3
 imreal mango-sago: = 주스150
