@@ -451,7 +451,8 @@ const Meal = (() => {
   /* ── 음식 값 ── */
   let X = {}, N = null, NAMES = [], cfg = Object.assign({ school: null, lv: 'e', sx: '', watch: [] }, store.get('webapp.meal.nutri') || {}), plans = store.get('webapp.meal.plans') || {}, mon = '', wk = null, back = [], orgOpen = false;
   const SL = ['rice', 'soup', 'side', 'snack', 'drink'], KEY = { m: '중학교', h: '고등학교' }, KC = { k: 400 / 585, e1: 535 / 585, e4: 635 / 585, e: 1 };
-  const vec = d => N.음식[d.p] || N.갈래[d.k] || N.갈래[{ rice: '-밥', soup: '-국', snack: '-간식', drink: '-음료' }[d.s] || '-무침'];
+  const add2 = (a, b) => a.map((x, j) => x + b[j]), vec = d => /국밥$/.test(d.n || '') && d.s === 'soup' ? add2(base(d), N.음식['rice-white']) : base(d);      /* 국밥에는 밥이 들어 있음 */
+  const base = d => N.음식[d.p] || N.갈래[d.k] || N.갈래[{ rice: '-밥', soup: '-국', snack: '-간식', drink: '-음료' }[d.s] || '-무침'];
   const one = (d, lv) => { if (d.s === 'drink') return vec(d).slice(0, 10).map(v => v * (d.q || 1)); const k = KEY[lv] || '초등학교', f = N.배율[k][Math.max(0, d.k === '-소스' ? 2 : SL.indexOf(d.s || 'side'))] * (KC[lv] || 1) * (d.q || 1), m = N.맞춤[k]; return vec(d).slice(0, 10).map((v, j) => v * f * m[j]); };
   const est = (L, lv) => { const t = Array(10).fill(0); L.forEach(d => { if (d.o === 'sub') return; const w = d.o === 'free' ? .4 : 1; one(d, lv).forEach((v, j) => { t[j] += v * w; }); }); return t; };
   /* 하루 값: 불러온 급식표는 학교가 적은 값에 바꾼 음식만큼만 어림으로 더하고 뺌. 다른 학교급 기준을 고르면 한 몫 크기도 그만큼 */
@@ -467,7 +468,7 @@ const Meal = (() => {
   }
   const mk = (x, given) => { const d = { n: x.name + (x.or ? ' 또는 ' + x.or.map(y => y.name).join(', ') : ''), p: x.pic || '', k: x.kind || '', s: x.slot || '', a: [...new Set([x, ...(x.or || [])].flatMap(y => y.al || []))].sort((a, b) => a - b), q: 1 }; if (x.opt) d.o = x.opt; if (/^(?:미니|작은|적은|소량|추가)\s?[가-힣]*밥$/.test(d.n)) d.q = .5; if (!given && !d.a.length) { d.a = guess(d); d.u = 1; } return d; };
   const read = (lines, given) => Meal.order(Meal.parse(lines)).map(x => mk(x, given));
-  const RANK = d => d.o ? 6 : { rice: 0, soup: 1, side: 2, snack: 4, drink: 5 }[d.s] ?? 2, kim = d => /김치$|깍두기$|[석섞]박지$|겉절이$/.test(d.n) && !/볶음김치/.test(d.n), place = (L, d) => { const r = RANK(d) + (kim(d) ? .5 : 0); let i = L.length; while (i && RANK(L[i - 1]) + (kim(L[i - 1]) ? .5 : 0) > r) i--; L.splice(i, 0, d); };
+  const RANK = d => d.o ? 6 : { rice: 0, soup: 1, side: 2, snack: 4, drink: 5 }[d.s] ?? 2, kim = d => { const r = /김치$|깍두기$|[석섞]박지$|겉절이$|소박이$/; return (r.test(d.n) || r.test((X[d.p] || {}).name || '')) && !/볶|찜|두부/.test(d.n) && d.s !== 'soup'; }, place = (L, d) => { const r = RANK(d) + (kim(d) ? .5 : 0); let i = L.length; while (i && RANK(L[i - 1]) + (kim(L[i - 1]) ? .5 : 0) > r) i--; L.splice(i, 0, d); };
 
   /* ── 자료 받기 ── */
   const getJ = async (u, ms) => { const c = new AbortController(), t = setTimeout(() => c.abort(), ms); try { const r = await fetch(u, { signal: c.signal }); if (!r.ok) throw Error(r.status); return await r.json(); } finally { clearTimeout(t); } };
