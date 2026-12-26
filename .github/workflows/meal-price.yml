@@ -5,10 +5,6 @@ on:
   schedule:
     - cron: '17 8,12 * * *'
   workflow_dispatch:
-    inputs:
-      what:
-        description: 'price(가격) 또는 food(음식 영양 자료)'
-        default: 'price'
 permissions:
   contents: write
 concurrency:
@@ -25,25 +21,14 @@ jobs:
         with:
           python-version: '3.12'
       - name: price
-        if: ${{ inputs.what != 'food' }}
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
         run: python tools/meal-price.py
-      - name: food
-        if: ${{ inputs.what == 'food' }}
-        env:
-          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
-        run: python tools/meal-price.py --food
-      - if: ${{ inputs.what == 'food' }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: food-db-raw
-          path: media/meal/food-db-raw.json
       - name: save
-        if: ${{ inputs.what != 'food' }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          [ -f media/meal/price.json ] || exit 0
           git add media/meal/price.json
           git diff --cached --quiet && exit 0
           git commit -m "가격 당번 - 급식 식재료 소매가격"

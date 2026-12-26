@@ -38,7 +38,8 @@
                    사용량이 차면 다음 차례에 이어서, 세 번 실패하면 건너뜀(media/photos/cartoon-log.json) · 손으로: Actions → photo-cartoon → Run workflow(장 수·id·redo)
   cartoon-text.py  만화풍 그림(cartoon.webp)의 뭉개진 글자 고치기(2026-12-07) — 자리를 둘레 색으로 덮고 나눔휴먼 Bold로 바른 글자. --box 또는 --circle · --fill · --emboss(새긴 글자) · --check 미리보기 · --nofill 글자만(덮지 않음, 010 수영모)
   white-bg.py      흰 바탕을 투명하게, 그 자리에서(2026-12-16) — 가장자리에서 이어진 흰색만 지우고 크기·자리는 그대로(장면 1·2·3 안 어긋남). webp·png만. --check 어두운 바탕 미리보기
-  meal-price.py    가격 당번(2026-12-26) — 급식 식재료의 소매가격(한국농수산식품유통공사, 공공데이터포털) → media/meal/price.json. GitHub Actions meal-price.yml이 날마다. 인증키는 저장소 Secrets의 DATA_GO_KR_KEY. --food 음식 영양 자료(식약처).
+  meal-price.py    가격 당번(2026-12-26) — 급식 식재료의 소매가격(한국농수산식품유통공사, 공공데이터포털) → media/meal/price.json. GitHub Actions meal-price.yml이 날마다. 인증키는 저장소 Secrets의 DATA_GO_KR_KEY(없으면 아무 일도 안 함).
+  meal-nutri.js    급식 음식 한 몫의 열량·영양소·흔한 알레르기 만들기(2026-12-26, 016 영양사용) → media/meal/nutri.json·names.json. --std 식약처 자료 받기, --neis 실제 급식 받기, 그냥 돌리면 셈하고 얼마나 맞는지 적음. 새 그림을 넣은 뒤 한 번
   meal-line.py     색칠 당번(2026-12-24) — 급식 그림을 색칠 도안으로(Cloudflare FLUX.2 klein) → media/meal/line/. GitHub Actions meal-line.yml이 날마다 남은 무료 사용량만큼. 선생님이 고른 글은 --mark ok=… redo=… no=…, 남은 수 --left
   meal-draw.py     급식 음식 사진 자동 그리기 시험(2026-12-24) — media/meal/next.json의 "en" 설명으로 → media/meal/draft/. GitHub Actions meal-draw.yml을 손으로 부를 때만
   meal-missing.js   식단표에 있는데 그림이 없는 급식 음식 찾기(2026-12-25) — 오늘에서 가까운 날부터 보임. 나이스에서 급식 더 모으기(--fetch), 학교 번호 목록(--schools), 규칙 시험(--try), 앞 판과 견주어 그림이 달라진 음식 모두 보기(--changed, 규칙·그림을 고치면 꼭), **다음 묶음 고르기(--plan 13: 없는 음식 13장·바꾸기 13장을 오늘에서 가까운 지난날·다가오는 날부터)**, 바꿀 옛 그림(--old), 안 받은 음식(--wait), 새로 받은 음식 이름에 어떤 그림이 붙는지(--who new, 급식을 받으면 꼭)·한 그림에 붙는 이름 모두(--who 그림id), 급식표를 앱이 어떻게 읽는지(--read '밥 | 국 | …'), 끝말에 막혀 글씨로 나오는 음식(--blocked). 모은 것 media/meal/menu-names.json

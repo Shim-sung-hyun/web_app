@@ -152,7 +152,8 @@ em.al{display:inline-block;font-style:normal;font-size:clamp(14px,.55em,22px);fo
 #hits b{display:block;font-size:21px;font-weight:700;line-height:1.35}
 #hits span{display:block;font-size:15px;color:var(--sub);line-height:1.4}
 #mine{margin-top:26px}#mine p{font-size:17px;color:var(--sub);margin-bottom:9px}#mine b{color:var(--ink);font-weight:700;margin-left:.2em}
-#find.busy #mine{display:none}
+#find.busy #mine,#find.busy .pro{display:none}
+#find .pro{margin-top:30px;font-size:16px;line-height:1.5;color:var(--sub);word-break:keep-all}#find .pro a{display:block;width:max-content;font-size:20px;font-weight:700;color:var(--deep);text-decoration:none;border-bottom:2px solid var(--deep);margin-bottom:5px}
 #back{margin-top:22px;font-size:17px;color:var(--sub);border-bottom:1px solid #93a69c;padding:8px 0}
 
 /* ── 학습 ── */
@@ -516,6 +517,7 @@ body:has(#prt:not([hidden])) #chCorner{display:none!important}
     <ul id="hits"></ul>
     <div id="mine" hidden><p>지금 학교 <b></b></p><div class="opts milk" role="group" aria-label="우유"></div></div>
     <button id="back" hidden>돌아가기</button>
+    <p class="pro"><a id="toPlan" href="https://shim-sung-hyun.github.io/web_app/016/meal-plan.html">영양사용</a>한 주 식단을 짜면서 열량·영양소·알레르기를 봅니다.</p>
   </div>
   <p class="by">함께 만든 사람: 한국경진학교 <span>박혜향, 조영동, 심승현</span></p>
 </section>
@@ -1010,7 +1012,9 @@ window.ProgBar = (function () {
 })();
 </script>
 
-<script>
+<script id="mealTable">
+/* 차름 공통 모듈: 급식표 읽기(mealTable) — 원본은 common/mealTable.js. 앱 안의 <script id="mealTable">는 tools/sync-modules.py가 복사해 넣은 것이라 손으로 고치지 않는다.
+   쓰는 곳: 016/today-meal.html(오늘 뭐먹?), 016/meal-plan.html(영양사용). tools/meal-*.js도 today-meal.html 안의 이 칸을 읽음 */
 /* 급식표의 요리 이름 풀기 — 나이스가 주는 글("쇠고기미역국 (5.6.16)")을 이름·그림·자리로 */
 const Meal = (() => {
   let RULES = [], PICS = {}, ENDS = [], PAIRS = [], SPELL = [];
@@ -1523,6 +1527,7 @@ const Meal = (() => {
     } catch (e) { if (my === fn) { hits.textContent = ''; msg.textContent = '학교를 찾지 못했습니다. 인터넷이 되는지 확인해 주세요.'; } }
   }
   $('#q').addEventListener('input', () => { clearTimeout(ft); ft = setTimeout(search, 400); }); $('#q').addEventListener('keydown', e => { if (e.key === 'Enter') { clearTimeout(ft); search(); } }); $('#rg').onchange = search;
+  $('#toPlan').onclick = e => { const u = new URLSearchParams(school ? { o: school.o, s: school.s, n: school.n, k: school.k || '' } : {}); u.set('back', location.href.split('#')[0]); e.currentTarget.hash = u; };      /* 영양사용(meal-plan.html): 고른 학교를 넘겨 줌 */
   $('#school').onclick = openFind; $('#back').onclick = () => { show('main'); if (weeks[wkey(mon)]) draw(); else start(); };
 
   /* ══ 학습 ══ 요일 → 식판 채우기 → 말하기 → 끝. 급식 보기(#main) 위에 #act가 덮임. 수준: 1 누르기, 2 끌기, 3 쓰거나 말하기 — 흐름은 하나이고 답하는 방법만 다름 */
