@@ -112,7 +112,7 @@ const APPS = {
   '015': ['어디에서 났을까', '정리하기 끝'],
   '016': ['오늘 뭐먹?', '학습 한 번 끝'],
   '017': ['날짜 알기', '활동 한 번 끝'],
-  '018': ['오늘 뭐입?', '옷차림 보기']
+  '018': ['오늘 뭐입?', '옷차림 보기·학습 끝']
 };
 const shift = (d, n) => { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
 const ym = d => d.slice(0, 7);
