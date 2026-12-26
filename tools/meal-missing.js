@@ -63,11 +63,11 @@ function blocked() {
 }
 const byDay = (x, y) => near(x.d) - near(y.d) || (y.m || 0) - (x.m || 0) || y.n - x.n, line = x => `${x.d || '날짜 없음'} ${x.m || 0} ${x.n} ${x.id} ${x.name}`, topN = d => +(A[A.indexOf('--top') + 1] || 0) || d;
 function olds() {   // 자연스러운 그림으로 바꿀 차례: 새 말로 받지 않은 반찬·밥 그림(index.json "nat" 없음), 오늘에서 가까운 날 메뉴부터
-  const wait = new Set(J('media/meal/next.json').sheets.flatMap(s => s.pieces.map(p => p.id))), at = report(RU).at, L = Object.entries(X).filter(([k, e]) => ['side', 'rice'].includes(e.slot));
+  const wait = new Set(J('media/meal/next.json').sheets.flatMap(s => s.pieces.map(p => p.id))), at = report(RU).at, L = Object.entries(X).filter(([k, e]) => ['side', 'rice'].includes(e.slot) || e.stiff);   // 국은 건더기가 가지런한 것만(index.json "stiff": 1, 2026-12-26 선생님)
   return { L, wait, left: L.filter(([k, e]) => !e.nat && !wait.has(k)).map(([k, e]) => ({ id: k, name: e.name, n: 0, d: '', ...at[k] })).sort(byDay) };
 }
 function old() {
-  const { L, wait, left } = olds(); console.log(`반찬·밥 그림 ${L.length}가지 가운데 새로 받은 것 ${L.filter(([k, e]) => e.nat).length} · 부탁해 둔 것 ${L.filter(([k, e]) => !e.nat && wait.has(k)).length} · 바꿀 것 ${left.length}\n(가장 가까운 날 · 그날 몇 번 · 모두 몇 번)`); console.log(left.slice(0, topN(44)).map(line).join('\n'));
+  const { L, wait, left } = olds(); console.log(`반찬·밥 그림과 건더기가 가지런한 국 ${L.length}가지 가운데 새로 받은 것 ${L.filter(([k, e]) => e.nat).length} · 부탁해 둔 것 ${L.filter(([k, e]) => !e.nat && wait.has(k)).length} · 바꿀 것 ${left.length}\n(가장 가까운 날 · 그날 몇 번 · 모두 몇 번)`); console.log(left.slice(0, topN(44)).map(line).join('\n'));
 }
 function waits() {
   const nx = J('media/meal/next.json'), P1 = nx.sheets.flatMap(s => s.pieces.map(p => ({ ...p, s: s.n }))); P1.forEach(p => { X[p.id] = X[p.id] || { slot: p.kind, name: p.name, ends: p.ends }; });
