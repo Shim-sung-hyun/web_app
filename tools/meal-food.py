@@ -170,6 +170,8 @@ def broth(im, seen=None):
                     d = at(x, y, r + .012) - at(x, y, r - .012); q = np.percentile(d, 30) + .5 * d.clip(-20, 60).mean()
                     if q > best[0]: best = (q, x, y, r)
     q, x, y, r = best; o = at(x, y, r + .025) if r else np.zeros(1); o = o[o > 5] if (o > 5).mean() > .55 else np.zeros(1); wh = (o > 185).mean(); ok = q > 60 and wh > .45 and r > .33
+    if not ok and q > 30 and r > .28:   # 하얀 국물(완탕·고기국수)이나 그릇 둘레 그늘까지 크게 잡힌 것(미역국, 2026-12-26): 국물 바깥이 빙 둘러 고르게 하얀 그릇이면 그릇이 있는 것
+        g1, g2 = at(x, y, r + .045), at(x, y, r - .03); g1 = g1[g1 > 5]; ok = bool(len(g1) > .55 * len(g2) and np.percentile(g1, 10) > 100 and np.median(g1) - np.median(g2) > 30)
     if seen is not None: seen.append((round(float(q)), round(float(wh), 2), ok, round(float(r), 3)))
     if not ok: return im
     R = r * s * .985; k = int(R) + 2; v, u = np.mgrid[-k:k + 1, -k:k + 1].astype(np.float32); c = np.dstack([N.map_coordinates(a[..., j], [v + y * s, u + x * s], order=1, mode='nearest') for j in range(3)])

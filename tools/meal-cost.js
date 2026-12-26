@@ -378,7 +378,51 @@ cookie geonppang chocopie ppaeppaero nacho oranda popcorn gwaja pocket-pie marsh
 chocolate: = 초콜릿18
 juice apple-juice grape-juice mango-juice peach-juice plum-juice pear-juice jamong-juice greengrape-juice hallabong-juice yuja-juice maesil sikhye jamong-tea jamong-ade ade ion-drink: = 주스150
 jelly pudding water-jelly puree: = 젤리75
-icecream bead-ice chaltteok-ice mango-bar slush: = 아이스크림75`;
+icecream bead-ice chaltteok-ice mango-bar slush: = 아이스크림75
+kimchi-deopbap: 쌀85 완제품김치50 돼지앞다리20 햄10 조미김1
+maje-deopbap: 쌀85 돼지앞다리50 달걀25 부추5 조미김1 소스8
+cream-udon: 우동면130 크림소스60 베이컨8 양송이버섯8
+mu-pickle: 무40
+blueberry-mu: 무40 블루베리3
+wellington-hambak: 돼지앞다리40 소고기20 양파10 빵20 소스10
+blueberry-salad: = 양배추22 상추10 블루베리10 드레싱13
+nacho-salad: = 양배추20 상추10 방울토마토12 과자8 드레싱13
+greengrape-salad: = 양배추22 상추10 청포도18 드레싱13
+beoseot-salad: = 양배추20 상추10 새송이버섯15 방울토마토8 드레싱12
+mexican-salad: = 양배추25 햄8 사과8 옥수수캔5 드레싱13
+chamnamul-oi: 산나물20 오이25
+oreo-cake mango-cake redvelvet-cake castella: = 케이크48
+flower-pie: = 케이크35
+cassava-chip: = 과자25
+fortune-cookie: = 과자8
+winterberry-tea nokcha: = 차150
+vin-chaud strawberry-juice blue-lemonade cheonggyul: = 주스150
+buddeul-eomuk: 어묵42 양파10 당근4 피망4
+gamja-eomuk: 감자40 어묵25 양파5
+boomba-chicken: 닭고기70 밀가루8 식용유6 크림소스15 양송이버섯4
+donyuk-gangjeong: 돼지앞다리55 밀가루6 식용유6 소스10 땅콩2
+yeongeun-gangjeong: 연근45 밀가루6 식용유6 소스10
+godeungeo-kimchi: 고등어55 완제품김치35 양파5 대파3
+gungchae-deulkkae meowi: 산나물40 들깨4 양파5
+ssukgat: 산나물40
+parae-muchim: 해초25 무15
+oi-tangtangi: 오이50 마늘1
+ozi-cheese: 냉동튀김50 치즈10 베이컨5 식용유5
+pork-bbq: 돼지목살75 소스12 양파8
+beoseot-jeon: 느타리버섯30 달걀18 부침가루6 식용유5
+mara-budae: 소시지25 햄15 양배추15 양파10 떡볶이떡8 소스10
+bunmoja-tteokbokki: 당면25 떡볶이떡30 어묵15 양배추12 대파3 소스14
+tantan: 라면사리90 돼지앞다리20 숙주15 대파4 견과4
+gogi-guksu: 국수70 돼지앞다리40 대파4
+dasima-guk: 다시마2 감자30 대파3
+gamja-deulkkae: 감자40 들깨5 양파5
+saeu-hobak-guk: 새우12 애호박30 양파5
+wantang: 만두45 새우5 대파3
+nurungji: = 쌀45
+jeungpyeon: = 떡50
+banhmi: = 빵45 돼지앞다리20 오이5 당근5 무5 소스8
+kkaechalppang: = 빵45 생크림8
+boruppang: = 빵45`;
 const GAL = '?:산나물25 돼지앞다리15|-그밖:양념2|-무침:산나물40|-볶음:돼지앞다리20 양파20 양배추15|-튀김:냉동튀김55 식용유7|-국:무25 두부15 소고기10 대파4|-조림:감자40 돼지앞다리10|-샐러드:양배추28 상추8 드레싱13|-구이:돼지앞다리55 양파10|-밥:쌀72 잡곡8|-전:부침가루18 애호박20 달걀10 식용유5|-덮밥:쌀85 돼지앞다리45 양파25|-면:국수65 애호박15 달걀12|-죽:쌀40 당근8 애호박8|-찜:돼지앞다리45 감자20 당근8|-찌개:두부35 돼지앞다리18 애호박15 양파10|-음료:주스150|-과일:사과70|-아이스크림:아이스크림75|-떡:떡50|-케이크:케이크48|-빵:빵48|-소스:소스18|-김치:완제품김치38|-겉절이:알배추38|-간식:빵30|-고기:돼지앞다리70 양파15|-채소볶음:애호박40 양파10|-쌈:상추20|-김:조미김3|-달걀:달걀55|-말이:달걀55 당근4|-그라탕:옥수수캔35 치즈10|-꼬치:떡볶이떡30 소시지25|-단무지:단무지32';
 const YN = { side: 11, soup: 6, rice: 0 };          // 갈래마다 더하는 양념(g, 1kg 6,000원) — 간장·기름·설탕·마늘 따위
 const X = rd('index.json'), N = rd('nutri.json'), P = rd('price.json'), MP = fs.existsSync(M + 'price-meat.json') ? rd('price-meat.json') : null;
