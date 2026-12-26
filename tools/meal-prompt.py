@@ -56,6 +56,7 @@ def nat(L):   # 자연스럽게 담는 말: 갈래마다 한 번씩
     W = {'side': '반찬', 'rice': '밥', 'soup': '국', 'snack': '간식', 'myeon': '면'}
     one = [f[1] for f in L if f[2] == 'snack' and not (len(f) > 6 and f[6])]; who = '·'.join(one) + ': ' if one and len(one) < sum(f[2] == 'snack' for f in L) else ''
     s = ''.join(' ' + (who if x == 'snack' and who else f'{W[x]}: ' if len(k) > 1 else '') + NAT[x] for x in k)
+    if any(f[2] == 'snack' and len(f) > 6 and f[6] for f in L): s += ' 여러 개를 놓은 간식은 한쪽으로 몰아 놓고, 줄을 맞추거나 X자로 벌리거나 가운데 하나를 두고 꽃잎처럼 돌려 놓지 마. 크기와 놓인 방향은 제각각이야.'
     return s + (' 채 썬 재료와 나물 줄기는 모두 새끼손가락보다 짧게 잘려 있어서 잘린 끝이 여기저기 보여.' if any(THIN.search(f[5]) for f in L if f[2] in ('side', 'rice')) else '')
 J = lambda w, a, b: w + (a if (ord(w[-1]) - 0xAC00) % 28 else b) if '가' <= w[-1] <= '힣' else w + b
 RO = lambda w: w + ('으로' if w[-1] == ')' or (ord(w[-1]) - 0xAC00) % 28 not in (0, 8) else '로')

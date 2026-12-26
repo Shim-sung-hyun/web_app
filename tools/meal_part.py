@@ -3,6 +3,7 @@
   python3 tools/meal_part.py --seg a 'b@0,0,.3,1;.3,0,.6,1'   조각 알아보기(SAM 2.1 hiera small ONNX, Apache-2.0, ~/.cache/charum/sam) → ~/.cache/charum/part/이름.png
   python3 tools/meal_part.py --set a=pile b=pick:4   덜어 담는 법을 index.json "dam"에 적고 part/·on/·dish/를 다시 만듦
   python3 tools/meal_part.py --look a b c              오린 그림을 파란 바탕에 크게(점 자리 눈금) → /tmp/charum-cut.jpg. 새로 오린 것은 모두 이렇게 보고 흰 자국을 찾음
+  python3 tools/meal_part.py --trace 귤-1='x,y x,y …'   한 조각의 테두리를 손으로 짚어 떼기 → count/이름-1.webp → --set 이름=img:1. 뒤에 깔려 가려진 조각이 아니라 앞에 놓인 온전한 조각을 고름
   python3 tools/meal_part.py --wipe 'a=250,10,290,56;18,222,40,230,30,280'   그 자리(네모 또는 여러 모서리)의 흰 자국만 지움 → 뒤에 tools/meal-food.py --refit a
 담는 법(dam): as 덜지 않고 그대로(칸 벽에 닿지 않게만) · bap[:덮는 것 너비:비율] 흰밥 한 주걱 위에 덮는 것을 얹음(덮밥·비빔밥) · pile[:남길 너비:씨앗] 가운데 덩이만 남김(조각째 남기거나 빼고, 나머지는 조각 사이 틈을 따라 자름) · pick:몇 조각[:씨앗[:돌리는 폭]] 온전한 조각만 골라 겹쳐 흩어 놓음(달걀말이·두부조림처럼 줄 맞춰 놓인 것)
      pile:.72::x = 조각 번호를 안 쓰고 자름(밥은 늘 이렇게)
@@ -211,6 +212,12 @@ if __name__ == '__main__':
             q = im(k); z = 610 / max(q.size); X0, Y0 = i % 3 * 640 + 20, i // 3 * 640 + 20; b = q.resize((round(q.width * z), round(q.height * z)), Image.LANCZOS); W.paste(b, (X0, Y0), b)
             for v in range(0, max(q.size), 20): d.line((X0 + v * z, Y0 - 6, X0 + v * z, Y0), fill='yellow'); d.line((X0 - 6, Y0 + v * z, X0, Y0 + v * z), fill='yellow'); v % 60 or (d.text((X0 + v * z, Y0 - 18), str(v), fill='yellow'), d.text((X0 - 19, Y0 + v * z), str(v), fill='yellow'))
         W.save('/tmp/charum-cut.jpg', quality=90)
+    elif A[:1] == ['--trace']:   # 이름-1='x,y x,y …' (--look의 점 자리를 시계 방향으로, 부드러운 선으로 이음. 앞에 ! 를 붙이면 곧은 선) → count/이름-1.webp. 다른 조각과 맞닿은 데만 정확히 짚고 바깥은 넉넉히
+        from PIL import ImageDraw
+        for z in A[1:]:
+            n, b = z.split('='); k = n.rsplit('-', 1)[0]; q = im(k); p = np.array([list(map(float, v.split(','))) for v in b.lstrip('!').split()]); T = np.linspace(0, 1, 14, endpoint=False)[:, None]; f = lambda i: p[i % len(p)]
+            if b[0] != '!': p = np.concatenate([.5 * (2 * f(i) + (f(i + 1) - f(i - 1)) * T + (2 * f(i - 1) - 5 * f(i) + 4 * f(i + 1) - f(i + 2)) * T ** 2 + (3 * f(i) - f(i - 1) - 3 * f(i + 1) + f(i + 2)) * T ** 3) for i in range(len(p))])
+            m = Image.new('L', (q.width * 4, q.height * 4)); ImageDraw.Draw(m).polygon([tuple(v * 4) for v in p], fill=255); a = np.asarray(q).copy(); a[..., 3] = (a[..., 3] * np.clip(G(np.asarray(m.resize(q.size, Image.LANCZOS)).astype(np.float32) / 255, .6) * 1.25 - .2, 0, 1)).astype(np.uint8); o = trim(Image.fromarray(a, 'RGBA')); o.thumbnail((360, 360), Image.LANCZOS); o.save(os.path.join(M, 'count', n + '.webp'), quality=88, method=6); print(n, o.size)
     elif A[:1] == ['--wipe']:   # 이름=x,y,x,y,x,y[;둘째 자리…] (점이 둘이면 네모)[@110 = 그늘진 흰 바탕까지]
         for z in A[1:]:
             k, b = z.split('='); b, _, lo = b.partition('@'); P = [list(map(int, p.split(','))) for p in b.split(';')]; P = [[(p[0], p[1]), (p[2], p[1]), (p[2], p[3]), (p[0], p[3])] if len(p) == 4 else list(zip(p[::2], p[1::2])) for p in P]; wipe(im(k), P, int(lo or 150)).save(os.path.join(M, X[k]['file']), quality=92, method=6); print(k, len(P))
