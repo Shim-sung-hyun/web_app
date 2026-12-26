@@ -13,14 +13,14 @@ SK = KEY if '%' in KEY else urllib.parse.quote(KEY, safe='')          # 포털�
 hide = lambda s: s.replace(KEY, '(키)').replace(SK, '(키)')
 def get(base, q):
     u = f'https://apis.data.go.kr/{base}?serviceKey={SK}&' + urllib.parse.urlencode(q); e = ''
-    for i in range(4):
+    for i in range(5):
         try:
             with urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'charum-meal'}), timeout=40) as r: t = r.read().decode('utf-8', 'replace')
             if t.lstrip()[:1] == '{': return json.loads(t)
             e = t[:300]
         except urllib.error.HTTPError as x: e = f'{x.code} ' + x.read()[:300].decode('utf-8', 'replace')
         except Exception as x: e = str(x)
-        time.sleep(3 * (i + 1))
+        time.sleep(4 * (i + 1))
     sys.exit('받지 못함: ' + hide(re.sub(r'\s+', ' ', e)))
 def body(j):
     j = j.get('response', j); h = j.get('header', {}); b = j.get('body', {})
@@ -59,20 +59,33 @@ def meat():
         try: ask((today - D.timedelta(days=1)).strftime('%Y%m%d'), '4304', '27', b); base = b; break
         except Exception as x: e += f' [{b.split(":")[0]}] {type(x).__name__} {x}'
     if not base: return print('고기·달걀은 받지 못함(활용신청을 했는지 볼 것, 앞의 것을 그대로 둠):', hide(re.sub(r'\s+', ' ', e))[:500])
+    from concurrent.futures import ThreadPoolExecutor
+    def find(j):                                  # 한 품목의 한 때 값: 쉬는 날이면 하루씩 앞으로
+        (tag, ago), (k, i) = j
+        for back in range(6):
+            day = (today - D.timedelta(days=ago + back)).strftime('%Y%m%d')
+            try: L = [x for x in ask(day, k, i, base) if num(x.get('ntslPrc')) and re.match(r'20\d{6}$', x.get('standYmd', ''))]
+            except Exception as x: return tag, k, i, [], f'{k} {i} {day} ' + hide(str(x))[:120]
+            if L: return tag, k, i, L, ''
+        return tag, k, i, [], f'{k} {i} {tag} 값 없음'
     O = {}
-    for tag, ago in (('kg', 0), ('w', 7), ('m', 30), ('y', 364)):
-        for k, i in MEAT:
-            for back in range(6):
-                day = (today - D.timedelta(days=ago + back)).strftime('%Y%m%d')
-                try: L = [x for x in ask(day, k, i, base) if num(x.get('ntslPrc')) and re.match(r'20\d{6}$', x.get('standYmd', ''))]
-                except Exception as x: print(k, i, day, hide(str(x))[:120]); L = []
-                if L: break
-            for x in L:
-                o = O.setdefault('|'.join((k, x.get('itemCd') or i, x.get('grdNm', ''))), {'n': x.get('judgeKindNm', ''), 'v': x.get('itemNm', ''), 'g': x.get('grdNm', ''), 'u': x.get('unit', '')})
-                o[tag] = num(x['ntslPrc'])
-                if tag == 'kg': o['d'] = x['standYmd']
+    with ThreadPoolExecutor(4) as T: R4 = list(T.map(find, [(t, m) for t in (('kg', 0), ('w', 7), ('m', 30), ('y', 364)) for m in MEAT]))
+    for tag, k, i, L, e in R4:
+        if e: print(e)
+        for x in L:
+            o = O.setdefault('|'.join((k, x.get('itemCd') or i, x.get('grdNm', ''))), {'n': x.get('judgeKindNm', ''), 'v': x.get('itemNm', ''), 'g': x.get('grdNm', ''), 'u': x.get('unit', '')})
+            o[tag] = num(x['ntslPrc'])
+            if tag == 'kg': o['d'] = x['standYmd']
     out = [{'c': a, **b} for a, b in O.items()]
     for x in out: print(x)
     if len(out) < 5: return print('고기 품목이 너무 적음 — 앞의 것을 그대로 둠')
     json.dump({'출처': '축산물품질평가원 축산유통정보(공공데이터포털)', '받은날': today.strftime('%Y%m%d'), '값': out}, open(os.path.join(M, 'price-meat.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
-price(); meat()
+# 공공데이터포털은 GitHub에서 연결이 끊기는 때가 있음 → 하나가 안 되어도 나머지는 받고, 앞의 값은 그대로 둠. 이레 넘게 못 받으면 그때 실패로 알림
+for f in (price, meat):
+    try: f()
+    except SystemExit as x: print(f.__name__, x)
+    except Exception as x: print(f.__name__, type(x).__name__, hide(str(x))[:300])
+def old(f):
+    try: return (time.time() + 9 * 3600 - time.mktime(time.strptime(json.load(open(os.path.join(M, f), encoding='utf-8'))['받은날'], '%Y%m%d'))) / 86400
+    except Exception: return 0
+if max(old('price.json'), old('price-meat.json')) > 8: sys.exit('이레 넘게 새 가격을 받지 못함')

@@ -14,7 +14,7 @@ jobs:
   price:
     if: github.repository_owner == 'Shim-sung-hyun'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -23,13 +23,12 @@ jobs:
       - name: price
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
-        run: python tools/meal-price.py
+        run: python tools/meal-price.py && node tools/meal-cost.js
       - name: save
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          [ -f media/meal/price.json ] || exit 0
-          git add media/meal/price.json; [ ! -f media/meal/price-meat.json ] || git add media/meal/price-meat.json
+          for f in price price-meat cost; do [ ! -f media/meal/$f.json ] || git add media/meal/$f.json; done
           git diff --cached --quiet && exit 0
           git commit -m "가격 당번 - 급식 식재료 소매가격"
           for i in 1 2 3; do git pull --rebase -q origin "$GITHUB_REF_NAME" && git push -q origin "HEAD:$GITHUB_REF_NAME" && exit 0; sleep 5; done
