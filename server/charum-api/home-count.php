@@ -1,6 +1,6 @@
 <?php
 /* =====================================================================
-   차름 홈 세어 보기·내보내기 — 관리자 화면 (home-count.php) — 2026-12-26 다섯째 판
+   차름 홈 세어 보기·내보내기 — 관리자 화면 (home-count.php) — 2026-12-26 여섯째 판
    charum.org에 "관리자"로 로그인한 사람만 열린다.
    새 홈(저장소 home/)으로 옮길 글·댓글·파일이 몇 개이고 얼마나 큰지 센다.
    - 읽기만 한다. DB와 파일을 바꾸거나 지우지 않고, 관리자의 브라우저로만 내려보낸다.
@@ -12,6 +12,9 @@
    - 작업실과 비밀글 받기(다섯째 판): 관리자만 보는 게시판 work의 글과, 누구나 보는 게시판에 관리자가 비밀글로 둔 글만 따로.
      다른 닫힌 게시판, 상담 글, 남이 쓴 비밀글은 넣지 않는다.
      누르는 동안에만 $ROOM이 켜지고, 위의 두 받기에는 여전히 들어가지 않는다.
+   - 웹앱 기록 받기(여섯째 판): 이 폴더의 usage-data·puzzle-rank-data·seek-rank-data·relay-data·file-relay-data·voice-req-data·
+     photo-tidy-data·donate-data에서 사용 횟수·순위표(별명)·연수 코드·사용량·아직 끝나지 않은 부탁만 글 파일 하나로.
+     열쇠(…-config.php)·IP 횟수·지금 열린 번호는 넣지 않는다. 받은 파일은 새 홈의 관리 → 웹앱에 넣는다.
    - 주소: https://www.charum.org/charum-api/home-count.php
    - 다 세었으면 서버에서 지워도 된다.
    ===================================================================== */
@@ -417,6 +420,40 @@ function stepLook() {
   zipOut('charum-look.zip', array_merge([['look.json', null, gzdeflate($str, 6), strlen($str), hexdec(hash('crc32b', $str))]], array_values($pics)));
 }
 
+/* ---------- 웹앱 기록 ---------- 한 줄에 하나씩. 새 홈의 home/apps/keep.js fill()이 읽는 꼴 */
+function stepApps() {
+  $rd = function ($f) { $j = @file_get_contents($f); $a = $j ? json_decode($j, true) : null; return is_array($a) ? $a : []; };
+  $ls = function ($p) { return glob(__DIR__ . '/' . $p) ?: []; };
+  $n = 0; $line = function ($a) use (&$n) { $s = js($a); if (!is_string($s)) return; echo $s, "\n"; $n++; };
+  header('Content-Type: text/plain; charset=utf-8'); header('Cache-Control: no-store'); header('X-Content-Type-Options: nosniff');
+  echo '{"charum":"apps","at":"' . gmdate('Y-m-d', time() + 32400) . "\"}\n";
+  foreach ($ls('usage-data/????-??.json') as $f) {
+    $L = []; foreach ($rd($f) as $day => $A) if (is_array($A)) foreach ($A as $app => $v) $L[] = ['day' => (string)$day, 'app' => str_pad((string)$app, 3, '0', STR_PAD_LEFT), 'src' => 'old', 'o' => (int)(isset($v['o']) ? $v['o'] : 0), 'd' => (int)(isset($v['d']) ? $v['d'] : 0)];
+    foreach (array_chunk($L, 500) as $c) $line(['where' => 'keep', 'usage' => $c]);
+  }
+  foreach (['puzzle', 'seek'] as $g) {
+    $L = []; foreach ($rd(__DIR__ . "/$g-rank-data/rank.json") as $lv => $B) if ($lv !== 'rate' && is_array($B)) foreach ($B as $e) if (is_array($e) && isset($e['n'], $e['ms'], $e['d'], $e['h'])) $L[] = ['game' => $g, 'lv' => (string)$lv, 'n' => $e['n'], 'ms' => (int)$e['ms'], 'd' => $e['d'], 'h' => $e['h']];
+    foreach (array_chunk($L, 500) as $c) $line(['where' => 'keep', 'rank' => $c]);
+  }
+  $M = []; $s = $rd(__DIR__ . '/relay-data/settings.json'); if ($s) $M['relay-set'] = $s;
+  foreach (['relay' => 'relay-data', 'file' => 'file-relay-data'] as $k => $d) foreach ($ls("$d/usage-????-??.json") as $f) {
+    $u = $rd($f); foreach (['codes', 'origins', 'days'] as $x) if (isset($u[$x]) && !$u[$x]) $u[$x] = new stdClass();   /* 빈 묶음이 []가 되지 않게 */
+    if ($u) $M[$k . '-use:' . substr(basename($f, '.json'), 6)] = $u;
+  }
+  if (isset($M['relay-set']['codes']) && !$M['relay-set']['codes']) $M['relay-set']['codes'] = new stdClass();
+  if ($M) $line(['where' => 'bridge', 'meta' => $M]);
+  $rec = function ($k, $r, $v, $big) use ($line) { $line(['where' => 'keep', 'rec' => [['k' => $k . ':' . $r['id'], 'dev' => (string)(isset($r['dev']) ? $r['dev'] : ''), 'st' => isset($r['st']) ? $r['st'] : 'wait', 'at' => (int)$r['t'] * 1000, 'v' => $v, 'big' => (object)$big]]]); };
+  $of = function ($r, $L) { $o = []; foreach ($L as $k) $o[$k] = isset($r[$k]) ? $r[$k] : ''; return $o; };
+  foreach ($ls('voice-req-data/r_*.json') as $f) if (($r = $rd($f)) && isset($r['id'], $r['t'])) $rec('voice', $r, $of($r, ['t', 'voice', 'lines']), $r['st'] === 'done' ? ['clip' => js((object)$r['clips'])] : []);
+  foreach ($ls('photo-tidy-data/t_*.json') as $f) if (($r = $rd($f)) && isset($r['id'], $r['t'])) {
+    $b = substr($f, 0, -5); $big = []; if ($r['st'] === 'wait' && is_file("$b.jpg")) $big['in'] = base64_encode((string)file_get_contents("$b.jpg")); if ($r['st'] === 'done' && is_file("$b.out")) $big['out'] = base64_encode((string)file_get_contents("$b.out"));
+    if ($big || $r['st'] === 'no') $rec('tidy', $r, $of($r, ['t', 'pid', 'kind', 'name', 'type']), $big);
+  }
+  foreach ($ls('donate-data/d_*.json') as $f) if (($r = $rd($f)) && isset($r['id'], $r['t'], $r['img'])) $rec('photo', $r, ['shapes' => isset($r['shapes']) ? $r['shapes'] : [], 'meta' => isset($r['meta']) ? $r['meta'] : null] + $of($r, ['t', 'app', 'check', 'title']), ['img' => $r['img']] + (!empty($r['art']) ? ['art' => $r['art']] : []));
+  foreach ($ls('donate-data/m_*.json') as $f) if (($r = $rd($f)) && isset($r['id'], $r['t'], $r['file'])) $rec('media', $r, $of($r, ['t', 'mime', 'ext', 'size', 'meta']), ['file' => $r['file']]);
+  echo '{"end":' . $n . "}\n"; exit;
+}
+
 if (isset($_GET['a'])) {
   if (!$isAdmin) jout(['error' => 'login']);
   if (!isset($_SERVER['HTTP_X_CHARUM'])) jout(['error' => 'bad']);   /* 다른 사이트에서 몰래 부르지 못하게 */
@@ -433,6 +470,7 @@ if (isset($_GET['a'])) {
       case 'get': stepGet($after); break;
       case 'look': stepLook(); break;
       case 'room': stepRoom($after); break;
+      case 'apps': stepApps(); break;
     }
     jout(['error' => 'bad']);
   } catch (Throwable $e) {   /* DB 주소·비밀번호가 섞일 수 있어 오류 글은 그대로 내보내지 않는다 */
@@ -506,6 +544,11 @@ td button{font-size:13.5px;padding:4px 12px}td a{color:var(--pri)}
 <p class="sub">다른 닫힌 게시판, 상담 글, 손님이 쓴 비밀글은 들어가지 않습니다. 이메일, IP, 비밀번호, 아이디도 넣지 않습니다.</p>
 <div class="acts"><button class="main" id="room">작업실과 비밀글 받기</button></div>
 <p id="msg4" role="status"></p>
+<h2 style="margin-top:52px">웹앱 기록 받기</h2>
+<p>웹앱의 사용 횟수, 순위표의 별명과 시간, 사진 다리의 연수 코드, 아직 처리하지 않은 소리와 사진 부탁을 파일 하나(charum-apps.txt)로 받습니다. 새 홈의 관리 → 웹앱에서 이 파일을 고르시면 됩니다.</p>
+<p class="sub">클로드에게 붙이지 않으셔도 됩니다. 비밀번호나 열쇠, 학생 이름은 들어가지 않습니다.</p>
+<div class="acts"><button class="main" id="apps">웹앱 기록 받기</button></div>
+<p id="msg5" role="status"></p>
 <script>
 (function () {
 'use strict';
@@ -642,6 +685,15 @@ $('room').onclick = function () {
       return grab('room&after=' + i, 'charum-room-' + i + '.zip').then(function () { return new Promise(function (k) { setTimeout(k, 600); }); }).then(next);
     })();
   }).catch(function (e) { say4(e.message || '멈췄습니다.', true); }).then(function () { btn.disabled = false; });
+};
+$('apps').onclick = function () {
+  var btn = $('apps'), m = $('msg5'); btn.disabled = true; m.className = ''; m.textContent = '모으고 있습니다.';
+  fetch('?a=apps', { headers: { 'X-Charum': '1' }, credentials: 'same-origin' }).then(function (r) { return r.text(); }).then(function (t) {
+    if (t.indexOf('{"charum":"apps"') !== 0) { var j = {}; try { j = JSON.parse(t); } catch (e) {} throw new Error(j.error === 'login' ? '로그인이 풀렸습니다. 새로 고침한 뒤 다시 로그인해 주세요.' : '서버가 파일을 만들지 못했습니다. 화면을 캡처해 클로드에게 보내 주세요.'); }
+    var e = t.match(/\n\{"end":(\d+)\}\n$/); if (!e) throw new Error('파일이 끝까지 오지 않았습니다. 다시 받아 주세요.');
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'text/plain' })); a.download = 'charum-apps.txt'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
+    m.textContent = '받았습니다. 새 홈의 관리 → 웹앱에서 내려받기 폴더의 charum-apps.txt를 골라 주세요.';
+  }).catch(function (e) { m.className = 'err'; m.textContent = e.message || '멈췄습니다.'; }).then(function () { btn.disabled = false; });
 };
 $('cp').onclick = function () {
   var ok = function () { $('cp').textContent = '복사했습니다'; setTimeout(function () { $('cp').textContent = '결과 복사'; }, 2000); };
