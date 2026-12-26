@@ -61,6 +61,7 @@ def nat(L):   # 자연스럽게 담는 말: 갈래마다 한 번씩
 J = lambda w, a, b: w + (a if (ord(w[-1]) - 0xAC00) % 28 else b) if '가' <= w[-1] <= '힣' else w + b
 RO = lambda w: w + ('으로' if w[-1] == ')' or (ord(w[-1]) - 0xAC00) % 28 not in (0, 8) else '로')
 F = [[x.strip() for x in l.split(' ¦ ')] for l in open(A[0], encoding='utf-8') if l.strip() and l[0] != '#']; assert len(F) % 4 == 0, len(F)
+for f in F: f[5] = re.sub(rf'^{re.escape(f[1])}[은는] ', '', f[5])   # 생김새 앞에 이름을 또 적으면 뺌("피클은 피클은")
 X = json.load(open(P('media/meal/index.json'), encoding='utf-8')); N = json.load(open(P('media/meal/next.json'), encoding='utf-8'))
 ask = {p['id']: p for s in N['sheets'] for p in s['pieces']}; have = set(X) | set(ask); dup = [f[0] for f in F if f[0] in have]; assert AG or not dup, dup
 for f in F:
