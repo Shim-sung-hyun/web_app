@@ -404,6 +404,29 @@ mango-mochi: = 떡50
 crab-soup: 어묵20 달걀25 팽이버섯8 대파3
 corn-butter: = 옥수수110 버터5
 broccoli-peanut: 브로콜리38 땅콩5 소스8
+gukbap: 쌀70 소고기20 콩나물25 무20 대파5
+honghap-mu: 홍합35 무35 대파4
+eolkeun-sujebi: 만두피45 감자25 애호박15 양파10 고춧가루1
+sogogi-juk: 쌀50 소고기20 당근6 애호박6
+kkotteokguk: 떡국떡95 소고기15 달걀15 대파4
+naengi-konggaru: 삶은나물25 된장10 대파3
+kimchi-muchim: = 완제품김치40
+myeongi: 깻잎15 소스5
+vitamin-geotjeori: 상추40 양파6 고춧가루1
+garibi-muchim: 조개살40 양파12 오이12 소스8
+sigeumchi-matsal: 시금치40 어묵12
+gim-muchim: 조미김6
+saeu-ball: 새우40 밀가루8 식용유6
+hash-brown smile-gamja jjondeuk-gamja: = 냉동튀김50 식용유6
+kkaennip-jeon: 깻잎8 돼지앞다리25 두부15 달걀15 식용유5
+yuja-tea aloe lemon-juice greengrape-ade: = 주스200
+gyeran-bokki: 달걀55 떡볶이떡20 양파8 소스12
+gamja-beombeok: 감자70 드레싱8
+goguma-danhobak: 고구마35 단호박35 드레싱5
+ueong-gangjeong: 우엉40 밀가루6 식용유6 소스10
+maneuljjong-ham: 산나물30 햄25
+saeu-mu-jorim: 무70 새우18 소스8
+dak-teriyaki: 닭고기90 양파15 소스14
 yeondubu-salad: 두부60 양배추12 상추12 방울토마토10 드레싱12
 pork-chop: 돼지앞다리75 양파18 피망10 소스14
 chicory-yuja: 상추22 양파8 소스4
