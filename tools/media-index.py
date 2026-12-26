@@ -162,6 +162,8 @@ for k, e in (J('meal/index.json', {}) or {}).items():
     put('meal/' + e['file'], [e['name'], *e.get('names', [])], '그림', '사진풍 급식(위에서 본 모습, 바탕 투명)', 'meal', {'part': e.get('kind', '')})
     for d, w in (('on', '식판에 담은 것'), ('part', '한 사람 몫만 덜어 담은 것'), ('dish', '특별반찬 그릇에 담은 것')):
         if e.get(d): put('meal/' + e[d], [e['name'], *e.get('names', [])], '그림', f'사진풍 급식({w})', 'meal', {'part': d})
+for f in sorted(glob.glob(os.path.join(ROOT, 'media/meal/count/*.webp'))):   # 하나·서넛으로 놓은 모습(tools/meal-count.html)
+    k, w = os.path.basename(f)[:-5].rsplit('-', 1); e = (J('meal/index.json', {}) or {}).get(k); e and put(f'meal/count/{os.path.basename(f)}', [e['name'], *e.get('names', [])], '그림', f"사진풍 급식({'하나만' if w == '1' else '서너 개'} 놓은 것)", 'meal', {'part': 'count'})
 for d in ('food', 'part', 'line'):   # 다시 받아 바꾼 옛 급식 그림(보관함)도 같은 이름으로
     for f in sorted(glob.glob(os.path.join(ROOT, 'media/archive/replaced/meal', d, '*.webp'))):
         e = (J('meal/index.json', {}) or {}).get(os.path.basename(f)[:-5]); e and put(f'archive/replaced/meal/{d}/{os.path.basename(f)}', [e['name'], *e.get('names', [])], '그림', '색칠 도안(옛것)' if d == 'line' else '사진풍 급식(옛 그림, 가지런하고 꽉 참)', 'archive', {'part': d})

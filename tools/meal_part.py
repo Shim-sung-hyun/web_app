@@ -6,7 +6,7 @@
   python3 tools/meal_part.py --wipe 'a=250,10,290,56;18,222,40,230,30,280'   그 자리(네모 또는 여러 모서리)의 흰 자국만 지움 → 뒤에 tools/meal-food.py --refit a
 담는 법(dam): as 덜지 않고 그대로(칸 벽에 닿지 않게만) · bap[:덮는 것 너비:비율] 흰밥 한 주걱 위에 덮는 것을 얹음(덮밥·비빔밥) · pile[:남길 너비:씨앗] 가운데 덩이만 남김(조각째 남기거나 빼고, 나머지는 조각 사이 틈을 따라 자름) · pick:몇 조각[:씨앗[:돌리는 폭]] 온전한 조각만 골라 겹쳐 흩어 놓음(달걀말이·두부조림처럼 줄 맞춰 놓인 것)
      pile:.72::x = 조각 번호를 안 쓰고 자름(밥은 늘 이렇게)
-     one:번호 그 조각 하나만 남김(간식은 대부분 한 개, 2026-12-26 선생님) · less:번호+번호 그 조각만 뺌(X자·꽃잎처럼 놓인 것을 새로 받을 때까지 흐트러뜨림). 번호는 --seg 다음 --nums 이름… 으로 봄(/tmp/charum-nums.jpg)
+     one:번호 그 조각 하나만 남김(간식은 대부분 한 개, 2026-12-26 선생님) · less:번호+번호 그 조각만 뺌(X자·꽃잎처럼 놓인 것을 새로 받을 때까지 흐트러뜨림). 번호는 --seg 다음 --nums 이름… 으로 봄(/tmp/charum-nums.jpg) · img:count/이름-3.webp 만들어 둔 그림을 그대로(tools/meal-count.html에서 고르신 하나·서넛)
      뒤에 '/.8' 을 붙이면 칸을 채우는 정도(기본 .86, 새 말로 받은 그림은 .82, 밥 .80). food/의 원래 그림은 그대로 두므로 언제든 되돌릴 수 있음(dam을 as로)."""
 import json, os, sys
 import numpy as np
@@ -111,6 +111,7 @@ def part(key, e):
     if m[0] in ('one', 'less'):
         lab = labels(key); f = os.path.join(M, e.get('part') or f'part/{key}.webp')
         return keep_labels(im, lab, map(int, m[1].split('+')), m[0] == 'less') if lab is not None else Image.open(f).convert('RGBA')   # 조각 번호가 없는 새 컴퓨터에서는 만들어 둔 것을 그대로
+    if m[0] == 'img': return Image.open(os.path.join(M, m[1])).convert('RGBA')   # 선생님이 고르신 모습(count/이름-1·-3.webp)
     if m[0] == 'pick': return pick(im, labels(key), f(1, 4), f(2, sd), f(3, 40.), set(map(int, m[4].split('+'))) if len(m) > 4 else None)
 
 def wipe(im, P, lo=150):
