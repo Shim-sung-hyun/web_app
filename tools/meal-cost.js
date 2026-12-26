@@ -379,6 +379,30 @@ chocolate: = 초콜릿18
 juice apple-juice grape-juice mango-juice peach-juice plum-juice pear-juice jamong-juice greengrape-juice hallabong-juice yuja-juice maesil sikhye jamong-tea jamong-ade ade ion-drink: = 주스150
 jelly pudding water-jelly puree: = 젤리75
 icecream bead-ice chaltteok-ice mango-bar slush: = 아이스크림75
+jikoba-bap: 쌀85 닭고기65 떡볶이떡25 양파15 소스14
+yetnal-dosirak: 쌀85 달걀50 소시지20 완제품김치30
+donkatsu-deopbap: 쌀85 돈가스80 달걀30 양파25
+bulgogi-pasta: 파스타면65 소고기40 양파20 양송이버섯8
+goguma-soup: = 크림소스40 우유60 고구마50 양파10
+beoseot-deulkkae: 표고버섯15 느타리버섯20 들깨6 대파3
+sogogi-daepa: 소고기28 대파35 무20 고춧가루1.5
+toran: 소고기20 감자50 무25 대파4
+kongnamul-osaek: 콩나물40 오이10 당근8 파프리카5
+saeu-chip crispy-roll bouchee cereal: = 과자25
+goguma-salad: 고구마60 드레싱12 옥수수캔6
+apple-salad: = 양배추22 상추12 사과35 드레싱13
+waldorf: = 사과50 드레싱15 양배추10
+goguma-gratin: 고구마70 치즈20 옥수수캔10
+danhobak-jjim: = 단호박90
+salt-bread croffle garlic-pie fresh-castella: = 빵50
+dubu-duruchigi: 두부80 돼지앞다리30 양파10 대파4
+pork-yachae: 돼지앞다리55 양파20 당근8 피망8
+steak: 소고기100 양송이버섯10 브로콜리10 소스12
+gold-kiwi-juice peach-ade omija-ade: = 주스200
+mango-mochi: = 떡50
+crab-soup: 어묵20 달걀25 팽이버섯8 대파3
+corn-butter: = 옥수수110 버터5
+broccoli-peanut: 브로콜리38 땅콩5 소스8
 yeondubu-salad: 두부60 양배추12 상추12 방울토마토10 드레싱12
 pork-chop: 돼지앞다리75 양파18 피망10 소스14
 chicory-yuja: 상추22 양파8 소스4
