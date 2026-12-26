@@ -141,10 +141,13 @@ def cut_soup(s):
         m = l == 1 + np.argmax(N.sum(m, l, range(1, n + 1))); y, x = np.nonzero(m & ~N.binary_erosion(m)); p = least_squares(lambda p: np.hypot(x - p[0], y - p[1]) - p[2], [x.mean(), y.mean(), (x.max() - x.min()) / 2], loss='soft_l1', f_scale=1).x
         return p, np.percentile(np.abs(np.hypot(x - p[0], y - p[1]) - p[2]), 90)
     a = ring(((s.max(2) - s.min(2)) > 30) | (s.mean(2) < 150)); b = ring(255 - s.min(2) > 14)
-    p, k = (a[0], .97) if a and a[1] < 4 and a[0][2] > b[0][2] * .93 else (b[0], .955)
-    R = p[2] * k; k = int(R) + 2; v, u = np.mgrid[-k:k + 1, -k:k + 1].astype(np.float32)
-    c = np.dstack([N.map_coordinates(s[..., j], [v + p[1], u + p[0]], order=1, mode='nearest') for j in range(3)])
-    return broth(Image.fromarray(np.dstack([c, np.clip(R - np.hypot(u, v) + .5, 0, 1) * 255]).clip(0, 255).astype(np.uint8), 'RGBA'))
+    def cut(p, k):
+        R = p[2] * k; k = int(R) + 2; v, u = np.mgrid[-k:k + 1, -k:k + 1].astype(np.float32)
+        c = np.dstack([N.map_coordinates(s[..., j], [v + p[1], u + p[0]], order=1, mode='nearest') for j in range(3)])
+        i = Image.fromarray(np.dstack([c, np.clip(R - np.hypot(u, v) + .5, 0, 1) * 255]).clip(0, 255).astype(np.uint8), 'RGBA'); return i, broth(i)
+    i, o = cut(a[0], .97) if a and a[1] < 4 and a[0][2] > b[0][2] * .93 else cut(b[0], .955)
+    if o.size == i.size and a and a[1] < 9 and b[0][2] > a[0][2] * 1.2: i, o = cut(a[0], .955)   # 그릇 둘레에 그늘이 넓게 져 바탕까지 동그라미로 잡힌 것(김치수제비국, 2026-12-26) → 빛깔 있는 국물로 다시
+    return o
 
 def broth(im, seen=None):
     """하얀 그릇째 온 국(2026-12-25부터 '둥근 하얀 그릇에 담은 모양'으로 부탁함)은 그릇 안 국물만 다시 동그랗게 오림. 그릇이 안 보이면 그대로"""
@@ -282,7 +285,7 @@ if __name__ == '__main__':
             e = idx.get(key, {}); e.update(file=f'food/{key}.webp', name=ko, slot=kd, size=list(o.size)); e.setdefault('names', [])
             if fl: e['film'] = fl
             else: e.pop('film', None)
-            e.pop('part', None); e.pop('dam', None)
+            e.pop('part', None); e.pop('dam', None); e.pop('stiff', None)   # stiff = 너무 규칙적이라 바꿀 그림(meal-missing.js --old)
             for x in ('on', 'dish') * q.later: e.pop(x, None)   # 있던 그림을 바꿀 때도 --refit new가 다시 담게
             if kd in ('side', 'rice'): e['dam'], e['nat'] = 'as', 1   # nat = 새 말(한 사람 몫, 제각각)로 받은 그림. 새 그림은 이미 한 사람 몫이라 늘이지 않고 그대로(너무 꽉 차 있으면 tools/meal_part.py --set 이름=pile 또는 pick:4)
             if kp: e['keep'] = int(kp)
