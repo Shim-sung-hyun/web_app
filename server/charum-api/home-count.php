@@ -1,6 +1,6 @@
 <?php
 /* =====================================================================
-   차름 홈 세어 보기·내보내기 — 관리자 화면 (home-count.php) — 2026-12-26 셋째 판
+   차름 홈 세어 보기·내보내기 — 관리자 화면 (home-count.php) — 2026-12-26 넷째 판
    charum.org에 "관리자"로 로그인한 사람만 열린다.
    새 홈(저장소 home/)으로 옮길 글·댓글·파일이 몇 개이고 얼마나 큰지 센다.
    - 읽기만 한다. DB와 파일을 바꾸거나 지우지 않고, 관리자의 브라우저로만 내려보낸다.
@@ -9,6 +9,8 @@
      이메일·IP·비밀번호·아이디·회원 이름(user_name)·확장 변수(주소만 빼고)는 넣지 않는다.
    - 모양 받기(셋째 판): 누구나 보는 게시판·페이지의 꾸밈 설정(위쪽 제목·설명·그림, 갤러리·목록, 칸 수, 메뉴)만 작은 zip 하나로.
      정해 둔 칸만 넣고, 닫힌 게시판은 이름도 넣지 않는다.
+   - 작업실 받기(넷째 판): 관리자만 보는 게시판 work의 글과, ONE에 적은 비밀글 하나만 따로. 다른 닫힌 게시판과 비밀글은 넣지 않는다.
+     누르는 동안에만 $ROOM이 켜지고, 위의 두 받기에는 여전히 들어가지 않는다.
    - 주소: https://www.charum.org/charum-api/home-count.php
    - 다 세었으면 서버에서 지워도 된다.
    ===================================================================== */
@@ -21,6 +23,9 @@ const LIMIT_ONE = 26214400;              /* 파일 하나 25MiB */
 const LIMIT_ROW = 2000000;               /* Cloudflare D1: 글 하나 2MB */
 const PART = 20971520;                   /* 파일 묶음 하나 20MB(깃허브 웹 올리기 한도 25MB보다 작게) */
 const STEP_SEC = 6;                      /* 한 번에 이만큼만 일하고 이어서 부른다(호스팅 시간 제한에 안 걸리게) */
+const ROOM = 'work';                     /* 작업실 게시판 */
+const ONE = ['mystory', '50호'];         /* 함께 받을 비밀글: 게시판, 제목에 든 말(관리자가 쓴 것만) */
+$ROOM = false;                           /* 참이면 작업실 글만 고른다 */
 $ROOT = rtrim(defined('RX_BASEDIR') ? RX_BASEDIR : dirname(__DIR__), '/') . '/';
 
 function jout($a) {
@@ -72,9 +77,18 @@ function mods() {
   return $m;
 }
 function isOpen($id) { $m = mods(); return isset($m[$id]) && $m[$id]['shut'] === ''; }
-function pubSql($a = '') { return has('documents', 'status') ? "{$a}status = 'PUBLIC'" : (has('documents', 'is_secret') ? "{$a}is_secret <> 'Y'" : '1=1'); }
-function pubCmt($a = '') { $w = []; if (has('comments', 'status')) $w[] = "{$a}status = 1"; if (has('comments', 'is_secret')) $w[] = "{$a}is_secret <> 'Y'"; return $w ? implode(' AND ', $w) : '1=1'; }
+function pubSql($a = '') { global $ROOM; if ($ROOM) return '1=1'; return has('documents', 'status') ? "{$a}status = 'PUBLIC'" : (has('documents', 'is_secret') ? "{$a}is_secret <> 'Y'" : '1=1'); }
+function pubCmt($a = '') { global $ROOM; $w = []; if (has('comments', 'status')) $w[] = "{$a}status = 1"; if (!$ROOM && has('comments', 'is_secret')) $w[] = "{$a}is_secret <> 'Y'"; return $w ? implode(' AND ', $w) : '1=1'; }
+function roomDocs() {   /* 작업실 글 + 비밀글 하나 */
+  $o = []; $id = []; foreach (mods() as $k => $m) if ($m['type'] === 'board') $id[$m['mid']] = $k;
+  if (!isset($id[ROOM])) throw new RuntimeException('작업실 게시판을 찾지 못함');
+  foreach (rows('SELECT document_srl AS d FROM ' . t('documents') . ' WHERE module_srl = ?', [$id[ROOM]]) as $r) $o[(int)$r['d']] = $id[ROOM];
+  if (isset($id[ONE[0]]) && isOpen($id[ONE[0]]) && has('documents', 'status') && has('documents', 'title') && has('member', 'is_admin'))
+    foreach (rows('SELECT d.document_srl AS d FROM ' . t('documents') . ' d JOIN ' . t('member') . " x ON x.member_srl = d.member_srl AND x.is_admin = 'Y' WHERE d.module_srl = ? AND d.status = 'SECRET' AND d.title LIKE ?", [$id[ONE[0]], '%' . ONE[1] . '%']) as $r) $o[(int)$r['d']] = $id[ONE[0]];
+  return $o;
+}
 function openDocs() {   /* 옮길 글 번호 => 게시판 */
+  global $ROOM; if ($ROOM) return roomDocs();
   $o = [];
   foreach (rows('SELECT document_srl, module_srl FROM ' . t('documents') . ' WHERE ' . pubSql()) as $r) if (isOpen((int)$r['module_srl'])) $o[(int)$r['document_srl']] = (int)$r['module_srl'];
   return $o;
@@ -290,6 +304,30 @@ function stepPlan() {
   posts(function ($d) use (&$p, &$c, &$check) { $p++; $c += count($d['comments']); if ($d['check']) $check[] = [$d['board'], $d['id'], implode(', ', $d['check'])]; });
   jout(['ok' => true, 'posts' => $p, 'cmts' => $c, 'files' => count($L), 'gone' => count($gone), 'parts' => array_values($part), 'check' => $check]);
 }
+/* 작업실: 글과 파일을 한데 담는다. 새 홈은 파일 하나가 25MB까지라 그보다 큰 것은 빼고 이름만 알린다 */
+function roomFiles() {
+  list($L, , $gone) = goFiles(); $big = []; $go = []; $n = 1; $sum = 0;
+  foreach ($L as $f) {
+    if ($f['size'] > LIMIT_ONE) { $big[] = ['doc' => $f['doc'], 'name' => $f['name'], 'size' => $f['size']]; continue; }
+    if ($sum > 0 && $sum + $f['size'] > PART) { $n++; $sum = 0; } $sum += $f['size']; $f['part'] = $n; $go[] = $f;
+  }
+  return [$go, $n, $gone, $big];
+}
+function stepRoom($n) {   /* 0이면 몇 개인지만, 1부터는 묶음 */
+  global $ROOT, $ROOM;
+  $ROOM = true; list($L, $last, $gone, $big) = roomFiles(); $one = 0; $np = 0; $nc = 0; $buf = [];
+  if ($n < 0 || $n > $last) jout(['error' => 'bad']);
+  if ($n < 2) posts(function ($d) use (&$one, &$np, &$nc, &$buf) { $np++; $nc += count($d['comments']); if ($d['board'] !== ROOM) $one++; $buf[] = js($d); });
+  if ($n === 0) jout(['ok' => true, 'posts' => $np - $one, 'one' => $one, 'cmts' => $nc, 'files' => count($L), 'gone' => count($gone), 'parts' => $last, 'big' => $big]);
+  $E = [];
+  if ($n === 1) {
+    $put = function ($name, $str) use (&$E) { $E[] = [$name, null, gzdeflate($str, 6), strlen($str), hexdec(hash('crc32b', $str))]; };
+    $put('room/posts.json', "[\n" . implode(",\n", $buf) . "\n]"); $put('room/files.json', "[\n" . implode(",\n", array_map('js', $L)) . "\n]");
+    $put('room/info.json', js(['made' => date('c'), 'posts' => $np, 'comments' => $nc, 'files' => count($L), 'parts' => $last, 'gone' => $gone, 'big' => $big]));
+  }
+  $seen = []; foreach ($L as $f) if ($f['part'] === $n && !isset($seen[$f['path']])) { $seen[$f['path']] = 1; $E[] = [$f['path'], $ROOT . $f['path']]; }
+  zipOut("charum-room-$n.zip", $E);
+}
 function zipOut($name, $E) {   /* 서버에 zip 기능이 없어도 되게 직접 쓴다. $E: [안의 이름, 파일 경로 또는 null, 글(이미 줄임), 원래 크기, crc] */
   $dt = getdate(); $time = ($dt['hours'] << 11) | ($dt['minutes'] << 5) | ($dt['seconds'] >> 1); $date = (($dt['year'] - 1980) << 9) | ($dt['mon'] << 5) | $dt['mday'];
   $dir = ''; $at = 0; $heads = [];
@@ -378,7 +416,7 @@ if (isset($_GET['a'])) {
   if (!$isAdmin) jout(['error' => 'login']);
   if (!isset($_SERVER['HTTP_X_CHARUM'])) jout(['error' => 'bad']);   /* 다른 사이트에서 몰래 부르지 못하게 */
   if (session_id() !== '') session_write_close();
-  @set_time_limit(in_array($_GET['a'], ['plan', 'get'], true) ? 180 : 60);
+  @set_time_limit(in_array($_GET['a'], ['plan', 'get', 'room'], true) ? 180 : 60);
   $after = max(0, (int)(isset($_GET['after']) ? $_GET['after'] : 0));
   try {
     switch ((string)$_GET['a']) {
@@ -389,6 +427,7 @@ if (isset($_GET['a'])) {
       case 'plan': stepPlan(); break;
       case 'get': stepGet($after); break;
       case 'look': stepLook(); break;
+      case 'room': stepRoom($after); break;
     }
     jout(['error' => 'bad']);
   } catch (Throwable $e) {   /* DB 주소·비밀번호가 섞일 수 있어 오류 글은 그대로 내보내지 않는다 */
@@ -429,7 +468,7 @@ td small{color:var(--sub);display:block;font-size:12.5px}
 .sum b{font:600 25px/1.3 'Noto Serif KR',serif;display:block}
 .sum span{font-size:13.5px;color:var(--sub)}
 .v{font-weight:600;white-space:nowrap;color:var(--pri)}.v.no{color:var(--red)}
-#msg,#msg2,#msg3{margin:14px 0;color:var(--pri)}#msg.err,#msg2.err,#msg3.err{color:var(--red)}
+#msg,#msg2,#msg3,#msg4{margin:14px 0;color:var(--pri)}#msg.err,#msg2.err,#msg3.err,#msg4.err{color:var(--red)}
 td button{font-size:13.5px;padding:4px 12px}td a{color:var(--pri)}
 .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
 </style>
@@ -457,6 +496,11 @@ td button{font-size:13.5px;padding:4px 12px}td a{color:var(--pri)}
 <p class="sub">누구나 볼 수 있는 게시판의 꾸밈 설정만 들어갑니다. 글과 댓글은 들어가지 않습니다.</p>
 <div class="acts"><button class="main" id="look">모양 받기</button></div>
 <p id="msg3" role="status"></p>
+<h2 style="margin-top:52px">작업실 받기</h2>
+<p>선생님만 보는 '작업실' 게시판의 글과 비밀글로 두신 Story_In 50호를, 붙은 사진과 파일까지 함께 받습니다. 새 홈의 작업실로 옮기는 데 씁니다.</p>
+<p class="sub">다른 닫힌 게시판과 다른 비밀글은 들어가지 않습니다. 이메일, IP, 비밀번호, 아이디도 넣지 않습니다.</p>
+<div class="acts"><button class="main" id="room">작업실 받기</button></div>
+<p id="msg4" role="status"></p>
 <script>
 (function () {
 'use strict';
@@ -579,6 +623,20 @@ $('out2').onclick = function (e) { var n = e.target.getAttribute && e.target.get
 $('look').onclick = function () {
   var btn = $('look'), m = $('msg3'); btn.disabled = true; m.className = ''; m.textContent = '모으고 있습니다.';
   grab('look', 'charum-look.zip').then(function () { m.textContent = '받았습니다. 내려받기 폴더의 charum-look.zip을 클로드에게 붙여 주세요.'; }, function (e) { m.className = 'err'; m.textContent = e.message; }).then(function () { btn.disabled = false; });
+};
+$('room').onclick = function () {
+  var btn = $('room'), m = $('msg4'), say4 = function (t, bad) { m.textContent = t; m.className = bad ? 'err' : ''; }; btn.disabled = true; say4('글과 파일을 모으고 있습니다.');
+  call('room').then(function (p) {
+    var i = 0;
+    return (function next() {
+      if (i >= p.parts) {
+        say4('작업실 글 ' + num(p.posts) + '개, ' + (p.one ? '50호, ' : '') + '파일 ' + num(p.files) + '개를 받았습니다. 내려받기 폴더에서 charum-room으로 시작하는 zip ' + (p.parts > 1 ? p.parts + '개를 모두' : '하나를') + ' 클로드에게 붙여 주세요.' + (p.one ? '' : ' 50호는 찾지 못했습니다.') + (p.big.length ? ' 25MB가 넘어 새 홈에 올릴 수 없는 파일은 뺐습니다: ' + p.big.map(function (x) { return x.name + '(' + mb(x.size) + ')'; }).join(', ') : ''));
+        return;
+      }
+      i++; say4(i + ' / ' + p.parts + ' 받고 있습니다. 창을 닫지 마세요. 여러 파일을 받겠냐고 물으면 허용해 주세요.');
+      return grab('room&after=' + i, 'charum-room-' + i + '.zip').then(function () { return new Promise(function (k) { setTimeout(k, 600); }); }).then(next);
+    })();
+  }).catch(function (e) { say4(e.message || '멈췄습니다.', true); }).then(function () { btn.disabled = false; });
 };
 $('cp').onclick = function () {
   var ok = function () { $('cp').textContent = '복사했습니다'; setTimeout(function () { $('cp').textContent = '결과 복사'; }, 2000); };
