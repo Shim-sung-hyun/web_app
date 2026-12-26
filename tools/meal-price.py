@@ -13,7 +13,7 @@ SK = KEY if '%' in KEY else urllib.parse.quote(KEY, safe='')          # 포털�
 hide = lambda s: s.replace(KEY, '(키)').replace(SK, '(키)')
 def get(base, q):
     u = f'https://apis.data.go.kr/{base}?serviceKey={SK}&' + urllib.parse.urlencode(q); e = ''
-    for i in range(5):
+    for i in range(3):
         try:
             with urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'charum-meal'}), timeout=40) as r: t = r.read().decode('utf-8', 'replace')
             if t.lstrip()[:1] == '{': return json.loads(t)
@@ -55,9 +55,9 @@ def meat():
         if c not in ('00', '0'): raise RuntimeError(f"{c} {x.findtext('.//resultMsg') or x.findtext('.//returnAuthMsg') or ''} {x.findtext('.//errMsg') or ''}")
         return [{e.tag: (e.text or '').strip() for e in it} for it in x.iter('item')]
     today = D.datetime.utcnow() + D.timedelta(hours=9); base = None; e = ''
-    for b in ('https://data.ekape.or.kr', 'http://data.ekape.or.kr'):          # 설명서의 주소는 http. https가 되면 그쪽으로
+    for b in ('http://data.ekape.or.kr',) * 2:          # 설명서의 주소가 http이고 https는 받지 않음(2026-12-26 확인)
         try: ask((today - D.timedelta(days=1)).strftime('%Y%m%d'), '4304', '27', b); base = b; break
-        except Exception as x: e += f' [{b.split(":")[0]}] {type(x).__name__} {x}'
+        except Exception as x: e = f' {type(x).__name__} {x}'
     if not base: return print('고기·달걀은 받지 못함(활용신청을 했는지 볼 것, 앞의 것을 그대로 둠):', hide(re.sub(r'\s+', ' ', e))[:500])
     from concurrent.futures import ThreadPoolExecutor
     def find(j):                                  # 한 품목의 한 때 값: 쉬는 날이면 하루씩 앞으로
