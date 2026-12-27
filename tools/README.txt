@@ -47,6 +47,7 @@
   meal-day.js      급식날 하루를 통째로 채우기(2026-12-26) — 그날 전국 급식(학교급마다 700곳)을 받아 앱처럼 읽고 찬 정도와 빈 음식 이름을 많이 나온 차례로 냄(한 학교에만 나온 것까지). node tools/meal-day.js 20261228 20261229 --dir 폴더. **다음 묶음은 이것으로 고름**(앞으로 하루씩). 이름만 다른 같은 음식은 match.json same에
   meal-ref.py      음식 참고 사진을 만개의레시피에서 6장씩 찾아 한 장에 모음(주소만 씀)
   meal_part.py     016 급식(2026-12-25): 꽉 차고 가지런한 음식 그림을 한 사람 몫만 자연스럽게 덜어 담기 — 가운데 덩이만 남기거나(pile) 온전한 조각만 골라 흩어 놓음(pick), 하나만 떼어 내거나(one:번호, 간식) 몇 조각만 뺌(less:번호+번호, X자로 놓인 고기). 번호는 --seg 뒤 --nums로 봄. 조각은 SAM 2.1이 알아봄(--seg), --set 이름=pile 이름=pick:4. 오린 그림을 크게 보기(--look)와 조각 사이 흰 자국 지우기(--wipe)
+  meal-take.py     016 받은 급식 그림 한 묶음을 앱에 넣기(2026-12-27): open(zip 풀어 한눈에) → cut(오리기, 뒤에서) → look(오린 것 모아 봄) → put(그림·규칙·설명·재료값·영양까지 한 번에, 틀린 이름이 있으면 아무것도 안 바꾸고 멈춤). 차례는 016/그림일.txt 맨 위
   meal-prompt.py   음식 목록 글 → 제미나이 프롬프트 글 + copy.html + 받을 그림 next.json을 한꺼번에(--list id…: 안 받은 음식의 글을 그대로 다시 꺼내 새 묶음에 넣기, --day 번호…: 안 받은 장을 한 글로 엮음)
   name-fill.py     목록 당번의 이름 짓기(2026-12-16) — 한글 이름 없는 그림을 Cloudflare AI로 이름 지어 media/synonyms.json "auto"에(--list 보기만). GitHub Actions media-index.yml이 media/가 바뀌면 media-index.py와 함께 저절로 돌림
   cartoon-take.py  선생님이 그린 그림을 만화풍 그림으로 넣기(2026-12-07) — 흰 배경 빼고 512. --id 사진id 파일 · --inbox ../charum-inbox(share-review '그림 올리기'로 올린 것, 넣고 지움)
