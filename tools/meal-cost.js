@@ -602,6 +602,13 @@ jjajang-paengi: 팽이버섯40 짜장가루6 돼지앞다리10 양파10
 kimchi-pizza-tangsuyuk: 돼지앞다리70 완제품김치20 치즈15 밀가루12 식용유10
 gul-dubu: 굴25 두부40 무15 대파4
 bujigaengi: 산나물40
+eomuk-kkochi: 어묵60 고추장5 대파3
+myeongtae-pi: 진미채15 소스5
+dangam-salad: = 단감40 상추25 드레싱12
+kimchi-hambak: 돼지앞다리45 소고기20 완제품김치20 소스12
+hotteok-ball: = 빵50
+mac-cheese: 파스타면45 치즈15 우유25
+goguma-beombeok: 고구마80 견과3
 yeondubu-salad: 두부60 양배추12 상추12 방울토마토10 드레싱12
 pork-chop: 돼지앞다리75 양파18 피망10 소스14
 chicory-yuja: 상추22 양파8 소스4
