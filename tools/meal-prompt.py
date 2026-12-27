@@ -67,7 +67,11 @@ def nat(L):   # 자연스럽게 담는 말: 갈래마다 한 번씩
     one = [f[1] for f in L if f[2] == 'snack' and not (len(f) > 6 and f[6])]; who = '·'.join(one) + ': ' if one and len(one) < sum(f[2] == 'snack' for f in L) else ''
     s = ''.join(' ' + (who if x == 'snack' and who else f'{W[x]}: ' if len(k) > 1 else '') + NAT[x] for x in k)
     if any(f[2] == 'snack' and len(f) > 6 and f[6] for f in L): s += ' 여러 개를 놓은 간식은 한쪽으로 몰려 몇 개는 겹치고 한두 개만 떨어져 있어. 크기와 놓인 방향은 제각각이야.'
-    return s + (' 채 썬 재료와 나물 줄기는 모두 새끼손가락보다 짧게 잘려 있어서 잘린 끝이 여기저기 보여.' if any(THIN.search(f[5]) for f in L if f[2] in ('side', 'rice')) else '')
+    return s + mix(L) + (' 채 썬 재료와 나물 줄기는 모두 새끼손가락보다 짧게 잘려 있어서 잘린 끝이 여기저기 보여.' if any(THIN.search(f[5]) for f in L if f[2] in ('side', 'rice')) else '')
+MIX = re.compile('^(?!이색나물|모둠나물)(?!.*포볶음$).*(무침|생채|겉절이|샐러드|냉채|나물|볶음|불고기|비빔야채|라페|라따뚜이|배추찜)$'); BIG = re.compile('(튀김|구이|강정|커틀렛|바베큐)$')
+def mix(L):   # 2026-12-27 선생님(462번 두 그림을 견주시고): "고명 얹듯 둥그게 얹지 않게만 해도 좋을 듯" — 사과·맛살·고추처럼 눈에 띄는 재료가 위에 빙 둘러 얹혀 나옴. 또 새 글로 받은 튀김·닭은 스무 조각 가까이 잘게 나와, 고기·튀김은 큼직하게. 두 가지를 나눠 담는 이색나물은 뺌
+    S_ = [f for f in L if MY(f) == 'side' and not (len(f) > 6 and FEW.search(f[6]))]; a = [f[1] for f in S_ if MIX.search(f[1])]; b = [f[1] for f in S_ if BIG.search(f[1]) and '한입 크기' in f[5]]
+    return (f" {J('·'.join(a), '은', '는')} 재료가 속까지 고루 뒤섞여 있어서, 색이 눈에 띄는 재료도 반쯤은 다른 재료 밑에 파묻혀 일부만 보여." if a else '') + (f" {J('·'.join(b), '은', '는')} 큼직한 조각으로 일고여덟 개쯤이야." if b else '')
 J = lambda w, a, b: w + (a if (ord(w[-1]) - 0xAC00) % 28 else b) if '가' <= w[-1] <= '힣' else w + b
 RO = lambda w: w + ('으로' if w[-1] == ')' or (ord(w[-1]) - 0xAC00) % 28 not in (0, 8) else '로')
 F = [[x.strip() for x in l.split(' ¦ ')] for l in open(A[0], encoding='utf-8') if l.strip() and l[0] != '#']; assert RE or len(F) % 4 == 0, len(F)

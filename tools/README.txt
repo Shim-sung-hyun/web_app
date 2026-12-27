@@ -48,7 +48,6 @@
   meal-ref.py      음식 참고 사진을 만개의레시피에서 6장씩 찾아 한 장에 모음(주소만 씀)
   meal_part.py     016 급식(2026-12-25): 꽉 차고 가지런한 음식 그림을 한 사람 몫만 자연스럽게 덜어 담기 — 가운데 덩이만 남기거나(pile) 온전한 조각만 골라 흩어 놓음(pick), 하나만 떼어 내거나(one:번호, 간식) 몇 조각만 뺌(less:번호+번호, X자로 놓인 고기). 번호는 --seg 뒤 --nums로 봄. 조각은 SAM 2.1이 알아봄(--seg), --set 이름=pile 이름=pick:4. 오린 그림을 크게 보기(--look)와 조각 사이 흰 자국 지우기(--wipe)
   meal-prompt.py   음식 목록 글 → 제미나이 프롬프트 글 + copy.html + 받을 그림 next.json을 한꺼번에(--list id…: 안 받은 음식의 글을 그대로 다시 꺼내 새 묶음에 넣기, --day 번호…: 안 받은 장을 한 글로 엮음)
-  meal-guide.py — 급식 그림 자리 그림(회색 덩어리로 놓을 자리만 그린 한 장, 제미나이에 글과 함께 붙임): meal-guide.py 장번호 → media/prompts/guide/016-번호.png (2026-12-27 시험 중)
   name-fill.py     목록 당번의 이름 짓기(2026-12-16) — 한글 이름 없는 그림을 Cloudflare AI로 이름 지어 media/synonyms.json "auto"에(--list 보기만). GitHub Actions media-index.yml이 media/가 바뀌면 media-index.py와 함께 저절로 돌림
   cartoon-take.py  선생님이 그린 그림을 만화풍 그림으로 넣기(2026-12-07) — 흰 배경 빼고 512. --id 사진id 파일 · --inbox ../charum-inbox(share-review '그림 올리기'로 올린 것, 넣고 지움)
   gemini-logo.py   Gemini 그림 오른쪽 아래 흰 반짝이 로고 지우기(2026-11-22) — 덮어 그린 투명도를 거꾸로 셈해 원래 색으로(결·선이 그대로).

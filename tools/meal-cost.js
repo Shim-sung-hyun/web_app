@@ -479,6 +479,10 @@ goguma-latte: = 우유150 고구마40
 blueberry-ade zero-soda: = 주스200
 fruit-pudding: = 푸딩90
 meringue cotton-candy: = 과자13
+saengseon-twigim: 명태65 밀가루8 식용유8
+dak-bbq: 닭고기85 양파8 피망5 소스12
+chamnamul-sagwa: 산나물30 사과20 고춧가루1
+gamjachae-cheese: 감자55 치즈12 햄5
 yeondubu-salad: 두부60 양배추12 상추12 방울토마토10 드레싱12
 pork-chop: 돼지앞다리75 양파18 피망10 소스14
 chicory-yuja: 상추22 양파8 소스4
