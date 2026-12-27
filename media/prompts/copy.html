@@ -8,6 +8,7 @@
      copy.html?f=PROMPTS-new-forest-pencil.txt — 같은 폴더의 프롬프트 글을 읽어 ▼~▲ 사이를 한 장씩 보여 줌.
      글의 꼴: '━━━' 줄 = 묶음 제목, '■' 줄 = 그림 이름, ▼ 다음 줄부터 ▲ 앞 줄까지 = 복사할 글, 나머지 = 안내.
      ■ 아래 '그림 붙이기: https://…' 줄이 있으면 그 장의 단추는 ① 그림 복사 → ② 글 복사(빙에 그림과 글을 차례로 붙임).
+     '━━━ 번호 · …' 아래 첫 장이 '(네 칸)'인 글(016 음식 그림)은 맨 위에 '여러 장 한꺼번에' 칸 — 아직 안 한 장을 몇 장씩 이어 붙여 한 번에 복사(2026-12-27 선생님: Flow Agent에 하나하나 말고 한꺼번에).
      복사한 표시는 이 브라우저에만 남음(localStorage, 글이 바뀌면 그 장은 다시 안 한 것으로). 새 프롬프트 글을 만들면 아래 FILES에 한 줄 더함. -->
 <style>
   :root { --ink:#2b2a27; --soft:#6f6a60; --line:#d9d3c4; --paper:#f6f2e8; --card:#fffdf8; --done:#ffe98a; --doneLine:#d8b93a; --btn:#34495e; }
@@ -40,6 +41,11 @@
   .att button { font:inherit; font-size:13px; border:1px solid var(--line); background:#fff; border-radius:6px; padding:3px 9px; cursor:pointer; }
   a.pic img { width:100%; height:100%; object-fit:contain; display:block; }
   #err { color:#b3261e; }
+  .many { background:var(--card); border:1px solid var(--ink); border-radius:8px; margin:14px 0 4px; padding:12px; }
+  .many .row { flex-wrap:wrap; }
+  .many .name { flex:1 1 220px; }
+  .many select { padding:9px 8px; }
+  .many p { margin:8px 0 0; color:var(--soft); font-size:14px; }
 </style>
 </head>
 <body>
@@ -55,7 +61,7 @@
 <script>
 /* 새 프롬프트 글을 만들면 여기 맨 위에 한 줄(파일 이름, 보이는 이름) */
 const FILES=[
- ['PROMPTS-016-food-38.txt','016 — 오늘 뭐먹?, 급식 음식 40가지, 482~491번 10장(제미나이, 2026-12-27) — 떡갈새·치짜·황금란과 12월 28일 급식부터'],
+ ['PROMPTS-016-food-38.txt','016 — 오늘 뭐먹?, 급식 음식 36가지, 483~491번 9장(제미나이, 2026-12-27) — 황금란·복담은초코팝과 12월 28일 급식부터'],
  ['PROMPTS-016-food-37.txt','016 — 오늘 뭐먹?, 급식 음식 116가지, 455~481번과 452~454번 29장(제미나이, 2026-12-27) — 12월 28일 급식부터, 위에서부터'],
  ['PROMPTS-018-wear-1.txt','018 — 오늘 뭐입?, 옷 사진 시험 6가지, 2장(제미나이, 2026-12-26)'],
  ['PROMPTS-016-food-36.txt','016 — (30장 글 food-37에 합침) 452~454번(제미나이, 2026-12-26)'],
@@ -201,7 +207,7 @@ const LIMIT=2000;   /* 빙에 붙일 글은 장마다 2000자 안(지침 2절) *
 const $=id=>document.getElementById(id), sel=$('file'), main=$('main');
 const store={ get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }, del(k){ try{ localStorage.removeItem(k); }catch(e){} } };
 const hash=s=>{ let h=5381; for(let i=0;i<s.length;i++) h=(h*33^s.charCodeAt(i))>>>0; return h.toString(36); };
-let keys=[];
+let keys=[], sheets=[];
 
 FILES.forEach(([f,n])=>{ const o=document.createElement('option'); o.value=f; o.textContent=n; sel.appendChild(o); });
 const want=new URLSearchParams(location.search).get('f');
@@ -223,19 +229,36 @@ async function copyPic(url){
 function tally(){ const n=keys.filter(k=>store.get(k)).length; $('count').textContent=keys.length?`복사함 ${n} / ${keys.length}`:''; }
 
 async function load(){
-  const f=sel.value; main.innerHTML=''; keys=[];
+  const f=sel.value; main.innerHTML=''; keys=[]; sheets=[];
   let text; try{ const r=await fetch(f,{cache:'no-store'}); if(!r.ok) throw 0; text=await r.text(); }
   catch(e){ main.innerHTML='<p id="err">글을 읽지 못했습니다: '+f.replace(/[<&]/g,'')+'</p>'; tally(); return; }
-  const L=text.replace(/\r/g,'').split('\n'); let title='', sub=[], i=0, head='';
+  const L=text.replace(/\r/g,'').split('\n'); let title='', sub=[], i=0, head='', sec='';
   const open=s=>/^▼/.test(s.trim()), close=s=>/^▲/.test(s.trim());   /* '▼ 아래 글을…'처럼 뒤에 말이 붙은 예전 글도 */
   const note=s=>{ const p=document.createElement('p'); p.className='note'; linkify(p,s); main.appendChild(p); };
   while(i<L.length){ const s=L[i];
-    if(s.startsWith('━')){ const h=document.createElement('h2'); h.textContent=head=s.replace(/^━+\s*/,''); main.appendChild(h); title=''; sub=[]; i++; }
+    if(s.startsWith('━')){ const h=document.createElement('h2'); h.textContent=head=sec=s.replace(/^━+\s*/,''); main.appendChild(h); title=''; sub=[]; i++; }
     else if(s.startsWith('■')){ title=s.replace(/^■\s*/,''); sub=[]; i++; }
-    else if(open(s)){ let j=i+1; const body=[]; while(j<L.length&&!close(L[j])){ body.push(L[j]); j++; } card(f,title||head||'(이름 없음)',title?sub.join(' '):'',body.join('\n').trim()); title=''; head=''; sub=[]; i=j+1; }
+    else if(open(s)){ let j=i+1; const body=[]; while(j<L.length&&!close(L[j])){ body.push(L[j]); j++; } const x=card(f,title||head||'(이름 없음)',title?sub.join(' '):'',body.join('\n').trim()), no=(sec.match(/^(\d+) ·/)||[])[1]; if(no&&/\(네 칸\)\s*$/.test(title)) sheets.push(Object.assign(x,{n:no})); title=''; head=''; sub=[]; i=j+1; }
     else { if(s.trim()){ if(title) sub.push(s.trim()); else note(s); } i++; }
   }
-  tally();
+  many(); tally();
+}
+/* 여러 장 한꺼번에: 안 한 장을 앞에서부터 n장 이어 붙임. 복사하면 그 장들이 노랗게 되고 단추는 다음 장들로 넘어감 */
+function many(){
+  if(sheets.length<2) return;
+  const d=document.createElement('div'); d.className='many';
+  d.innerHTML='<div class="row"><div class="name">여러 장 한꺼번에<small></small></div><select aria-label="한 번에 몇 장"></select><button class="copy" type="button"></button></div><p>Flow에서 Agent를 켜고 붙여 넣습니다. 빠지거나 합쳐진 장은 아래에서 그 번호만 다시 복사합니다.</p>';
+  const s=d.querySelector('select'), b=d.querySelector('button'), sm=d.querySelector('small');
+  [3,5,10].forEach(n=>{ const o=document.createElement('option'); o.value=n; o.textContent=n+'장씩'; s.appendChild(o); }); s.value=store.get('prompt-many')||'5'; if(!s.value) s.value='5';
+  const next=()=>sheets.filter(x=>!store.get(x.key)).slice(0,+s.value);
+  const paint=()=>{ const q=next(); b.disabled=!q.length; b.textContent=q.length?`${q.length}장 복사`:'모두 복사함 ✓'; sm.textContent=q.length?q.map(x=>x.n).join(' · ')+'번':''; };
+  s.onchange=()=>{ store.set('prompt-many',s.value); paint(); };
+  b.onclick=async()=>{ const q=next(), n=q.length; if(!n) return;
+    const t=`아래에 그림 글이 ${n}개 있어. 글 하나마다 정사각형(1:1) 그림을 한 장씩, 모두 ${n}장을 따로따로 만들어 줘.\n- 모델은 Nano Banana 2.1, 글마다 한 장만.\n- 글을 줄이거나 바꾸지 말고 적힌 그대로 써 줘.\n- 서로 다른 글을 한 그림에 합치지 마. 글 하나에 나오는 네 음식만 그림 한 장에 네 칸으로 들어가.\n- 중간에 묻지 말고 차례대로 ${n}장을 모두 만들어 줘.\n\n`+q.map((x,i)=>`[${i+1}번째 그림]\n${x.body}`).join('\n\n');
+    if(!await copyText(t)){ b.textContent='복사 안 됨'; return; }
+    q.forEach(x=>{ store.set(x.key,String(Date.now())); x.paint(); }); tally(); const was=q.map(x=>x.n).join(' · '); paint(); b.textContent='복사함 ✓'; sm.textContent=was+'번을 복사했습니다'; setTimeout(paint,2500); };
+  sheets.forEach(x=>x.after=paint);   /* 아래에서 하나씩 복사해도 번호가 따라감 */
+  paint(); const h=main.querySelector('h2'); main.insertBefore(d,h||main.firstChild);
 }
 /* 글 속 https 주소는 눌러 열 수 있게(2026-11-22 — 사진 내려받기 주소 등). 나머지는 그대로 글자로 */
 function linkify(el,t){ el.textContent=''; String(t||'').split(/(https:\/\/[^\s)]+)/).forEach((x,i)=>{ if(i%2){ const a=document.createElement('a'); a.href=x; a.target='_blank'; a.rel='noopener'; a.textContent=x.startsWith('https://search.naver.com/')?'네이버에서 더 보기':x; el.appendChild(a); } else if(x) el.appendChild(document.createTextNode(x)); }); }
@@ -271,8 +294,8 @@ function card(f,title,sub,body){
       else { step=1; b.textContent='② 글 복사'; sm.textContent='저절로 복사되지 않는 그림입니다 — 왼쪽 그림을 눌러 연 뒤, 오른쪽 단추로 복사하거나 저장해서 올려 주세요'; nm.appendChild(sm); }
       return;
     }
-    const ok=await copyText(body); if(!ok){ b.textContent='복사 안 됨'; c.querySelector('details').open=true; return; } store.set(key,String(Date.now())); paint(); tally(); };
-  paint(); main.appendChild(c);
+    const ok=await copyText(body); if(!ok){ b.textContent='복사 안 됨'; c.querySelector('details').open=true; return; } store.set(key,String(Date.now())); paint(); tally(); me.after&&me.after(); };
+  const me={ key, body, paint }; paint(); main.appendChild(c); return me;
 }
 load();
 </script>

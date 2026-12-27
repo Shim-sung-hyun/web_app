@@ -483,6 +483,10 @@ saengseon-twigim: 명태65 밀가루8 식용유8
 dak-bbq: 닭고기85 양파8 피망5 소스12
 chamnamul-sagwa: 산나물30 사과20 고춧가루1
 gamjachae-cheese: 감자55 치즈12 햄5
+tteokgalsae: 돼지앞다리40 소고기20 새우20 치즈12 양파10
+quattro-twigim: 고구마20 당근15 옥수수캔12 대파5 밀가루12 식용유10
+chizza: 닭고기80 치즈20 토마토소스12 식용유8
+mukmallaengi: 묵60 양파10 당근5 피망5
 yeondubu-salad: 두부60 양배추12 상추12 방울토마토10 드레싱12
 pork-chop: 돼지앞다리75 양파18 피망10 소스14
 chicory-yuja: 상추22 양파8 소스4

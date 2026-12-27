@@ -51,14 +51,18 @@ def unlogo(c, A):
     a0 = np.clip((a - g) / (1 - g), 0, 1); q = (p * a[..., None] - 255 * g[..., None]) / np.maximum(a0 * (1 - g), 1e-3)[..., None]; c, A = c.copy(), A.copy()
     c[b] = np.where((a0 > .05)[..., None], q.clip(0, 255), p); A[b] = np.where(a0 > .05, a0, 0); return c, A
 
+LOGO = ((48, 880, .82), (68, 819, .9))   # 크기·자리·진하기: 제미나이 앱, Flow(2026-12-27 482번 — 더 크고 안쪽이라 음식에 자주 걸침)
 def unlogo_flat(c):
     """바탕이 하얗게 온 1024 그림의 로고(2026-12-26, 꿀떡·햄구이 귀퉁이에 걸침): 로고가 있으면 거꾸로 셈해 지움"""
     if c.shape[:2] != (1024, 1024): return c
-    g = np.asarray(Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'gemini-logo-alpha48.png')).convert('L')).astype(np.float32)[..., None] / 255 * .82; b = slice(880, 928); p = c[b, b]; q = ((p - 255 * g) / (1 - g)).clip(0, 255)
-    w = 255 - G((p + q) / 2, (2, 2, 0)); n = d = 0   # 로고 테두리에서 밝기가 로고만큼 뛰는지(1쯤이면 로고, 0.3 아래면 없음 — 받은 원본 132장으로 확인)
-    for x in (0, 1): a = np.diff(g, axis=x); k = a * np.take(w, range(47), axis=x); m = np.abs(a[..., 0]) > .03; n += (np.diff(p, axis=x) * k)[m].sum(); d += (k * k)[m].sum()
-    if d < 3000 or n / d < .5: return c
-    print('반짝이 로고 지움'); c = c.copy(); c[b, b] = q; return c
+    im = Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'gemini-logo-alpha48.png')).convert('L')
+    for s, o, k in LOGO:
+        g = np.asarray(im if s == 48 else im.resize((s, s), Image.BICUBIC)).astype(np.float32)[..., None] / 255 * k; b = slice(o, o + s); p = c[b, b]; q = ((p - 255 * g) / (1 - g)).clip(0, 255)
+        w = 255 - G((p + q) / 2, (2, 2, 0)); n = d = 0   # 로고 테두리에서 밝기가 로고만큼 뛰는지(1쯤이면 로고, 0.3 아래면 없음 — 받은 원본 132장으로 확인)
+        for x in (0, 1): a = np.diff(g, axis=x); r = a * np.take(w, range(s - 1), axis=x); m = np.abs(a[..., 0]) > .03 * 48 / s; n += (np.diff(p, axis=x) * r)[m].sum(); d += (r * r)[m].sum()
+        if d < 3000 or n / d < .5: continue
+        print('반짝이 로고 지움', s); c = c.copy(); c[b, b] = q
+    return c
 
 def cut_alpha(s, al):
     """바탕이 투명하게 온 조각 → 투명도를 그대로 씀. 옅게 딸려 온 그림자·반짝이 로고는 뺌. 여러 개로 떨어진 것(귤 두 개)은 모두 남김"""
