@@ -487,6 +487,121 @@ tteokgalsae: 돼지앞다리40 소고기20 새우20 치즈12 양파10
 quattro-twigim: 고구마20 당근15 옥수수캔12 대파5 밀가루12 식용유10
 chizza: 닭고기80 치즈20 토마토소스12 식용유8
 mukmallaengi: 묵60 양파10 당근5 피망5
+ganjang-egg-bap: 쌀85 달걀50 조미김2
+satae-jjim: 돼지앞다리75 감자20 당근10
+sanjeok-kkochi: 햄15 소고기12 단무지10 달걀15 대파5
+matsal-oi: 오이45 어묵20
+hunje-samgyeop: 돼지삼겹살75
+jamong: = 오렌지90
+choco-cereal dalchip yugwa ssal-gwaja heart-pie: = 과자25
+dak-curry: 닭고기85 양파12 당근8 소스12
+gamja-vienna: 감자45 소시지30 양파8
+donyuk-jjajang: 돼지앞다리60 양파15 양배추15 애호박8 소스12
+hotteok-pie goguma-ppang choco-cornet pancake: = 빵55
+grape-crimson: = 포도70
+obokchae: 무35 오이10
+choco-chapssal: = 떡50
+ojingeo-deopbap: 쌀85 오징어40 양파15 양배추20 당근8 고추장12
+energy-bar: = 견과20 과자10
+jangeo-gangjeong: 장어55 밀가루8 식용유8 소스12
+gamja-gratin: 감자60 치즈15 햄8 우유30
+bacon-tteok: 떡볶이떡50 베이컨20
+vienna-memechu: 소시지30 메추리알30 양파8 피망5
+gimmari-gangjeong: 떡볶이떡45 당면8 김2 식용유7 소스12
+blueberry-juice abc-juice strawberry-smoothie: = 주스150
+ojingeo-tteok: 오징어35 떡볶이떡40 양배추12 대파4 고추장10
+japchae-bap: 쌀85 당면18 돼지앞다리20 당근8 양파10 시금치10
+maesaengi-tteokguk: 떡국떡75 굴20 해초15
+banana-latte: = 우유180 바나나25
+donyuk-teriyaki: 돼지앞다리80 양파12 소스12
+bok-chocopop: = 초콜릿18
+golden-egg: = 달걀55
+haemul-gratin: 새우20 오징어20 치즈18 우유30 브로콜리8
+sundubu-jjamppong: 두부70 오징어18 조개살10 배추15 양파10
+hongge-jeon: 어묵20 부추8 양파8 달걀25 밀가루8 식용유5
+chamchi-jeon: 참치캔25 당근6 양파8 달걀25 밀가루8 식용유5
+sukju-mujangajji: 숙주40 무20
+jang-kalguksu: 국수60 감자20 애호박12 양파8 달걀12 고추장10
+goguma-jorim: 고구마65 소스5
+kolrabi-sagwa: 무40 사과20 고춧가루1
+nakji-kimchijuk: 쌀45 낙지20 완제품김치25
+saeu-muguk: 새우18 무40 대파4
+isaek-namul: 콩나물30 시금치30
+buchu-paengi: 부추25 팽이버섯25
+yeongeun-sagwa: 연근35 사과20 드레싱10
+gedari-twigim: 어묵55 밀가루8 식용유8
+gochu-chamchi-bokkeum: 참치캔45 양파15 당근8 애호박8 고추장6
+modum-jangajji: 양파15 오이15 무15
+shine-pudding: = 푸딩90
+danggeun-rapee: 당근50 드레싱6
+katsu-sando: = 빵50 돈가스45 양배추10
+corn-ball: 옥수수캔35 밀가루12 식용유8
+ttangkong-jorim: 땅콩25 소스5
+maneuljjong-jangajji: 꽈리고추35
+chicory-plain: 상추35 고춧가루1
+cream-risotto: 쌀70 우유60 베이컨12 양파12 치즈8
+sogogi-jeongol: 소고기45 표고버섯10 팽이버섯12 배추25 당면8 양파10
+eolkeun-gyeran: 달걀35 양파12 대파6
+ojeolpan: 소고기15 오이12 당근12 표고버섯10 달걀12 밀가루12
+choco-ball: = 견과8 초콜릿12
+bagel sikppang pain-choco choco-twist sausage-roll: = 빵60
+sigeumchi-ttangkong: 시금치45 땅콩5
+goguma-pie ttangkong-ppang gogi-jjinppang: = 빵60
+gunbam: = 고구마60
+sogogi-sukju: 소고기20 숙주35 무15 대파4
+sigeumchi-paengi: 시금치35 팽이버섯20
+daepae-baechu: 돼지삼겹살50 알배추40 숙주20
+wafer froot-cereal monaka injeolmi-gwaja: = 과자25
+myeolchi-gochujang: 잔멸치14 고추장4
+beet-mu: 무40 피클10
+kimchi-jeyuk: 돼지앞다리65 완제품김치35 양파10
+yogurt-ice sherbet bungeo-ice: = 아이스크림90
+medovik chocolat-roll: = 케이크60
+spam-gamja: 감자55 햄25
+jalapeno-pickle: = 피클30
+saeu-salad: 새우25 상추35 방울토마토12 드레싱12
+buchu-gim: 부추30 조미김2
+deodeok-oi: 도라지25 오이30 고추장4
+ratatouille: 가지30 애호박25 파프리카12 토마토소스25
+bomdong-neutari: 시금치35 느타리버섯20 들깨3
+eomuk-kongnamul: 어묵35 콩나물35 고춧가루1
+ojingeopo agwipo: 진미채18 소스4
+sukju-matsal: 숙주40 어묵12 오이10
+yang-kkochi: 양고기70
+kiwi-juice pineapple-juice mango-ade: = 주스180
+nakji-bulgogi: 낙지35 돼지앞다리40 양파12 고추장6
+yangbaechu-cho: 양배추50 당근4
+gamja-jjigae: 감자50 돼지앞다리20 애호박12 양파10 고추장8
+broccoli-doenjang: 브로콜리45 된장3 드레싱8
+haemul-deopbap: 쌀85 새우20 오징어25 배추15 양파12
+dubu-cutlet: 두부65 밀가루8 식용유8
+tsukune: 돼지앞다리70 양파10 소스8
+maze-soba: 라면사리100 돼지앞다리30 달걀15 조미김1
+gulbi: 갈치55
+padthai: 쌀국수면70 새우20 숙주20 달걀15 땅콩3
+bibim-yachae: 양배추30 오이15 당근8 고추장6
+neutari-buchu: 느타리버섯35 부추15
+curry-tteokbokki: 떡볶이떡70 어묵15 카레가루6 양파10
+sotteok-gangjeong: 소시지30 떡볶이떡40 소스12
+aehobak-matsal: 애호박45 어묵12 양파8
+kongnamul-matsal: 콩나물45 어묵12
+neutari-aehobak: 느타리버섯30 애호박25
+buchu-changfen: 만두피30 새우20 부추8
+baek-sundae: 순대65 양배추20 들깨3
+pyeonyuk: 돼지앞다리70
+cream-curry-udong: 우동면120 카레가루10 우유25 소고기12 양파12
+choco-bar: = 초콜릿25
+kongnamul-gyeoja: 콩나물40 오이10 어묵8
+bubble-tea: = 우유150 떡15
+corncheese-toast: = 빵45 옥수수캔20 치즈12
+moksal-yangnyeom: 돼지목살80 소스10
+dasima-mu: 무45 다시마2 대파4
+chamnamul-mu: 무40 산나물10 고춧가루1
+clam-chowder: 조개살15 감자25 우유60 크림소스15
+jjajang-paengi: 팽이버섯40 짜장가루6 돼지앞다리10 양파10
+kimchi-pizza-tangsuyuk: 돼지앞다리70 완제품김치20 치즈15 밀가루12 식용유10
+gul-dubu: 굴25 두부40 무15 대파4
+bujigaengi: 산나물40
 yeondubu-salad: 두부60 양배추12 상추12 방울토마토10 드레싱12
 pork-chop: 돼지앞다리75 양파18 피망10 소스14
 chicory-yuja: 상추22 양파8 소스4

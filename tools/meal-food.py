@@ -122,7 +122,7 @@ def ai(ready=True):
         print('바탕 지우개 내려받는 중(224MB, 한 번만)'); b = urllib.request.urlopen(AI[1], timeout=300).read(); os.makedirs(os.path.dirname(AI[0]), exist_ok=True)
         if hashlib.sha256(b).hexdigest() != AI[2]: raise SystemExit('바탕 지우개 파일이 온전하지 않음')
         open(AI[0], 'wb').write(b)
-    o = ort.SessionOptions(); o.intra_op_num_threads = min(4, os.cpu_count() or 1); _S = ort.InferenceSession(AI[0], o, providers=['CPUExecutionProvider']); return _S
+    o = ort.SessionOptions(); o.intra_op_num_threads = min(4, os.cpu_count() or 1); o.enable_cpu_mem_arena = False; _S = ort.InferenceSession(AI[0], o, providers=['CPUExecutionProvider']); return _S
 
 def cut_ai(s, stick=False):
     """바둑판·접시·그림자에서 음식만 떼어 냄(한 조각 7초쯤, 한 번 셈한 것은 ~/.cache/charum에 두고 다시 씀). 흰 음식도 깎이지 않음"""
