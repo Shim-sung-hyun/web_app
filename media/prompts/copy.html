@@ -249,10 +249,10 @@ function many(){
   const d=document.createElement('div'); d.className='many';
   d.innerHTML='<div class="row"><div class="name">여러 장 한꺼번에<small></small></div><select aria-label="한 번에 몇 장"></select><button class="copy" type="button"></button></div><p>Flow에서 Agent를 켜고 붙여 넣습니다. 빠지거나 합쳐진 장은 아래에서 그 번호만 다시 복사합니다.</p>';
   const s=d.querySelector('select'), b=d.querySelector('button'), sm=d.querySelector('small');
-  [3,5,10].forEach(n=>{ const o=document.createElement('option'); o.value=n; o.textContent=n+'장씩'; s.appendChild(o); }); s.value=store.get('prompt-many')||'5'; if(!s.value) s.value='5';
+  [5,10,20,30].forEach(n=>{ const o=document.createElement('option'); o.value=n; o.textContent=n+'장씩'; s.appendChild(o); }); s.value=store.get('prompt-many2')||'20'; if(!s.value) s.value='20';
   const next=()=>sheets.filter(x=>!store.get(x.key)).slice(0,+s.value);
   const paint=()=>{ const q=next(); b.disabled=!q.length; b.textContent=q.length?`${q.length}장 복사`:'모두 복사함 ✓'; sm.textContent=q.length?q.map(x=>x.n).join(' · ')+'번':''; };
-  s.onchange=()=>{ store.set('prompt-many',s.value); paint(); };
+  s.onchange=()=>{ store.set('prompt-many2',s.value); paint(); };
   b.onclick=async()=>{ const q=next(), n=q.length; if(!n) return;
     const t=`아래에 그림 글이 ${n}개 있어. 글 하나마다 정사각형(1:1) 그림을 한 장씩, 모두 ${n}장을 따로따로 만들어 줘.\n- 모델은 Nano Banana 2.1, 글마다 한 장만.\n- 글을 줄이거나 바꾸지 말고 적힌 그대로 써 줘.\n- 서로 다른 글을 한 그림에 합치지 마. 글 하나에 나오는 네 음식만 그림 한 장에 네 칸으로 들어가.\n- 중간에 묻지 말고 차례대로 ${n}장을 모두 만들어 줘.\n\n`+q.map((x,i)=>`[${i+1}번째 그림]\n${x.body}`).join('\n\n');
     if(!await copyText(t)){ b.textContent='복사 안 됨'; return; }
