@@ -23,10 +23,6 @@
                    비슷한 말·파일 이름 한글은 media/synonyms.json. 그림·소리를 넣거나 옮긴 뒤 돌림
   hooks/media-guard.py  Claude Code hook(.claude/settings.json) — 세션 시작·프롬프트 글 쓸 때 위 둘을 저절로 돌려 알려 줌(사람이 돌릴 일 없음)
  [그림 자르기 — 받은 jpg에서 투명 webp로]
-  meal-food.py     016 급식 음식(2026-12-22): 여러 조각 한 장(--cells 2x2)을 오려 식판 칸에 꼭 맞게 담음(벽에 닿게 채우고 닿은 자리에만 그늘, 국물은 국그릇에, 과일은 접시에). 투명 바탕의 제미나이 로고도 저절로 지움. 음식이 칸 경계를 넘으면 --box 왼쪽,위,오른쪽,아래로 그 자리만
-                   · 빙처럼 바둑판·흰 바탕·접시가 그려져 와도 사진 바탕 지우개로 음식만 떼어 냄 — pip install onnxruntime 한 번(모델은 저절로 받음, 없으면 예전 방법, 2026-12-23)
-                   · --kind side|rice|soup · --film 국물 번짐 · --pale 흰 테 · --refit 식판이 바뀌면 모두 다시 · --look 식판에 올린 모습 한 장
-  meal-sauce.py    016 소스 한 숟가락(2026-12-23): 투명 바탕 여섯 조각 한 장 → media/meal/sauce/(로고 지움·닿은 그늘·폭 240).
   media/materials/parts/originals.html  010 그림판 원본 목록 — 충분히 된 것 · 모자란 것 · 새로 분해할 것(제안) · 자료실 사진 전체(물체마다 그림판·물질별로 떼어 그린 그림판·앱 조각·앱 그림·자료실 사진, sheets/main.json·scenes-010.json — 앱 SCENES를 옮긴 것이라 자료실을 바꾸면 다시 만듦, 2026-12-17)
   media/materials/parts/small-pics.html  010 혼자 크게 나오는 그림 — 장면에서 잘라 크게 보이는 물체 중 깨질 염려 큼·조금 흐림·괜찮음(앱에서 보이는 모습 + 같은 자리 원 사진(잘라 낸 곳 저장) + 장면). 자료는 페이지 안에 넣어 둠 — 앱 장면을 바꾸면 다시 뽑음(앱에서 libScenes·lvObjs·partKey로)
   parts-extend.py  010 묶음 그림의 잘린 위·아래 끝을 sheets/ 원본에서 이어 붙임(2026-12-16, 우쿨렐레·주차 표지판·학교 버스·벽시계2)
@@ -38,17 +34,6 @@
                    사용량이 차면 다음 차례에 이어서, 세 번 실패하면 건너뜀(media/photos/cartoon-log.json) · 손으로: Actions → photo-cartoon → Run workflow(장 수·id·redo)
   cartoon-text.py  만화풍 그림(cartoon.webp)의 뭉개진 글자 고치기(2026-12-07) — 자리를 둘레 색으로 덮고 나눔휴먼 Bold로 바른 글자. --box 또는 --circle · --fill · --emboss(새긴 글자) · --check 미리보기 · --nofill 글자만(덮지 않음, 010 수영모)
   white-bg.py      흰 바탕을 투명하게, 그 자리에서(2026-12-16) — 가장자리에서 이어진 흰색만 지우고 크기·자리는 그대로(장면 1·2·3 안 어긋남). webp·png만. --check 어두운 바탕 미리보기
-  meal-price.py    가격 당번(2026-12-26) — 급식 식재료의 소매가격(한국농수산식품유통공사, 공공데이터포털) → media/meal/price.json. GitHub Actions meal-price.yml이 날마다. 인증키는 저장소 Secrets의 DATA_GO_KR_KEY(없으면 아무 일도 안 함).
-  meal-cost.js     한 끼 재료비 자료 만들기(2026-12-26, 016 영양사용) — 가격 당번이 받은 값 + 음식마다 재료·1인분 양 → media/meal/cost.json. --check 실제 급식 1만 끼로 한 끼 값 견주기
-  meal-nutri.js    급식 음식 한 몫의 열량·영양소·흔한 알레르기 만들기(2026-12-26, 016 영양사용) → media/meal/nutri.json·names.json. --std 식약처 자료 받기, --neis 실제 급식 받기, 그냥 돌리면 셈하고 얼마나 맞는지 적음. 새 그림을 넣은 뒤 한 번
-  meal-line.py     색칠 당번(2026-12-24) — 급식 그림을 색칠 도안으로(Cloudflare FLUX.2 klein) → media/meal/line/. GitHub Actions meal-line.yml이 날마다 남은 무료 사용량만큼. 선생님이 고른 글은 --mark ok=… redo=… no=…, 남은 수 --left
-  meal-draw.py     급식 음식 사진 자동 그리기 시험(2026-12-24) — media/meal/next.json의 "en" 설명으로 → media/meal/draft/. GitHub Actions meal-draw.yml을 손으로 부를 때만
-  meal-missing.js   식단표에 있는데 그림이 없는 급식 음식 찾기(2026-12-25) — 오늘에서 앞뒤로 가까운 급식날부터 보임(다음 묶음은 meal-day.js로 고름). 나이스에서 급식 더 모으기(--fetch), 학교 번호 목록(--schools), 규칙 시험(--try), 앞 판과 견주어 그림이 달라진 음식 모두 보기(--changed, 규칙·그림을 고치면 꼭), **다음 묶음 고르기(--plan 13: 없는 음식 13장·바꾸기 13장을 오늘에서 가까운 지난날·다가오는 날부터)**, 바꿀 옛 그림(--old), 안 받은 음식(--wait), 새로 받은 음식 이름에 어떤 그림이 붙는지(--who new, 급식을 받으면 꼭)·한 그림에 붙는 이름 모두(--who 그림id), 급식표를 앱이 어떻게 읽는지(--read '밥 | 국 | …'), 끝말에 막혀 글씨로 나오는 음식(--blocked). 모은 것 media/meal/menu-names.json
-  meal-day.js      급식날 하루를 통째로 채우기(2026-12-26) — 그날 전국 급식(학교급마다 700곳)을 받아 앱처럼 읽고 찬 정도와 빈 음식 이름을 많이 나온 차례로 냄(한 학교에만 나온 것까지). node tools/meal-day.js 20261228 20261229 --dir 폴더. **다음 묶음은 이것으로 고름**(앞으로 하루씩). 이름만 다른 같은 음식은 match.json same에
-  meal-ref.py      음식 참고 사진을 만개의레시피에서 6장씩 찾아 한 장에 모음(주소만 씀)
-  meal_part.py     016 급식(2026-12-25): 꽉 차고 가지런한 음식 그림을 한 사람 몫만 자연스럽게 덜어 담기 — 가운데 덩이만 남기거나(pile) 온전한 조각만 골라 흩어 놓음(pick), 하나만 떼어 내거나(one:번호, 간식) 몇 조각만 뺌(less:번호+번호, X자로 놓인 고기). 번호는 --seg 뒤 --nums로 봄. 조각은 SAM 2.1이 알아봄(--seg), --set 이름=pile 이름=pick:4. 오린 그림을 크게 보기(--look)와 조각 사이 흰 자국 지우기(--wipe)
-  meal-take.py     016 받은 급식 그림 한 묶음을 앱에 넣기(2026-12-27): open(zip 풀어 한눈에) → cut(오리기, 뒤에서) → look(오린 것 모아 봄) → put(그림·규칙·설명·재료값·영양까지 한 번에, 틀린 이름이 있으면 아무것도 안 바꾸고 멈춤). 차례는 016/그림일.txt 맨 위
-  meal-prompt.py   음식 목록 글 → 제미나이 프롬프트 글 + copy.html + 받을 그림 next.json을 한꺼번에(--list id…: 안 받은 음식의 글을 그대로 다시 꺼내 새 묶음에 넣기, --day 번호…: 안 받은 장을 한 글로 엮음)
   name-fill.py     목록 당번의 이름 짓기(2026-12-16) — 한글 이름 없는 그림을 Cloudflare AI로 이름 지어 media/synonyms.json "auto"에(--list 보기만). GitHub Actions media-index.yml이 media/가 바뀌면 media-index.py와 함께 저절로 돌림
   cartoon-take.py  선생님이 그린 그림을 만화풍 그림으로 넣기(2026-12-07) — 흰 배경 빼고 512. --id 사진id 파일 · --inbox ../charum-inbox(share-review '그림 올리기'로 올린 것, 넣고 지움)
   gemini-logo.py   Gemini 그림 오른쪽 아래 흰 반짝이 로고 지우기(2026-11-22) — 덮어 그린 투명도를 거꾸로 셈해 원래 색으로(결·선이 그대로).
@@ -109,8 +94,6 @@
   charum.org/charum-api/voice-admin.php  말길 소리 첨가(옛 이름 학생 목소리 부탁, 2026-12-09 이름 바꿈, 관리자 로그인, 원본 server/charum-api/voice-admin.php, 2026-12-04) — 014 내 말판 등록한 말 → 확인·만들기 → 기기가 받아 감
   charum.org/charum-api/home-count.php  홈 세어 보기와 내보내기(관리자 로그인, 원본 server/charum-api/home-count.php, 2026-12-26 — 새 홈으로 옮길 글·파일을 세고 zip 묶음으로 받기, 게시판 모양 설정 받기, 작업실과 내 비밀글 받기, 읽기만)
   charum.org/charum-api/usage-admin.php  앱 사용 횟수(관리자 로그인, 원본 server/charum-api/usage-admin.php, 2026-11-23)
-  tools/meal-line.html             색칠 도안 고르기 — 색칠 당번이 그린 것을 보고 다시 그리기·안 쓰기를 눌러 복사 → Claude가 tools/meal-line.py --mark
-  tools/meal-count.html            하나일까, 서넛일까 — 간식·과일·간식 같은 반찬 93가지를 하나·서넛·기존 그림에서 골라 복사(one=·few=·keep=) → Claude가 media/meal/count.json "pick"에 적고 meal_part.py --set 이름=img:1(하나)·img:3(서넛)·as(기존)로 앱에 넣음
   tools/gemini-model-test.html      AI 키 확인 — Gemini 키·Cloudflare 토큰(charum-ai Worker /analyze로 내 계정 사진 분석)을 같은 사진으로, 시간·빠르기 순위, 1분 넘으면 중지, 표시된 모델 차례로(2026-11-25 Cloudflare 합침) · 동의 안 된 Cloudflare 계정은 "Meta 모델 사용에 동의하고 계속" 단추(워커 /agree, 누를 때만)
   gemini_guide · google-tts_guide · cloudflare_guide · azure_guide · elevenlabs_guide · bing_guide .html  키·서비스 받는 법(서비스마다 하나, 저장소 맨 위) — 필요한 곳은 여기에 링크만(2026-11-23)
   (relay/·server/study/의 화면은 수업용 사진 다리 — 앱의 일부라 여기 넣지 않음)

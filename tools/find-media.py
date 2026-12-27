@@ -75,6 +75,13 @@ def hit(e, terms):
     return False
 
 
+def meal(q):   # 급식 음식 그림은 옆 폴더의 다른 저장소(charum-meal, 2026-12-27)
+    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../charum-meal/media/meal/index.json')
+    if not os.path.exists(p): print('※ 급식 음식 그림은 저장소 charum-meal에 있음(지금 옆 폴더에 없어 못 찾음)'); return
+    for k, e in json.load(open(p, encoding='utf-8')).items():
+        if any(q in n for n in [e['name'], *e.get('names', [])]): print(f"  급식 그림  charum-meal/media/meal/food/{k}.webp  {e['name']}")
+
+
 def find(q):
     terms = expand(q)
     return [e for e in cat if hit(e, terms)]
@@ -149,6 +156,6 @@ if PROMPT:
     if not args: sys.exit()
 
 for q in args:
-    found = show(find(q), q)
+    found = show(find(q), q); meal(q)
     if found and not NOSHEET: sheet(found, outname(q))
     if not found: print('  없음 — 새로 구해도 됨(비슷한 말이 있으면 media/synonyms.json groups에 더하기)')
