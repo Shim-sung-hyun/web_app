@@ -2,7 +2,7 @@
 
 ★ 진짜 홈은 비공개 저장소 charum-home-data의 home/입니다(2026-12-28부터 www.charum.org). 이 폴더는 첫 베타라 더 고치지 않습니다.
   가비아 웹호스팅은 2026-12-29에 해지를 신청함. 도메인은 가비아에 남아 있음(charum.org 2029-12-18까지). 다음 할 일은 charum-home-data README '다음에 할 일'.
-  img.charum.org는 급식 그림(016 오늘 뭐먹?, Cloudflare R2) 자리로 비워 둠(2026-12-29 선생님, 지금은 아무 데서도 안 씀). DNS에 손으로 만들지 말고 선생님이 말씀하실 때 R2 저장 칸의 Custom Domains에서 연결. 홈의 일꾼은 www.charum.org/*와 charum.org/*에만 걸려 급식 그림은 하루 10만 번에 들지 않음 — 이 라우트를 *.charum.org처럼 넓히지 않음.
+  img.charum.org는 급식 그림(016 오늘 뭐먹?, Cloudflare R2) 자리로 비워 둠(2026-12-29 선생님, 지금은 아무 데서도 안 씀). DNS에 손으로 만들지 말고 선생님이 말씀하실 때 R2 저장 칸 charum-meal-img의 Custom Domains에서 연결. 이을 때 이 주소만 "사람인지 확인"에서 빼기(선생님 부탁. 규칙으로 뺄 수 있는 것은 빼고, Bot Fight Mode는 무료에서 주소 하나만 뺄 수 없어 선생님이 정하심). 홈의 일꾼은 www.charum.org/*와 charum.org/*에만 걸려 급식 그림은 하루 10만 번에 들지 않음 — 이 라우트를 *.charum.org처럼 넓히지 않음.
 
 ■ 무엇
   라이믹스 + 가비아 호스팅 대신, 차름에 필요한 기능만 담은 작은 홈("나만의 미니 라이믹스", 선생님 말씀)을
