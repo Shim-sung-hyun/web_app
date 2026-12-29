@@ -44,7 +44,7 @@
 
 [게시판]
 - 확장 변수 app_url: 1편 글 https://www.charum.org/study/007/word-learn-1.html · 2편 글 https://www.charum.org/study/007/word-learn-2.html (통합본은 word-learn.html)
-- 2편 글: 본문 word-learn-2_manual.html, 썸네일 word-learn-2-promo.jpg. 글 번호가 정해지면 오류 알리기 주소를 편마다 나눌 것(지금은 두 편 모두 1편 글 59806)
+- 2편 글: 본문 word-learn-2_manual.html, 썸네일 word-learn-2-promo.jpg. 글 번호 59998(2026-12-29 split.py BOARD로 2편 판의 오류 알리기·수업 끝내기를 이 글로)
 - 본문: word-learn_manual.html 내용을 소스 모드에 붙여 넣기
 - 썸네일: word-learn-promo.jpg 한 장
 

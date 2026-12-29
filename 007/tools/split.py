@@ -10,7 +10,7 @@ s = open(D + 'word-learn.html', encoding='utf-8').read()
 names = dict(re.findall(r"(\d):'([^']+)'", re.search(r"const PNAMES = \{(.*?)\};", s).group(1)))
 opened = [int(x) for x in re.search(r"const OPEN_BOOKS = \[([\d, ]*)\]", s).group(1).split(',') if x.strip()]
 loader = open(D + 'server-loader.html', encoding='utf-8').read()
-BOARD = {3: '60013'}   # 편마다 게시판 글 번호(오류 알리기·수업 끝내기). 없으면 통합본 그대로(59806)
+BOARD = {2: '59998', 3: '60013'}   # 편마다 게시판 글 번호(오류 알리기·수업 끝내기). 없으면 통합본 그대로(59806)
 def R(t, a, b):
     assert t.count(a) == 1, a; return t.replace(a, b)
 for n in opened:
