@@ -2162,7 +2162,7 @@ window.HomeLink = (function () {
      QR 그림 media/brand/icons/<id>-qr.png, 모든 앱 QR 한 장은 install-qr_guide.html — 둘 다 tools/app-install.js가 만듦.
    - 설치가 끝날 때까지 안내(2026-12-29 선생님): 안드로이드는 '설치'를 누른 순간 appinstalled가 오고 아이콘은 한참 뒤에 생김 → 누른 뒤 창을 켜 두고 "설치하고 있습니다"와 늦을 수 있다는 말을 보임.
      정말 깔렸는지는 getInstalledRelatedApps로 2초마다 물어봄(webmanifest의 related_applications). 알 수 없는 브라우저에서는 끝났다고 말하지 않고, 아이콘이 보이면 닫게 함. 컴퓨터는 appinstalled를 그대로 믿음.
-   - 앱이 다른 화면에서 따로 권할 때(016의 급식 화면): InstallApp.state()가 'full'이면 권해도 되는 때, 단추에는 InstallApp.go / InstallApp.later. apart는 설치한 앱이 기록을 따로 두는 기기(아이폰·맥 사파리).
+   - 앱이 다른 화면에서 따로 권할 때(016의 급식 화면): InstallApp.state()가 'full'이면 권해도 되는 때, 단추에는 InstallApp.go / later / never(설치 안 함 — 그만 권하고 작은 단추만). InstallApp.set({ days: 7 })이면 '나중에'는 늘 그 날수만 쉬고 저절로 그만두지 않음. apart는 설치한 앱이 기록을 따로 두는 기기(아이폰·맥 사파리).
    아이콘·webmanifest·앱 머리 줄은 tools/app-install.js가 만듦. 저장 칸: charum.inst.<id>. 2026-12-23 */
 window.InstallApp = (function () {
   var HOW = 'https://www.charum.org/study/doc.html?install_guide', ALLQR = 'https://www.charum.org/study/doc.html?install-qr_guide';
@@ -2186,7 +2186,8 @@ window.InstallApp = (function () {
 
   function load() { try { return JSON.parse(localStorage.getItem('charum.inst.' + o.id)) || {}; } catch (e) { return {}; } }
   function keep(x) { var s = load(); for (var k in x) s[k] = x[k]; try { localStorage.setItem('charum.inst.' + o.id, JSON.stringify(s)); } catch (e) {} }
-  function later() { var n = (load().no || 0) + 1; keep({ no: n, until: Date.now() + (n > 1 ? 30 : 14) * DAY }); tick(); }
+  function never() { keep({ no: 99 }); tick(); }
+  function later() { if (o.days) { keep({ until: Date.now() + o.days * DAY }); tick(); return; } var n = (load().no || 0) + 1; keep({ no: n, until: Date.now() + (n > 1 ? 30 : 14) * DAY }); tick(); }
 
   addEventListener('beforeinstallprompt', function (e) { if (!on) return; e.preventDefault(); if (began) return; ev = e; ended = slow = 0; keep({ done: 0 }); tick(); draw(); });
   addEventListener('appinstalled', function () { ev = null; keep({ done: 1 }); if (!on) return; if (android) begin(); else finish(); });
@@ -2347,7 +2348,7 @@ window.InstallApp = (function () {
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tick); else tick();
   setInterval(function () { tick(); if (paneKind === 'in') draw(); }, 500);
-  return { set: function (x) { for (var k in x) o[k] = x[k]; tick(); if (byQr && o.id) { byQr = false; open('in'); } }, how: openHow, state: state, go: go, later: later, apart: ios || macSafari, label: inApp ? '다른 브라우저로 열기' : '설치하기' };
+  return { set: function (x) { for (var k in x) o[k] = x[k]; tick(); if (byQr && o.id) { byQr = false; open('in'); } }, how: openHow, state: state, go: go, later: later, never: never, apart: ios || macSafari, label: inApp ? '다른 브라우저로 열기' : '설치하기' };
 })();
 </script>
 <script>InstallApp.set({id:'009',name:'동물 다섯 고개',color:'#6A4C9C'});</script>
