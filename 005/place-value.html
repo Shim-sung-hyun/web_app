@@ -1388,6 +1388,8 @@ window.HomeLink = (function () {
    - homeLink 다음에 둠(로고 자리를 씀). 앱이 넘겨 줌: InstallApp.set({ id: '001', name: '도형 찾기', color: '#17766F' })
    - QR(2026-12-23 선생님): 넓은 화면에는 "QR로 설치" 단추 → 이 앱 주소의 QR. 휴대폰·패드로 찍으면 앱이 주소 끝 ?install로 열려 설치 화면이 바로 뜸(설치한 앱에서도 QR 단추는 보임 — 다른 기기에 설치할 때).
      QR 그림 media/brand/icons/<id>-qr.png, 모든 앱 QR 한 장은 install-qr_guide.html — 둘 다 tools/app-install.js가 만듦.
+   - 설치가 끝날 때까지 안내(2026-12-29 선생님): 안드로이드는 '설치'를 누른 순간 appinstalled가 오고 아이콘은 한참 뒤에 생김 → 누른 뒤 창을 켜 두고 "설치하고 있습니다"와 늦을 수 있다는 말을 보임.
+     정말 깔렸는지는 getInstalledRelatedApps로 2초마다 물어봄(webmanifest의 related_applications). 알 수 없는 브라우저에서는 끝났다고 말하지 않고, 아이콘이 보이면 닫게 함. 컴퓨터는 appinstalled를 그대로 믿음.
    아이콘·webmanifest·앱 머리 줄은 tools/app-install.js가 만듦. 저장 칸: charum.inst.<id>. 2026-12-23 */
 window.InstallApp = (function () {
   var HOW = 'https://www.charum.org/study/doc.html?install_guide', ALLQR = 'https://www.charum.org/study/doc.html?install-qr_guide';
@@ -1407,14 +1409,23 @@ window.InstallApp = (function () {
   var byQr = on && /[?&]install\b/.test(location.search);   /* QR로 들어옴 → 설치 화면을 바로 */
   if (/[?&]install\b/.test(location.search)) try { history.replaceState(history.state, '', location.pathname + location.hash); } catch (e) {}
   var asks = !ios && 'onbeforeinstallprompt' in window;   /* 설치 창을 줄 수 있는 브라우저(크롬·엣지) */
-  var ev = null, thanks = 0, box = null, key = '';
+  var ev = null, thanks = 0, began = 0, ended = 0, slow = 0, box = null, key = '';
 
   function load() { try { return JSON.parse(localStorage.getItem('charum.inst.' + o.id)) || {}; } catch (e) { return {}; } }
   function keep(x) { var s = load(); for (var k in x) s[k] = x[k]; try { localStorage.setItem('charum.inst.' + o.id, JSON.stringify(s)); } catch (e) {} }
   function later() { var n = (load().no || 0) + 1; keep({ no: n, until: Date.now() + (n > 1 ? 30 : 14) * DAY }); tick(); }
 
-  addEventListener('beforeinstallprompt', function (e) { if (!on) return; e.preventDefault(); ev = e; keep({ done: 0 }); tick(); draw(); });
-  addEventListener('appinstalled', function () { ev = null; keep({ done: 1 }); if (on) { thanks = Date.now() + 9000; tick(); draw(); } });
+  addEventListener('beforeinstallprompt', function (e) { if (!on) return; e.preventDefault(); if (began) return; ev = e; ended = slow = 0; keep({ done: 0 }); tick(); draw(); });
+  addEventListener('appinstalled', function () { ev = null; keep({ done: 1 }); if (!on) return; if (android) begin(); else finish(); });
+  /* 설치하는 동안: began = 누른 때, 끝났는지 물어봄 */
+  function begin() { if (began || thanks) return; began = Date.now(); ask(); tick(); draw(); }
+  function finish() { began = 0; ended = 1; thanks = Date.now() + 9000; keep({ done: 1 }); tick(); draw(); }
+  function ask() {
+    if (!began) return;
+    if (Date.now() - began > 3e5) { began = 0; keep({ done: 1 }); tick(); return; }   /* 5분이 지나면 그만 물어봄(창의 말은 그대로) */
+    if (navigator.getInstalledRelatedApps) try { navigator.getInstalledRelatedApps().then(function (l) { if (began && (l || []).some(function (a) { return a.platform === 'webapp'; })) finish(); }, function () {}); } catch (e) {}
+    setTimeout(ask, 2000);
+  }
 
   var SHARE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M8 7l4-4 4 4M7.5 10.5H5.5v10h13v-10h-2"/></svg>';
   var DOWN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10M8 10.5l4 4 4-4M4.5 15.5v4h15v-4"/></svg>';
@@ -1453,6 +1464,7 @@ window.InstallApp = (function () {
     + '#chInstHow i{display:inline-block;vertical-align:-5px;width:22px;height:22px}#chInstHow svg{width:22px;height:22px;fill:none;stroke:var(--ic);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}'
     + '#chInstHow .n{margin:12px 0 0;padding:10px 0 0;border-top:1px solid #DDE2E5;font-size:15px;color:#4A555B}'
     + '#chInstHow .q{display:block;width:min(100%,250px);margin:0 auto 10px;image-rendering:pixelated}#chInstHow .hd{display:flex;align-items:center;gap:14px;margin:0 0 14px}#chInstHow .hd img{width:64px;height:64px;border-radius:14px}#chInstHow .hd h2{margin:0}#chInstHow p{margin:0 0 12px}'
+    + '#chInstHow .bar{height:6px;border-radius:3px;background:#DDE2E5;overflow:hidden;margin:2px 0 14px}#chInstHow .bar i{display:block;width:32%;height:100%;border-radius:3px;background:var(--ic);animation:chInstGo 1.8s ease-in-out infinite alternate}@keyframes chInstGo{from{transform:translateX(0)}to{transform:translateX(212%)}}@media (prefers-reduced-motion:reduce){#chInstHow .bar i{animation:none;width:100%;opacity:.45}}'
     + '#chInstHow .do{display:block;width:100%;min-height:56px;font-size:19px;margin:4px 0 20px}#chInstHow .p.in .r button,#chInstHow .p.ev .r button,#chInstHow .p.steps .r button,#chInstHow .p.wait .r button{background:none;color:#4A555B;border:1px solid #AEB8BD;font-weight:500;padding:0 14px}'
     + '#chInstHow .r{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px}#chInstHow a{color:var(--ic);font-size:15px}'
     + '#chInstHow button{font:700 16px/1 "Noto Sans KR","Apple SD Gothic Neo",sans-serif;min-height:44px;padding:0 22px;border-radius:8px;border:0;background:var(--ic);color:#fff;cursor:pointer}'
@@ -1460,7 +1472,7 @@ window.InstallApp = (function () {
   document.head.appendChild(css);
 
   function quiet(el) { ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'click', 'keydown', 'keyup'].forEach(function (t) { el.addEventListener(t, function (e) { e.stopPropagation(); }); }); }
-  var pane = null, paneKind = '', paneKey = '', busy = false, yes = false;
+  var pane = null, paneKind = '', paneKey = '', busy = false;
   function open(kind) {
     if (pane) return;
     var d = document.createElement('div'), back = document.activeElement; d.id = 'chInstHow'; d.style.setProperty('--ic', o.color);
@@ -1485,14 +1497,17 @@ window.InstallApp = (function () {
       t = inApp ? '다른 브라우저로 여는 법' : '이 기기에 설치하는 법';
       h = '<h2>' + t + '</h2>' + steps(how()) + foot(HOW, '다른 기기에서 설치하는 법', '닫기');
     } else {   /* QR로 들어옴 */
-      t = o.name + ' 설치하기'; var s = load(), m;
-      if (thanks || (s.done && !ev)) { m = '<p>' + (thanks ? '설치했습니다. ' : '이미 설치되어 있습니다. ') + '홈 화면의 <b>' + o.name + '</b> 아이콘으로 여세요.</p>' + (thanks ? '<p class="n">아이콘이 생기는 데 몇 초 걸릴 수 있습니다.</p>' : ''); k = 'done'; }
-      else if (yes) { m = '<p>설치하고 있습니다. 잠시 뒤 홈 화면에 <b>' + o.name + '</b> 아이콘이 생깁니다.</p>'; k = 'done'; }
+      t = o.name + ' 설치하기'; var s = load(), m; if (began) slow = Date.now() - began > 18e4 ? 3 : Date.now() - began > 45000 ? 2 : 1;
+      if (slow && !ended && !ev) {
+        t = o.name + ' 설치 중'; k = 'busy';
+        m = (slow === 3 ? '' : '<div class="bar" aria-hidden="true"><i></i></div>') + '<p role="status">' + (slow === 1 ? '설치하고 있습니다. 기기나 인터넷에 따라 1분 넘게 걸릴 수 있으니 잠시 기다려 주세요.' : slow === 2 ? '조금 오래 걸리고 있습니다. 멈춘 것이 아니니 조금 더 기다려 주세요.' : '지금쯤 설치가 끝났을 수 있습니다. 아이콘이 생겼는지 확인해 주세요.') + '</p><p class="n">' + (android ? '홈 화면이나 앱 목록' : '바탕 화면이나 앱 목록') + '에 <b>' + o.name + '</b> 아이콘이 보이면 설치가 끝난 것입니다. 이 창을 닫아도 설치는 이어집니다.</p>';
+      }
+      else if (ended || (s.done && !ev)) { if (ended) t = o.name + ' 설치 끝'; m = '<p role="status">' + (ended ? '설치했습니다. ' : '이미 설치되어 있습니다. ') + (ios || android ? '홈 화면이나 앱 목록의 ' : '') + '<b>' + o.name + '</b> 아이콘으로 여세요.</p>'; k = 'done'; }
       else if (ev) { m = '<button type="button" class="do">설치하기</button>'; k = 'ev'; }
       else if (inApp && (kakao || android)) { m = '<p>이 화면에서는 설치할 수 없습니다.</p><button type="button" class="do">다른 브라우저로 열기</button>'; k = 'in'; }
       else if (asks && Date.now() - born < 5000) { m = '<p>설치 준비를 하고 있습니다. 잠시만 기다려 주세요.</p>'; k = 'wait'; }
       else { m = steps(how()); k = 'steps'; }
-      h = '<div class="hd"><img alt="" src="' + PIC + o.id + '-180.png"><h2>' + t + '</h2></div>' + m + foot(HOW, '설치가 안 될 때', k === 'done' ? '닫기' : '설치하지 않고 열기');
+      h = '<div class="hd"><img alt="" src="' + PIC + o.id + '-180.png"><h2>' + t + '</h2></div>' + m + foot(HOW, '설치가 안 될 때', k === 'done' || k === 'busy' ? '닫기' : '설치하지 않고 열기');
     }
     if (paneKey === h) return; paneKey = h;
     pane.setAttribute('aria-label', t); pane.innerHTML = '<div class="p ' + k + '">' + h + '</div>';
@@ -1500,7 +1515,7 @@ window.InstallApp = (function () {
   function go() {
     if (ev) {
       var e = ev; ev = null; busy = true;
-      try { e.prompt(); e.userChoice.then(function (r) { busy = false; if (r && r.outcome === 'dismissed') later(); else { yes = true; tick(); } paneKey = ''; draw(); }, function () { busy = false; tick(); draw(); }); } catch (x) { busy = false; openHow(); }
+      try { e.prompt(); e.userChoice.then(function (r) { busy = false; if (r && r.outcome === 'dismissed') later(); else { if (pane && paneKind !== 'in') pane.shut(); begin(); if (!pane) open('in'); } paneKey = ''; draw(); }, function () { busy = false; tick(); draw(); }); } catch (x) { busy = false; openHow(); }
       return;
     }
     if (kakao) { location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.origin + location.pathname + '?install'); return; }
@@ -1510,12 +1525,14 @@ window.InstallApp = (function () {
   /* full 권하는 말까지 · small 작은 단추만 · thanks 설치 뒤 한마디 · '' 없음 */
   function state() {
     if (!on || !o.id) return '';
+    if (began) return 'busy';
     if (thanks > Date.now()) return 'thanks';
     var s = load(); if (s.done && !ev) return '';
     var ask = ev || ios || macSafari || samsung || inApp;
     return ask && !((s.no || 0) >= 3) && !(s.until > Date.now()) ? 'full' : 'small';
   }
   function text(st) {
+    if (st === 'busy') return '설치하고 있습니다. 조금 걸릴 수 있습니다.';
     if (st === 'thanks') return '설치했습니다. 다음부터는 아이콘으로 여세요.';
     if (inApp) return '이 화면에서는 설치할 수 없습니다. 다른 브라우저로 열어 주세요.';
     if (ios || macSafari) return '설치하면 아이콘으로 바로 열립니다. 먼저 설치한 뒤 시작해 주세요.';
@@ -1524,7 +1541,7 @@ window.InstallApp = (function () {
   function fill(el, st, end) {
     var label = inApp ? (kakao || android ? '다른 브라우저로 열기' : '여는 법 보기') : '설치하기';
     el.className = 'chInst ' + st; el.style.setProperty('--ic', o.color);
-    el.innerHTML = (st === 'small' || st === 'only' ? '' : '<span class="tx"></span>') + (st === 'thanks' || st === 'only' ? '' : '<button type="button" class="go">' + (inApp ? '' : '<span class="w">앱으로 </span>') + label + '</button>')
+    el.innerHTML = (st === 'small' || st === 'only' ? '' : '<span class="tx"></span>') + (st === 'thanks' || st === 'busy' || st === 'only' ? '' : '<button type="button" class="go">' + (inApp ? '' : '<span class="w">앱으로 </span>') + label + '</button>')
       + (st === 'full' && !end ? '<button type="button" class="no">나중에</button>' : '') + (end ? '' : '<button type="button" class="qr">' + QRI + 'QR로 설치</button>');
     var tx = el.querySelector('.tx'); if (tx) tx.textContent = end && st === 'full' && !inApp ? '설치해 두면 다음 수업은 아이콘으로 바로 시작할 수 있습니다.' : text(st);
     var g = el.querySelector('.go'), n = el.querySelector('.no');
@@ -1538,7 +1555,7 @@ window.InstallApp = (function () {
     var st = state() || (here && o.id && wide() ? 'only' : ''), c = document.body.classList, slot = document.querySelector('.chHomeSlot'), logo = document.getElementById('chHome');
     /* 수업을 마친 화면 */
     var cover = document.querySelector('#endCover .c'), e = document.getElementById('chInstEnd');
-    if (cover && (st === 'full' || st === 'thanks')) { if (!e) { e = document.createElement('div'); e.id = 'chInstEnd'; quiet(e); cover.appendChild(e); } if (e.dataset.st !== st) { e.dataset.st = st; fill(e, st, true); } }
+    if (cover && (st === 'full' || st === 'thanks' || st === 'busy')) { if (!e) { e = document.createElement('div'); e.id = 'chInstEnd'; quiet(e); cover.appendChild(e); } if (e.dataset.st !== st) { e.dataset.st = st; fill(e, st, true); } }
     else if (e) e.remove();
     /* 처음 설정 화면: 카드 위 로고 줄 / 카드가 없는 앱은 고정 로고와 같은 높이 오른쪽(좁으면 말을 빼고 단추만 — 제목을 가리지 않게) */
     var inSlot = !!slot && shown(slot.querySelector('.chHomeA'))   /* 로고 줄은 높이가 0일 때가 있어 로고로 잼 */,

@@ -46,7 +46,7 @@ const APPS = [
   { id: '013', hide: '서버에 올리기 전', file: '013/our-song', name: '우리 반 노래', color: '#B0487A', bg: '#EFE8DF', back: '#7A2C53', art: () => `<svg width="300" height="300" viewBox="0 0 100 100" fill="#B0487A"><ellipse cx="25" cy="79" rx="15" ry="11" transform="rotate(-20 25 79)"/><ellipse cx="75" cy="69" rx="15" ry="11" transform="rotate(-20 75 69)"/><path d="M33 20 L90 8 V69 H82 V28 L41 37 V79 H33 Z"/></svg>` },
   { id: '014-01', hide: '서버에 올리기 전', file: '014/next-word', name: '다음 말 그림판', short: '다음 말', color: '#3D6FB6', bg: '#F6F4EF', art: () => img('actions/masida.webp', 340) },
   { id: '015', hide: '서버에 올리기 전', file: '015/from-where', name: '어디에서 났을까', color: '#C2662D', bg: '#FBF3EA', art: () => img('words/baechu.webp', 320) },
-  { id: '016', repo: 'charum-meal', file: '016/today-meal', name: '오늘 뭐먹?', short: '뭐먹', color: '#17766F', bg: '#CFDAD3', back: '#8FAE9F', art: () => img('../../charum-meal/media/meal/tray/tray.webp', 370) },
+  { id: '016', repo: 'charum-meal', file: '016/today-meal', name: '오늘 뭐먹?', short: '뭐먹', color: '#17766F', bg: '#CFDAD3', back: '#17766F', plain: 1, art: () => img('brand/icons/016-tray.webp', 452, 'transform:rotate(-12deg);filter:drop-shadow(0 9px 12px rgba(5,35,30,.45))') },
   { id: '017', hide: '서버에 올리기 전', file: '017/day-by-day', name: '날짜 알기', color: '#17766F', bg: '#C4D1D2', back: '#5E8285', art: () => `<svg width="290" height="300" viewBox="0 0 290 300"><rect x="8" y="26" width="274" height="266" rx="22" fill="#fff" stroke="#3E5558" stroke-width="12"/><path d="M8 92 V48 a22 22 0 0 1 22-22 H260 a22 22 0 0 1 22 22 V92 Z" fill="#C8453B" stroke="#3E5558" stroke-width="12"/><path d="M82 6 V48 M208 6 V48" stroke="#3E5558" stroke-width="16" stroke-linecap="round"/><text x="145" y="250" text-anchor="middle" font-family="Jua" font-size="150" fill="#2B3236">1</text></svg>` },
   { id: '018', hide: '서버에 올리기 전', file: '018/today-wear', name: '오늘 뭐입?', short: '뭐입', color: '#4D5924', bg: '#C2CCD5', back: '#8496A8', art: () => fs.readFileSync(ROOT + '/media/wear/icon.svg', 'utf8') },
 ];
@@ -112,6 +112,7 @@ const page = a => `<!doctype html><meta charset="utf-8"><link rel="stylesheet" h
 const manifest = a => JSON.stringify({
   id: '/study/' + a.file + '.html', name: a.name, short_name: a.short || a.name, lang: 'ko', start_url: WEB + a.file + '.html', scope: WEB + a.file + '.html',
   display: 'standalone', orientation: 'any', background_color: a.bg, theme_color: a.bg,
+  related_applications: [{ platform: 'webapp', url: (a.repo ? GH.replace('web_app', a.repo) : GH) + a.file + '.webmanifest' }],   /* 설치가 정말 끝났는지 앱이 스스로 알아보는 데 씀(installApp의 ask) */
   icons: [192, 512].map(n => ({ src: GH + ICONS + a.id + (n === 512 ? '' : '-192') + '.png', sizes: n + 'x' + n, type: 'image/png', purpose: 'any' }))
     .concat({ src: GH + ICONS + a.id + '.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }),
 }, null, 2) + '\n';
