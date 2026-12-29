@@ -1,11 +1,15 @@
-charum.org 서버에 올리는 파일의 원본입니다. GitHub Pages에서는 돌지 않습니다.
+★ 이 폴더의 파일은 이제 서버에 올리지 않습니다(2026-12-29). 옛 서버(가비아, 라이믹스)는 해지했고, 여기 php가 하던 일은 모두 새 홈
+  (비공개 저장소 charum-home-data의 home/apps/, Cloudflare)이 같은 주소 www.charum.org/charum-api/이름.php, 같은 말로 합니다.
+  고칠 일이 있으면 새 홈의 도구를 고칩니다. 여기 것은 주고받는 말을 적어 둔 기록이자, 새 홈의 도구와 견주는 시험(charum-home-data/tools/try-apps.mjs)에 씁니다.
+  새 앱을 올려도 server-loader.html을 서버에 올릴 일이 없습니다. www.charum.org/study/NNN/앱.html은 새 홈(home/apps/study.js)이 이 저장소에서 바로 불러옵니다.
+  아래 글은 옛 서버 때의 것입니다. 관리 화면은 모두 새 홈의 관리 → 웹앱에 있습니다.
+
+(옛 글) charum.org 서버에 올리던 파일의 원본입니다. GitHub Pages에서는 돌지 않습니다.
 (2026-10-25부터 웹앱 서버 파일은 서버 맨 위의 charum-api/ 폴더 하나에 모읍니다. 라이믹스 파일과 섞이지 않게.)
 
 ■ 서버의 자리
   /charum-api/          웹앱 서버 파일과 그 기록 폴더(아래). 폴더 이름은 게시판 이름(mid)과 겹치면 안 됨(라이믹스 403).
   /study/               앱 불러오기 파일(NNN/server-loader.html)과 설명 페이지 불러오기 doc.html — 게시판 주소가 걸려 있어 그대로.
-  ※ 새 홈(비공개 charum-home-data의 home/apps/)에 이 폴더의 기능을 모두 옮겨 둠(2026-12-26). 주소와 주고받는 말이 같음. 도메인을 돌리기 전까지는 여기 php가 진짜 쓰이는 것이니,
-     php를 고치면 새 홈의 같은 이름 도구도 함께 고친다(견주는 시험: charum-home-data/tools/try-apps.mjs). 돌린 뒤에는 이 폴더와 server-loader는 쓰지 않음.
   /addons/charum_donate/  애드온(라이믹스는 애드온을 addons 폴더에서만 찾음).
   / (맨 위)             웹앱 파일을 두지 않음(2026-10-25에 다리 파일까지 지움 — 예전 주소 /donate.php 등은 404가 정상).
 
@@ -28,7 +32,7 @@ charum.org 서버에 올리는 파일의 원본입니다. GitHub Pages에서는 
   home-count.php    홈 세어 보기와 내보내기, 게시판 모양 받기, 작업실과 비밀글 받기, 웹앱 기록 받기(관리자 로그인, 2026-12-26 여섯째 판). 새 홈(home/)으로 옮길 글·댓글·파일을 세고, 누구나 보는 것만 zip 묶음(20MB씩)으로 내려받음. 모양 받기는 게시판·메뉴의 꾸밈 설정만 charum-look.zip 하나로. 읽기만 하고 기록 폴더 없음.
                     '작업실과 비밀글 받기'만 관리자만 보는 게시판 work의 글과, 열린 게시판에 관리자가 비밀글로 둔 글을 charum-room-N.zip으로 내려받음. 다른 받기에는 섞이지 않음.
                     웹앱 기록 받기는 이 폴더의 *-data에서 사용 횟수·순위표·연수 코드·끝나지 않은 부탁만 charum-apps.txt 하나로(열쇠·IP 횟수는 안 넣음) → 새 홈 관리 → 웹앱에 넣음.
-                    주소: https://www.charum.org/charum-api/home-count.php — 다 옮기면 서버에서 지워도 됨.
+                    주소: https://www.charum.org/charum-api/home-count.php (새 홈으로 다 옮겨 더 쓰지 않음)
   meal.php          오늘 뭐먹?(016)의 급식표(2026-12-22). 나이스에서 대신 받아 잠깐 보관(급식 4시간, 학교 이름 14일). 기록: charum-api/meal-data/ (사람 정보 없음).
                     점검: /charum-api/meal.php?ping → "ok": true, "key": true, "writable": true. 키가 없어도 앱은 나이스에서 바로 받아 돌아감(학교 찾기 다섯 곳까지).
   neis-config.php (저장소에는 neis-config.sample.php만) 나이스 인증키. 채팅·저장소에 넣지 않음.
