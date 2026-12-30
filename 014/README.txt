@@ -245,6 +245,10 @@
 
 ■ 앱으로 설치 — 다른 앱과 맞추기 (2026-12-23 총괄)
 - 다른 앱은 공통 모듈 installApp(설치하기 단추)과 tools/app-install.js(아이콘·webmanifest)를 씀. 014-02 말길은 자기 설치 단추·sw.js가 이미 있어 그대로 둠.
+- 주소(2026-12-30 선생님: 앱 단추도 charum.org로): 014-01은 https://www.charum.org/study/014/next-word.html. 깃허브 주소로 열면 설정·기록·명단을 싣고 넘어감(common/appMove.js, ?stay면 머묾).
+- ★ 014-02 차름 말길은 아직 깃허브 주소 그대로(단추를 바꾸지 않음). 앱이 옆 파일 sw.js(인터넷 없이 쓰기)·my-board.webmanifest·my-icon-*.png(설치)를 같은 주소에서 찾는데, 새 홈은 /study/NNN/앱.html만 답해 charum.org에서는 인터넷 없이 쓰기와 설치가 안 됨.
+  홈에 부탁할 것(charum-home-data home/apps/study.js): /study/014/의 sw.js·my-board.webmanifest·next-word.webmanifest·my-icon-192.png·my-icon-512.png·icon-192.png·icon-512.png를 깃허브의 같은 파일로 답하기(sw.js는 text/javascript, 캐시 없음).
+  그다음 이 앱에서 할 것: sw.js가 다른 주소(깃허브)의 그림·소리도 간직하게(지금은 같은 주소만, keepable), 앱의 상대 주소 살피기, 사진(IndexedDB charum-014)을 옮길 길 만들기, 인터넷 끊고 시험 → 단추(my-board_manual.html)와 관문 휴대폰 주소(Pair.remote) 바꾸기.
 - 014-01 다음 말 그림판도 설치해서 쓰게 할 것(선생님). webmanifest·아이콘은 있으나 설치 단추가 없음. 주소를 charum.org로 정할 때 installApp을 넣음(sw.js가 상대 주소라 서버로 옮기려면 그 부분을 함께 봐야 함).
 - 014-02 확인할 것: 아이폰·아이패드는 설치한 앱이 사파리와 저장 칸이 따로라, 설정·사진을 넣기 전에 먼저 설치하라는 말을 설치 안내에 더하는 것이 좋음(설치 안내 페이지에는 넣음).
 - 설치 QR(2026-12-23): 014-01은 서버 study/014/next-word.html에 올리면 tools/app-install.js의 014-01 줄에서 hide를 지우고 --all로 돌려 설치 QR 한 장에 실음. 014-02는 자기 설치 단추라 QR이 아직 없음(주소를 charum.org로 정하면 함께).

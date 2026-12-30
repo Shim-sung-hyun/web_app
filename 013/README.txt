@@ -6,7 +6,7 @@
 기본 곡은 Claude가 지어 BUILTIN에 넣음. 더 공들인 곡이 필요하면 선생님이 Claude에게 가사를 주고, Claude가 곡 파일(.json)이나 BUILTIN 한 곡으로 드림.
 선생님이 mp3를 받아 교실에서 틀고 학생들이 따라 부름. mp3에는 사람 목소리 없음(악기 소리만).
 
-앱 주소: https://shim-sung-hyun.github.io/web_app/013/our-song.html (charum.org/study 서버 불러오기 파일은 아직 없음)
+앱 주소: https://www.charum.org/study/013/our-song.html (2026-12-30부터. 옛 깃허브 주소로 열면 지은 노래와 설정을 싣고 저절로 넘어감 — common/appMove.js. 녹음이 저장된 기기는 녹음을 옮길 수 없어 옛 주소에서 계속 씀, ?stay면 머묾)
 
 선생님이 정한 것(2026-11-24)
 - 011이 아닌 새 앱. 처음엔 Claude만 곡을 지었으나, 같은 날 선생님 요청으로 앱 안에서 짓기·가사 고치기·뒤에 더 넣기·빠르기 5단계·곡 파일 주고받기를 더함(API 없이)
@@ -72,5 +72,5 @@
 
 ■ 앱으로 설치 (2026-12-23 선생님: 이 앱도 설치해서 쓰게)
 - 공통 모듈 installApp·아이콘(media/brand/icons/013.png)·our-song.webmanifest는 넣어 둠. 다만 지금 여는 GitHub 주소에서는 설치 단추가 나오지 않음 — 아이콘과 기록이 주소에 묶여, 지금 설치하면 나중에 옛 주소에 남기 때문.
-- 할 일(선생님): 013/server-loader.html 을 서버 study/013/our-song.html 로 올리면 https://www.charum.org/study/013/our-song.html 에서 '설치하기'가 저절로 나옴. 그 뒤로는 이 주소로만 알려 드림. 올렸으면 tools/app-install.js의 013 줄에서 hide를 지우고 --all로 돌려 설치 QR 한 장(install-qr_guide.html)에 실음.
+- 설치: charum.org 주소에서는 '설치하기'가 저절로 나옴(새 홈이 앱을 펼치므로 서버에 올릴 파일 없음). 공개하면 tools/app-install.js의 013 줄에서 hide를 지우고 --all로 돌려 설치 QR 한 장에 실음.
 - 이름·아이콘을 바꾸면 tools/app-install.js의 APPS를 고치고 돌림(머리 줄·webmanifest를 손으로 고치지 않음).
