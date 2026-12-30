@@ -119,7 +119,7 @@ const manifest = a => JSON.stringify({
     .concat({ src: GH + ICONS + a.id + '.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }),
 }, null, 2) + '\n';
 const head = a => `<!-- 설치(tools/app-install.js) -->\n<link rel="manifest" href="${a.repo ? GH.replace('web_app', a.repo) : GH}${a.file}.webmanifest">\n<link rel="apple-touch-icon" href="${GH}${ICONS}${a.id}-180.png">\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-title" content="${a.short || a.name}">\n<!-- /설치 -->`;
-const setLine = a => `<script>InstallApp.set({id:'${a.id}',name:'${a.short || a.name}',color:'${a.color}'});</script>`;
+const setLine = a => `<script>InstallApp.set({id:'${a.id}',name:'${a.short || a.name}',${a.short ? `full:'${a.name}',` : ''}color:'${a.color}'});</script>`;
 /* 앱 html에 넣기(있으면 바꿈). 007 편 판은 split.py가 만들므로 여기서 고치지 않고 맞는지만 봄 */
 function dress(a, s) {
   s = s.replace(/\n?<!-- 설치\(tools\/app-install\.js\) -->[\s\S]*?<!-- \/설치 -->/, '').replace(/<meta name="apple-mobile-web-app-(title|capable)"[^>]*>\n?/g, '');
